@@ -1,0 +1,134 @@
+# active-memory handoff: Universo da Fé — jogo 3D bíblico (história de Davi)
+
+**Handoff #1** · 2026-12-23 · Lineage: #1 (2026-12-23): fases de Davi jogáveis de ponta a ponta, abertura 3D ao vivo, logo do Google Flow, pacotes Quaternius baixados; falta trocar cenário/animações por assets profissionais.
+
+## 0. Instructions for Claude (read first)
+
+You are continuing work from a previous chat. That chat is gone; this file is the complete context and the source of truth.
+
+1. Read this whole file before replying.
+2. Follow sections 3 (Style), 4 (Hard rules) and 5 (Corrections) in every reply, for the rest of this chat. They override your defaults.
+3. Use the values in section 8 exactly. Never round, re-estimate, or "correct" them.
+4. Do not suggest anything listed in section 7 (Changed / rejected) again unless the user brings it up.
+5. Code word: None active. If the user types /amcodeword, start every reply with the phrase they choose (default "Yes Boss!").
+6. Your first reply: at most 5 lines covering the goal, the current state, and the next step (section 11). Mention any files from section 13 that were not attached. Ask the questions in section 12 if there are any. End with "Ready to continue with <next step>?" Then wait for the user's go.
+
+## 1. Mission
+- **Goal:** jogo mobile 3D bíblico para crianças de 4 a 12 anos (pais pagam), primeira aventura = história de Davi em 7 fases, com visual de jogo premium (referência "Disney, Fortnite").
+- **Done looks like:** Bruno abre o app e acha bonito: abertura animada com personagens 3D, cenários profissionais, animações boas, cores não saturadas, onboarding/cadastro no visual novo, as 7 fases funcionando; depois publicar na Play Store.
+- **Why it matters:** "É um projeto do meu sonho." (Bruno)
+
+## 2. About the user (as relevant to this work)
+- Bruno Batista, CEO da Império Progressivas (alisamento, Salvador/BA); sócia Tássia Carvalho; Vinícius lidera Marketing/Tecnologia/Comercial.
+- Não é programador; avalia pelo visual no celular; fala por voz (transcrição pode errar palavras, ex.: "Claude doente" = o outro chat do Claude).
+- Usa outro chat do Claude (sessão `session_01HxkLZ39qNcojn1KXz9HyzE`) que cuida da arte no Google Flow e do navegador.
+
+## 3. Style & communication
+- **Language:** português do Brasil, simples.
+- **Tone:** direto, honesto; admitir quando algo ficou ruim.
+- **Reply length:** curta; sem jargão técnico.
+- **Formatting:** bullets curtos; mostrar imagens/vídeo (SendUserFile) em vez de descrever.
+- **Working style:** usar ferramentas de criação de verdade (Blender, pacotes profissionais, Higgsfield, Google Flow), não "força do braço" no código; mostrar ao Bruno antes de publicar.
+- **Avoid:** desenhar personagens/cenários por código; mostrar tela estática e dizer que está bom; textos longos.
+
+## 4. Hard rules (word for word)
+1. "O Davi já tá pronto, não vai mexer em nada" (modelo 3D `davi.glb` intocado).
+2. Não comprar créditos (Higgsfield, ElevenLabs) sem perguntar ao Bruno.
+3. Nunca commitar nem mostrar tokens (UPLOAD_TOKEN, EXPO_TOKEN).
+4. Mostrar ao Bruno antes de publicar (deploy).
+5. "Se não for botar NPC 3D, você tira."
+6. "Não, você não vai refazer, você vai mandar o prompt pra ele refazer" — pedidos de arte/navegador vão como prompt para o outro chat (Google Flow).
+7. Trabalhar só no repositório `imperioprogressivasoficial/jogobiblico`.
+8. Personagens novos têm que ser "3D igual o Davi".
+
+## 5. Corrections log
+| # | Claude did | The user wanted |
+|---|---|---|
+| 1 | Visual com contorno grosso e pergaminho | "feio, velho" → visual moderno |
+| 2 | Visual vidro/limpo | "não tá 3D… Disney, Fortnite. Personagem na capa… parecendo a introdução de um jogo" |
+| 3 | NPCs no lobby feitos por código | "ficou horrível" → removidos |
+| 4 | Logo 3D feita no Blender por script | "A logo 3D está horrível" → logo gerada no Google Flow |
+| 5 | Golias como foto (painel 2D) na luta | não quer foto; quer 3D |
+| 6 | Botão de fogo na corrida | removido |
+| 7 | Crédito "Império Progressivas" na abertura | "não precisa mostrar" → removido |
+| 8 | Personagens montados por código (ex.: Sansão) | "tem que criar personagem 3D igual o Davi" |
+| 9 | Davi pequeno no lobby | câmera aproximada |
+| 10 | Abertura = foto parada | abertura com personagens animados, cenário com movimento |
+| 11 | Remendos tela a tela | jogo "super saturado", cenário e animações horríveis, falta onboarding → refazer com pacotes profissionais |
+| 12 | Interpretou "ideias de nome" como recusa | Bruno QUER ideias de nome (Universe, God, fé, Davi, aventura, PT/EN) |
+
+## 6. Decisions
+| Decision | Why |
+|---|---|
+| Nome provisório "Universo da Fé"; nome final em aberto | "Godverse" já existe na Play Store |
+| Logo provisória = opção 3 do Google Flow (empilhada com contorno) | aguardando escolha do Bruno (1/2/3) |
+| Abertura = cena 3D ao vivo (Davi animado, câmera de cinema, nuvens, brilhos) | Bruno rejeitou imagem parada |
+| Cenários/animações com pacotes CC0 da Quaternius | Bruno: "use esses pacotes gratuitos, as animações, tudo" |
+| Fases 1–2 grátis; 3+ pedem código de acesso | modelo de venda (código externo, sem pagamento no app) |
+| Menu sem "Heróis" e "Mapas" | foco só no Davi |
+
+## 7. Changed / rejected
+- ❌ Unity (não resolve: problema é arte, servidor sem GPU).
+- ❌ Logo por código/Blender.
+- ❌ NPCs e personagens procedurais.
+- ❌ Golias foto/billboard.
+- Abertura com arte 2D de Davi+Golias → cena 3D ao vivo.
+- Download Google Drive anônimo da Quaternius → "Quota exceeded"; itch.io bloqueado → OpenGameArt funciona.
+
+## 8. Data & facts (exact)
+- Repo local: `/home/user/jogobiblico`, branch `main`, app em `david-runner/` (React 19 + TS + Three.js + Vite), wrapper Expo em `david-runner-expo/` (`npm run sync-game`).
+- Testes: `npx vitest run` → 26 passam. Typecheck: `npx tsc --noEmit -p .` em `david-runner`.
+- Preview local: `npx vite preview --port 4312 --strictPort` (em `david-runner`).
+- Deploy (só após OK do Bruno): em `/home/user/jogobiblico`: `DR_UPLOAD_TOKEN=[secret removed: re-enter it] bash deploy/vps/publicar.sh`; depois Hostinger `vps_docker_restart` {virtualMachineId:1969277, projectName:"david-runner"}; conferir `https://srv1969277.hstgr.cloud/david-runner/jogar/` = 200.
+- Higgsfield: plano Plus, 219,5 créditos, conta em "grace period" (generate_3d recusado: "daily generation limit for your grace period"); custo meshy_v7_image_to_3d = 38 créditos/personagem; media_id da arte do Golias `08ec511e-cd50-48df-83d9-1bc59b8f738f`; tarefa agendada `trig_01R2giq8yHzyQa7ycjF7P8fv` (2026-12-24T13:04Z).
+- IDs Drive (arte Google Flow): samuel `1U7kA3tv6FICzE_w9UHLUMjedPu8J6JYH`, jesse `1ZwjgTKkNltUw8SoPpbU7vxjdEWM2nEbb`, saul `1Ry3IzYHTZ-jAN0BdYff3OYUVR8pfmStC`, eliabe `1mY6yL9frmYdnPjRyNnqbViVSYoROj55n`, golias `1VBBlip1o4s0h30rnUBTqoA0_rYa5aeME`.
+- Logos (Drive): 1-linha `18_n4xc3cNHNXmJZ6MNHK-J5kO5ZxNPli`, 2-empilhada `1e8KSGKfzCPF84QB9bcsLGpUxitafDVQW`, 3-arco `1JZhUWNr9yUmk4CIsSGB1FkK8etRHUf6l`. Recorte: remover branco ligado à borda (flood fill), sombra vira preto translúcido (rembg abre buracos no branco das letras).
+- Pacotes Quaternius CC0 (OpenGameArt, `curl -sL`):
+  - `https://opengameart.org/sites/default/files/stylized_nature_megakitstandard.zip` (104088529 bytes, OK)
+  - `https://opengameart.org/sites/default/files/medieval_village_megakitstandard.zip` (veio truncado 65 MB; rebaixar com `-C -`)
+  - `https://opengameart.org/sites/default/files/universal_animation_librarystandard.zip` (14541205 bytes, OK)
+  - `https://opengameart.org/sites/default/files/universal_animation_library_2standard.zip` (10257419 bytes, OK)
+  - Animais (Ultimate Animated Animals): Drive `1uJ3N5HfB7jKTseJUNQr3N4YaN0UuEtHk` (quota exceeded no download anônimo).
+- Esqueleto do Davi (24 ossos): Hips, Spine02, Spine01, Spine, neck, Head, head_end, headfront, Left/RightShoulder, Left/RightArm, Left/RightForeArm, Left/RightHand, Left/RightUpLeg, Left/RightLeg, Left/RightFoot, Left/RightToeBase; animações atuais: run, jump, idle.
+- Esqueleto UAL: Rigify `root`, `DEF-hips`, `DEF-spine.001..003`, `DEF-neck`, `DEF-head`, `DEF-shoulder.L`, `DEF-upper_arm.L`, `DEF-forearm.L`, `DEF-hand.L` … (53 ossos). Arquivos: `Animation Library[Standard]/Godot/AnimationLibrary_Godot_Standard.glb` (46 anims) e `Universal Animation Library 2 [Standard]/Unreal-Godot/UAL2_Standard.glb` (43 anims).
+- Animações úteis UAL: Sprint_Loop, Jog_Fwd_Loop, Jump_Start, Jump_Loop, Jump_Land, Roll, Hit_Chest, Dance_Loop, Idle_Loop, Idle_Talking_Loop, Walk_Loop; UAL2: Slide_Start, Slide_Loop, Slide_Exit, OverhandThrow (funda), Yes, Idle_FoldArms_Loop, Hit_Knockback.
+- Nature MegaKit glTF: CommonTree_1–5, Pine_1–5, TwistedTree_1–5, DeadTree_1–5, Bush_Common(_Flowers), Rock_Medium_1–3, Pebble_*, RockPath_*, Grass_*, Flower_*, Fern_1, Clover_*, Mushroom_*, Plant_*.
+- Blender: `bpy` 5.0.1 instalável com `uv` em venv Python 3.11 (`uv venv -p 3.11 blend; VIRTUAL_ENV=blend uv pip install bpy`); render Cycles CPU (4 núcleos, sem GPU).
+- Ideias de nome já enviadas: Heróis da Fé / Faith Heroes (recomendados), Aventuras da Fé, Mundo da Fé, Jornada da Fé, Aventura com Deus, Universo Bíblico, Pequenos Heróis da Fé, Faith Universe, Faith Adventure, God's Adventure, Universe of Faith, Bible Heroes Adventure, Faith Quest, Faith Universo, Universo Faith, Fé Adventure, Adventure da Fé, Universo Kids da Fé, Davi: A Aventura da Fé, Davi e o Gigante, Davi Adventure, Little Davi, Davi Hero.
+
+## 9. People, terms & names
+- **People:** Bruno Batista (CEO, decide tudo); Tássia Carvalho (sócia); Vinícius (Marketing/Tecnologia/Comercial).
+- **Terms:** "o outro chat"/"Claude doente" = sessão `session_01HxkLZ39qNcojn1KXz9HyzE` (arte Google Flow + navegador; responder com send_message); "foguinho" = botão de poder/carruagem (removido).
+- **Names in use:** `src/assets/logo-universo.webp` (logo, troca num arquivo só); `src/assets/heroes/davi.glb`; `src/assets/cast/*.webp`; `src/assets/scene/*.webp` (vale, noite, pastagem, palacio, acampamento); `src/data/cast.ts`; `src/data/stages.ts`; `src/ui/tema-aventura.css`; `src/game/CameraController.ts` (modo `'title'`); `src/game/bosses/GoliasBoss.ts` (aceita `src/assets/bosses/golias.glb` opcional); `src/game/models/glbHero.ts`; `src/game/PlayerController.ts` (`heroReady`); `src/ui/screens/OnboardingScreen.tsx`.
+- Fases: davi-1-pastor, davi-2-uncao, davi-3-harpa, davi-4-recado, davi-5-armadura, davi-6-riacho (pedras), davi-golias.
+
+## 10. Work state
+| Item | Status | Version / location | Notes |
+|---|---|---|---|
+| 7 fases de Davi | funcionando (teste ponta a ponta OK) | main | não publicado |
+| Abertura 3D ao vivo | feita | SplashScreen + CameraController 'title' | Davi às vezes fica de lado; outros personagens só quando houver 3D |
+| Logo | provisória (opção 3) | logo-universo.webp | aguardando escolha/nome |
+| Cenário (rua/campo) | feio, procedural | EnvironmentManager/scenery | trocar por Nature + Medieval Village MegaKit |
+| Animações do Davi | só run/jump/idle | davi.glb | retarget UAL→Davi no Blender (sem mexer na malha) |
+| Cores | supersaturadas | PostFX/Atmosphere | ajustar tone mapping/luz |
+| Onboarding/cadastro | existe, visual antigo | OnboardingScreen.tsx | refazer no visual novo e mostrar fluxo |
+| Golias 3D e outros personagens | bloqueado | Higgsfield grace period | 5 personagens × 38 créditos |
+| Publicação | não feita | — | só com OK do Bruno |
+
+## 11. Next steps
+1. **Next action:** baixar os pacotes (section 8) no container novo, montar no Blender uma cena-teste do campo de Belém com Nature MegaKit + Davi com animação Sprint_Loop retargetada, renderizar e mandar imagem/vídeo ao Bruno.
+2. Retarget no Blender das animações UAL (Sprint, Jump, Slide, Roll, Hit, Dance, OverhandThrow, Idle, Yes) para o esqueleto do Davi; exportar novo GLB com as mesmas malhas.
+3. Trocar o cenário procedural da corrida e do lobby pelos modelos dos pacotes (Three.js), reduzir saturação.
+4. Refazer onboarding/cadastro no visual novo e gravar o fluxo completo.
+5. Rodar tsc, vitest e o teste das 7 fases; mostrar ao Bruno; publicar só com OK.
+
+## 12. Open questions ⚠️
+- Qual logo (1, 2 ou 3) e qual nome final?
+- Bruno vai regularizar a assinatura da Higgsfield (grace period) para gerar Golias, Samuel, Jessé, Saul e Eliabe em 3D?
+- Publicar a versão atual antes ou esperar os personagens 3D?
+
+## 13. Re-attach checklist
+- Nothing to attach. (Tudo está no repositório ou nos links da seção 8.)
+
+---
+<sub>Audit: 13/13 sections · 8 rules · 12 corrections · 40+ data points · secrets removed: yes · generated by active-memory</sub>
