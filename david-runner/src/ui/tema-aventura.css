@@ -854,3 +854,18 @@ h3,
 .intro-bg {
   background-position: center 40% !important;
 }
+/* logo renderizada no Blender */
+.intro-logo {
+  top: 5vh !important;
+}
+.intro-logo-img {
+  width: min(92vw, 460px);
+  height: auto;
+  filter: drop-shadow(0 10px 24px rgba(10, 6, 40, 0.55));
+  animation: logoFloat 4s 2s ease-in-out infinite;
+}
+@keyframes logoFloat {
+  50% {
+    transform: translateY(-6px) rotate(-0.6deg);
+  }
+}
