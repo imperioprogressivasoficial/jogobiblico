@@ -204,8 +204,8 @@ export const MAPS: MapDef[] = [
       sunIntensity: 2.2,
       hemiSky: '#d8f0ff',
       hemiGround: '#6f9a4a',
-      road: { pattern: 'dirt', base: '#a8865c', stones: ['#b8966a', '#9a7a52', '#c4a478'], grout: '#8a6a45' },
-      side: { base: '#7cc456', speckles: ['#6ab048', '#92d468', '#5ea040'] },
+      road: { pattern: 'dirt', base: '#b09272', stones: ['#b8966a', '#9a7a52', '#c4a478'], grout: '#8a6a45' },
+      side: { base: '#86ad5c', speckles: ['#78a050', '#94b96a', '#6e9548'] },
       curb: '#8f8a7e',
       sideProps: [
         { id: 'arvore', weight: 4 },

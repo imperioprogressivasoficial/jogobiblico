@@ -91,12 +91,12 @@ export interface GradeParams {
 
 export const GRADE: GradeParams = {
   mode: 0,
-  agxPower: 1.38,
-  agxSat: 1.35,
+  agxPower: 1.22,
+  agxSat: 1.08,
   whiteBalance: [1.05, 1.0, 0.93],
   shadowTint: [-0.25, 0.05, 0.5],
-  saturation: 0.94,
-  contrast: 0.22,
+  saturation: 0.9,
+  contrast: 0.16,
 };
 
 const f = (n: number) => n.toFixed(4);

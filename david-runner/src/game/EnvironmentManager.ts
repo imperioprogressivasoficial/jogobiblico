@@ -8,6 +8,7 @@ import { Atmosphere } from './Atmosphere';
 import { makeRoadTexture, makeSideTexture } from './textures';
 import { Rng } from './rng';
 import { buildVerge } from './scenery/verge';
+import { KIT_FAR, KIT_GROUND, KIT_NEAR, kitPiece, loadNatureKit, natureKitReady, type KitPiece } from './scenery/natureKit';
 
 interface Slot {
   mesh: THREE.Mesh | null;
@@ -19,6 +20,8 @@ interface Segment {
   slots: Slot[];
   bunting: THREE.Mesh | null;
   verge: THREE.Mesh | null;
+  /** Peças do pacote profissional de natureza (árvores, pedras, capim...). */
+  kit: THREE.Group;
 }
 
 const SEGMENTS_AHEAD = 7;
@@ -61,6 +64,10 @@ export class EnvironmentManager {
   constructor(scene: THREE.Scene) {
     scene.add(this.root);
     this.atmosphere = new Atmosphere(scene);
+    // pacote de natureza: quando chegar, redecora os mapas de campo
+    loadNatureKit().then(() => {
+      if (this.useKit()) for (const seg of this.segments) this.decorate(seg);
+    });
 
     this.roadGeo = new THREE.PlaneGeometry(ROAD_HALF_WIDTH * 2, SEGMENT_LENGTH);
     this.roadGeo.rotateX(-Math.PI / 2);
@@ -68,9 +75,9 @@ export class EnvironmentManager {
     const sideW = 70;
     const l = new THREE.PlaneGeometry(sideW, SEGMENT_LENGTH);
     l.rotateX(-Math.PI / 2);
-    l.translate(-(ROAD_HALF_WIDTH + 0.5 + sideW / 2), -0.02, 0);
+    l.translate(-(ROAD_HALF_WIDTH + sideW / 2), -0.02, 0);
     const r = l.clone();
-    r.translate(2 * (ROAD_HALF_WIDTH + 0.5 + sideW / 2), 0, 0);
+    r.translate(2 * (ROAD_HALF_WIDTH + sideW / 2), 0, 0);
     const uvScale = (g: THREE.BufferGeometry) => {
       const uv = g.getAttribute('uv') as THREE.BufferAttribute;
       for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) * 2);
@@ -88,7 +95,8 @@ export class EnvironmentManager {
       side.receiveShadow = true;
       group.add(road, side);
       this.root.add(group);
-      this.segments.push({ group, slots: SLOT_LAYOUT.map(() => ({ mesh: null, id: null })), bunting: null, verge: null });
+      this.segments.push({ group, slots: SLOT_LAYOUT.map(() => ({ mesh: null, id: null })), bunting: null, verge: null, kit: new THREE.Group() });
+      group.add(this.segments[this.segments.length - 1].kit);
     }
   }
 
@@ -153,6 +161,62 @@ export class EnvironmentManager {
     for (const seg of this.segments) this.decorate(seg);
   }
 
+  /** Mapas de campo aberto usam o pacote profissional no lugar das árvores feitas em código. */
+  private useKit(): boolean {
+    return !!this.theme && natureKitReady() && (this.theme.verge === 'campo' || this.theme.backdrop === 'vale');
+  }
+
+  private pickKit(list: { id: KitPiece; w: number; s: [number, number] }[]): { id: KitPiece; s: number } {
+    let total = 0;
+    for (const p of list) total += p.w;
+    let r = this.rng.next() * total;
+    for (const p of list) {
+      r -= p.w;
+      if (r <= 0) return { id: p.id, s: this.rng.range(p.s[0], p.s[1]) };
+    }
+    return { id: list[0].id, s: list[0].s[0] };
+  }
+
+  private placeKit(seg: Segment, id: KitPiece, x: number, z: number, s: number): void {
+    const o = kitPiece(id);
+    if (!o) return;
+    o.position.set(x, 0, z);
+    o.rotation.y = this.rng.range(0, Math.PI * 2);
+    o.scale.setScalar(s);
+    seg.kit.add(o);
+  }
+
+  /** Natureza profissional: árvores e arbustos na beira, mata ao fundo, capim e flores no gramado. */
+  private decorateKit(seg: Segment): void {
+    const L = SEGMENT_LENGTH;
+    for (const side of [-1, 1]) {
+      // beira (perto da estrada)
+      for (let k = 0; k < 3; k++) {
+        const p = this.pickKit(KIT_NEAR);
+        const z = -L / 2 + (k + 0.5) * (L / 3) + this.rng.range(-2, 2);
+        this.placeKit(seg, p.id, side * (ROAD_HALF_WIDTH + 3.2 + this.rng.range(0, 2.2)), z, p.s);
+      }
+      // mata ao fundo (duas fileiras)
+      for (let k = 0; k < 4; k++) {
+        const p = this.pickKit(KIT_FAR);
+        const z = -L / 2 + (k + 0.5) * (L / 4) + this.rng.range(-2.5, 2.5);
+        this.placeKit(seg, p.id, side * (ROAD_HALF_WIDTH + 9 + this.rng.range(0, 10)), z, p.s);
+      }
+      // beira da trilha: tufos de capim e pedrinhas no lugar do meio-fio
+      for (let k = 0; k < 9; k++) {
+        const z = -L / 2 + (k + 0.5) * (L / 9) + this.rng.range(-0.6, 0.6);
+        const x = side * (ROAD_HALF_WIDTH + this.rng.range(0.05, 0.6));
+        if (this.rng.chance(0.3)) this.placeKit(seg, 'pebble', x, z, this.rng.range(0.8, 1.4));
+        else this.placeKit(seg, this.rng.chance(0.5) ? 'grass_a' : 'clover', x, z, this.rng.range(0.45, 0.7));
+      }
+      // capim, flores e samambaias
+      for (let k = 0; k < 7; k++) {
+        const id = this.rng.pick(KIT_GROUND);
+        this.placeKit(seg, id, side * (ROAD_HALF_WIDTH + 1.4 + this.rng.range(0, 7)), this.rng.range(-L / 2, L / 2), this.rng.range(0.55, 0.9));
+      }
+    }
+  }
+
   private pickProp(): string {
     let total = 0;
     for (const p of this.propWeights) total += p.weight;
@@ -183,10 +247,23 @@ export class EnvironmentManager {
 
   private decorate(seg: Segment): void {
     if (!this.theme) return;
+    seg.kit.clear();
+    const kit = this.useKit();
+    if (kit) this.decorateKit(seg);
+    // no campo o meio-fio de pedra some: a beira vira capim e pedrinhas
+    const curb = seg.group.children.find((c) => c.userData.curb);
+    if (curb) curb.visible = !kit;
     SLOT_LAYOUT.forEach((layout, i) => {
       const slot = seg.slots[i];
       if (slot.mesh) this.releaseProp(slot.mesh);
-      const id = this.pickProp();
+      slot.mesh = null;
+      slot.id = null;
+      let id = this.pickProp();
+      // com o pacote, as árvores/arbustos/pedras de código saem; ficam só acampamentos e rebanhos, de vez em quando
+      if (kit) {
+        if (id !== 'acampamento' && id !== 'rebanho') return;
+        if (!layout.far || !this.rng.chance(0.5)) return;
+      }
       const m = this.acquireProp(id);
       if (layout.far) {
         m.position.set(layout.side * (ROAD_HALF_WIDTH + 11 + this.rng.range(0, 5)), 0, layout.z + this.rng.range(-8, 8));

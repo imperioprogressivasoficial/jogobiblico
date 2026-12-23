@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { ROAD_HALF_WIDTH, SEGMENT_LENGTH } from '../config';
 import { GeoBuilder } from '../models/geo';
-import { palm, rock, tree, type Palette } from '../models/shapes';
+import { palm, rock, type Palette } from '../models/shapes';
 import { Rng } from '../rng';
 
 /**
@@ -122,18 +122,7 @@ function campo(b: GeoBuilder, p: Palette, rng: Rng, sx: SX, v: number): void {
     b.cone(0.12, h, 3, i % 3 ? p.leaf : p.leafDark, { pos: [sx(x), h / 2, z], rot: [0, rng.range(0, 3), rng.range(-0.3, 0.3)] });
     if (i % 4 === 0) b.sphere(0.07, 5, 4, ['#ffffff', '#ffd23f', '#ff7eb3', '#7fb3ff'][i % 4 === 0 ? (i / 4) % 4 : 0], { pos: [sx(x), h + 0.04, z] });
   }
-  // moitas e um cogumelo
-  for (let i = 0; i < 3; i++) {
-    const z = -L / 2 + 3 + i * 8 + rng.range(-1.5, 1.5);
-    b.ico(0.5 + rng.range(0, 0.25), 0, i % 2 ? p.leaf : p.leafDark, { pos: [sx(X0 + 3.4), 0.35, z], scale: [1.3, 0.8, 1], jitter: 0.1 });
-  }
-  if (v % 2 === 0) {
-    b.cyl(0.07, 0.09, 0.3, 6, '#f3e6cc', { pos: [sx(X0 + 1.2), 0.15, -L / 3] });
-    b.sphere(0.2, 8, 5, '#e2574c', { pos: [sx(X0 + 1.2), 0.32, -L / 3], scale: [1, 0.6, 1] });
-    for (const [dx, dz] of [[0.08, 0.06], [-0.1, 0.02], [0.02, -0.1]]) b.sphere(0.035, 4, 3, '#ffffff', { pos: [sx(X0 + 1.2 + dx), 0.42, -L / 3 + dz] });
-  }
-  // árvore maior num ponto só
-  if (v % 2 === 1) tree(b, p, sx(X0 + 3.6), L / 2 - 4, 0.8, 'round');
+  // moitas, cogumelos e árvores agora vêm do pacote profissional de natureza (natureKit)
 }
 
 /** Egito: canal de irrigação com papiros e flores de lótus, pedras pintadas na borda. */
