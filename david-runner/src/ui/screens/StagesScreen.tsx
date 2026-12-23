@@ -46,7 +46,7 @@ export function StagesScreen() {
                 <div className="jm-info">
                   <strong>{s.title}</strong>
                   <small>{s.reference}</small>
-                  <span className={`jm-badge ${cleared ? 'done' : ''}`}>{locked ? '🔒 Bloqueada' : cleared ? '✔ Concluída' : isCur ? '▶ Jogar agora' : 'Jogar de novo'}</span>
+                  <span className={`jm-badge ${cleared ? 'done' : isCur ? 'now' : ''}`}>{locked ? '🔒 Bloqueada' : cleared ? '✔ Concluída' : isCur ? '▶ Jogar agora' : 'Jogar de novo'}</span>
                 </div>
               </div>
             );
