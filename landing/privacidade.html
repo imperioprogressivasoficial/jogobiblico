@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Política de Privacidade · Jogo Bíblico</title>
+<meta name="description" content="Como o Jogo Bíblico trata os dados das famílias e das crianças: o progresso fica no aparelho, sem anúncios, sem rastreamento e sem chat livre." />
+<meta name="theme-color" content="#FBF7EF" />
+<link rel="canonical" href="https://srv1969277.hstgr.cloud/david-runner/privacidade.html" />
+<link rel="icon" href="img/icon-192.png" type="image/png" />
+<link rel="preload" href="fonts/fraunces.woff2" as="font" type="font/woff2" crossorigin />
+<link rel="preload" href="fonts/nunito.woff2" as="font" type="font/woff2" crossorigin />
+<style>
+/* Mesmos tokens da landing (index.html / DESIGN.md). */
+@font-face{font-family:'Fraunces';src:url(fonts/fraunces.woff2) format('woff2');font-weight:100 900;font-display:swap}
+@font-face{font-family:'Nunito';src:url(fonts/nunito.woff2) format('woff2');font-weight:200 1000;font-display:swap}
+@font-face{font-family:'Lilita One';src:url(fonts/lilita.woff2) format('woff2');font-weight:400;font-display:swap}
+:root{
+  --paper:#FBF7EF; --paper-2:#F5EDDD; --paper-3:#EBDFC8; --white:#FFFFFF;
+  --ink:#1D2340; --ink-2:#444B69; --ink-3:#5E6483;
+  --line:rgba(29,35,64,.12); --line-2:rgba(29,35,64,.2);
+  --clay:#BF4A2A; --clay-d:#9C3819; --clay-l:#F7DDD0;
+  --gold:#E2A62E; --gold-l:#F9E8BD;
+  --olive:#4F7052; --olive-l:#DEE9D6;
+  --night:#1B2145; --on-night:#E9E6F5; --on-night-2:#B9BCD8;
+  --f-display:'Fraunces','Iowan Old Style','Palatino Linotype',Georgia,serif;
+  --f-body:'Nunito',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+  --f-game:'Lilita One','Arial Rounded MT Bold',system-ui,sans-serif;
+  --t-h1:clamp(2rem,1.2rem + 3.6vw,3.2rem);
+  --t-h2:clamp(1.35rem,1.15rem + .9vw,1.7rem);
+  --t-body:1.0625rem; --t-small:.9375rem; --t-micro:.8125rem;
+  --s2:8px; --s3:12px; --s4:16px; --s5:24px; --s6:32px; --s7:48px; --s8:64px;
+  --gutter:clamp(16px,4.5vw,32px);
+  --r-sm:10px; --r-md:16px; --r-lg:24px;
+  --sh-1:0 1px 2px rgba(29,35,64,.06),0 3px 10px rgba(29,35,64,.05);
+}
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;scroll-behavior:smooth}
+body{margin:0;font-family:var(--f-body);font-size:var(--t-body);font-weight:500;line-height:1.65;color:var(--ink-2);background:var(--paper);-webkit-font-smoothing:antialiased}
+img{display:block;max-width:100%;height:auto}
+a{color:var(--clay-d);text-underline-offset:3px}
+h1,h2,h3{font-family:var(--f-display);font-weight:600;font-variation-settings:'SOFT' 100;color:var(--ink);line-height:1.12;letter-spacing:-.02em;text-wrap:balance;margin:0}
+h1{font-size:var(--t-h1)}
+h2{font-size:var(--t-h2);margin-top:var(--s7);margin-bottom:var(--s3)}
+h3{font-family:var(--f-body);font-weight:800;font-size:1.05rem;letter-spacing:0;margin-top:var(--s5);margin-bottom:var(--s2)}
+p,ul{margin:0 0 var(--s4)}
+ul{padding-left:1.2em}
+li{margin-bottom:6px}
+strong{font-weight:800;color:var(--ink)}
+:focus-visible{outline:3px solid var(--ink);outline-offset:3px;border-radius:6px}
+.wrap{width:min(760px,100% - 2*var(--gutter));margin-inline:auto}
+.top{padding-top:env(safe-area-inset-top);border-bottom:1px solid var(--line);background:rgba(251,247,239,.92)}
+.top .wrap{display:flex;align-items:center;justify-content:space-between;gap:var(--s4);height:64px}
+.brand{display:inline-flex;align-items:center;gap:10px;text-decoration:none;font-family:var(--f-game);font-size:1.2rem;color:var(--ink);letter-spacing:.01em;white-space:nowrap}
+.brand img{width:36px;height:36px;border-radius:10px;box-shadow:var(--sh-1)}
+.back{font-weight:800;font-size:var(--t-small);color:var(--ink-2);text-decoration:none}
+.back:hover{color:var(--ink)}
+main{padding-block:var(--s7) var(--s8)}
+.eyebrow{font-weight:800;font-size:var(--t-micro);letter-spacing:.08em;text-transform:uppercase;color:var(--clay-d);margin-bottom:var(--s3)}
+.lead{font-size:1.15rem;color:var(--ink-2);margin-top:var(--s4)}
+.meta{font-size:var(--t-small);color:var(--ink-3)}
+.card{background:var(--white);border:1px solid var(--line);border-radius:var(--r-lg);padding:var(--s5);box-shadow:var(--sh-1);margin:var(--s6) 0}
+.card ul{list-style:none;padding:0;margin:0}
+.card li{display:flex;gap:10px;margin-bottom:10px}
+.card li:last-child{margin-bottom:0}
+.card li::before{content:"";flex:none;width:10px;height:10px;margin-top:.55em;border-radius:50%;background:var(--olive)}
+.tbl{width:100%;border-collapse:collapse;font-size:var(--t-small);margin:var(--s4) 0 var(--s5);background:var(--white);border-radius:var(--r-md);overflow:hidden;box-shadow:var(--sh-1)}
+.tbl th,.tbl td{text-align:left;vertical-align:top;padding:12px 14px;border-bottom:1px solid var(--line)}
+.tbl th{background:var(--paper-2);color:var(--ink);font-weight:800}
+.tbl tr:last-child td{border-bottom:0}
+.note{background:var(--gold-l);border-radius:var(--r-md);padding:var(--s4) var(--s5);color:var(--ink)}
+.foot{background:var(--night);color:var(--on-night-2);font-size:var(--t-small);padding-block:var(--s7) calc(var(--s6) + env(safe-area-inset-bottom))}
+.foot a{color:#fff}
+@media (max-width:560px){
+  .tbl thead{display:none}
+  .tbl tr{display:block;border-bottom:1px solid var(--line)}
+  .tbl td{display:block;border:0;padding:6px 14px}
+  .tbl td:first-child{padding-top:12px;font-weight:800;color:var(--ink)}
+  .tbl td:last-child{padding-bottom:12px}
+}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="./"><img src="img/icon-192.png" width="36" height="36" alt="" /><span>Jogo Bíblico</span></a>
+    <a class="back" href="./">Voltar ao início</a>
+  </div>
+</header>
+
+<main class="wrap">
+  <p class="eyebrow">Política de Privacidade</p>
+  <h1>Como cuidamos dos dados da sua família</h1>
+  <p class="lead">O Jogo Bíblico é um app para crianças de 4 a 12 anos, usado com o consentimento e o acompanhamento dos pais ou responsáveis. Coletamos o mínimo possível. Quase tudo fica guardado só no aparelho.</p>
+  <p class="meta">Última atualização: 23 de dezembro de 2026. Vale para o app Android (código interno "David Runner", pacote br.com.imperioprogressivas.davidrunner), para a versão de teste no navegador e para este site.</p>
+
+  <div class="card" aria-label="Resumo">
+    <ul>
+      <li><span><strong>Sem anúncios</strong> e sem ferramentas de propaganda ou de rastreamento.</span></li>
+      <li><span><strong>Sem análise de uso</strong> (analytics): não medimos o que a criança faz no app.</span></li>
+      <li><span><strong>O progresso fica no aparelho.</strong> Não existe conta nem cadastro em servidor.</span></li>
+      <li><span><strong>Nada é vendido dentro do app</strong> e nenhum dado de pagamento passa por ele.</span></li>
+      <li><span><strong>Sem chat livre:</strong> no Mundo Aberto só existem frases prontas e gestos.</span></li>
+      <li><span><strong>Não vendemos nem compartilhamos</strong> dados com terceiros.</span></li>
+    </ul>
+  </div>
+
+  <h2>1. Quem é o responsável</h2>
+  <p>O controlador dos dados é a <strong>Império Progressivas</strong>, que desenvolve o Jogo Bíblico. Para qualquer dúvida ou pedido sobre privacidade, escreva para <strong>[EMAIL DE CONTATO]</strong>. Esse é também o canal do nosso encarregado de dados (LGPD, art. 41).</p>
+
+  <h2>2. O que fica só no seu aparelho</h2>
+  <p>Estes dados são gravados no armazenamento interno do app (no próprio celular ou tablet) e <strong>não são enviados para nós</strong>:</p>
+  <ul>
+    <li>Perfil da criança: primeiro nome ou apelido, menino/menina e o herói escolhido.</li>
+    <li>Progresso no jogo: histórias concluídas, recordes, moedas e itens do jogo, conquistas e configurações.</li>
+    <li>Área dos pais: o PIN e, se você preencher, o seu e-mail. Eles servem só para proteger a área dos pais e ficam no aparelho.</li>
+    <li>Um número aleatório que identifica a instalação (veja o item 3).</li>
+    <li>O código de acesso da família, quando ativado.</li>
+  </ul>
+  <p>Se você desinstalar o app ou apagar os dados dele nas configurações do Android, tudo isso é apagado. Nós não temos cópia.</p>
+
+  <h2>3. O que chega ao nosso servidor</h2>
+  <p>O app só fala com o nosso servidor em duas situações. A comunicação é sempre criptografada (HTTPS/WSS).</p>
+  <table class="tbl">
+    <thead><tr><th>Quando</th><th>O que é enviado</th><th>O que guardamos</th></tr></thead>
+    <tbody>
+      <tr>
+        <td>O responsável ativa um código de acesso na área dos pais (protegida por PIN), e o app confere o código ao abrir</td>
+        <td>O código de acesso e um número aleatório da instalação, criado pelo próprio app. Não é o número do aparelho, do chip nem o ID de publicidade.</td>
+        <td>O código, o plano, a validade e os números aleatórios das instalações ligadas a ele (até 3). Nenhum dado da criança.</td>
+      </tr>
+      <tr>
+        <td>A criança entra no Mundo Aberto (modo online)</td>
+        <td>Primeiro nome ou apelido (só letras, até 12, com filtro de palavrões), o herói e a roupa escolhidos, a posição do personagem na praça do jogo e as frases prontas ou gestos escolhidos.</td>
+        <td>Nada. Esses dados ficam na memória do servidor só enquanto a criança está conectada e somem quando ela sai.</td>
+      </tr>
+    </tbody>
+  </table>
+  <p>No Mundo Aberto, os outros jogadores da mesma sala veem o apelido, o herói e as frases prontas. Não existe texto livre, troca de fotos, voz, vídeo nem mensagem privada. Por isso, oriente a criança a usar um apelido em vez do nome completo.</p>
+  <p>Como qualquer servidor na internet, o nosso recebe o endereço IP de quem se conecta. Usamos o IP por poucos minutos para limitar tentativas repetidas de adivinhar códigos. Registros técnicos de acesso (IP, data e hora) podem ser mantidos pelo prazo exigido pelo Marco Civil da Internet (Lei 12.965/2014, art. 15), de 6 meses, e só são usados para segurança ou por ordem judicial.</p>
+
+  <h2>4. O que não fazemos</h2>
+  <ul>
+    <li>Não pedimos localização, câmera, microfone, contatos, fotos ou arquivos.</li>
+    <li>Não usamos o ID de publicidade do Android.</li>
+    <li>Não mostramos anúncios e não usamos ferramentas de terceiros de análise, publicidade ou redes sociais.</li>
+    <li>Não criamos perfil de comportamento da criança.</li>
+    <li>Não vendemos, alugamos nem compartilhamos dados.</li>
+    <li>Não mostramos preços nem links de compra dentro do app.</li>
+  </ul>
+
+  <h2>5. Crianças e consentimento dos pais</h2>
+  <p>Seguimos o Estatuto da Criança e do Adolescente e a LGPD (art. 14): dados de crianças só são tratados no melhor interesse delas e com o consentimento de um dos pais ou responsável. Na prática:</p>
+  <ul>
+    <li>A primeira configuração do app e a área dos pais são feitas pelo adulto e protegidas por PIN.</li>
+    <li>A ativação do código de acesso só acontece na área dos pais.</li>
+    <li>O Mundo Aberto não tem chat livre e não guarda nada.</li>
+    <li>Coletamos só o necessário para o jogo funcionar.</li>
+  </ul>
+  <p>Se você acredita que algum dado de uma criança foi tratado sem o seu consentimento, fale com a gente pelo e-mail abaixo e nós apagamos.</p>
+
+  <h2>6. Para que usamos os dados e com qual base legal</h2>
+  <ul>
+    <li><strong>Liberar o jogo completo</strong> no aparelho certo e limitar o uso do código a 3 aparelhos da família: execução do contrato com a família (LGPD, art. 7º, V).</li>
+    <li><strong>Mostrar os jogadores na praça do Mundo Aberto:</strong> consentimento do responsável (art. 14, § 1º).</li>
+    <li><strong>Segurança e prevenção de abuso</strong>, como limitar tentativas de código: legítimo interesse e cumprimento de obrigação legal (art. 7º, II e IX).</li>
+  </ul>
+
+  <h2>7. Onde ficam os dados e por quanto tempo</h2>
+  <p>O nosso servidor fica em um provedor de hospedagem contratado (Hostinger), que pode estar fora do Brasil. O provedor só armazena e processa os dados por nossa conta, e a transferência segue o art. 33 da LGPD.</p>
+  <ul>
+    <li>Códigos de acesso e números das instalações: enquanto o código valer e por até 12 meses depois do vencimento, para atender a família em caso de suporte. Depois disso, são apagados.</li>
+    <li>Dados do Mundo Aberto: só durante a conexão.</li>
+    <li>Registros técnicos de acesso: 6 meses.</li>
+  </ul>
+
+  <h2>8. Seus direitos</h2>
+  <p>Você pode pedir a qualquer momento: confirmação de que tratamos dados, acesso, correção, exclusão, informação sobre compartilhamento e revogação do consentimento (LGPD, art. 18). Para desligar um aparelho do seu código ou apagar os registros ligados a ele, mande o código de acesso para <strong>[EMAIL DE CONTATO]</strong>. Respondemos em até 15 dias. Você também pode reclamar à Autoridade Nacional de Proteção de Dados (ANPD).</p>
+  <p>Para apagar os dados guardados no aparelho, basta desinstalar o app ou limpar os dados dele nas configurações do Android.</p>
+
+  <h2>9. Segurança</h2>
+  <p>Toda comunicação com o servidor é criptografada. O servidor não recebe dados pessoais da criança além do apelido usado no Mundo Aberto, que não é gravado. Os códigos de acesso são aleatórios e há limite de tentativas para impedir que sejam adivinhados.</p>
+
+  <h2>10. Este site</h2>
+  <p>Este site não usa cookies, não tem ferramentas de análise e não coleta dados. A versão de teste do jogo no navegador funciona como o app: o progresso fica no navegador do aparelho.</p>
+
+  <h2>11. Mudanças nesta política</h2>
+  <p>Se mudarmos alguma coisa importante (por exemplo, um dado novo enviado ao servidor), atualizamos esta página e a data no topo antes da mudança chegar ao app.</p>
+
+  <p class="note"><strong>Contato:</strong> [EMAIL DE CONTATO] · Império Progressivas</p>
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <p><a href="./">Jogo Bíblico</a> (nome provisório) · feito com carinho pela Império Progressivas</p>
+  </div>
+</footer>
+
+</body>
+</html>
