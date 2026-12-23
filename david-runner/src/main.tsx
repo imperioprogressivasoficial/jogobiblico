@@ -13,7 +13,7 @@ import './styles.css';
 import './ui/jornada.css';
 import './ui/lobby.css';
 import './ui/tema-ceu.css';
-import './ui/tema-premium.css';
+import './ui/tema-aventura.css';
 import { initNative } from './platform/native';
 import { UIManager } from './ui/UIManager';
 import { registerServiceWorker } from './platform/pwa';
