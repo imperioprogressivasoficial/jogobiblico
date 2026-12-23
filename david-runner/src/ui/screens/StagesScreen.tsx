@@ -1,5 +1,5 @@
 import { CHARACTERS } from '../../data/characters';
-import { STAGES } from '../../data/stages';
+import { STAGES, stageUnlocked } from '../../data/stages';
 import { audio } from '../../game/AudioManager';
 import { progression } from '../../state/ProgressionManager';
 import { Portrait } from '../art/Portrait';
@@ -13,19 +13,20 @@ export function StagesScreen() {
   const done = progression.data.stagesCleared;
   return (
     <div className="screen list-screen" data-testid="stages-screen">
-      <TopBar title="Fases dos heróis" />
+      <TopBar title="Jornadas" />
       <div className="scroll-area">
         <div className="stages-list">
           {STAGES.map((s) => {
             const hero = CHARACTERS.find((c) => c.id === s.heroId);
             const cleared = done.includes(s.id);
+            const locked = !s.soon && !stageUnlocked(s, done);
             return (
               <button
                 key={s.id}
                 type="button"
-                className={`stage-card ${s.soon ? 'soon' : ''} ${cleared ? 'cleared' : ''}`}
+                className={`stage-card ${s.soon || locked ? 'soon' : ''} ${cleared ? 'cleared' : ''}`}
                 data-testid={`stage-${s.id}`}
-                disabled={s.soon}
+                disabled={s.soon || locked}
                 onClick={() => {
                   audio.play('buy');
                   UIManager.startStage(s);
@@ -35,11 +36,12 @@ export function StagesScreen() {
                 <span className="stage-text">
                   <strong>{s.title}</strong>
                   <small>
-                    {hero?.name} · {s.reference}
+                    {s.journey ? `Fase ${s.order} · ` : `${hero?.name} · `}
+                    {s.reference}
                   </small>
                 </span>
                 <span className="stage-state">
-                  {s.soon ? 'Em breve' : cleared ? <Icon name="check" size={22} /> : <Icon name="play" size={22} />}
+                  {s.soon ? 'Em breve' : locked ? <Icon name="lock" size={22} /> : cleared ? <Icon name="check" size={22} /> : <Icon name="play" size={22} />}
                 </span>
               </button>
             );

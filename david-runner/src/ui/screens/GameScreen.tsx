@@ -9,6 +9,8 @@ import { progression, type RunSummary } from '../../state/ProgressionManager';
 import { Btn, CoinIcon, Progress } from '../components/common';
 import { StoryReader } from '../components/StoryReader';
 import { speak } from '../narrator';
+import { DialogueStop, HarpGame } from '../components/StageStops';
+import { nextStage, type StageStop } from '../../data/stages';
 import { StoryRunOverlay } from '../components/StoryRunOverlay';
 import { StoryScene, eraInfo } from '../components/StoryScene';
 import { UIManager, fmt, useProgress } from '../UIManager';
@@ -69,6 +71,11 @@ export function GameScreen() {
   const [chapter, setChapter] = useState<{ title: string; text: string } | null>(null);
   const hideChapter = useCallback(() => setChapter(null), []);
   const nextChapter = useRef(1);
+  /** Parada de conversa (fase de herói) e o final da harpa. */
+  const [stop, setStop] = useState<StageStop | null>(null);
+  const nextStop = useRef(0);
+  const [harp, setHarp] = useState(false);
+  const pendingCoins = useRef(0);
   // narra o primeiro trecho quando a fase começa
   useEffect(() => {
     const c = UIManager.stageRun?.chapters?.[0];
@@ -81,6 +88,13 @@ export function GameScreen() {
     let tick = 0;
     return engine.onFrame((hud) => {
       // fase de herói: narra o próximo trecho da história ao chegar nele (o 1º aparece no início)
+      const stops = UIManager.stageRun?.stops;
+      if (stops && nextStop.current < stops.length && engine.mode === 'playing' && engine.distance >= stops[nextStop.current].at) {
+        const st = stops[nextStop.current++];
+        storyHold.current = true;
+        engine.pause();
+        setStop(st);
+      }
       const chs = UIManager.stageRun?.chapters;
       if (chs && nextChapter.current < chs.length && engine.distance >= chs[nextChapter.current].at) {
         const c = chs[nextChapter.current++];
@@ -162,7 +176,10 @@ export function GameScreen() {
         const st = UIManager.stageRun;
         const coins = st ? progression.clearStage(st.id, st.coins) : 0;
         setBoss({ on: false, stones: 0, ready: false });
-        setVictory({ coins });
+        if (st?.finale === 'harpa') {
+          setHarp(true);
+          pendingCoins.current = coins;
+        } else setVictory({ coins });
       }),
       engine.on('mode', (m) => {
         if (m === 'paused' && !storyHold.current) setPhase((p) => (p === 'playing' ? 'paused' : p));
@@ -305,6 +322,9 @@ export function GameScreen() {
     setBoss({ on: false, stones: 0, ready: false });
     setVictory(null);
     nextChapter.current = 1;
+    nextStop.current = 0;
+    setStop(null);
+    setHarp(false);
     setChapter(null);
     setStageIntro(!!UIManager.stageRun);
     if (UIManager.stageRun) UIManager.startStage(UIManager.stageRun);
@@ -516,6 +536,25 @@ export function GameScreen() {
           <StageIntroTimer onDone={hideChapter} />
         </div>
       )}
+      {stop && (
+        <DialogueStop
+          key={stop.at}
+          stop={stop}
+          onDone={() => {
+            setStop(null);
+            storyHold.current = false;
+            resumeGame();
+          }}
+        />
+      )}
+      {harp && (
+        <HarpGame
+          onDone={() => {
+            setHarp(false);
+            setVictory({ coins: pendingCoins.current });
+          }}
+        />
+      )}
       {boss.on && !victory && (
         <div className="boss-hud" data-testid="boss-hud">
           {Array.from({ length: 5 }, (_, i) => (
@@ -547,12 +586,27 @@ export function GameScreen() {
                 +<CoinIcon size={22} /> {victory.coins}
               </div>
             )}
-            <Btn variant="green" size="lg" testId="stage-continue" onClick={() => {
+            {nextStage(stage) ? (
+              <Btn variant="green" size="lg" testId="stage-next" onClick={() => {
+                const st = pendingStats.current;
+                const nx = nextStage(stage)!;
+                if (st && !settled.current) {
+                  settled.current = true;
+                  progression.applyRun(st);
+                }
+                setVictory(null);
+                UIManager.stageRun = nx;
+                restart();
+              }}>
+                Próxima fase ▶
+              </Btn>
+            ) : null}
+            <Btn variant={nextStage(stage) ? 'wood' : 'green'} size="lg" testId="stage-continue" onClick={() => {
               const st = pendingStats.current;
               setVictory(null);
               if (st) finalize(st);
             }}>
-              Continuar ▶
+              {nextStage(stage) ? 'Ver resultado' : 'Continuar ▶'}
             </Btn>
           </div>
         </div>

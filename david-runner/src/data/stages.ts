@@ -22,27 +22,147 @@ export interface StageDef {
   soon?: boolean;
   /** Trechos da história, narrados ao passar pela distância (m). */
   chapters?: { at: number; title: string; text: string }[];
+  /** Jornada (sequência de fases de um herói) e a ordem dentro dela. */
+  journey?: string;
+  order?: number;
+  /** Paradas: o herói para de correr e conversa com alguém da história. */
+  stops?: StageStop[];
+  /** Desafio final que não é luta (ex.: tocar harpa para o rei Saul). */
+  finale?: 'harpa';
+}
+
+export interface StageStop {
+  at: number;
+  speaker: string;
+  /** Cor do círculo com a inicial de quem fala. */
+  color: string;
+  lines: string[];
+  /** Pergunta com escolha (ensina a lição da história). */
+  choice?: { question: string; options: string[]; answer: number; right: string; wrong: string };
 }
 
 export const STAGES: StageDef[] = [
+  // ---------------------------------------------------------------- Jornada de Davi (1 Samuel 16–17)
+  {
+    id: 'davi-1-belem',
+    heroId: 'davi',
+    journey: 'davi',
+    order: 1,
+    title: 'O pastor escolhido',
+    reference: '1 Samuel 16:1-13',
+    mapId: 'vale',
+    length: 420,
+    boss: null,
+    goal: 'Corra pelos campos de Belém cuidando das ovelhas. O profeta Samuel está chegando!',
+    victory: 'Deus escolheu Davi! Deus não olha a aparência, olha o coração.',
+    verse: '“O homem vê a aparência, mas o Senhor vê o coração.” 1 Samuel 16:7',
+    coins: 250,
+    chapters: [
+      { at: 0, title: 'Nos campos de Belém', text: 'Davi era o filho mais novo de Jessé e cuidava das ovelhas do pai.' },
+      { at: 260, title: 'Um recado urgente', text: 'Chamaram Davi: o profeta Samuel queria ver todos os filhos de Jessé!' },
+    ],
+    stops: [
+      {
+        at: 330,
+        speaker: 'Samuel, o profeta',
+        color: '#6c7bff',
+        lines: ['Davi! Deus me mandou aqui. Seus irmãos são altos e fortes, mas Deus não escolheu nenhum deles.', 'O Senhor escolheu você, Davi, para ser rei de Israel um dia!'],
+        choice: { question: 'Por que Deus escolheu Davi?', options: ['Porque ele era o mais alto', 'Porque Deus olha o coração', 'Porque ele era o mais velho'], answer: 1, right: 'Isso! Deus olha o coração.', wrong: 'Não foi isso. Deus olha o coração, não a aparência.' },
+      },
+    ],
+  },
+  {
+    id: 'davi-2-harpa',
+    heroId: 'davi',
+    journey: 'davi',
+    order: 2,
+    title: 'O harpista do rei',
+    reference: '1 Samuel 16:14-23',
+    mapId: 'jerusalem',
+    length: 450,
+    boss: null,
+    finale: 'harpa',
+    goal: 'O rei Saul está triste e agitado. Corra até o palácio e toque a harpa para acalmá-lo!',
+    victory: 'A música de Davi acalmou o rei Saul.',
+    verse: '“Davi pegava a harpa e tocava, e Saul sentia alívio.” 1 Samuel 16:23',
+    coins: 250,
+    chapters: [
+      { at: 0, title: 'A caminho do palácio', text: 'Os servos do rei procuravam alguém que tocasse bem a harpa. Falaram de Davi!' },
+      { at: 300, title: 'O palácio do rei', text: 'Davi chegou ao palácio com a sua harpa.' },
+    ],
+    stops: [
+      { at: 380, speaker: 'Rei Saul', color: '#c0392b', lines: ['Estou tão agitado... Dizem que você toca muito bem, menino.', 'Toque para mim, Davi.'] },
+    ],
+  },
+  {
+    id: 'davi-3-recado',
+    heroId: 'davi',
+    journey: 'davi',
+    order: 3,
+    title: 'O recado de Jessé',
+    reference: '1 Samuel 17:12-22',
+    mapId: 'vale',
+    length: 520,
+    boss: null,
+    goal: 'Leve os pães e os queijos até o acampamento onde estão os seus irmãos.',
+    victory: 'Davi chegou ao acampamento e ouviu falar do gigante Golias...',
+    verse: '“Davi se levantou cedo e partiu, como Jessé tinha mandado.” 1 Samuel 17:20',
+    coins: 250,
+    chapters: [{ at: 0, title: 'O pedido do pai', text: 'Os irmãos de Davi estavam no exército, lutando contra os filisteus.' }],
+    stops: [
+      { at: 40, speaker: 'Jessé, o pai', color: '#8a6a3a', lines: ['Davi, meu filho, leve estes pães e queijos para os seus irmãos.', 'Veja se eles estão bem e volte com notícias!'] },
+      { at: 440, speaker: 'Eliabe, o irmão', color: '#2e7d32', lines: ['Davi?! O que você está fazendo aqui? Quem ficou com as ovelhas?', 'Você só veio ver a batalha!'], choice: { question: 'Como Davi deve responder ao irmão?', options: ['Brigar com ele', 'Responder com calma e seguir', 'Voltar chorando para casa'], answer: 1, right: 'Muito bem! Davi respondeu com calma.', wrong: 'Davi não fez isso: ele respondeu com calma e seguiu em frente.' } },
+    ],
+  },
+  {
+    id: 'davi-4-acampamento',
+    heroId: 'davi',
+    journey: 'davi',
+    order: 4,
+    title: 'Coragem no acampamento',
+    reference: '1 Samuel 17:23-40',
+    mapId: 'vale',
+    length: 520,
+    boss: null,
+    goal: 'Atravesse o acampamento de Israel. Todos têm medo do gigante, mas Davi confia em Deus!',
+    victory: 'Davi escolheu confiar em Deus, e não na armadura.',
+    verse: '“O Senhor, que me livrou do leão e do urso, me livrará do filisteu.” 1 Samuel 17:37',
+    coins: 300,
+    chapters: [
+      { at: 0, title: 'O acampamento de Israel', text: 'Todo dia o gigante Golias desafiava o exército, e os soldados tremiam de medo.' },
+      { at: 330, title: 'A tenda do rei', text: 'Davi foi falar com o rei Saul.' },
+    ],
+    stops: [
+      { at: 120, speaker: 'Soldado de Israel', color: '#546e7a', lines: ['Você viu aquele gigante? Ninguém tem coragem de lutar com ele!'] },
+      {
+        at: 420,
+        speaker: 'Rei Saul',
+        color: '#c0392b',
+        lines: ['Você é só um menino, Davi! Golias é guerreiro desde jovem.', 'Pelo menos use a minha armadura e a minha espada.'],
+        choice: { question: 'O que Davi escolheu levar?', options: ['A armadura pesada do rei', 'O cajado, a funda e a confiança em Deus', 'Nada, e fugiu'], answer: 1, right: 'Isso! Davi confiou em Deus.', wrong: 'A armadura era pesada demais. Davi levou a funda e confiou em Deus.' },
+      },
+    ],
+  },
   {
     id: 'davi-golias',
     heroId: 'davi',
+    journey: 'davi',
+    order: 5,
     title: 'Davi e o gigante',
-    reference: '1 Samuel 17',
+    reference: '1 Samuel 17:40-51',
     mapId: 'vale',
-    length: 650,
+    length: 520,
     boss: 'golias',
-    goal: 'Corra pelo Vale de Elá até o acampamento. No final, desvie das lanças, junte 5 pedras lisas e enfrente Golias!',
+    goal: 'Pegue as pedras no riacho e enfrente Golias: desvie das lanças, junte 5 pedras e toque em ATIRAR!',
     victory: 'Davi venceu o gigante! Não foi pela força dele, mas pela força de Deus.',
     verse: '“Você vem contra mim com espada, mas eu vou contra você em nome do Senhor.” 1 Samuel 17:45',
     coins: 500,
     chapters: [
-      { at: 0, title: 'Nos campos de Belém', text: 'Davi cuidava das ovelhas do seu pai. Quando vinha um leão ou um urso, Davi protegia o rebanho!' },
-      { at: 140, title: 'O recado de Jessé', text: 'O pai, Jessé, mandou Davi levar pães e queijos para os irmãos, que estavam no exército.' },
-      { at: 290, title: 'O acampamento de Israel', text: 'Os soldados tremiam de medo do gigante Golias. Mas Davi confiava em Deus!' },
-      { at: 430, title: 'O riacho', text: 'Davi não quis a armadura do rei Saul. Pegou só o cajado, a funda e cinco pedras lisas do riacho.' },
-      { at: 560, title: 'O Vale de Elá', text: 'Lá está o gigante! Davi correu ao encontro dele, em nome do Senhor.' },
+      { at: 0, title: 'O riacho', text: 'Davi escolheu cinco pedras lisas do riacho e as guardou no seu alforje.' },
+      { at: 380, title: 'O Vale de Elá', text: 'Lá está o gigante! Davi correu ao encontro dele, em nome do Senhor.' },
+    ],
+    stops: [
+      { at: 460, speaker: 'Golias', color: '#7a5a34', lines: ['Você vem contra mim com pedaços de pau, menino?!'] },
     ],
   },
   {
@@ -74,3 +194,16 @@ export const STAGES: StageDef[] = [
 ];
 
 export const getStage = (id: string): StageDef | undefined => STAGES.find((s) => s.id === id);
+
+/** Próxima fase da mesma jornada (ou undefined no fim). */
+export function nextStage(st: StageDef): StageDef | undefined {
+  if (!st.journey) return undefined;
+  return STAGES.find((s) => s.journey === st.journey && s.order === (st.order ?? 0) + 1);
+}
+
+/** Uma fase de jornada só abre depois da anterior. */
+export function stageUnlocked(st: StageDef, cleared: string[]): boolean {
+  if (!st.journey || (st.order ?? 1) <= 1) return true;
+  const prev = STAGES.find((s) => s.journey === st.journey && s.order === (st.order ?? 0) - 1);
+  return !prev || cleared.includes(prev.id);
+}

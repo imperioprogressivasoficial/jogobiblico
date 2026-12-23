@@ -312,3 +312,97 @@ h3 {
   font-weight: 700;
   color: #4a6378;
 }
+
+/* Paradas de conversa e harpa */
+.stop-overlay {
+  align-items: end;
+  padding-bottom: calc(24px + env(safe-area-inset-bottom));
+  background: rgba(15, 35, 55, 0.25);
+}
+.stop-panel {
+  gap: 12px;
+}
+.stop-who {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.stop-face {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  font-family: var(--font-title);
+  font-size: 24px;
+  font-weight: 800;
+}
+.stop-who strong {
+  font-family: var(--font-title);
+  font-size: 20px;
+}
+.stop-line {
+  margin: 0;
+  font-size: 18px;
+  line-height: 1.4;
+  font-weight: 700;
+}
+.stop-q {
+  color: var(--azul);
+}
+.stop-right {
+  color: #2e7d32;
+}
+.stop-wrong {
+  color: #c0392b;
+}
+.stop-options {
+  display: grid;
+  gap: 8px;
+}
+.stop-option {
+  padding: 14px 16px;
+  border: 0;
+  border-radius: 18px;
+  background: #eef6fc;
+  color: var(--tinta);
+  font: 800 17px var(--font-body);
+  text-align: left;
+}
+.stop-option:active {
+  background: #d6ebfa;
+}
+.harp {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+  height: 260px;
+  padding: 10px 12px;
+  border-radius: 24px;
+  background: linear-gradient(#f6e7c4, #e7cf98);
+}
+.harp-string {
+  border: 0;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #b8863b, #f2c94c, #b8863b);
+  width: 14px;
+  justify-self: center;
+  transition: transform 0.1s, box-shadow 0.2s;
+}
+.harp-string.lit {
+  width: 22px;
+  background: linear-gradient(90deg, #ffd54a, #fffbe0, #ffd54a);
+  box-shadow: 0 0 22px 8px rgba(255, 214, 74, 0.75);
+}
+.harp-string:active {
+  transform: scaleX(1.4);
+}
+.harp.ok {
+  animation: harpOk 0.3s ease;
+}
+@keyframes harpOk {
+  50% {
+    box-shadow: 0 0 0 6px rgba(88, 194, 94, 0.5);
+  }
+}
