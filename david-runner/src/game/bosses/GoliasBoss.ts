@@ -3,6 +3,10 @@ import type { CharacterLook } from '../../data/characters';
 import { LANE_X } from '../config';
 import { buildCharacter, type CharacterRig } from '../models/characterModel';
 import { CharacterAnimator } from '../models/characterAnimator';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
+/** Modelo 3D do Golias, se já existir em src/assets/bosses/ (senão fica o boneco feito em código). */
+const goliasUrl = Object.values(import.meta.glob('../../assets/bosses/golias.glb', { eager: true, query: '?url', import: 'default' }))[0] as string | undefined;
 
 /**
  * Chefe da fase do Davi (1 Samuel 17): Golias, o gigante filisteu.
@@ -67,6 +71,11 @@ export class GoliasBoss {
   private stoneList: Stone[] = [];
   private warnMeshes: THREE.Mesh[] = [];
   private shot: THREE.Mesh;
+  /** Boneco antigo (some quando o modelo 3D da arte aprovada carrega). */
+  private body: THREE.Group;
+  /** Modelo 3D do Golias (arte aprovada), com movimentos feitos em código. */
+  private model: THREE.Object3D | null = null;
+  private lunge = 0;
   private shotT = 0;
   private readonly spearGeo: THREE.BufferGeometry;
   private readonly spearMat = new THREE.MeshStandardMaterial({ color: 0x8a6a3a, roughness: 0.7 });
@@ -84,6 +93,8 @@ export class GoliasBoss {
     body.rotation.y = Math.PI; // de frente para o herói
     this.group.add(body);
     this.addArmor();
+    this.body = body;
+    this.loadModel();
     this.spearGeo = new THREE.CylinderGeometry(0.07, 0.07, 3.2, 8);
     this.spearGeo.rotateX(Math.PI / 2);
     // faixas vermelhas de aviso no chão (uma por pista)
@@ -101,6 +112,38 @@ export class GoliasBoss {
     scene.add(this.shot);
     this.group.visible = false;
     scene.add(this.group);
+  }
+
+  private loadModel(): void {
+    if (!goliasUrl) return;
+    const loader = new GLTFLoader();
+    loader.setMeshoptDecoder(MeshoptDecoder);
+    loader
+      .loadAsync(goliasUrl)
+      .then((gltf) => {
+        const m = gltf.scene;
+        m.updateMatrixWorld(true);
+        const box = new THREE.Box3().setFromObject(m, true);
+        const size = box.getSize(new THREE.Vector3());
+        m.scale.setScalar(7 / Math.max(0.001, size.y)); // gigante: ~7 m na tela (Davi tem 1,6 m)
+        m.updateMatrixWorld(true);
+        box.setFromObject(m, true);
+        const c = box.getCenter(new THREE.Vector3());
+        m.position.set(-c.x, -box.min.y, -c.z);
+        m.traverse((o) => {
+          const mesh = o as THREE.Mesh;
+          if (mesh.isMesh) {
+            mesh.castShadow = true;
+            mesh.frustumCulled = false;
+          }
+        });
+        const holder = new THREE.Group();
+        holder.add(m);
+        this.group.add(holder);
+        this.model = holder;
+        this.body.visible = false;
+      })
+      .catch((e) => console.warn('modelo do Golias não carregou', e));
   }
 
   /** Capacete e couraça de bronze, e a lança enorme (1 Sm 17:5-7). */
@@ -171,6 +214,13 @@ export class GoliasBoss {
     if (this.phase === 'done') return;
     this.t += dt;
     this.anim.update(dt, 0);
+    if (this.model) {
+      // respira, balança e dá um "bote" ao atirar a lança (desenho animado)
+      this.lunge = Math.max(0, this.lunge - dt * 2.5);
+      this.model.scale.set(1, 1 + Math.sin(this.t * 2.2) * 0.02, 1);
+      this.model.rotation.z = Math.sin(this.t * 1.1) * 0.05;
+      this.model.rotation.x = this.lunge * 0.35;
+    }
     const scene = this.group.parent!;
 
     if (this.phase === 'enter') {
@@ -188,6 +238,7 @@ export class GoliasBoss {
         const l = Math.floor(Math.random() * 3);
         this.spears.push({ mesh: this.makeSpear(l), lane: l, z: BOSS_Z + 2, warn: TELEGRAPH });
         this.nextAttack = Math.max(1.5, 2.6 - this.stones * 0.2);
+        this.lunge = 1;
         this.anim.setState('celebrate');
       }
       this.nextStone -= dt;
