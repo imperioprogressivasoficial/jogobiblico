@@ -885,3 +885,72 @@ h3,
     transform: translateY(-6px) rotate(-0.6deg);
   }
 }
+
+/* ================================================================ ABERTURA AO VIVO (cena 3D por trás) */
+.splash.intro.live {
+  background: transparent !important;
+}
+.intro.live .intro-vignette {
+  background: linear-gradient(180deg, rgba(14, 10, 60, 0.55) 0%, rgba(14, 10, 60, 0) 30%, rgba(14, 10, 60, 0) 66%, rgba(10, 6, 30, 0.75) 100%),
+    radial-gradient(130% 95% at 50% 55%, transparent 60%, rgba(10, 6, 30, 0.45) 100%);
+}
+.intro-sky {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: radial-gradient(60% 40% at 70% 18%, rgba(255, 226, 150, 0.45), transparent 70%);
+  mix-blend-mode: screen;
+  animation: skyGlow 6s ease-in-out infinite alternate;
+}
+@keyframes skyGlow {
+  to {
+    opacity: 0.55;
+    transform: scale(1.08);
+  }
+}
+.intro-clouds {
+  position: absolute;
+  inset: 0 0 55% 0;
+  z-index: 2;
+  pointer-events: none;
+  overflow: hidden;
+}
+.intro-clouds span {
+  position: absolute;
+  width: 240px;
+  height: 70px;
+  border-radius: 999px;
+  background: radial-gradient(closest-side, rgba(255, 255, 255, 0.75), rgba(255, 255, 255, 0));
+  filter: blur(4px);
+  animation: cloudDrift 38s linear infinite;
+}
+.intro-clouds span:nth-child(1) {
+  top: 22%;
+  animation-delay: -6s;
+}
+.intro-clouds span:nth-child(2) {
+  top: 48%;
+  width: 320px;
+  animation-duration: 52s;
+  animation-delay: -30s;
+  opacity: 0.8;
+}
+.intro-clouds span:nth-child(3) {
+  top: 70%;
+  width: 200px;
+  animation-duration: 44s;
+  animation-delay: -18s;
+  opacity: 0.6;
+}
+@keyframes cloudDrift {
+  from {
+    transform: translateX(-340px);
+  }
+  to {
+    transform: translateX(110vw);
+  }
+}
+.intro.live:not(.ready-shown) .intro-flash {
+  opacity: 0;
+}

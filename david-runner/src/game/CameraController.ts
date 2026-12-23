@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { MAX_SPEED, START_SPEED } from './config';
 
-export type CameraMode = 'follow' | 'menu' | 'showcase' | 'crash';
+export type CameraMode = 'follow' | 'menu' | 'showcase' | 'crash' | 'title';
 
 const FOLLOW_OFFSET = new THREE.Vector3(0, 3.7, 6.6);
 const FOLLOW_LOOK = new THREE.Vector3(0, 1.1, -8);
@@ -11,7 +11,7 @@ const SHOWCASE_POS = new THREE.Vector3(0.6, 1.4, -5.3);
 const SHOWCASE_LOOK = new THREE.Vector3(0.1, 0.45, 0);
 
 /** Duração (s) das transições entre modos. */
-const TRANSITION: Record<CameraMode, number> = { follow: 1.05, menu: 1.1, showcase: 0.9, crash: 0.45 };
+const TRANSITION: Record<CameraMode, number> = { follow: 1.05, menu: 1.1, showcase: 0.9, crash: 0.45, title: 1.4 };
 /** Abertura extra (graus) na velocidade máxima. */
 const SPEED_FOV = 8;
 
@@ -151,6 +151,14 @@ export class CameraController {
           l.set(0.05, 0.25, 0);
         }
         break;
+      case 'title': {
+        // abertura: câmera de cinema girando devagar em volta do Davi
+        const a = Math.sin(this.time * 0.22) * 0.32;
+        const r = this.aspect < 0.8 ? 4.1 : 4.6;
+        p.set(Math.sin(a) * r, 1.25 + Math.sin(this.time * 0.31) * 0.12, -Math.cos(a) * r);
+        l.set(0, this.aspect < 0.8 ? 1.9 : 1.1, 0);
+        break;
+      }
       case 'menu':
       default:
         p.copy(MENU_POS);

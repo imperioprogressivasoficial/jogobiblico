@@ -107,13 +107,24 @@ export class PlayerController {
     this.glb = null;
     if (!hasGlbHero(charId)) return;
     const rig = this.rig;
-    const glb = new GlbHero(charId, 1.62, () => {
-      if (this.rig !== rig) return;
-      // esconde as partes visíveis do boneco antigo (o rig continua guiando pulo e colisão)
-      rig.pivot.visible = false;
-    });
+    // o boneco feito em código nunca aparece: fica escondido enquanto o modelo 3D carrega
+    // (o rig continua guiando pulo e colisão) e só volta se o modelo falhar
+    rig.pivot.visible = false;
+    const glb = new GlbHero(
+      charId,
+      1.62,
+      () => undefined,
+      () => {
+        if (this.rig === rig) rig.pivot.visible = true;
+      },
+    );
     rig.root.add(glb.object);
     this.glb = glb;
+  }
+
+  /** O modelo 3D do herói já está na tela? */
+  get heroReady(): boolean {
+    return !this.glb || this.glb.ready;
   }
 
   setShadowsEnabled(on: boolean): void {

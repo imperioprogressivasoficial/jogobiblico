@@ -54,7 +54,7 @@ export class GlbHero {
   /** Agachamento do deslize (0..1), suavizado. */
   private crouch = 0;
 
-  constructor(id: string, private height = 1.6, onReady?: () => void) {
+  constructor(id: string, private height = 1.6, onReady?: () => void, onFail?: () => void) {
     load(id)
       .then((gltf) => {
         if (this.disposed) return;
@@ -94,7 +94,10 @@ export class GlbHero {
         this.play(this.state, true);
         onReady?.();
       })
-      .catch((e) => console.warn('modelo 3D do herói não carregou', e));
+      .catch((e) => {
+        console.warn('modelo 3D do herói não carregou', e);
+        onFail?.();
+      });
   }
 
   setState(s: AnimState): void {

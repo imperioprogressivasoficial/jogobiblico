@@ -2,36 +2,19 @@ import { useEffect, useState } from 'react';
 import { audio } from '../../game/AudioManager';
 import { progression } from '../../state/ProgressionManager';
 import { UIManager } from '../UIManager';
-import { CAST } from '../../data/cast';
 import logoUrl from '../../assets/logo-universo.webp?url';
 
 export function SplashScreen() {
   const [progress, setProgress] = useState(0);
   const [ready, setReady] = useState(false);
-  // a cena de abertura só começa com as artes já carregadas (senão ela roda "vazia")
-  const [artReady, setArtReady] = useState(false);
-  useEffect(() => {
-    let left = 2;
-    const done = () => {
-      left -= 1;
-      if (left <= 0) setArtReady(true);
-    };
-    for (const src of [CAST.davi, CAST.golias]) {
-      const img = new Image();
-      img.onload = done;
-      img.onerror = done;
-      img.src = src;
-    }
-  }, []);
-
   useEffect(() => {
     let alive = true;
     const start = performance.now();
     const tick = () => {
       if (!alive) return;
       const t = Math.min(1, (performance.now() - start) / 1600);
-      setProgress(UIManager.engine ? t : Math.min(t, 0.85));
-      if (t >= 1 && UIManager.engine) setReady(true);
+      setProgress(UIManager.engine?.player.heroReady ? t : Math.min(t, 0.85));
+      if (t >= 1 && UIManager.engine && UIManager.engine.player.heroReady) setReady(true);
       else requestAnimationFrame(tick);
     };
     requestAnimationFrame(tick);
@@ -39,6 +22,11 @@ export function SplashScreen() {
       alive = false;
     };
   }, []);
+
+  // cena 3D ao vivo atrás da abertura: Davi animado e câmera de cinema
+  useEffect(() => {
+    if (ready) UIManager.engine?.showMenu('title');
+  }, [ready]);
 
   const enter = () => {
     if (!ready) return;
@@ -59,16 +47,14 @@ export function SplashScreen() {
   });
 
   return (
-    <div className={`screen splash intro ${ready && artReady ? 'play' : ''}`} onClick={enter} data-testid="splash">
-      <div className="intro-bg" aria-hidden="true" />
-      <div className="intro-rays" aria-hidden="true" />
+    <div className={`screen splash intro ${ready ? 'play live' : ''}`} onClick={enter} data-testid="splash">
+      <div className="intro-sky" aria-hidden="true" />
+      <div className="intro-clouds" aria-hidden="true">
+        <span />
+        <span />
+        <span />
+      </div>
       <div className="intro-flash" aria-hidden="true" />
-      <div className="intro-golias" aria-hidden="true">
-        <img src={CAST.golias} alt="" />
-      </div>
-      <div className="intro-davi" aria-hidden="true">
-        <img src={CAST.davi} alt="" />
-      </div>
       <div className="intro-sparks" aria-hidden="true">
         {SPARKS.map((p, i) => (
           <span key={i} style={{ left: `${p.x}%`, animationDelay: `${p.d}s`, animationDuration: `${p.t}s`, width: p.s, height: p.s }} />

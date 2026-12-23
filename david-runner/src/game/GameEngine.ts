@@ -316,7 +316,7 @@ export class GameEngine {
     audio.playMusic('menu');
   }
 
-  showMenu(view: 'menu' | 'showcase' = 'menu'): void {
+  showMenu(view: 'menu' | 'showcase' | 'title' = 'menu'): void {
     this.golias.stop();
     this.seaWalls.setVisible(false);
     this.stage = null;
@@ -336,7 +336,7 @@ export class GameEngine {
     this.player.rig.root.rotation.y = 0;
     this.cameraCtl.setMode(view);
     this.menuTime = 0;
-    this.setMode(view === 'menu' ? 'menu' : 'showcase');
+    this.setMode(view === 'showcase' ? 'showcase' : 'menu');
   }
 
   celebrate(): void {
@@ -597,8 +597,11 @@ export class GameEngine {
       if (this.mode === 'showcase') {
         this.player.rig.root.rotation.y = Math.sin(this.menuTime * 0.6) * 0.6;
       } else {
-        this.player.rig.root.rotation.y += (0 - this.player.rig.root.rotation.y) * 0.1;
-        if (this.menuTime > 5) {
+        // na abertura o Davi acompanha a câmera e fica sempre de frente para quem joga
+        const cam = this.cameraCtl.camera.position;
+        const face = this.cameraCtl.mode === 'title' ? -Math.atan2(cam.x - this.player.root.position.x, -cam.z) : 0;
+        this.player.rig.root.rotation.y += (face - this.player.rig.root.rotation.y) * 0.1;
+        if (this.menuTime > 5 && this.cameraCtl.mode !== 'title') {
           anim.setState('celebrate');
           this.menuTime = -1.6;
         } else if (this.menuTime > 0 && anim.state === 'celebrate') {
