@@ -305,3 +305,10 @@ h3 {
   font-size: 13px;
   color: var(--azul);
 }
+.stage-goal {
+  margin-top: 6px !important;
+  padding-top: 6px;
+  border-top: 1px solid #e3edf4;
+  font-weight: 700;
+  color: #4a6378;
+}

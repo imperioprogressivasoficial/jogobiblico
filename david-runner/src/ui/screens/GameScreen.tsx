@@ -8,6 +8,7 @@ import { MISSION_POOL, REVIVE_COST } from '../../data/progression';
 import { progression, type RunSummary } from '../../state/ProgressionManager';
 import { Btn, CoinIcon, Progress } from '../components/common';
 import { StoryReader } from '../components/StoryReader';
+import { speak } from '../narrator';
 import { StoryRunOverlay } from '../components/StoryRunOverlay';
 import { StoryScene, eraInfo } from '../components/StoryScene';
 import { UIManager, fmt, useProgress } from '../UIManager';
@@ -64,12 +65,28 @@ export function GameScreen() {
   const [victory, setVictory] = useState<{ coins: number } | null>(null);
   const [stageIntro, setStageIntro] = useState(!!stage);
   const hideIntro = useCallback(() => setStageIntro(false), []);
+  /** Trecho da história que está sendo narrado agora (fase de herói). */
+  const [chapter, setChapter] = useState<{ title: string; text: string } | null>(null);
+  const hideChapter = useCallback(() => setChapter(null), []);
+  const nextChapter = useRef(1);
+  // narra o primeiro trecho quando a fase começa
+  useEffect(() => {
+    const c = UIManager.stageRun?.chapters?.[0];
+    if (c) speak(c.text);
+  }, [runId]);
 
   // HUD atualizado direto no DOM (sem re-render a cada quadro)
   useEffect(() => {
     let last = { d: -1, s: -1, c: -1, m: -1, pk: '', bk: '' };
     let tick = 0;
     return engine.onFrame((hud) => {
+      // fase de herói: narra o próximo trecho da história ao chegar nele (o 1º aparece no início)
+      const chs = UIManager.stageRun?.chapters;
+      if (chs && nextChapter.current < chs.length && engine.distance >= chs[nextChapter.current].at) {
+        const c = chs[nextChapter.current++];
+        setChapter({ title: c.title, text: c.text });
+        speak(c.text);
+      }
       if (hud.distance !== last.d && distRef.current) distRef.current.textContent = `${fmt(hud.distance)} m`;
       if (hud.score !== last.s && scoreRef.current) scoreRef.current.textContent = fmt(hud.score);
       if (hud.coins !== last.c && coinsRef.current) coinsRef.current.textContent = fmt(hud.coins);
@@ -287,6 +304,9 @@ export function GameScreen() {
     storyHold.current = false;
     setBoss({ on: false, stones: 0, ready: false });
     setVictory(null);
+    nextChapter.current = 1;
+    setChapter(null);
+    setStageIntro(!!UIManager.stageRun);
     if (UIManager.stageRun) UIManager.startStage(UIManager.stageRun);
     else if (UIManager.storyRun) UIManager.startStoryRun(UIManager.storyRun);
     else UIManager.startRun();
@@ -482,9 +502,18 @@ export function GameScreen() {
       {stage && stageIntro && phase === 'playing' && (
         <div className="stage-intro" data-testid="stage-intro" onClick={hideIntro}>
           <small>{stage.reference}</small>
-          <strong>{stage.title}</strong>
-          <p>{stage.goal}</p>
+          <strong>{stage.chapters?.[0]?.title ?? stage.title}</strong>
+          <p>{stage.chapters?.[0]?.text ?? stage.goal}</p>
+          {stage.chapters && <p className="stage-goal">{stage.goal}</p>}
           <StageIntroTimer onDone={hideIntro} />
+        </div>
+      )}
+      {chapter && !stageIntro && phase === 'playing' && !boss.on && (
+        <div className="stage-intro stage-chapter" data-testid="stage-chapter" onClick={hideChapter}>
+          <small>{stage?.reference}</small>
+          <strong>{chapter.title}</strong>
+          <p>{chapter.text}</p>
+          <StageIntroTimer onDone={hideChapter} />
         </div>
       )}
       {boss.on && !victory && (
