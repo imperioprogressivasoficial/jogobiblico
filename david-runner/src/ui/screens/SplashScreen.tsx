@@ -3,6 +3,7 @@ import { audio } from '../../game/AudioManager';
 import { progression } from '../../state/ProgressionManager';
 import { UIManager } from '../UIManager';
 import { CAST } from '../../data/cast';
+import logoUrl from '../../assets/logo-universo.webp?url';
 
 export function SplashScreen() {
   const [progress, setProgress] = useState(0);
@@ -75,7 +76,7 @@ export function SplashScreen() {
       </div>
       <div className="intro-vignette" aria-hidden="true" />
       <div className="intro-logo">
-        <TitleLogo />
+        <img className="intro-logo-img" src={logoUrl} alt="Universo da Fé — A aventura de Davi" />
       </div>
       <div className="splash-bottom intro-bottom">
         {!ready ? (
@@ -102,20 +103,3 @@ const SPARKS = Array.from({ length: 26 }, (_, i) => ({
   t: 5 + ((i * 7) % 6),
   s: 3 + ((i * 5) % 6),
 }));
-
-/** Título em letras 3D (face dourada + extrusão), no clima de abertura de jogo. */
-function TitleLogo() {
-  const T = ({ text, cls }: { text: string; cls: string }) => (
-    <span className={`t3d ${cls}`}>
-      <span className="t3d-back">{text}</span>
-      <span className="t3d-front">{text}</span>
-    </span>
-  );
-  return (
-    <div className="title3d" aria-label="Universo da Fé — A aventura de Davi">
-      <T text="UNIVERSO" cls="t3d-big" />
-      <T text="DA FÉ" cls="t3d-gold" />
-      <div className="title3d-ribbon">A AVENTURA DE DAVI</div>
-    </div>
-  );
-}
