@@ -123,6 +123,11 @@ export class PlayerController {
   }
 
   /** O modelo 3D do herói já está na tela? */
+  /** Toca uma animação especial do herói 3D (ex.: 'throw' na funda). */
+  playClip(name: string): void {
+    this.glb?.playClip(name);
+  }
+
   get heroReady(): boolean {
     return !this.glb || this.glb.ready;
   }

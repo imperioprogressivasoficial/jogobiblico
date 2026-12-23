@@ -4,6 +4,7 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
 import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils.js';
 import type { AnimState } from './characterAnimator';
 import daviUrl from '../../assets/heroes/davi.glb?url';
+import daviAnimsUrl from '../../assets/heroes/davi-anims.json?url';
 
 /**
  * Heróis com modelo 3D profissional (gerado a partir da arte conceitual, com esqueleto e
@@ -13,6 +14,49 @@ import daviUrl from '../../assets/heroes/davi.glb?url';
  * Cada .glb traz a malha com textura e as animações com os nomes "run", "jump" e "idle".
  */
 const HEROES: Record<string, string> = { davi: daviUrl };
+
+/**
+ * Animações profissionais extras (Quaternius "Universal Animation Library" 1 e 2, licença CC0),
+ * convertidas para o esqueleto de cada herói sem tocar no .glb dele (ferramenta em tools/retarget).
+ * Cada clipe traz rotações por osso e a posição do quadril, a 30 quadros por segundo.
+ */
+const EXTRA_ANIMS: Record<string, string> = { davi: daviAnimsUrl };
+
+interface ExtraClip {
+  duration: number;
+  loop: boolean;
+  times: number[];
+  q: Record<string, number[]>;
+  hips: number[];
+}
+
+const extraCache = new Map<string, Promise<THREE.AnimationClip[]>>();
+function loadExtra(id: string): Promise<THREE.AnimationClip[]> {
+  const url = EXTRA_ANIMS[id];
+  if (!url) return Promise.resolve([]);
+  let p = extraCache.get(id);
+  if (!p) {
+    p = fetch(url)
+      .then((r) => r.json() as Promise<Record<string, ExtraClip>>)
+      .then((data) =>
+        Object.entries(data).map(([name, c]) => {
+          const tracks: THREE.KeyframeTrack[] = Object.entries(c.q).map(
+            ([bone, q]) => new THREE.QuaternionKeyframeTrack(`${bone}.quaternion`, c.times, q),
+          );
+          tracks.push(new THREE.VectorKeyframeTrack('Hips.position', c.times, c.hips));
+          const clip = new THREE.AnimationClip(name, c.duration, tracks);
+          clip.userData = { loop: c.loop };
+          return clip;
+        }),
+      )
+      .catch((e) => {
+        console.warn('animações extras não carregaram', e);
+        return [];
+      });
+    extraCache.set(id, p);
+  }
+  return p;
+}
 
 export const hasGlbHero = (id: string): boolean => id in HEROES;
 
@@ -27,6 +71,19 @@ function load(id: string): Promise<GLTF> {
   }
   return p;
 }
+
+/** Animação profissional preferida para cada estado (se o herói tiver), senão a original. */
+const PRO_CLIP_FOR: Partial<Record<AnimState, string>> = {
+  run: 'sprint',
+  laneLeft: 'sprint',
+  laneRight: 'sprint',
+  stumble: 'hit',
+  slide: 'slide',
+  jump: 'ninja_jump',
+  idle: 'idle2',
+  celebrate: 'yes',
+  crash: 'knockback',
+};
 
 /** Qual animação do modelo cada estado do jogo usa. */
 const CLIP_FOR: Record<AnimState, string> = {
@@ -53,10 +110,12 @@ export class GlbHero {
   private disposed = false;
   /** Agachamento do deslize (0..1), suavizado. */
   private crouch = 0;
+  /** Tem as animações profissionais extras. */
+  private pro = false;
 
   constructor(id: string, private height = 1.6, onReady?: () => void, onFail?: () => void) {
-    load(id)
-      .then((gltf) => {
+    Promise.all([load(id), loadExtra(id)])
+      .then(([gltf, extra]) => {
         if (this.disposed) return;
         const model = SkeletonUtils.clone(gltf.scene);
         // altura e pés no chão
@@ -82,14 +141,16 @@ export class GlbHero {
         this.object.add(model);
         this.model = model;
         this.mixer = new THREE.AnimationMixer(model);
-        for (const clip of gltf.animations) {
+        for (const clip of [...gltf.animations, ...extra]) {
           const a = this.mixer.clipAction(clip);
-          if (clip.name === 'jump') {
+          const once = clip.name === 'jump' || (clip.userData as { loop?: boolean }).loop === false;
+          if (once) {
             a.setLoop(THREE.LoopOnce, 1);
             a.clampWhenFinished = true;
           }
           this.actions[clip.name] = a;
         }
+        this.pro = extra.length > 0;
         this.ready = true;
         this.play(this.state, true);
         onReady?.();
@@ -106,10 +167,28 @@ export class GlbHero {
     this.play(s);
   }
 
+  private clipFor(s: AnimState): string {
+    const pro = PRO_CLIP_FOR[s];
+    if (this.pro && pro && this.actions[pro]) return pro;
+    return this.actions[CLIP_FOR[s]] ? CLIP_FOR[s] : Object.keys(this.actions)[0];
+  }
+
+  /** Toca um clipe pelo nome (cenas especiais: abertura, comemoração, arremesso da funda). */
+  playClip(name: string): boolean {
+    if (!this.actions[name]) return false;
+    const next = this.actions[name];
+    const prev = this.actions[this.current];
+    next.reset().setEffectiveWeight(1).play();
+    if (prev && prev !== next) prev.crossFadeTo(next, 0.2, false);
+    this.current = name;
+    return true;
+  }
+
   private play(s: AnimState, instant = false): void {
-    const name = this.actions[CLIP_FOR[s]] ? CLIP_FOR[s] : Object.keys(this.actions)[0];
+    const name = this.clipFor(s);
     if (!name || name === this.current) {
-      if (name === 'jump' && this.actions.jump) this.actions.jump.reset().play();
+      const a = name ? this.actions[name] : undefined;
+      if (a && a.loop === THREE.LoopOnce) a.reset().play();
       return;
     }
     const next = this.actions[name];
@@ -125,15 +204,18 @@ export class GlbHero {
     if (!this.mixer || !this.model) return;
     const run = this.actions.run;
     if (run) run.timeScale = THREE.MathUtils.clamp(speed / 11, 0.85, 1.5);
+    const sprint = this.actions.sprint;
+    if (sprint) sprint.timeScale = THREE.MathUtils.clamp(speed / 12, 0.8, 1.35);
     this.mixer.update(dt);
     this.object.rotation.z = THREE.MathUtils.lerp(this.object.rotation.z, -lean * 0.22, Math.min(1, dt * 10));
     // deslize: o corpo abaixa e inclina para trás
-    const want = this.state === 'slide' ? 1 : 0;
+    // (com a animação profissional de deslize, o próprio clipe abaixa o corpo)
+    const want = this.state === 'slide' && !this.pro ? 1 : 0;
     this.crouch += (want - this.crouch) * Math.min(1, dt * 14);
     this.object.scale.y = 1 - this.crouch * 0.42;
     this.object.rotation.x = -this.crouch * 0.35;
     // queda: deita de costas
-    const down = this.state === 'crash' ? 1 : 0;
+    const down = this.state === 'crash' && !this.pro ? 1 : 0;
     this.model.rotation.x = THREE.MathUtils.lerp(this.model.rotation.x, -down * 1.35, Math.min(1, dt * 8));
   }
 

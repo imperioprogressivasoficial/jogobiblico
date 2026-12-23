@@ -797,7 +797,10 @@ export class GameEngine {
 
   /** A criança tocou em "Atirar": Davi gira a funda. */
   bossThrow(): void {
-    if (this.golias.throwStone(this.player.x, this.player.y)) audio.play('jump');
+    if (this.golias.throwStone(this.player.x, this.player.y)) {
+      audio.play('jump');
+      this.player.playClip('throw');
+    }
   }
 
   private clearStage(): void {
