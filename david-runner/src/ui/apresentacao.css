@@ -1,0 +1,238 @@
+/* Primeira abertura: apresentação com o Davi ao vivo, nome, idade e presente */
+.apr {
+  background: none !important;
+  overflow: hidden;
+  padding: 0 !important;
+}
+.apr-top {
+  position: absolute;
+  z-index: 2;
+  top: calc(env(safe-area-inset-top) + 10px);
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: center;
+}
+.apr-logo {
+  height: clamp(64px, 11vh, 104px);
+  filter: drop-shadow(0 6px 10px rgba(10, 6, 40, 0.4));
+}
+.apr-shade {
+  position: absolute;
+  inset: 50% 0 0;
+  background: linear-gradient(180deg, transparent, rgba(24, 17, 84, 0.35) 24%, rgba(20, 14, 76, 0.94) 58%, #140e4c);
+  pointer-events: none;
+}
+.apr-panel {
+  position: absolute;
+  z-index: 3;
+  left: 0;
+  right: 0;
+  bottom: var(--kb, 0px);
+  max-width: 520px;
+  margin: 0 auto;
+  padding: 0 20px calc(env(safe-area-inset-bottom) + 18px);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  text-align: center;
+  transition: bottom 0.2s;
+}
+.apr-body {
+  animation: aprIn 0.38s cubic-bezier(0.2, 1.2, 0.4, 1) both;
+}
+@keyframes aprIn {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+}
+.apr h1 {
+  margin: 0;
+  font-family: var(--font-title);
+  font-weight: 400;
+  font-size: clamp(30px, 9vw, 42px);
+  line-height: 1.05;
+  color: #fff;
+  text-wrap: balance;
+  text-shadow: 0 3px 0 #2a3596, 0 6px 0 var(--outline), 0 10px 18px rgba(0, 0, 0, 0.45);
+}
+.apr p {
+  margin: 14px 0 0;
+  font-family: var(--font-body);
+  font-weight: 600;
+  font-size: 20px;
+  line-height: 1.3;
+  color: #fff;
+}
+.apr-input {
+  width: 100%;
+  box-sizing: border-box;
+  margin-top: 18px;
+  height: 66px;
+  padding: 0 18px;
+  border: 4px solid var(--outline);
+  border-radius: 20px;
+  background: #fff;
+  box-shadow: 0 5px 0 var(--outline);
+  font-family: var(--font-title);
+  font-size: 28px;
+  text-align: center;
+  color: var(--ink-dark);
+  outline: none;
+}
+.apr-input::placeholder {
+  color: #7d78a8;
+}
+.apr-input:focus {
+  border-color: var(--y-2);
+}
+.apr-ages {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px 10px;
+  margin: 18px auto 0;
+  max-width: 350px;
+}
+.apr-ages button {
+  width: 60px;
+  height: 60px;
+  border: 3px solid var(--outline);
+  border-radius: 18px;
+  background: linear-gradient(180deg, var(--b-1), var(--b-2));
+  box-shadow: inset 0 3px 0 rgba(255, 255, 255, 0.4), 0 5px 0 var(--b-edge);
+  font-family: var(--font-title);
+  font-size: 28px;
+  color: #fff;
+  text-shadow: 0 2px 0 var(--b-edge);
+}
+.apr-ages button.on {
+  background: linear-gradient(180deg, var(--y-1), var(--y-2) 45%, var(--y-3));
+  box-shadow: inset 0 3px 0 rgba(255, 255, 255, 0.55), 0 0 0 4px #fff, 0 8px 0 2px var(--y-edge);
+  color: var(--ink-dark);
+  text-shadow: none;
+  transform: scale(1.08);
+}
+.apr-gift {
+  display: flex;
+  justify-content: center;
+  gap: 14px;
+  margin-top: 14px;
+}
+.apr-gift span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 18px;
+  border: 3px solid var(--outline);
+  border-radius: 18px;
+  background: linear-gradient(180deg, #fff, #dfe6ff);
+  box-shadow: 0 5px 0 var(--outline);
+  font-family: var(--font-title);
+  font-size: 28px;
+  color: var(--ink-dark);
+}
+.apr-nav {
+  display: flex;
+  gap: 12px;
+  align-items: stretch;
+}
+.apr-next {
+  flex: 1;
+  min-height: 66px;
+}
+.apr-next:disabled {
+  opacity: 1 !important;
+  filter: grayscale(0.75) brightness(0.8);
+}
+.apr-back {
+  width: 66px;
+  border: 3px solid var(--outline);
+  border-radius: 20px;
+  background: linear-gradient(180deg, var(--b-1), var(--b-2));
+  box-shadow: inset 0 3px 0 rgba(255, 255, 255, 0.4), 0 6px 0 var(--b-edge);
+  color: #fff;
+  display: grid;
+  place-items: center;
+}
+.apr-dots {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  height: 18px;
+  align-items: center;
+}
+.apr-dots span {
+  width: 10px;
+  height: 10px;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.35);
+  transition: width 0.25s;
+}
+.apr-dots .done {
+  background: #fff;
+}
+.apr-dots .on {
+  width: 28px;
+  background: var(--y-2);
+}
+.apr-parents {
+  font-family: var(--font-body);
+  font-size: 14px;
+  color: #d5d9ff;
+}
+.apr-quick {
+  padding: 12px;
+  border: 0;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.92);
+  font-weight: 700;
+  color: var(--ink-dark);
+}
+/* teclado aberto ou tela baixa: some o que não é essencial */
+@media (max-height: 700px) {
+  .apr-panel {
+    gap: 12px;
+  }
+  .apr-ages button {
+    width: 56px;
+    height: 56px;
+  }
+}
+/* celular deitado: Davi à esquerda, painel à direita */
+@media (orientation: landscape) and (max-height: 600px) {
+  .apr-top {
+    justify-content: flex-start;
+    left: 16px;
+  }
+  .apr-logo {
+    height: 58px;
+  }
+  .apr-shade {
+    inset: 0 0 0 40%;
+    background: linear-gradient(90deg, transparent, rgba(20, 14, 76, 0.92) 30%);
+  }
+  .apr-panel {
+    left: 50%;
+    right: 0;
+    margin: 0;
+    top: 0;
+    justify-content: center;
+    gap: 10px;
+  }
+  .apr h1 {
+    font-size: 28px;
+  }
+  .apr p {
+    margin-top: 10px;
+  }
+  .apr-ages {
+    gap: 8px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .apr-body {
+    animation: none;
+  }
+}

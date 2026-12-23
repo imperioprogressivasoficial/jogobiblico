@@ -150,6 +150,10 @@ export class GlbHero {
           }
           this.actions[clip.name] = a;
         }
+        // clipe de uma vez só tocado por fora do estado (arremesso, gesto): ao acabar volta ao normal
+        this.mixer.addEventListener('finished', (ev) => {
+          if (ev.action === this.actions[this.current] && this.current !== this.clipFor(this.state)) this.play(this.state);
+        });
         this.pro = extra.length > 0;
         this.ready = true;
         this.play(this.state, true);

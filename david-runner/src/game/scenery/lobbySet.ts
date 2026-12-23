@@ -75,7 +75,8 @@ export class LobbySet {
       const side = i % 2 ? 1 : -1;
       const x = trailX(z) + side * (trailHalf(z) + 0.02 + Math.pow(rng.next(), 1.5) * (2.4 + Math.max(0, z) * 0.4));
       const id: KitPiece = rng.pick((z < 3 ? ['grass_a', 'grass_a', 'grass_a', 'clover'] : ['grass_a', 'grass_a', 'grass_b', 'clover', 'fern']) as KitPiece[]);
-      const s = rng.range(0.2, 0.32) + Math.max(0, z) * 0.012;
+      // baixinho em volta do Davi, para nunca tapar as pernas dele nas tomadas de lado
+      const s = Math.hypot(x, z) < 3.6 ? rng.range(0.09, 0.15) : rng.range(0.2, 0.32) + Math.max(0, z) * 0.012;
       add(rest, id, x, z, id === 'fern' ? s * 0.8 : id === 'clover' ? s * 1.1 : s);
     }
     for (let i = 0; i < 22; i++) {

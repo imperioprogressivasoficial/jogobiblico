@@ -221,14 +221,22 @@ export function SettingsScreen() {
           )}
         </section>
 
+        {progression.data.profile && (
+          <section className="settings-group">
+            <h3 className="section-title">Apresentação</h3>
+            <Btn variant="blue" size="sm" onClick={() => UIManager.go('onboarding')} testId="btn-replay-intro">
+              Ver apresentação de novo
+            </Btn>
+          </section>
+        )}
+
         <section className="settings-group about">
           <h3 className="section-title">Sobre</h3>
           <p>
             <strong>Universo da Fé — A aventura de Davi</strong> · versão 1.0
           </p>
           <p className="muted">
-            Personagens, cenários e músicas originais. Modelos 3D construídos em código e áudio sintetizado em tempo real — sem
-            recursos de terceiros. Desenvolvido para a Império Progressivas.
+            Natureza e animações: pacotes de Quaternius (licença livre CC0). Músicas e sons próprios.
           </p>
         </section>
       </div>

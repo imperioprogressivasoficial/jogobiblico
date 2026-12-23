@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { MAX_SPEED, START_SPEED } from './config';
 
-export type CameraMode = 'follow' | 'menu' | 'showcase' | 'crash' | 'title';
+export type CameraMode = 'follow' | 'menu' | 'showcase' | 'crash' | 'title' | 'onboarding';
 
 const FOLLOW_OFFSET = new THREE.Vector3(0, 3.7, 6.6);
 const FOLLOW_LOOK = new THREE.Vector3(0, 1.1, -8);
@@ -11,7 +11,21 @@ const SHOWCASE_POS = new THREE.Vector3(0.6, 1.4, -5.3);
 const SHOWCASE_LOOK = new THREE.Vector3(0.1, 0.45, 0);
 
 /** Duração (s) das transições entre modos. */
-const TRANSITION: Record<CameraMode, number> = { follow: 1.05, menu: 1.1, showcase: 0.9, crash: 0.45, title: 1.4 };
+const TRANSITION: Record<CameraMode, number> = { follow: 1.05, menu: 1.1, showcase: 0.9, crash: 0.45, title: 1.4, onboarding: 1.15 };
+
+/**
+ * Tomadas da apresentação (modo 'onboarding'), uma por tela, sempre em volta do herói:
+ * az = giro em volta dele a partir da frente (graus), el = altura do olhar da câmera (graus; negativo = de baixo),
+ * cy = altura do centro do enquadramento, h/w = altura e largura (m) que precisam caber na área livre da tela.
+ */
+const ONBOARD_SHOTS = [
+  { az: 26, el: 5, cy: 0.86, h: 2.1, w: 1.5 }, // "Este é o Davi": retrato de corpo inteiro
+  { az: 44, el: 4, cy: 1.02, h: 2.75, w: 2.5 }, // corre, pula e desliza: mais de lado e mais aberto
+  { az: -24, el: -5, cy: 0.92, h: 2.25, w: 1.9 }, // "vence gigantes": de baixo, contra o céu
+  { az: 14, el: 5, cy: 0.86, h: 2.05, w: 1.5 }, // nome
+  { az: -16, el: 5, cy: 0.86, h: 2.05, w: 1.5 }, // idade
+  { az: 4, el: 3, cy: 0.9, h: 2.2, w: 1.7 }, // tudo pronto: de frente, comemorando
+] as const;
 /** Abertura extra (graus) na velocidade máxima. */
 const SPEED_FOV = 8;
 
@@ -54,6 +68,11 @@ export class CameraController {
   private bank = 0;
   private time = 0;
   private shakeSeed = Math.random() * 100;
+  // apresentação (onboarding): tomada atual e a área livre da tela (0..1) onde o herói deve aparecer
+  private obShot = 0;
+  private obFrame = { x0: 0, y0: 0.14, x1: 1, y1: 0.58 };
+  private right = new THREE.Vector3();
+  private up = new THREE.Vector3();
 
   constructor() {
     this.camera = new THREE.PerspectiveCamera(60, 1, 0.1, 900);
@@ -73,6 +92,8 @@ export class CameraController {
     const run = mode === 'follow' || mode === 'crash';
     const hHalf = THREE.MathUtils.degToRad(run ? 31 : 24);
     const v = THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(hHalf) / this.aspect));
+    // apresentação: lente mais fechada (retrato do herói, sem distorcer o corpo)
+    if (mode === 'onboarding') return THREE.MathUtils.clamp(v, 36, 50);
     return THREE.MathUtils.clamp(v, run ? 58 : 45, run ? 82 : 72);
   }
 
@@ -107,6 +128,31 @@ export class CameraController {
     this.fromLook.copy(this.look);
     this.transDur = TRANSITION[mode];
     this.trans = 0;
+  }
+
+  /** Apresentação: troca a tomada (uma por tela), com a mesma transição em arco dos modos. */
+  setOnboardingShot(i: number): void {
+    const shot = THREE.MathUtils.clamp(Math.floor(i), 0, ONBOARD_SHOTS.length - 1);
+    if (shot === this.obShot) return;
+    this.obShot = shot;
+    if (this.mode !== 'onboarding') return;
+    this.fromPos.copy(this.pos);
+    this.fromLook.copy(this.look);
+    this.transDur = TRANSITION.onboarding;
+    this.trans = 0;
+  }
+
+  /**
+   * Apresentação: área livre da tela (frações 0..1, a partir do canto de cima à esquerda) onde o
+   * herói deve aparecer — o resto está coberto pelo painel de texto e botões (ou pelo teclado).
+   */
+  setOnboardingFrame(x0: number, y0: number, x1: number, y1: number): void {
+    const c = THREE.MathUtils.clamp;
+    const f = this.obFrame;
+    f.x0 = c(x0, 0, 0.8);
+    f.y0 = c(y0, 0, 0.8);
+    f.x1 = c(x1, f.x0 + 0.2, 1);
+    f.y1 = c(y1, f.y0 + 0.2, 1);
   }
 
   /** Avança o tempo da câmera sem renderizar (usado pela simulação acelerada). */
@@ -157,6 +203,24 @@ export class CameraController {
         const r = this.aspect < 0.8 ? 4.1 : 4.6;
         p.set(Math.sin(a) * r, 1.25 + Math.sin(this.time * 0.31) * 0.12, -Math.cos(a) * r);
         l.set(0, this.aspect < 0.8 ? 1.9 : 1.1, 0);
+        break;
+      }
+      case 'onboarding': {
+        // apresentação: o herói cabe inteiro na área livre da tela, acima do painel de texto
+        const s = ONBOARD_SHOTS[this.obShot];
+        const f = this.obFrame;
+        const half = Math.tan(THREE.MathUtils.degToRad(this.baseFov) / 2);
+        const d = THREE.MathUtils.clamp(Math.max(s.h / (2 * half * (f.y1 - f.y0)), s.w / (2 * half * this.aspect * (f.x1 - f.x0))), 2.6, 14);
+        const az = THREE.MathUtils.degToRad(s.az) + Math.sin(this.time * 0.21) * 0.035;
+        const el = THREE.MathUtils.degToRad(s.el);
+        p.set(px + Math.sin(az) * Math.cos(el) * d, Math.max(0.3, s.cy + Math.sin(el) * d), -Math.cos(az) * Math.cos(el) * d);
+        // a mira sai do centro do herói o bastante para ele aparecer no meio da área livre
+        l.set(px, s.cy, 0).sub(p).normalize();
+        this.right.set(-l.z, 0, l.x).normalize();
+        this.up.crossVectors(this.right, l);
+        const tx = (f.x0 + f.x1 - 1) * half * this.aspect;
+        const ty = (1 - f.y0 - f.y1) * half;
+        l.addScaledVector(this.right, -tx).addScaledVector(this.up, -ty).normalize().multiplyScalar(d).add(p);
         break;
       }
       case 'menu':

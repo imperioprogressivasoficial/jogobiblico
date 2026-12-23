@@ -104,6 +104,8 @@ export class GameEngine {
   vibration = true;
   /** Modo de teste: torna o jogador invencível. */
   godMode = false;
+  /** Apresentação (onboarding): giro do herói (rad) em relação a ficar de frente para quem joga. */
+  heroTurn = 0;
 
   private generator: TrackGenerator | null = null;
   private map: MapDef | null = null;
@@ -317,7 +319,7 @@ export class GameEngine {
     audio.playMusic('menu');
   }
 
-  showMenu(view: 'menu' | 'showcase' | 'title' = 'menu'): void {
+  showMenu(view: 'menu' | 'showcase' | 'title' | 'onboarding' = 'menu'): void {
     this.golias.stop();
     this.seaWalls.setVisible(false);
     this.stage = null;
@@ -335,6 +337,7 @@ export class GameEngine {
     this.player.setShield(false);
     this.player.animator.setState('idle');
     this.player.rig.root.rotation.y = 0;
+    this.heroTurn = 0;
     this.cameraCtl.setMode(view);
     this.menuTime = 0;
     // o Davi sempre espera no campo de Belém, venha a criança de que fase vier
@@ -602,11 +605,14 @@ export class GameEngine {
       if (this.mode === 'showcase') {
         this.player.rig.root.rotation.y = Math.sin(this.menuTime * 0.6) * 0.6;
       } else {
-        // na abertura o Davi acompanha a câmera e fica sempre de frente para quem joga
+        // na abertura e na apresentação o Davi acompanha a câmera e fica de frente para quem joga
+        // (a apresentação pode girar o corpo dele com `heroTurn` e escolhe as animações por conta própria)
         const cam = this.cameraCtl.camera.position;
-        const face = this.cameraCtl.mode === 'title' ? -Math.atan2(cam.x - this.player.root.position.x, -cam.z) : 0;
+        const camMode = this.cameraCtl.mode;
+        const live = camMode === 'title' || camMode === 'onboarding';
+        const face = live ? -Math.atan2(cam.x - this.player.root.position.x, -cam.z) + (camMode === 'onboarding' ? this.heroTurn : 0) : 0;
         this.player.rig.root.rotation.y += (face - this.player.rig.root.rotation.y) * 0.1;
-        if (this.menuTime > 5 && this.cameraCtl.mode !== 'title') {
+        if (this.menuTime > 5 && !live) {
           anim.setState('celebrate');
           this.menuTime = -1.6;
         } else if (this.menuTime > 0 && anim.state === 'celebrate') {

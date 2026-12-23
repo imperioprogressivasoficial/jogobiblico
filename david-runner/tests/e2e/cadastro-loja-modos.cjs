@@ -12,10 +12,10 @@ const O = process.argv[2] || require('os').tmpdir();
   await p.click('[data-testid=splash]');
   await p.waitForSelector('[data-testid=onboarding]');
   await shot('01-ob');
-  await p.click('[data-testid=ob-next]');
-  await p.fill('[data-testid=ob-name]', 'Tássia'); await p.click('[data-testid=ob-next]');
-  await p.click('[data-testid=ob-gender-f]'); await p.click('[data-testid=ob-next]'); await p.click('[data-testid=ob-hero-ester]'); await shot('02-heroes'); await p.click('[data-testid=ob-next]');
-  await shot('04-done'); await p.click('[data-testid=ob-next]');
+  for (let i = 0; i < 3; i++) await p.click('[data-testid=ob-next]'); // apresentação do Davi
+  await p.fill('[data-testid=ob-name]', 'Tássia'); await shot('02-nome'); await p.click('[data-testid=ob-next]');
+  await p.click('[data-testid=ob-age-6]'); await shot('03-idade'); await p.click('[data-testid=ob-next]');
+  await p.waitForTimeout(800); await shot('04-done'); await p.click('[data-testid=ob-next]');
   await p.waitForSelector('[data-testid=main-menu]'); await p.waitForTimeout(1500); await shot('05-lobby');
   // cadastro curto: o adulto configura e-mail e PIN depois, no Painel dos Pais (a conta respondendo a uma conta de vezes)
   await p.click('[data-testid=btn-more]'); await p.click('[data-testid=btn-parents-menu]');
