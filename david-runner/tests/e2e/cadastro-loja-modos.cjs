@@ -4,7 +4,8 @@ const { chromium, devices } = require('playwright');
 const O = process.argv[2] || require('os').tmpdir();
 (async () => {
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
-  const p = await (await b.newContext({ ...devices['iPhone 13'] })).newPage();
+  const p = await (await b.newContext({ ...devices['iPhone 13'], deviceScaleFactor: 1 })).newPage();
+  await require('./leve.cjs')(p);
   const errs = []; p.on('pageerror', (e) => errs.push(e.message)); p.on('console', (m) => m.type() === 'error' && errs.push(m.text()));
   const shot = (n) => p.screenshot({ path: `${O}/${n}.png` });
   await p.goto(process.env.URL || 'http://localhost:4173/');
@@ -26,9 +27,9 @@ const O = process.argv[2] || require('os').tmpdir();
   await p.click('[data-testid=pp-save]'); await p.waitForSelector('[data-testid=pp-setup]', { state: 'detached' });
   if ((await p.evaluate(() => window.__davidRunner.progression.data.profile.pin)) !== '1234') throw new Error('PIN do responsável não salvo');
   await p.click('[data-testid=back]'); await p.waitForSelector('[data-testid=main-menu]');
-  await p.click('[data-testid=btn-shop]'); await p.waitForSelector('[data-testid=shop-featured]'); await shot('06-shop');
+  await p.click('[data-testid=btn-shop]'); await p.waitForSelector('[data-testid=power-chariot]'); await shot('06-shop');
   if (await p.$('[data-testid=tab-moedas]')) throw new Error('a loja não pode vender denários com dinheiro');
-  await p.$eval('[data-testid=tab-destaque]', (e) => e.click()); await p.click('[data-testid=feat-coins-info]'); await p.waitForSelector('[data-testid=coins-info]'); await shot('09-coins');
+  await p.click('[data-testid=feat-coins-info]'); await p.waitForSelector('[data-testid=coins-info]'); await shot('09-coins');
   await p.click('[data-testid=back]'); await p.click('[data-testid=back]');
   await p.click('[data-testid=btn-more]'); await p.click('[data-testid=btn-modes]'); await p.waitForSelector('[data-testid=modes-screen]'); await shot('10-modes');
   // versão grátis: um modo que não é o desafio do dia pede o jogo completo

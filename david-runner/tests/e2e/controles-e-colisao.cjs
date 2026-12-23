@@ -14,7 +14,7 @@ const { chromium } = require('playwright');
     // 1) sem entrada: deve bater
     const idle = [];
     for (const seed of [1, 2, 3, 4, 5]) {
-      engine.startRun({ mapId: 'jerusalem', characterId: 'davi', skinId: 'padrao', baseMultiplier: 1, durations: noShield, seed });
+      engine.startRun({ mapId: 'jerusalem', baseMultiplier: 1, durations: noShield, seed });
       engine.simulate(120);
       idle.push({ mode: engine.mode, distance: engine.getRunStats().distance });
     }
@@ -22,7 +22,7 @@ const { chromium } = require('playwright');
     // 2) piloto sem escudo
     const ap = [];
     for (const seed of [101, 202, 303]) {
-      engine.startRun({ mapId: 'jerusalem', characterId: 'davi', skinId: 'padrao', baseMultiplier: 1, durations: noShield, seed });
+      engine.startRun({ mapId: 'jerusalem', baseMultiplier: 1, durations: noShield, seed });
       engine.autopilot = true;
       engine.simulate(300);
       ap.push({ mode: engine.mode, distance: engine.getRunStats().distance, stumbles: engine.getRunStats().stumbles });
@@ -31,7 +31,7 @@ const { chromium } = require('playwright');
     out.autopilotNoShield = ap;
     out.shieldBreaks = shieldBreaks;
     // 3) pulo/deslize manuais respondem
-    engine.startRun({ mapId: 'jerusalem', characterId: 'davi', skinId: 'padrao', baseMultiplier: 1, durations: noShield, seed: 9 });
+    engine.startRun({ mapId: 'jerusalem', baseMultiplier: 1, durations: noShield, seed: 9 });
     engine.godMode = true;
     engine.action('jump'); engine.simulate(0.15); const yJump = engine.player.y;
     engine.simulate(1);

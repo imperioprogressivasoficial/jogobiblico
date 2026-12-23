@@ -42,8 +42,8 @@ O jogo é um app mobile, empacotado com [Capacitor](https://capacitorjs.com) a p
 - **Obstáculos**: vasos, caixas, cestos, pedras, troncos, barreiras de tecido, lanças, portões, barracas, carroças (inclusive em comboio), estátuas, tendas, ovelhas e cabras atravessando a pista.
 - **Colecionáveis**: moedas (com ímã), pergaminhos (24 curiosidades com referência bíblica), relíquias raras e power-ups (Ímã de Moedas, Harpa Dourada x2 e Escudo da Fé).
 - **6 heróis**: Davi, Moisés, Noé, José, Daniel e Sansão — cada um com modelo 3D, descrição, trajes alternativos e condição de desbloqueio.
-- **Telas**: splash, menu, heróis, mapas, corrida (HUD), pausa, reviver, fim de partida, recordes, loja, conquistas, missões diárias, pergaminhos e configurações — tudo em português.
-- **Progressão**: pontuação por distância, multiplicador (sobe ao completar as missões do dia), recordes, 19 conquistas, missões diárias, loja de heróis, trajes e melhorias, salvamento local (`localStorage`).
+- **Telas**: abertura em filme, lobby, fases do Davi, mapas, corrida (HUD), pausa, reviver, fim de partida, recordes, loja, conquistas, missões diárias, pergaminhos e configurações — tudo em português.
+- **Progressão**: pontuação por distância, multiplicador (sobe ao completar as missões do dia), recordes, 19 conquistas, missões diárias, loja de poderes e melhorias, salvamento local (`localStorage`).
 - **Áudio original**: músicas e efeitos sintetizados em tempo real (Web Audio), sem nenhum arquivo de terceiros.
 - **Desempenho**: modelos unidos em uma geometria por objeto (1 draw call), moedas instanciadas, pools de objetos reciclados, partículas limitadas e qualidade gráfica automática (reduz resolução/sombras se o aparelho ficar lento).
 
@@ -62,14 +62,17 @@ src/
     ScoreManager.ts        pontuação e estatísticas da corrida
     AudioManager.ts        música e efeitos procedurais
     InputManager.ts        teclado e gestos de deslizar
-    models/                personagens, animações, props e materiais
+    hero/                  o Davi: modelo e animações (DaviModel), fogo (FireEffect) e filme da abertura (Opening)
+    scenery/               campo de Belém, natureza e cenário das fases
+    models/                obstáculos, props, materiais e o Golias provisório
   state/ProgressionManager.ts   salvamento, missões, conquistas, loja, desbloqueios
-  data/                    heróis, mapas, pergaminhos, conquistas e missões (fácil de editar)
+  data/                    fases, histórias, poderes, mapas, pergaminhos, conquistas e missões (fácil de editar)
   ui/                      React: UIManager (navegação) e telas
 ```
 
-Os personagens são construídos em código (`models/characterModel.ts`) com um esqueleto simples de articulações.
-Para trocar por modelos definitivos (glTF), basta devolver um `CharacterRig` com as mesmas articulações — o restante do jogo não muda.
+O Davi é um modelo 3D (`src/assets/heroes/`) com animações gravadas; `hero/DaviModel.ts` escolhe e mistura as animações
+e o `PlayerController` só cuida do movimento. O Golias usa `src/assets/bosses/golias.glb` quando o arquivo existe; sem ele,
+aparece a versão provisória feita em código (`models/characterModel.ts`).
 
 ## Testes
 

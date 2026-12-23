@@ -3,8 +3,8 @@ import { MAX_SPEED, START_SPEED } from './config';
 
 export type CameraMode = 'follow' | 'menu' | 'showcase' | 'crash' | 'title' | 'onboarding';
 
-const FOLLOW_OFFSET = new THREE.Vector3(0, 3.7, 6.6);
-const FOLLOW_LOOK = new THREE.Vector3(0, 1.1, -8);
+const FOLLOW_OFFSET = new THREE.Vector3(0, 2.75, 4.6);
+const FOLLOW_LOOK = new THREE.Vector3(0, 0.95, -8);
 const MENU_POS = new THREE.Vector3(2.2, 2.2, -5.7);
 const MENU_LOOK = new THREE.Vector3(-0.5, 1.8, 0);
 const SHOWCASE_POS = new THREE.Vector3(0.6, 1.4, -5.3);
@@ -52,6 +52,8 @@ export class CameraController {
   private fov = 60;
   private baseFov = 60;
   private speedK = 0;
+  /** Poder ligado (0..1): a lente abre um pouco mais, dando sensação de velocidade. */
+  boost = 0;
   // balanço e aterrissagem
   private landOffset = 0;
   private landVel = 0;
@@ -71,6 +73,8 @@ export class CameraController {
   // apresentação (onboarding): tomada atual e a área livre da tela (0..1) onde o herói deve aparecer
   private obShot = 0;
   private obFrame = { x0: 0, y0: 0.14, x1: 1, y1: 0.58 };
+  /** Filme da abertura: a cena escolhe a posição da câmera a cada quadro. */
+  private filming = false;
   private right = new THREE.Vector3();
   private up = new THREE.Vector3();
 
@@ -93,13 +97,13 @@ export class CameraController {
     const hHalf = THREE.MathUtils.degToRad(run ? 31 : 24);
     const v = THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(hHalf) / this.aspect));
     // apresentação: lente mais fechada (retrato do herói, sem distorcer o corpo)
-    if (mode === 'onboarding') return THREE.MathUtils.clamp(v, 36, 50);
+    if (mode === 'onboarding' || mode === 'title') return THREE.MathUtils.clamp(v, 36, mode === 'title' ? 46 : 50);
     return THREE.MathUtils.clamp(v, run ? 58 : 45, run ? 82 : 72);
   }
 
   /** FOV alvo: o do modo + abertura pela velocidade (limitada para não distorcer em retrato). */
   private runFov(): number {
-    return Math.min(this.baseFov + this.speedK * SPEED_FOV, Math.max(this.baseFov, 86));
+    return Math.min(this.baseFov + this.speedK * SPEED_FOV + this.boost * 6, Math.max(this.baseFov, 90));
   }
 
   private applyFov(): void {
@@ -155,6 +159,26 @@ export class CameraController {
     f.y1 = c(y1, f.y0 + 0.2, 1);
   }
 
+  /** Abertura: câmera exatamente aqui neste quadro. */
+  film(pos: THREE.Vector3, look: THREE.Vector3, fov: number): void {
+    this.filming = true;
+    this.pos.copy(pos);
+    this.look.copy(look);
+    this.fov = fov;
+  }
+
+  /** Fim da abertura: vai suavemente para a tomada do modo atual, ou corta (filme pulado no meio). */
+  endFilm(cut: boolean): void {
+    if (!this.filming) return;
+    this.filming = false;
+    this.posVel.set(0, 0, 0);
+    this.lookVel.set(0, 0, 0);
+    this.fromPos.copy(this.pos);
+    this.fromLook.copy(this.look);
+    this.transDur = cut ? 0.01 : 1.3;
+    this.trans = 0;
+  }
+
   /** Avança o tempo da câmera sem renderizar (usado pela simulação acelerada). */
   advance(seconds: number, px: number, py: number): void {
     if (seconds <= 0) return;
@@ -181,7 +205,7 @@ export class CameraController {
     switch (this.mode) {
       case 'follow': {
         const portrait = this.aspect < 1;
-        p.set(px * 0.72, FOLLOW_OFFSET.y + py * 0.35 + (portrait ? 0.5 : 0), FOLLOW_OFFSET.z + (portrait ? 0.6 : 0));
+        p.set(px * 0.72, FOLLOW_OFFSET.y + py * 0.35 + (portrait ? 0.3 : 0), FOLLOW_OFFSET.z + (portrait ? 0.3 : 0));
         l.set(px * 0.85, FOLLOW_LOOK.y + py * 0.5, FOLLOW_LOOK.z);
         break;
       }
@@ -200,9 +224,9 @@ export class CameraController {
       case 'title': {
         // abertura: câmera de cinema girando devagar em volta do Davi
         const a = Math.sin(this.time * 0.22) * 0.32;
-        const r = this.aspect < 0.8 ? 4.1 : 4.6;
-        p.set(Math.sin(a) * r, 1.25 + Math.sin(this.time * 0.31) * 0.12, -Math.cos(a) * r);
-        l.set(0, this.aspect < 0.8 ? 1.9 : 1.1, 0);
+        const r = this.aspect < 0.8 ? 4.4 : 5;
+        p.set(Math.sin(a) * r, 1.05 + Math.sin(this.time * 0.31) * 0.12, -Math.cos(a) * r);
+        l.set(0, this.aspect < 0.8 ? 1.18 : 0.95, 0);
         break;
       }
       case 'onboarding': {
@@ -246,7 +270,9 @@ export class CameraController {
     const sk = running ? THREE.MathUtils.clamp((speed - START_SPEED * 0.5) / (MAX_SPEED - START_SPEED * 0.5), 0, 1) : 0;
     this.speedK += (sk - this.speedK) * (1 - Math.exp(-dt * 2.5));
 
-    if (this.trans < 1) {
+    if (this.filming) {
+      this.trans = 1;
+    } else if (this.trans < 1) {
       // arco em volta do herói: interpola ângulo, raio e altura com aceleração suave
       this.trans = Math.min(1, this.trans + dt / this.transDur);
       const e = easeInOut(this.trans);

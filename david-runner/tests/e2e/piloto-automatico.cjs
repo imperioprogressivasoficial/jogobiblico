@@ -13,7 +13,7 @@ const { chromium } = require('playwright');
     const out = [];
     for (const mapId of ['jerusalem', 'deserto', 'vale', 'egito', 'babilonia']) {
       for (const seed of [11, 22, 33]) {
-        engine.startRun({ mapId, characterId: 'davi', skinId: 'padrao', baseMultiplier: 1, durations: { magnet: 10, double: 10, shield: 12 }, seed });
+        engine.startRun({ mapId, baseMultiplier: 1, durations: { magnet: 10, double: 10, shield: 12 }, seed });
         engine.autopilot = true;
         const t = engine.simulate(400); // segundos de jogo
         const r = engine.getRunStats();

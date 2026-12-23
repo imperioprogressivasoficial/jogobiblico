@@ -202,7 +202,7 @@ export function GameScreen() {
     if (!(d.settings.showHints && d.stats.totalRuns < 3)) return;
     const timers: number[] = [];
     HINTS.forEach((h, i) => timers.push(window.setTimeout(() => setHint(h), 400 + i * 2600)));
-    // por último, a Carruagem de Fogo (fica um pouco mais na tela)
+    // por último, o Fogo do Céu (fica um pouco mais na tela)
     timers.push(window.setTimeout(() => setHint(powerHint()), 400 + HINTS.length * 2600));
     timers.push(window.setTimeout(() => setHint(null), 400 + HINTS.length * 2600 + 4200));
     return () => timers.forEach((t) => clearTimeout(t));
@@ -353,7 +353,6 @@ export function GameScreen() {
   const s = progression.data.settings;
   const cost = REVIVE_COST[revivesUsed.current] ?? 0;
   const boostActive = boost.remaining > 0;
-  const boostPct = boostActive ? Math.max(0, Math.min(1, boost.remaining / boost.total)) : 0;
 
   return (
     <div className="screen game" data-testid="game-screen">
@@ -383,14 +382,6 @@ export function GameScreen() {
       </div>
 
       <div className="hud-powers">
-        {false && boostActive && phase !== 'results' && (
-          <div className="power-chip power-chip-fire" data-testid="boost-bar" style={{ borderColor: engine.chariot.def.color }}>
-            <span>{engine.chariot.def.icon}</span>
-            <div className="power-bar">
-              <div style={{ width: `${boostPct * 100}%`, background: engine.chariot.def.color }} />
-            </div>
-          </div>
-        )}
         {powers.map((p) => (
           <div key={p.type} className="power-chip" style={{ borderColor: POWER_INFO[p.type].color }}>
             <span>{POWER_INFO[p.type].icon}</span>
@@ -402,7 +393,6 @@ export function GameScreen() {
       </div>
 
       {boostActive && phase === 'playing' && <div className="boost-vignette" aria-hidden="true" />}
-
 
       {banner && phase === 'playing' && (
         <div key={banner.id} className="game-banner">
@@ -683,13 +673,8 @@ function Results({
         ))}
         {summary.scrollCoins > 0 && <p className="results-note">Você já revelou todas as histórias: +{summary.scrollCoins} denários!</p>}
 
-        {(summary.unlockedCharacters.length > 0 || summary.unlockedMaps.length > 0) && (
+        {summary.unlockedMaps.length > 0 && (
           <div className="results-unlocks">
-            {summary.unlockedCharacters.map((c) => (
-              <div key={c.id} className="unlock-chip">
-                🎉 Novo herói: <strong>{c.name}</strong>
-              </div>
-            ))}
             {summary.unlockedMaps.map((m) => (
               <div key={m.id} className="unlock-chip">
                 🎉 Novo mapa: <strong>{m.name}</strong>

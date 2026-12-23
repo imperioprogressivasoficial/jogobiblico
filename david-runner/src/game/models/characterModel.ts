@@ -1,7 +1,37 @@
 import * as THREE from 'three';
-import type { CharacterLook } from '../../data/characters';
 import { CharacterStyle, CharBuilder, luma, mix, seeded, shadeColor, smoothstep, type ColorFn, type V3 } from './characterExtras';
 import { Materials } from './materials';
+
+export type HairStyle = 'curly' | 'long' | 'short' | 'braids' | 'wavy';
+export type BeardStyle = 'none' | 'short' | 'long';
+export type Headwear = 'none' | 'headband' | 'hood' | 'turban';
+export type Accessory = 'staff' | 'longStaff' | 'dove' | 'scroll' | 'none';
+
+export interface CharacterLook {
+  skin: string;
+  hair: string;
+  hairStyle: HairStyle;
+  beard: BeardStyle;
+  beardColor?: string;
+  tunic: string;
+  tunicTrim: string;
+  /** Faixas coloridas na túnica (José). */
+  stripes?: string[];
+  belt: string;
+  longSleeves: boolean;
+  robeLength: 'short' | 'long';
+  bag: boolean;
+  bagColor: string;
+  headwear: Headwear;
+  headwearColor: string;
+  accessory: Accessory;
+  cape?: string;
+  sandal: string;
+  /** Escala dos ombros/braços (Sansão é mais forte). */
+  bulk: number;
+  /** Proporção da cabeça (mais jovem = cabeça maior). */
+  headScale: number;
+}
 
 /** Articulações opcionais para movimento secundário e expressões. */
 export interface CharacterExtras {

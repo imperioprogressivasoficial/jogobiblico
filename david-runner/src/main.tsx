@@ -15,6 +15,7 @@ import './ui/lobby.css';
 import './ui/tema-ceu.css';
 import './ui/tema-aventura.css';
 import './ui/apresentacao.css';
+import './ui/abertura.css';
 import { initNative } from './platform/native';
 import { UIManager } from './ui/UIManager';
 import { registerServiceWorker } from './platform/pwa';

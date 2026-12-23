@@ -11,11 +11,11 @@ import { buildPatch, natureMaterial, type KitPiece, type Placement } from './nat
  */
 
 /** Centro da trilha para cada z: sai dos pés do Davi e serpenteia até as colinas. */
-const trailX = (z: number): number => Math.sin(z * 0.13) * Math.min(3.4, Math.max(0, z) * 0.22) - Math.max(0, z - 26) * 0.12;
+export const lobbyTrail = (z: number): number => Math.sin(z * 0.13) * Math.min(3.4, Math.max(0, z) * 0.22) - Math.max(0, z - 26) * 0.12;
 const trailHalf = (z: number): number => (z < 0 ? 0.95 : 0.95 + Math.min(0.35, z * 0.03)) + Math.sin(z * 0.9) * 0.08;
 
 /** Altura do chão: plano em volta do Davi, colinas suaves depois. */
-function height(x: number, z: number): number {
+export function lobbyGround(x: number, z: number): number {
   const d = Math.hypot(x, z);
   const k = THREE.MathUtils.smoothstep(d, 8, 46);
   const roll = Math.sin(x * 0.085 + 1.2) * 1.5 + Math.cos(z * 0.1 + x * 0.045) * 1.2 + Math.sin((x + z) * 0.21) * 0.35;
@@ -50,7 +50,7 @@ export class LobbySet {
     const rng = new Rng(77);
     const near: Placement[] = [];
     const rest: Placement[] = [];
-    const add = (list: Placement[], id: KitPiece, x: number, z: number, s: number, ry = rng.range(0, 6.28)) => list.push({ id, x, z, s, ry, y: height(x, z) - 0.03 });
+    const add = (list: Placement[], id: KitPiece, x: number, z: number, s: number, ry = rng.range(0, 6.28)) => list.push({ id, x, z, s, ry, y: lobbyGround(x, z) - 0.03 });
 
     // a oliveira velha, à esquerda, com pedras e flores no pé
     add(near, 'twisted_a', 3.7, 7.6, 0.33, 0.6);
@@ -73,15 +73,17 @@ export class LobbySet {
     for (let i = 0; i < 230; i++) {
       const z = i < 90 ? rng.range(-2.6, 4) : rng.range(3, 19);
       const side = i % 2 ? 1 : -1;
-      const x = trailX(z) + side * (trailHalf(z) + 0.02 + Math.pow(rng.next(), 1.5) * (2.4 + Math.max(0, z) * 0.4));
+      const x = lobbyTrail(z) + side * (trailHalf(z) + 0.02 + Math.pow(rng.next(), 1.5) * (2.4 + Math.max(0, z) * 0.4));
       const id: KitPiece = rng.pick((z < 3 ? ['grass_a', 'grass_a', 'grass_a', 'clover'] : ['grass_a', 'grass_a', 'grass_b', 'clover', 'fern']) as KitPiece[]);
       // baixinho em volta do Davi, para nunca tapar as pernas dele nas tomadas de lado
-      const s = Math.hypot(x, z) < 3.6 ? rng.range(0.09, 0.15) : rng.range(0.2, 0.32) + Math.max(0, z) * 0.012;
+      const off = x - lobbyTrail(z);
+      const filmPath = z > 7 && off > 1.2 && off < 4; // por aqui passa a câmera da abertura
+      const s = Math.hypot(x, z) < 3.6 || filmPath ? rng.range(0.09, 0.15) : rng.range(0.2, 0.32) + Math.max(0, z) * 0.012;
       add(rest, id, x, z, id === 'fern' ? s * 0.8 : id === 'clover' ? s * 1.1 : s);
     }
     for (let i = 0; i < 22; i++) {
       const z = rng.range(-3, 16);
-      add(rest, 'pebble', trailX(z) + (rng.chance(0.5) ? 1 : -1) * trailHalf(z) * rng.range(0.82, 1.15), z, rng.range(0.35, 0.8));
+      add(rest, 'pebble', lobbyTrail(z) + (rng.chance(0.5) ? 1 : -1) * trailHalf(z) * rng.range(0.82, 1.15), z, rng.range(0.35, 0.8));
     }
     // bosque nas colinas
     const far: KitPiece[] = ['tree_a_far', 'tree_b_far', 'tree_a_far', 'tree_c_far', 'pine_a_far', 'pine_b_far', 'twisted_a_far'];
@@ -90,7 +92,7 @@ export class LobbySet {
       const d = 20 + Math.sqrt(rng.next()) * 48;
       const x = Math.sin(a) * d;
       const z = Math.cos(a) * d;
-      if (Math.abs(x - trailX(z)) < 4 + d * 0.06) continue;
+      if (Math.abs(x - lobbyTrail(z)) < 4 + d * 0.06) continue;
       const id = rng.pick(far);
       add(rest, id, x, z, (id === 'twisted_a_far' ? 0.48 : 1) * rng.range(0.85, 1.35));
     }
@@ -117,10 +119,10 @@ function groundGeometry(): THREE.BufferGeometry {
     const v = pos.getZ(i);
     const x = Math.sign(u) * (Math.abs(u) * 14 + Math.pow(Math.abs(u), 3) * 90);
     const z = 5 + Math.sign(v) * (Math.abs(v) * 16 + Math.pow(Math.abs(v), 3) * 90);
-    pos.setXYZ(i, x, height(x, z), z);
+    pos.setXYZ(i, x, lobbyGround(x, z), z);
     const n = Math.sin(x * 0.35 + 2) * Math.cos(z * 0.28) * 0.5 + 0.5;
     c.copy(GRASS).lerp(GRASS_SUN, n * 0.6).lerp(GRASS_DARK, rng.range(0, 0.22));
-    const t = 1 - THREE.MathUtils.smoothstep(Math.abs(x - trailX(z)), trailHalf(z) * 0.8, trailHalf(z) * 1.25);
+    const t = 1 - THREE.MathUtils.smoothstep(Math.abs(x - lobbyTrail(z)), trailHalf(z) * 0.8, trailHalf(z) * 1.25);
     if (t > 0) c.lerp(DIRT_DARK.clone().lerp(DIRT, rng.range(0.55, 1)), t);
     c.toArray(col, i * 3);
   }

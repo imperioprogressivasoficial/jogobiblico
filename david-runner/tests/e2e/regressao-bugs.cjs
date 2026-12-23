@@ -7,7 +7,8 @@ const ok = (c, m) => { console.log((c ? 'ok  ' : 'FALHOU: ') + m); if (!c) fail+
 
 (async () => {
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
-  const p = await (await b.newContext({ ...devices['iPhone 13'] })).newPage();
+  const p = await (await b.newContext({ ...devices['iPhone 13'], deviceScaleFactor: 1 })).newPage();
+  await require('./leve.cjs')(p);
   const errs = [];
   p.on('pageerror', (e) => errs.push(e.message));
   // save "sujo": moedas negativas e herói que não existe mais
@@ -21,10 +22,10 @@ const ok = (c, m) => { console.log((c ? 'ok  ' : 'FALHOU: ') + m); if (!c) fail+
   await p.waitForSelector('[data-testid=tap-to-start]', { timeout: 90000 });
   await p.click('[data-testid=splash]');
   await p.waitForSelector('[data-testid=main-menu]');
-  const prog = () => p.evaluate(() => { const d = window.__davidRunner.progression.data; return { coins: d.coins, relics: d.relics, sel: d.selectedCharacter, purchases: d.purchases.slice(), pin: d.profile && d.profile.pin }; });
+  const prog = () => p.evaluate(() => { const d = window.__davidRunner.progression.data; return { coins: d.coins, relics: d.relics, purchases: d.purchases.slice(), pin: d.profile && d.profile.pin }; });
 
   let s = await prog();
-  ok(s.relics === 0 && s.sel === 'davi', 'save corrompido é corrigido (talentos >= 0, herói válido)');
+  ok(s.relics === 0, 'save corrompido é corrigido (talentos >= 0)');
 
   // reviver com toque duplo cobra uma vez só
   await p.evaluate(() => window.__davidRunner.ui.startRun());

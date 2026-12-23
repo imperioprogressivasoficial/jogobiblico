@@ -42,7 +42,7 @@ export class ChariotPower {
 
   /** Invencível: durante o poder e na proteção final (só para poderes que protegem). */
   get shielding(): boolean {
-    return (this.def.effects.invincible || this.def.effects.part) && (this.remaining > 0 || this.tail > 0);
+    return this.def.effects.invincible && (this.remaining > 0 || this.tail > 0);
   }
 
   /** Intensidade dos efeitos visuais (0..1). */
@@ -76,7 +76,7 @@ export class ChariotPower {
       this.remaining -= dt;
       if (this.remaining <= 0) {
         this.remaining = 0;
-        this.tail = this.def.effects.invincible || this.def.effects.part ? CHARIOT.tailProtection : 0;
+        this.tail = this.def.effects.invincible ? CHARIOT.tailProtection : 0;
         ev = 'ended';
       }
     } else if (this.tail > 0) {

@@ -10,7 +10,7 @@ const DOUBLE_TAP_MAX_DISTANCE = 90;
  * Teclado (setas, WASD, espaço) e gestos de deslizar no celular.
  * O gesto é reconhecido durante o movimento do dedo (não espera soltar),
  * para a resposta ser imediata. Dois toques rápidos com o dedo quase parado
- * (ou a tecla E / Shift) chamam a Carruagem de Fogo.
+ * (ou a tecla E / Shift) chamam o Fogo do Céu.
  */
 export class InputManager {
   private startX = 0;

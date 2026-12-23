@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { STORY } from '../src/data/story';
 import { MAPS } from '../src/data/maps';
-import { CHARACTERS } from '../src/data/characters';
+import { STAGES, nextStage, stageUnlocked } from '../src/data/stages';
 import { POWERS } from '../src/data/powers';
 import { ACHIEVEMENTS, MISSION_POOL } from '../src/data/progression';
 import { MODES } from '../src/data/modes';
@@ -22,9 +22,7 @@ describe('integridade dos dados', () => {
       expect(new Set(s.quiz.options).size, `${s.id} opções repetidas`).toBe(s.quiz.options.length);
     });
   });
-  it('heróis, poderes, mapas, conquistas, missões e modos sem ids repetidos', () => {
-    expect(dup(CHARACTERS.map((c) => c.id))).toEqual([]);
-    for (const c of CHARACTERS) expect(dup(c.skins.map((s) => s.id)), c.id).toEqual([]);
+  it('poderes, mapas, conquistas, missões e modos sem ids repetidos', () => {
     expect(dup(POWERS.map((p) => p.id))).toEqual([]);
     expect(dup(MAPS.map((m) => m.id))).toEqual([]);
     expect(dup(ACHIEVEMENTS.map((a) => a.id))).toEqual([]);
@@ -37,13 +35,13 @@ describe('integridade dos dados', () => {
   it('mapas que desbloqueiam por distância dependem de um mapa que existe', () => {
     for (const m of MAPS) if (m.unlock.type === 'distanceIn') expect(MAPS.some((x) => x.id === (m.unlock as { map: string }).map), m.id).toBe(true);
   });
-  it('todo herói tem a roupa padrão', () => {
-    for (const c of CHARACTERS) expect(c.skins.some((s) => s.id === 'padrao'), c.id).toBe(true);
-  });
-  it('ids de herói e roupa cabem no filtro do servidor do mundo ([a-z], 12 e 16 letras)', () => {
-    for (const c of CHARACTERS) {
-      expect(c.id, c.id).toMatch(/^[a-z]{1,12}$/);
-      for (const s of c.skins) expect(s.id, `${c.id}/${s.id}`).toMatch(/^[a-z]{1,16}$/);
-    }
+  it('fases de Davi: 7, em ordem, uma abre a outra, mapa existente', () => {
+    expect(dup(STAGES.map((s) => s.id))).toEqual([]);
+    expect(STAGES.map((s) => s.order)).toEqual([1, 2, 3, 4, 5, 6, 7]);
+    STAGES.forEach((s, i) => {
+      expect(MAPS.some((m) => m.id === s.mapId), s.id).toBe(true);
+      expect(stageUnlocked(s, []), s.id).toBe(i === 0);
+      expect(nextStage(s)?.id).toBe(STAGES[i + 1]?.id);
+    });
   });
 });

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { ProgressionManager } from '../src/state/ProgressionManager';
+import { ProgressionManager, TALENT_VALUE } from '../src/state/ProgressionManager';
 
 const KEY = 'davidrunner.save.v1';
 const store: Record<string, string> = {};
@@ -33,12 +33,22 @@ describe('saves antigos e corrompidos', () => {
     const p = new ProgressionManager();
     expect(p.data.coins).toBe(0);
     expect(p.data.relics).toBe(0);
-    expect(p.data.characters).toEqual(['davi']);
-    expect(p.data.selectedCharacter).toBe('davi');
+    expect('selectedCharacter' in p.data).toBe(false);
     expect(p.data.maps).toContain('jerusalem');
     expect(p.data.selectedMap).toBe('jerusalem');
     localStorage.setItem(KEY, 'null');
     expect(new ProgressionManager().data.coins).toBe(0);
+  });
+  it('conta antiga com outro herói e poder que saiu volta para o Davi sem perder nada', () => {
+    localStorage.setItem(KEY, JSON.stringify({ coins: 900, stagesCleared: ['davi-1-pastor'], characters: ['davi', 'moises'], selectedCharacter: 'moises', profile: { childName: 'A', age: 7, gender: 'm', avatar: 'moises', parentEmail: '', pin: '', consent: false, createdAt: '' }, powers: { chariot: { charges: 4, level: 2 }, sansao: { charges: 2, level: 1 } }, unlockedPowers: ['chariot', 'funda', 'sansao'], equippedPower: 'sansao' }));
+    const p = new ProgressionManager();
+    expect(p.data.coins).toBe(900);
+    expect(p.data.stagesCleared).toEqual(['davi-1-pastor']);
+    expect(p.data.profile?.childName).toBe('A');
+    expect(p.data.profile?.avatar).toBe('davi');
+    expect(p.data.equippedPower).toBe('chariot');
+    expect(p.data.powers.chariot).toEqual({ charges: 4, level: 2 });
+    expect(p.data.powers.sansao).toBeUndefined();
   });
   it('missão de modelo removido é substituída', () => {
     localStorage.setItem(KEY, JSON.stringify({ missions: { day: 'x', list: [{ templateId: 'sumiu', target: 1, progress: 0, claimed: false }], multiplierLevel: 0, setClaimed: false } }));
@@ -66,15 +76,13 @@ describe('economia', () => {
     expect(p.grantPack('x', -999, 0)).toBe(false);
     expect(p.data.coins).toBe(100);
   });
-  it('buySkinFor valida preço, roupa e herói; não compra duas vezes', () => {
+  it('troca talento por denários só quando tem talento', () => {
     const p = new ProgressionManager();
-    p.data.relics = 10;
-    expect(p.buySkinFor('davi', 'real', -5)).toBe(false);
-    expect(p.buySkinFor('davi', 'inexistente', 1)).toBe(false);
-    expect(p.buySkinFor('moises', 'sinai', 1)).toBe(false);
-    expect(p.buySkinFor('davi', 'real', 2)).toBe(true);
-    expect(p.buySkinFor('davi', 'real', 2)).toBe(false);
-    expect(p.data.relics).toBe(8);
+    p.data.relics = 1;
+    expect(p.tradeTalent()).toBe(true);
+    expect(p.tradeTalent()).toBe(false);
+    expect(p.data.relics).toBe(0);
+    expect(p.data.coins).toBe(TALENT_VALUE);
   });
   it('apagar progresso mantém conta e compras de pacote único', () => {
     const p = new ProgressionManager();

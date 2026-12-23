@@ -1,10 +1,10 @@
 import { CHARIOT } from './chariot';
 
 /**
- * PODERES — relíquias bíblicas que o jogador equipa (uma por vez) e ativa com dois toques
+ * PODERES do Davi, que o jogador equipa (uma por vez) e ativa com dois toques
  * na tela, tecla E ou o botão do HUD. Cada uma tem um efeito diferente.
  */
-export type PowerId = 'chariot' | 'funda' | 'cajado' | 'manto' | 'harpa' | 'sansao';
+export type PowerId = 'chariot' | 'funda' | 'harpa';
 
 export interface PowerEffects {
   /** Multiplicador de velocidade enquanto ativo. */
@@ -13,8 +13,6 @@ export interface PowerEffects {
   invincible: boolean;
   /** Obstáculos atravessados explodem (dá pontos). */
   smash: boolean;
-  /** Obstáculos à frente na pista do herói se afastam para os lados. */
-  part: boolean;
   /** Atrai os denários. */
   magnet: boolean;
   /** Denários valem o dobro e a pontuação dobra. */
@@ -51,7 +49,7 @@ export interface PowerDef {
   chargeName: [string, string];
 }
 
-const NONE: PowerEffects = { speedMul: 1, invincible: false, smash: false, part: false, magnet: false, doubleCoins: false, stone: false };
+const NONE: PowerEffects = { speedMul: 1, invincible: false, smash: false, magnet: false, doubleCoins: false, stone: false };
 
 export const POWERS: PowerDef[] = [
   {
@@ -59,7 +57,7 @@ export const POWERS: PowerDef[] = [
     name: CHARIOT.name,
     icon: CHARIOT.icon,
     reference: CHARIOT.reference,
-    quote: 'Eis que um carro de fogo, com cavalos de fogo, os separou um do outro; e Elias subiu ao céu num redemoinho.',
+    quote: 'Davi invocou o Senhor, que lhe respondeu com fogo que veio do céu.',
     description: 'Você corre muito mais rápido, fica invencível e atravessa tudo pelo caminho!',
     color: '#ff8a1e',
     glow: 0xff8a1e,
@@ -95,46 +93,6 @@ export const POWERS: PowerDef[] = [
     chargeName: ['pedra', 'pedras'],
   },
   {
-    id: 'cajado',
-    name: 'Cajado de Moisés',
-    icon: '🪄',
-    reference: 'Êxodo 14:16',
-    quote: 'Levanta o teu cajado, estende a mão sobre o mar e divide-o, para que os filhos de Israel passem pelo meio do mar em seco.',
-    description: 'Os obstáculos à sua frente se abrem para os lados, como o mar se abriu. Caminho livre!',
-    color: '#38bdf8',
-    glow: 0x7dd3fc,
-    kind: 'timed',
-    baseDuration: 7,
-    perLevel: 1,
-    upgradeCosts: [500, 1000, 1800, 3000, 4500],
-    chargeCost: 220,
-    startCharges: 0,
-    unlockCharges: 2,
-    unlock: { type: 'story', storyId: 'mar-vermelho', storyTitle: 'A travessia do Mar Vermelho', coins: 1200 },
-    effects: { ...NONE, part: true },
-    chargeName: ['carga', 'cargas'],
-  },
-  {
-    id: 'manto',
-    name: 'Manto de Elias',
-    icon: '🧥',
-    reference: '2 Reis 2:13-14',
-    quote: 'Eliseu levantou a capa de Elias, que lhe caíra, e feriu as águas, e elas se dividiram.',
-    description: 'O manto te envolve numa proteção: nada consegue te derrubar enquanto ele brilha.',
-    color: '#a78bfa',
-    glow: 0xc4b5fd,
-    kind: 'timed',
-    baseDuration: 6,
-    perLevel: 1,
-    upgradeCosts: [500, 1000, 1800, 3000, 4500],
-    chargeCost: 220,
-    startCharges: 0,
-    unlockCharges: 2,
-    unlock: { type: 'story', storyId: 'carruagem-fogo', storyTitle: 'Elias e a carruagem de fogo', coins: 1200 },
-    effects: { ...NONE, invincible: true },
-    chargeName: ['carga', 'cargas'],
-  },
-  {
     id: 'harpa',
     name: 'Harpa de Davi',
     icon: '🎵',
@@ -152,26 +110,6 @@ export const POWERS: PowerDef[] = [
     unlockCharges: 2,
     unlock: { type: 'story', storyId: 'davi-ungido', storyTitle: 'Davi, o pastor escolhido', coins: 1000 },
     effects: { ...NONE, magnet: true, doubleCoins: true },
-    chargeName: ['carga', 'cargas'],
-  },
-  {
-    id: 'sansao',
-    name: 'Força de Sansão',
-    icon: '💪',
-    reference: 'Juízes 16:28',
-    quote: 'Senhor Deus, lembra-te de mim e fortalece-me só mais esta vez.',
-    description: 'Força de gigante: você derruba os obstáculos com as mãos e ganha pontos por cada um!',
-    color: '#f97316',
-    glow: 0xfb923c,
-    kind: 'timed',
-    baseDuration: 7,
-    perLevel: 1,
-    upgradeCosts: [600, 1200, 2200, 3600, 5500],
-    chargeCost: 250,
-    startCharges: 0,
-    unlockCharges: 2,
-    unlock: { type: 'story', storyId: 'sansao', storyTitle: 'A força de Sansão', coins: 1500 },
-    effects: { ...NONE, invincible: true, smash: true },
     chargeName: ['carga', 'cargas'],
   },
 ];

@@ -32,7 +32,7 @@ Guia para o dono do produto. O app Android é o projeto Expo em `david-runner-ex
   - `submit.production.android`: trilha `internal`, status `draft`.
 - `david-runner-expo/app.json`
   - `android.versionCode: 1`.
-  - Permissões só as necessárias: `INTERNET` (Mundo Aberto e código de acesso), `MODIFY_AUDIO_SETTINGS` (som) e `VIBRATE` (vem do React Native).
+  - Permissões só as necessárias: `INTERNET` (código de acesso), `MODIFY_AUDIO_SETTINGS` (som) e `VIBRATE` (vem do React Native).
   - `android.blockedPermissions`: microfone (`RECORD_AUDIO`, que o `expo-audio` colocava sozinho), localização, câmera, arquivos e mídia, notificações, serviço em primeiro plano, contatos, telefone, janela sobreposta e **ID de publicidade (`AD_ID`)**.
   - Plugin `expo-audio` com `recordAudioAndroid: false`, `microphonePermission: false` e sem tocar em segundo plano (o jogo pausa quando sai da tela).
   - Ícone (`assets/icon.png`, 1024×1024), ícone adaptativo (frente e fundo, 1024×1024) e splash (plugin `expo-splash-screen`) conferidos.
@@ -59,15 +59,15 @@ Universo da Fé
 **Descrição curta** (máx. 80; esta tem 78):
 
 ```
-Corra com Davi, Moisés e Ester e aprenda 68 histórias da Bíblia. Sem anúncios.
+Corra com Davi do pasto ao vale de Golias e aprenda histórias da Bíblia.
 ```
 
 **Descrição completa** (máx. 4.000; esta tem cerca de 1.750):
 
 ```
-Seu filho corre com os heróis da Bíblia e aprende as histórias brincando.
+Seu filho corre com o jovem Davi e aprende as histórias da Bíblia brincando.
 
-No Universo da Fé, a criança corre por Jerusalém, pelo deserto e pelo Egito com Davi, Moisés, Ester, Noé e outros heróis. Desvia de obstáculos, junta moedas e acha pergaminhos. Cada pergaminho abre a próxima história da Bíblia, em ordem, da Criação até a Igreja.
+No Universo da Fé, a criança vive a história de Davi em fases: cuida das ovelhas, recebe a unção, toca harpa para o rei e enfrenta o gigante Golias. Desvia de obstáculos, junta moedas e acha pergaminhos. Cada pergaminho abre a próxima história da Bíblia, em ordem, da Criação até a Igreja.
 
 68 HISTÓRIAS DA BÍBLIA, EM ORDEM
 Cada história tem livro ilustrado com narração, uma lição simples, um versículo para guardar no coração e perguntas para ver o que a criança aprendeu. Os textos são curtos e fiéis à Bíblia, em linguagem de criança.
@@ -90,7 +90,6 @@ FEITO PARA CRIANÇAS, COM OS PAIS NO CONTROLE
 • Sem anúncios
 • Nenhuma compra dentro do app
 • O progresso fica salvo só no aparelho, sem cadastro
-• Mundo Aberto sem chat livre: só frases prontas e gestos
 • Não pede localização, câmera nem microfone
 
 COMO FUNCIONA
@@ -116,7 +115,7 @@ Respostas para o formulário em **Conteúdo do app → Segurança dos dados**.
 | Pergunta | Resposta |
 |---|---|
 | O app coleta ou compartilha algum dos tipos de dados exigidos? | **Sim** |
-| Todos os dados coletados são criptografados em trânsito? | **Sim** (HTTPS e WSS) |
+| Todos os dados coletados são criptografados em trânsito? | **Sim** (HTTPS) |
 | Você oferece uma forma de pedir a exclusão dos dados? | **Sim**: pelo e-mail de contato (o app não tem conta; os dados do aparelho somem ao desinstalar) |
 | O app foi validado por auditoria independente (MASA)? | Não |
 
@@ -124,15 +123,12 @@ Respostas para o formulário em **Conteúdo do app → Segurança dos dados**.
 
 | Tipo no formulário | Coletado? | Efêmero? | Obrigatório? | Finalidade |
 |---|---|---|---|---|
-| Informações pessoais → **Nome** (apelido no Mundo Aberto) | Sim | **Sim** (só na memória do servidor durante a conexão) | Opcional (só quem entra no Mundo Aberto) | Funcionalidade do app |
-| Mensagens → **Outras mensagens no app** (frases prontas e gestos do Mundo Aberto) | Sim | **Sim** | Opcional | Funcionalidade do app |
 | IDs do dispositivo ou outros → **IDs do dispositivo ou outros** (número aleatório da instalação, enviado só para ativar e conferir o código) | Sim | Não (fica ligado ao código no servidor) | Opcional (só quem ativa um código) | Funcionalidade do app; Prevenção de fraudes e segurança (limite de 3 aparelhos por código) |
 
-**Não marcar:** localização, e-mail, dados financeiros, fotos, áudio, contatos, histórico do app, atividade, desempenho/diagnóstico, ID de publicidade.
+**Não marcar:** nome, mensagens, localização, e-mail, dados financeiros, fotos, áudio, contatos, histórico do app, atividade, desempenho/diagnóstico, ID de publicidade.
 
 Notas:
 - O e-mail e o PIN dos pais ficam **só no aparelho** e nunca são enviados. O Google só considera "coletado" o que sai do aparelho, então eles não entram no formulário.
-- A posição do personagem na praça do jogo não é localização do aparelho.
 - O endereço IP usado no servidor para limitar tentativas não precisa ser declarado como tipo de dado, mas está explicado na política.
 - Se um dia entrar analytics, Firebase, Sentry ou anúncios, o formulário e a política têm que mudar **antes** da versão sair.
 
@@ -156,9 +152,7 @@ Notas:
 - [x] targetSdk 36 (exigência atual de API).
 - [x] Nada vendido dentro do app; nada de preços ou links de compra.
 - [x] Conteúdo adequado: histórias bíblicas em linguagem infantil.
-- [x] Recurso social (Mundo Aberto) limitado: sem texto livre, sem mensagem privada, sem fotos, voz ou vídeo; nome filtrado e nada guardado.
 - [ ] **Tirar o botão "Acesso rápido (equipe)"** antes de enviar.
-- [ ] Recomendado: um interruptor no Painel dos Pais (com PIN) para **ligar/desligar o Mundo Aberto**. Hoje ele só abre com o código que o adulto ativa, o que já é um portão dos pais, mas um interruptor explícito deixa a revisão mais segura.
 - [ ] Recomendado: a tela de "jogo completo" que a criança vê ("Tem muito mais esperando por você! … Peça para um adulto…") não deve pressionar a criança. O texto atual é leve. Evitar contagem regressiva, "só hoje" e parecidos.
 - [ ] Opcional: inscrever no selo **Professor Aprovado** (Teacher Approved), que é avaliado depois do lançamento.
 
@@ -191,13 +185,13 @@ Categoria: **Jogo**. E-mail: [EMAIL DE CONTATO]. Respostas honestas com base no 
 | Drogas, álcool, tabaco | Não | |
 | Jogos de azar ou simulação de apostas | Não | Os baús dão prêmios fixos, sem sorteio pago. |
 | Compra de bens digitais no app | **Não** | A loja do jogo usa só moedas ganhas jogando. |
-| Os usuários podem interagir ou trocar conteúdo? | **Sim** | Mundo Aberto online: outros jogadores veem o apelido e frases prontas. Informar que **não há chat livre**. |
+| Os usuários podem interagir ou trocar conteúdo? | **Não** | O Mundo Aberto online saiu do jogo; não há contato entre jogadores. |
 | Compartilha a localização do usuário com outros usuários? | Não | |
 | Compartilha informações pessoais com terceiros? | Não | |
 | Acesso irrestrito à internet (navegador)? | Não | A WebView só carrega o jogo empacotado. |
 | Conteúdo religioso | O IARC não pergunta, mas não há problema: é conteúdo educativo cristão. | |
 
-Resultado esperado: **Livre (ClassInd)** / PEGI 3 ou 7 / ESRB Everyone, com o aviso "Usuários interagem". Se vier mais alto, revisar a resposta de violência.
+Resultado esperado: **Livre (ClassInd)** / PEGI 3 ou 7 / ESRB Everyone. Se vier mais alto, revisar a resposta de violência.
 
 ---
 

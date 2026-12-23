@@ -155,7 +155,7 @@ export function SettingsScreen() {
                 <li>Deslize ← → para trocar de pista</li>
                 <li>Deslize ↑ para pular</li>
                 <li>Deslize ↓ para deslizar (no ar, desce rápido)</li>
-                <li>Toque duas vezes: Carruagem de Fogo 🔥</li>
+                <li>Toque duas vezes: Fogo do Céu 🔥</li>
               </ul>
             </div>
             <div>
@@ -164,7 +164,7 @@ export function SettingsScreen() {
                 <li>← → ou A / D: trocar de pista</li>
                 <li>↑, W ou Espaço: pular</li>
                 <li>↓ ou S: deslizar</li>
-                <li>E ou Shift: Carruagem de Fogo 🔥</li>
+                <li>E ou Shift: Fogo do Céu 🔥</li>
                 <li>Esc ou P: pausar</li>
               </ul>
             </div>

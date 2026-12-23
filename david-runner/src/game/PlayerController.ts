@@ -1,6 +1,5 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { resolveLook } from '../data/characters';
 import {
   FAST_FALL_VELOCITY,
   GRAVITY,
@@ -13,18 +12,19 @@ import {
   PLAYER_SLIDE_HEIGHT,
   SLIDE_DURATION,
 } from './config';
-import { CharacterAnimator } from './models/characterAnimator';
-import { buildCharacter, type CharacterRig } from './models/characterModel';
-import { GlbHero, hasGlbHero } from './models/glbHero';
+import { DaviModel } from './hero/DaviModel';
 import type { PlayerBox } from './ObstacleManager';
 
 export type PlayerEvent = 'jump' | 'slide' | 'land' | 'lane';
 
-/** Movimentação do Davi (e dos demais heróis): pistas, pulo, deslize e animações. */
+/** O Davi na corrida: pistas, pulo e deslize (física) e o que aparece na tela (modelo, sombra, escudo). */
 export class PlayerController {
   readonly root = new THREE.Group();
-  rig: CharacterRig;
-  readonly animator: CharacterAnimator;
+  /** Corpo do Davi: sobe no pulo e gira para olhar a câmera. */
+  readonly body = new THREE.Group();
+  readonly hero = new DaviModel();
+  /** Deslocamento no cenário (só a abertura usa; na corrida fica em zero). */
+  readonly place = new THREE.Vector3();
   lane = 1;
   prevLane = 1;
   x = 0;
@@ -37,6 +37,7 @@ export class PlayerController {
   crashed = false;
   invulnerable = 0;
   private laneVel = 0;
+  private crashTime = 0;
   // ----- parte visual (não interfere na física)
   private blob: THREE.Mesh;
   private blobMat: THREE.MeshBasicMaterial;
@@ -48,19 +49,10 @@ export class PlayerController {
   private fxTime = 0;
   private readonly tmpV = new THREE.Vector3();
   onEvent: (e: PlayerEvent) => void = () => {};
-  /** Modelo 3D profissional do herói (quando existe); o rig antigo vira só o "esqueleto" invisível. */
-  private glb: GlbHero | null = null;
 
-  constructor(scene: THREE.Scene, charId: string, skinId: string) {
-    this.rig = buildCharacter(resolveLook(charId, skinId));
-    this.root.add(this.rig.root);
-    this.animator = new CharacterAnimator(this.rig);
-    this.animator.onUpdate = (dt, sp) => {
-      if (!this.glb) return;
-      this.glb.setState(this.animator.state);
-      this.glb.update(dt, this.animator.lean, sp);
-    };
-    this.attachGlb(charId);
+  constructor(scene: THREE.Scene) {
+    this.body.add(this.hero.object);
+    this.root.add(this.body);
 
     // sombra de contato suave (degradê radial por transparência nos vértices)
     this.blobMat = new THREE.MeshBasicMaterial({ color: 0x1c0e05, vertexColors: true, transparent: true, opacity: 0.4, depthWrite: false });
@@ -93,43 +85,14 @@ export class PlayerController {
     scene.add(this.root);
   }
 
-  setCharacter(charId: string, skinId: string): void {
-    this.rig.dispose();
-    this.rig = buildCharacter(resolveLook(charId, skinId));
-    this.root.add(this.rig.root);
-    this.animator.setRig(this.rig);
-    this.attachGlb(charId);
-  }
-
-  /** Troca o boneco feito em código pelo modelo 3D, assim que ele carregar. */
-  private attachGlb(charId: string): void {
-    this.glb?.dispose();
-    this.glb = null;
-    if (!hasGlbHero(charId)) return;
-    const rig = this.rig;
-    // o boneco feito em código nunca aparece: fica escondido enquanto o modelo 3D carrega
-    // (o rig continua guiando pulo e colisão) e só volta se o modelo falhar
-    rig.pivot.visible = false;
-    const glb = new GlbHero(
-      charId,
-      1.62,
-      () => undefined,
-      () => {
-        if (this.rig === rig) rig.pivot.visible = true;
-      },
-    );
-    rig.root.add(glb.object);
-    this.glb = glb;
-  }
-
-  /** O modelo 3D do herói já está na tela? */
-  /** Toca uma animação especial do herói 3D (ex.: 'throw' na funda). */
+  /** Toca um gesto do Davi (ex.: 'throw' na funda). */
   playClip(name: string): void {
-    this.glb?.playClip(name);
+    this.hero.playClip(name);
   }
 
+  /** O modelo do Davi já carregou? */
   get heroReady(): boolean {
-    return !this.glb || this.glb.ready;
+    return this.hero.ready;
   }
 
   setShadowsEnabled(on: boolean): void {
@@ -153,13 +116,14 @@ export class PlayerController {
     this.crashed = false;
     this.invulnerable = 0;
     this.laneVel = 0;
-    this.rig.root.rotation.set(0, 0, 0);
-    this.rig.root.visible = true;
+    this.crashTime = 0;
+    this.place.set(0, 0, 0);
+    this.body.rotation.y = 0;
     this.visualY = 0;
     this.visualVy = 0;
     this.stars.visible = false;
-    this.animator.lean = 0;
-    this.animator.setState('run');
+    this.hero.setGlow(0xffffff, 0);
+    this.hero.setState('run');
     this.syncTransform();
   }
 
@@ -212,18 +176,10 @@ export class PlayerController {
     }
   }
 
-  update(dt: number, speed: number): void {
+  /** Um passo da física. */
+  update(dt: number): void {
     if (this.invulnerable > 0) this.invulnerable -= dt;
-    this.fxTime += dt;
-    if (this.crashed) {
-      this.animator.setState('crash');
-      this.animator.update(dt, 0);
-      // só visual: se bateu no ar, o corpo cai até o chão
-      this.visualVy -= GRAVITY * dt;
-      this.visualY = Math.max(0, this.visualY + this.visualVy * dt);
-      this.syncTransform();
-      return;
-    }
+    if (this.crashed) return;
     // troca de pista suave (mola criticamente amortecida)
     const tx = LANE_X[this.lane];
     const omega = 4.6 / LANE_CHANGE_TIME;
@@ -234,7 +190,6 @@ export class PlayerController {
     const newVel = (this.laneVel - hoo * (this.x - tx)) * det;
     this.x = (f * this.x + dt * this.laneVel + dt * hoo * tx) * det;
     this.laneVel = newVel;
-    this.animator.lean = THREE.MathUtils.clamp(this.laneVel / 18, -1, 1);
 
     // vertical
     if (!this.grounded) {
@@ -257,41 +212,54 @@ export class PlayerController {
     }
     if (this.jumpBuffer > 0) this.jumpBuffer -= dt;
     if (this.slideTimer > 0) this.slideTimer -= dt;
+  }
 
-    if (this.sliding) this.animator.setState('slide');
-    else if (!this.grounded) this.animator.setState('jump');
-    else if (this.animator.state !== 'stumble' || this.animator.stateTime > 0.4) this.animator.setState('run');
-    this.animator.vy = this.vy;
-    this.animator.update(dt, speed);
-
-    // pisca quando invulnerável
-    this.rig.root.visible = this.invulnerable > 0 ? Math.floor(this.invulnerable * 12) % 2 === 0 : true;
+  /** Atualiza o que aparece na tela, uma vez por quadro. */
+  animate(dt: number, speed: number): void {
+    this.fxTime += dt;
+    if (this.crashed) {
+      // se bateu no ar, o corpo cai até o chão
+      this.crashTime += dt;
+      this.visualVy -= GRAVITY * dt;
+      this.visualY = Math.max(0, this.visualY + this.visualVy * dt);
+      this.hero.setState('crash');
+    } else if (speed > 0) {
+      this.hero.setState(this.sliding ? 'slide' : this.grounded ? 'run' : 'jump');
+    }
+    this.hero.update(dt, speed, this.crashed ? 0 : THREE.MathUtils.clamp(this.laneVel / 18, -1, 1), this.vy);
     this.syncTransform();
   }
 
+  /** Brilho no corpo: a cor do poder ou, sem poder, um pulso claro enquanto está protegido. */
+  setAura(color: number, k: number): void {
+    const safe = this.invulnerable > 0 && !this.crashed ? 0.35 + 0.3 * Math.sin(this.fxTime * 14) : 0;
+    if (k > 0.01 || safe === 0) this.hero.setGlow(color, k);
+    else this.hero.setGlow(0xffffff, safe);
+  }
+
   stumble(): void {
-    this.animator.setState('stumble');
+    this.hero.stumble();
   }
 
   crash(): void {
     this.crashed = true;
+    this.crashTime = 0;
     this.slideTimer = 0;
     this.visualY = this.y;
     this.visualVy = Math.min(0, this.vy);
-    this.animator.setState('crash');
   }
 
   private syncTransform(): void {
-    this.root.position.set(this.x, 0, 0);
+    this.root.position.set(this.x + this.place.x, this.place.y, this.place.z);
     if (!this.crashed) {
       this.visualY = this.y;
       this.visualVy = 0;
     }
     const y = this.visualY;
-    this.rig.root.position.y = y;
+    this.body.position.y = y;
     // sombra: encolhe e clareia no ar; alonga no deslize
     const s = Math.max(0.35, 1 - y * 0.28);
-    const sliding = this.sliding || this.animator.state === 'crash';
+    const sliding = this.sliding || this.crashed;
     this.blob.scale.set(s * (sliding ? 1.05 : 0.9), s * (sliding ? 1.7 : 1), 1);
     this.blob.position.z = sliding ? 0.35 : 0;
     // escudo acompanha o corpo (pulo/deslize) e pulsa
@@ -303,14 +271,14 @@ export class PlayerController {
       this.shieldBubble.scale.set(0.92 * pulse * (this.sliding ? 1.15 : 1), 1.05 * pulse * low, 0.92 * pulse * (this.sliding ? 1.25 : 1));
     }
     // estrelinhas de tontura
-    const dizzy = this.crashed && this.animator.stateTime > 0.45;
+    const dizzy = this.crashed && this.crashTime > 0.45;
     this.stars.visible = dizzy;
     if (dizzy) {
-      this.rig.head.getWorldPosition(this.tmpV);
+      this.hero.headPosition(this.tmpV);
       this.root.worldToLocal(this.tmpV);
       this.stars.position.set(this.tmpV.x, this.tmpV.y + 0.5, this.tmpV.z);
       this.stars.rotation.set(0.25, this.fxTime * 4, 0);
-      const k = Math.min(1, (this.animator.stateTime - 0.45) * 4);
+      const k = Math.min(1, (this.crashTime - 0.45) * 4);
       this.stars.scale.setScalar(k);
     }
   }

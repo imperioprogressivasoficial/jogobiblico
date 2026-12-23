@@ -13,7 +13,7 @@ const AGES = [4, 5, 6, 7, 8, 9, 10, 11, 12];
 type Move = [clip: string, seconds: number, turn?: number];
 const ACTS: Move[][] = [
   [['yes', 2.5], ['idle2', 2.5], ['talk', 2.9], ['idle2', 1.5]],
-  [['sprint', 2, 0.9], ['ninja_jump', 0.95, 0.9], ['sprint', 1.4, 0.9], ['slide', 1.1, 0.9]],
+  [['sprint', 2, 0.9], ['ninja_jump', 0.95, 0.9], ['sprint', 1.4, 0.9], ['roll', 0.6, 0.9]],
   [['throw', 1.33], ['idle2', 1.2], ['fold_arms', 2.5]],
   [['talk', 2.9], ['idle2', 4]],
   [['idle2', 3], ['yes', 2.5]],

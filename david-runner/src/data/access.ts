@@ -19,7 +19,7 @@ export const FREE_MODES = ['corrida'];
 export const FREE_STORIES = 3;
 export const FREE_DAILY_UNTIL = 7;
 
-/** Endereço do servidor de acesso (o mesmo do Mundo Aberto). `?access=` troca, para testes. */
+/** Endereço do servidor de acesso (fica junto do antigo Mundo Aberto). `?access=` troca, para testes. */
 export function accessApi(): string {
   try {
     const q = new URLSearchParams(location.search).get('access');

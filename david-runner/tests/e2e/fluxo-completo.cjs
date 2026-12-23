@@ -5,6 +5,7 @@ const assert = (c, m) => { if (!c) { console.log('FALHOU: ' + m); process.exitCo
   const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   const ctx = await browser.newContext({ viewport: { width: 1000, height: 640 } });
   const page = await ctx.newPage();
+  await require('./leve.cjs')(page);
   const errors = [];
   page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
@@ -47,8 +48,9 @@ const assert = (c, m) => { if (!c) { console.log('FALHOU: ' + m); process.exitCo
   const d1 = await page.evaluate(() => window.__davidRunner.engine.distance);
   assert(d0 === d1, 'jogo parado durante a pausa');
   await page.click('[data-testid=btn-resume]');
-  await page.waitForTimeout(2600);
-  assert(await page.evaluate(() => window.__davidRunner.engine.mode === 'playing'), 'continuar após contagem regressiva');
+  // espera pelo jogo, não pelo relógio: a máquina de teste desenha devagar
+  const resumed = await page.waitForFunction(() => window.__davidRunner.engine.mode === 'playing', null, { timeout: 12000 }).then(() => true, () => false);
+  assert(resumed, 'continuar após contagem regressiva');
 
   // 4) Reviver com moedas
   await page.evaluate(() => { window.__davidRunner.progression.data.coins = 1000; });
@@ -77,19 +79,16 @@ const assert = (c, m) => { if (!c) { console.log('FALHOU: ' + m); process.exitCo
   await page.waitForSelector('[data-testid=main-menu]');
   assert(true, 'sair para o menu');
 
-  // 6) Loja: comprar Moisés e uma melhoria
-  await page.evaluate(() => { window.__davidRunner.progression.data.coins = 5000; window.__davidRunner.progression.updateSettings({}); });
+  // 6) Loja: comprar uma melhoria e trocar um talento
+  await page.evaluate(() => { window.__davidRunner.progression.data.coins = 5000; window.__davidRunner.progression.data.relics = 1; window.__davidRunner.progression.updateSettings({}); });
   await page.click('[data-testid=btn-shop]');
-  await page.$eval('[data-testid=tab-herois]', (e) => e.click());
-  await page.click('[data-testid=buy-moises]');
-  await page.$eval('[data-testid=tab-poderes]', (e) => e.click());
+  await page.click('[data-testid=trade-talent]');
   await page.click('[data-testid=upgrade-magnet]');
-  let p = await page.evaluate(() => { const d = window.__davidRunner.progression.data; return { chars: d.characters, mag: d.upgrades.magnet, coins: d.coins, sel: d.selectedCharacter }; });
-  assert(p.chars.includes('moises') && p.mag === 1 && p.coins === 5000 - 2500 + 300 - 400 && p.sel === 'moises', 'compra de herói e melhoria debitam moedas (+300 da conquista Novo Herói)');
+  let p = await page.evaluate(() => { const d = window.__davidRunner.progression.data; return { mag: d.upgrades.magnet, coins: d.coins, relics: d.relics }; });
+  assert(p.mag === 1 && p.coins === 5000 + 300 - 400 && p.relics === 0, 'troca de talento credita e melhoria debita denários');
   await page.click('[data-testid=back]');
   // 7) Mapas: desbloquear o Deserto com moedas e selecionar
-  await page.click('[data-testid=btn-more]');
-  await page.click('[data-testid=btn-maps]');
+  await page.evaluate(() => window.__davidRunner.ui.go('maps'));
   await page.click('[data-testid=unlock-deserto]');
   p = await page.evaluate(() => window.__davidRunner.progression.data.selectedMap);
   assert(p === 'deserto', 'mapa Deserto desbloqueado e selecionado');
@@ -108,20 +107,15 @@ const assert = (c, m) => { if (!c) { console.log('FALHOU: ' + m); process.exitCo
   await page.locator('[data-testid=sensitivity] button', { hasText: 'Alta' }).click();
   await page.reload();
   await page.waitForSelector('[data-testid=tap-to-start]');
-  p = await page.evaluate(() => { const d = window.__davidRunner.progression.data; return { s: d.settings.sensitivity, chars: d.characters, map: d.selectedMap, th: window.__davidRunner.engine.input.threshold }; });
-  assert(p.s === 'alta' && p.th === 16 && p.chars.includes('moises') && p.map === 'deserto', 'progresso e configurações salvos localmente');
-  // 10) correr com Moisés no Deserto
+  p = await page.evaluate(() => { const d = window.__davidRunner.progression.data; return { s: d.settings.sensitivity, map: d.selectedMap, th: window.__davidRunner.engine.input.threshold }; });
+  assert(p.s === 'alta' && p.th === 16 && p.map === 'deserto', 'progresso e configurações salvos localmente');
+  // 10) correr no Deserto
   await page.click('[data-testid=splash]');
-  await page.click('[data-testid=btn-more]');
-  await page.click('[data-testid=btn-characters]');
-  assert((await page.textContent('[data-testid=char-name]')).includes('Moisés'), 'carrossel mostra Moisés');
-  if (await page.$('[data-testid=btn-select-char]')) await page.click('[data-testid=btn-select-char]');
-  await page.click('[data-testid=back]');
   await page.click('[data-testid=btn-play]', { force: true });
   await page.waitForTimeout(1500);
   p = await page.evaluate(() => ({ r: window.__davidRunner.engine.getRunStats(), m: window.__davidRunner.engine.score.multiplier }));
-  assert(p.r.characterId === 'moises' && p.r.mapId === 'deserto' && p.m === 2, 'corrida com Moisés no Deserto e multiplicador x2');
-  await page.screenshot({ path: SP + '/e2e-moises.png' });
+  assert(p.r.mapId === 'deserto' && p.m === 2, 'corrida no Deserto e multiplicador x2');
+  await page.screenshot({ path: SP + '/e2e-deserto.png' });
   console.log('erros de console:', errors.length ? errors.join('\n') : 'nenhum');
   await browser.close();
 })();

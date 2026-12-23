@@ -1,151 +1,52 @@
-import { useEffect, useState } from 'react';
-import { hashString, Rng } from '../../game/rng';
-import { Portrait } from '../art/Portrait';
-import { Icon, type IconName } from '../art/icons';
+import { Icon } from '../art/icons';
 import { audio } from '../../game/AudioManager';
-import { CHARACTERS } from '../../data/characters';
 import { MAX_CHARGES, POWERS, powerDuration } from '../../data/powers';
 import { UPGRADES } from '../../data/progression';
-import { progression } from '../../state/ProgressionManager';
-import { Btn, CoinIcon, Progress, RelicIcon, TopBar } from '../components/common';
-import { UIManager, fmt, useProgress, type ShopTab } from '../UIManager';
+import { TALENT_VALUE, progression } from '../../state/ProgressionManager';
+import { Btn, CoinIcon, RelicIcon, TopBar } from '../components/common';
+import { UIManager, fmt, useProgress } from '../UIManager';
 
-type Tab = ShopTab;
-const TAB_ICON: Record<ShopTab, IconName> = { destaque: 'star', herois: 'heroes', trajes: 'shop', poderes: 'fire' };
-
+/** Loja do Davi: poderes, itens da corrida e a troca de talentos por denários. */
 export function ShopScreen() {
   useProgress();
-  const [tab, setTab] = useState<Tab>(UIManager.shopTab);
-  UIManager.shopTab = 'destaque';
-  const d = progression.data;
-
+  const talents = progression.data.relics;
   return (
     <div className="screen list-screen" data-testid="shop-screen">
       <TopBar title="Loja" />
-      <div className="tabs">
-        {(
-          [
-            ['destaque', 'Destaque'],
-            ['herois', 'Heróis'],
-            ['trajes', 'Roupas'],
-            ['poderes', 'Poderes'],
-          ] as [Tab, string][]
-        ).map(([id, label]) => (
-          <button
-            key={id}
-            className={`tab ${tab === id ? 'on' : ''}`}
-            data-testid={`tab-${id}`}
-            onClick={() => {
-              audio.play('ui');
-              setTab(id);
-            }}
-          >
-            <Icon name={TAB_ICON[id]} size={18} /> {label}
-          </button>
-        ))}
-      </div>
       <div className="scroll-area">
-        {tab === 'destaque' && <FeaturedTab onGo={setTab} />}
-        {tab === 'herois' && (
-          <div className="shop-list">
-            {CHARACTERS.map((c) => {
-              const st = progression.characterStatus(c);
-              const buyable = c.unlock.type === 'coins' || c.unlock.type === 'relics';
-              return (
-                <div key={c.id} className="shop-item">
-                  <Portrait charId={c.id} size={56} shape="rounded" className="shop-avatar" />
-                  <div className="shop-info">
-                    <strong>{c.name}</strong>
-                    <small>{c.title}</small>
-                    {!st.owned && <Progress value={st.progress} label={st.label} />}
-                  </div>
-                  {st.owned ? (
-                    <span className="owned">✔ Seu</span>
-                  ) : buyable ? (
-                    <Btn
-                      variant="gold"
-                      size="sm"
-                      sfx={null}
-                      disabled={!st.canUnlock}
-                      testId={`buy-${c.id}`}
-                      onClick={() => audio.play(progression.unlockCharacter(c.id) ? 'buy' : 'error')}
-                    >
-                      {c.unlock.type === 'coins' ? <CoinIcon size={16} /> : <RelicIcon size={16} />}{' '}
-                      {c.unlock.type === 'coins' ? fmt(c.unlock.amount) : c.unlock.type === 'relics' ? c.unlock.count : ''}
-                    </Btn>
-                  ) : (
-                    <span className="muted small">Desafio</span>
-                  )}
-                </div>
-              );
-            })}
+        <h3 className="section-title shop-sub">Poderes do Davi</h3>
+        <PowersList />
+        <h3 className="section-title shop-sub">Itens da corrida</h3>
+        <UpgradesList />
+        <h3 className="section-title shop-sub">Trocar talentos</h3>
+        <div className="shop-list">
+          <div className="shop-item">
+            <div className="shop-avatar emoji">
+              <RelicIcon size={34} />
+            </div>
+            <div className="shop-info">
+              <strong>1 talento vale {fmt(TALENT_VALUE)} denários</strong>
+              <small>Você tem {fmt(talents)}. Ache talentos nas corridas e nas missões do dia.</small>
+            </div>
+            <Btn variant="gold" size="sm" sfx={null} disabled={talents < 1} testId="trade-talent" onClick={() => audio.play(progression.tradeTalent() ? 'buy' : 'error')}>
+              Trocar
+            </Btn>
           </div>
-        )}
-
-        {tab === 'trajes' && (
-          <div className="shop-list">
-            <p className="muted center">Roupas são compradas com talentos, encontrados raramente nas corridas e ao completar missões diárias.</p>
-            {CHARACTERS.filter((c) => d.characters.includes(c.id)).map((c) =>
-              c.skins
-                .filter((s) => s.relicCost > 0)
-                .map((s) => {
-                  const own = (d.skins[c.id] ?? []).includes(s.id);
-                  const look = { ...c.look, ...s.look };
-                  return (
-                    <div key={c.id + s.id} className="shop-item">
-                      <Portrait charId={c.id} skinId={s.id} size={56} shape="rounded" className="shop-avatar" tone={look.tunic} />
-                      <div className="shop-info">
-                        <strong>{s.name}</strong>
-                        <small>{c.name}</small>
-                      </div>
-                      {own ? (
-                        <Btn
-                          variant="green"
-                          size="sm"
-                          disabled={d.selectedSkin[c.id] === s.id}
-                          onClick={() => {
-                            progression.selectSkin(c.id, s.id);
-                            if (d.selectedCharacter === c.id) UIManager.engine?.setCharacter(c.id, s.id);
-                          }}
-                        >
-                          {d.selectedSkin[c.id] === s.id ? 'Usando' : 'Usar'}
-                        </Btn>
-                      ) : (
-                        <Btn
-                          variant="gold"
-                          size="sm"
-                          sfx={null}
-                          disabled={d.relics < s.relicCost}
-                          onClick={() => {
-                            const ok = progression.buySkin(c.id, s.id);
-                            audio.play(ok ? 'buy' : 'error');
-                            if (ok && d.selectedCharacter === c.id) UIManager.engine?.setCharacter(c.id, s.id);
-                          }}
-                        >
-                          <RelicIcon size={16} /> {s.relicCost}
-                        </Btn>
-                      )}
-                    </div>
-                  );
-                }),
-            )}
-          </div>
-        )}
-
-        {tab === 'poderes' && (
-          <>
-            <PowersTab />
-            <h3 className="section-title shop-sub">Itens da corrida</h3>
-            <UpgradesList />
-          </>
-        )}
-
+        </div>
+        <button type="button" className="feat-banner feat-banner-learn" onClick={() => UIManager.go('coins-info')} data-testid="feat-coins-info">
+          <span className="feat-banner-art"><Icon name="verse" size={40} tone="#fff6c2" stroke="#5a3418" /></span>
+          <span>
+            <strong>Moedas da Bíblia</strong>
+            <small>Denário, dracma, siclo, talento... aprenda a história de cada uma!</small>
+          </span>
+          <span className="feat-banner-go"><Icon name="play" size={18} tone="currentColor" /></span>
+        </button>
       </div>
     </div>
   );
 }
 
-/** Itens que aparecem na pista (ímã, harpa, escudo): melhorar faz durarem mais. Fica junto dos Poderes. */
+/** Itens que aparecem na pista (ímã, harpa, escudo): melhorar faz durarem mais. */
 function UpgradesList() {
   const d = progression.data;
   return (
@@ -189,8 +90,8 @@ function UpgradesList() {
   );
 }
 
-/** Aba "Poderes": os seis poderes bíblicos — equipar, desbloquear, comprar cargas e melhorar a duração. */
-function PowersTab() {
+/** Os poderes — equipar, desbloquear, comprar cargas e melhorar a duração. */
+function PowersList() {
   const d = progression.data;
   return (
     <div className="shop-list">
@@ -302,116 +203,6 @@ function PowersTab() {
           </div>
         );
       })}
-    </div>
-  );
-}
-
-/** Itens em destaque mudam todo dia (mesmos para todos os jogadores no mesmo dia). */
-function dailyKey(): string {
-  const d = new Date();
-  return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
-}
-
-function untilMidnight(): string {
-  const now = new Date();
-  const end = new Date(now);
-  end.setHours(24, 0, 0, 0);
-  const m = Math.max(0, Math.floor((end.getTime() - now.getTime()) / 60000));
-  return `${Math.floor(m / 60)}h ${String(m % 60).padStart(2, '0')}min`;
-}
-
-export function featuredToday() {
-  const rng = new Rng(hashString('loja-' + dailyKey()));
-  const d = progression.data;
-  const all = CHARACTERS.flatMap((c) => c.skins.filter((s) => s.relicCost > 0).map((s) => ({ c, s })));
-  const pool = [...all];
-  const pick: typeof all = [];
-  while (pick.length < 4 && pool.length) pick.push(pool.splice(Math.floor(rng.next() * pool.length), 1)[0]);
-  const hero = rng.pick(CHARACTERS.filter((c) => c.unlock.type === 'coins' || c.unlock.type === 'relics'));
-  return { skins: pick.map((x, i) => ({ ...x, price: Math.max(1, Math.round(x.s.relicCost * (i === 0 ? 0.6 : 0.8))), owned: (d.skins[x.c.id] ?? []).includes(x.s.id), hasHero: d.characters.includes(x.c.id) })), hero };
-}
-
-function FeaturedTab({ onGo }: { onGo: (t: ShopTab) => void }) {
-  const d = progression.data;
-  const f = featuredToday();
-  const [left, setLeft] = useState(untilMidnight());
-  useEffect(() => {
-    const h = window.setInterval(() => setLeft(untilMidnight()), 30000);
-    return () => clearInterval(h);
-  }, []);
-  const heroSt = progression.characterStatus(f.hero);
-  return (
-    <div className="featured" data-testid="shop-featured">
-      <div className="featured-head">
-        <strong>
-          <Icon name="star" size={20} tone="#ffd23f" stroke="#ffd23f" /> Loja do Dia
-        </strong>
-        <span className="featured-timer">
-          <Icon name="timer" size={14} /> Muda em {left}
-        </span>
-      </div>
-      <div className="featured-grid">
-        {f.skins.map(({ c, s, price, owned, hasHero }, i) => {
-          const look = { ...c.look, ...s.look };
-          return (
-            <div key={c.id + s.id} className={`feat-card ${i === 0 ? 'feat-big' : ''}`} style={{ ['--feat' as string]: look.tunic }} data-testid={`feat-${c.id}-${s.id}`}>
-              {i === 0 && <span className="feat-ribbon">-40%</span>}
-              {i > 0 && <span className="feat-ribbon feat-ribbon-sm">-20%</span>}
-              <div className="feat-art">
-                <Portrait charId={c.id} skinId={s.id} size={i === 0 ? 100 : 72} shape="rounded" className="feat-avatar" tone={look.tunic} />
-              </div>
-              <div className="feat-info">
-                <strong>{s.name}</strong>
-                <small>Roupa de {c.name}</small>
-              </div>
-              {owned ? (
-                <span className="owned">✔ Sua</span>
-              ) : !hasHero ? (
-                <span className="muted small">Desbloqueie {c.name}</span>
-              ) : (
-                <Btn
-                  variant="gold"
-                  size="sm"
-                  sfx={null}
-                  disabled={d.relics < price}
-                  testId={`feat-buy-${c.id}-${s.id}`}
-                  onClick={() => {
-                    const ok = progression.buySkinFor(c.id, s.id, price);
-                    audio.play(ok ? 'buy' : 'error');
-                    if (ok) {
-                      progression.selectSkin(c.id, s.id);
-                      if (d.selectedCharacter === c.id) UIManager.engine?.setCharacter(c.id, s.id);
-                    }
-                  }}
-                >
-                  <s className="old-price">{s.relicCost}</s> <RelicIcon size={16} /> {price}
-                </Btn>
-              )}
-            </div>
-          );
-        })}
-      </div>
-      {!heroSt.owned && (
-        <div className="feat-hero" style={{ background: f.hero.look.tunic }}>
-          <Portrait charId={f.hero.id} size={60} className="feat-hero-avatar" />
-          <div className="feat-info">
-            <small>Herói em destaque</small>
-            <strong>{f.hero.name}</strong>
-            <small>{f.hero.title}</small>
-          </div>
-          <Btn variant="green" size="sm" onClick={() => onGo('herois')}>
-            Ver ▶
-          </Btn>
-        </div>
-      )}
-      <button type="button" className="feat-banner feat-banner-learn" onClick={() => UIManager.go('coins-info')} data-testid="feat-coins-info">
-        <span className="feat-banner-art"><Icon name="verse" size={40} tone="#fff6c2" stroke="#5a3418" /></span>
-        <span>
-          <strong>Moedas da Bíblia</strong>
-          <small>Denário, dracma, siclo, talento... aprenda a história de cada uma!</small>
-        </span>
-        <span className="feat-banner-go"><Icon name="play" size={18} tone="currentColor" /></span>
-      </button>
     </div>
   );
 }

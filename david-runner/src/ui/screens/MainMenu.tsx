@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { audio } from '../../game/AudioManager';
 import { Confetti } from '../components/Confetti';
-import { getCharacter } from '../../data/characters';
 import { MODES } from '../../data/modes';
 import { progression } from '../../state/ProgressionManager';
 import { Btn, Currency } from '../components/common';
@@ -14,16 +13,10 @@ import { Treasure } from '../art/Treasure';
 /**
  * Lobby simples (pensado para crianças de 4 a 6 anos): perfil, moedas, Loja, Mais,
  * a Aventura do Dia e um botão grande de JOGAR. O resto fica em "Mais".
- * Antes:
- * - topo: perfil e moedas;
- * - centro: o herói (3D) com um só cartão pequeno da Loja do Dia;
- * - embaixo: a Jornada do Dia em uma linha, o modo + JOGAR e a barra de navegação.
- * O resto (heróis, mapas, missões, conquistas, recordes, pais, configurações) fica em "Mais".
  */
 export function MainMenu() {
   useProgress();
   const d = progression.data;
-  const char = getCharacter(d.selectedCharacter);
   const claimable = d.missions.list.filter((m) => m.progress >= m.target && !m.claimed).length;
   const unread = progression.unreadStories().length;
   // JOGAR é sempre a corrida: os outros jogos ficam em "Mais > Jogos"
@@ -45,7 +38,6 @@ export function MainMenu() {
     setMore(false);
     UIManager.go(s);
   };
-  const avatar = getCharacter(profile?.avatar ?? d.selectedCharacter);
   const moreItems: { id: Screen; icon: IconName; label: string; testId: string; badge?: number }[] = [
     { id: 'journey', icon: 'journey', label: 'Histórias', testId: 'btn-journey', badge: unread },
     { id: 'modes', icon: 'modes', label: 'Jogos', testId: 'btn-modes' },
@@ -71,7 +63,7 @@ export function MainMenu() {
     <div className="screen menu lobby lobby-clean" data-testid="main-menu">
       <header className="lobby-top">
         <button type="button" className="lobby-profile" onClick={() => UIManager.go('parents')} data-testid="lobby-profile">
-          <Portrait charId={avatar.id} skinId={d.selectedSkin[avatar.id] ?? 'padrao'} size={40} className="lobby-avatar" />
+          <Portrait size={40} className="lobby-avatar" />
           <span className="lobby-name">
             <strong>{profile?.childName ?? 'Jogador'}</strong>
           </span>
@@ -92,8 +84,8 @@ export function MainMenu() {
       </div>
 
       <div className="lobby-hero-name">
-        <strong>{char.name}</strong>
-        <small>{char.title}</small>
+        <strong>Davi</strong>
+        <small>O pastor corajoso</small>
       </div>
 
       <button type="button" className={`daily-pill ${chestReady ? 'ready' : ''}`} onClick={() => { audio.play('ui'); setDailyOpen(true); }} data-testid="daily-card">

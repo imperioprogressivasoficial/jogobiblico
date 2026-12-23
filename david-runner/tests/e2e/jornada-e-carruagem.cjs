@@ -11,8 +11,6 @@ const assert = (c, m) => {
 };
 const RUN = (seed, extra = {}) => ({
   mapId: 'jerusalem',
-  characterId: 'davi',
-  skinId: 'padrao',
   baseMultiplier: 1,
   durations: { magnet: 10, double: 10, shield: 12 },
   seed,
@@ -23,6 +21,7 @@ const RUN = (seed, extra = {}) => ({
   const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   const ctx = await browser.newContext({ viewport: { width: 1000, height: 640 } });
   const page = await ctx.newPage();
+  await require('./leve.cjs')(page);
   const errors = [];
   page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
@@ -48,7 +47,7 @@ const RUN = (seed, extra = {}) => ({
   await page.waitForSelector('[data-testid=game-screen]');
   await page.evaluate(() => {
     const e = window.__davidRunner.engine;
-    e.startRun({ mapId: 'jerusalem', characterId: 'davi', skinId: 'padrao', baseMultiplier: 1, durations: { magnet: 10, double: 10, shield: 12 }, seed: 5 });
+    e.startRun({ mapId: 'jerusalem', baseMultiplier: 1, durations: { magnet: 10, double: 10, shield: 12 }, seed: 5 });
     e.autopilot = true;
     e.simulate(25); // ~300 m: já passou o primeiro pergaminho (110–150 m)
     e.autopilot = false;
@@ -129,12 +128,12 @@ const RUN = (seed, extra = {}) => ({
   await tap();
   await page.waitForTimeout(300);
   let st = await page.evaluate(() => ({ active: window.__davidRunner.engine.chariot.active, charges: window.__davidRunner.engine.chariot.charges }));
-  assert(st.active && st.charges === 2, `toque duplo ativa a Carruagem e gasta 1 carga (ativa=${st.active}, cargas=${st.charges})`);
+  assert(st.active && st.charges === 2, `toque duplo ativa o fogo e gasta 1 carga (ativa=${st.active}, cargas=${st.charges})`);
   // durante a carruagem: atravessa obstáculos sem bater, mais rápido
   // (semente 3: há uma barraca na pista do meio logo no início; sem comandos o jogador bate nela)
   const r = await page.evaluate(() => {
     const e = window.__davidRunner.engine;
-    e.startRun({ mapId: 'jerusalem', characterId: 'davi', skinId: 'padrao', baseMultiplier: 1, durations: { magnet: 10, double: 10, shield: 12 }, seed: 3, chariot: { charges: 2, duration: 8 } });
+    e.startRun({ mapId: 'jerusalem', baseMultiplier: 1, durations: { magnet: 10, double: 10, shield: 12 }, seed: 3, chariot: { charges: 2, duration: 8 } });
     e.activateBoost();
     e.simulate(5);
     return { mode: e.mode, smashed: e.getRunStats().smashed, mul: e.chariot.speedMul, charges: e.chariot.charges };
@@ -151,14 +150,13 @@ const RUN = (seed, extra = {}) => ({
   await page.keyboard.press('KeyE');
   await page.waitForTimeout(100);
   st = await page.evaluate(() => ({ active: window.__davidRunner.engine.chariot.active, charges: window.__davidRunner.engine.chariot.charges }));
-  assert(st.active && st.charges === 1, `tecla E ativa a Carruagem (cargas=${st.charges})`);
-  // botão do HUD
+  assert(st.active && st.charges === 1, `tecla E ativa o fogo (cargas=${st.charges})`);
+  // última carga (o poder não tem botão na tela: toque duplo ou tecla E)
   await skip(12);
-  await page.waitForSelector('[data-testid=btn-chariot]:not(.active)', { timeout: 5000 });
-  await page.click('[data-testid=btn-chariot]');
+  await page.keyboard.press('KeyE');
   await page.waitForTimeout(100);
   st = await page.evaluate(() => ({ active: window.__davidRunner.engine.chariot.active, charges: window.__davidRunner.engine.chariot.charges }));
-  assert(st.active && st.charges === 0, `botão do HUD ativa a Carruagem (cargas=${st.charges})`);
+  assert(st.active && st.charges === 0, `última carga ativa o fogo (cargas=${st.charges})`);
   // sem cargas: não ativa
   await skip(12);
   await page.keyboard.press('KeyE');
@@ -182,7 +180,6 @@ const RUN = (seed, extra = {}) => ({
   // loja: comprar carga
   await page.evaluate(() => { window.__davidRunner.progression.data.coins = 1000; window.__davidRunner.progression.updateSettings({}); });
   await page.click('[data-testid=btn-shop]');
-  await page.$eval('[data-testid=tab-poderes]', (e) => e.click());
   await page.click('[data-testid=buy-charge-chariot]');
   const bought = await page.evaluate(() => ({ c: window.__davidRunner.progression.data.powers.chariot.charges, coins: window.__davidRunner.progression.data.coins }));
   assert(bought.c === 1 && bought.coins === 750, `comprar carga na loja (cargas=${bought.c}, moedas=${bought.coins})`);
@@ -190,28 +187,16 @@ const RUN = (seed, extra = {}) => ({
   // ---------------------------------------------------------------- outros poderes
   const RUNP = (id, charges, seed) => page.evaluate(({ id, charges, seed }) => {
     const e = window.__davidRunner.engine;
-    e.startRun({ mapId: 'jerusalem', characterId: 'davi', skinId: 'padrao', baseMultiplier: 1, durations: { magnet: 10, double: 10, shield: 0 }, seed, chariot: { id, charges, duration: 7 } });
+    e.startRun({ mapId: 'jerusalem', baseMultiplier: 1, durations: { magnet: 10, double: 10, shield: 0 }, seed, chariot: { id, charges, duration: 7 } });
   }, { id, charges, seed });
   // Funda: a pedra destrói o obstáculo à frente (semente 3: barraca na pista do meio logo no início)
   await RUNP('funda', 5, 3);
   let r2 = await page.evaluate(() => { const e = window.__davidRunner.engine; while (e.distance < 30) e.simulate(0.1); const ok = e.activateBoost(); e.simulate(0.6); return { ok, charges: e.chariot.charges, smashed: e.getRunStats().smashed, mode: e.mode }; });
   assert(r2.ok && r2.charges === 4 && r2.smashed === 1, `Funda lança pedra e destrói 1 obstáculo (pedras=${r2.charges}, destruídos=${r2.smashed})`);
-  // Manto: atravessa sem destruir
-  await RUNP('manto', 2, 3);
-  r2 = await page.evaluate(() => { const e = window.__davidRunner.engine; e.activateBoost(); e.simulate(5); return { mode: e.mode, smashed: e.getRunStats().smashed, dist: e.distance }; });
-  assert(r2.mode === 'playing' && r2.smashed === 0 && r2.dist > 50, `Manto protege sem destruir (modo=${r2.mode}, destruídos=${r2.smashed})`);
-  // Cajado: obstáculos se afastam e não batem
-  await RUNP('cajado', 2, 3);
-  r2 = await page.evaluate(() => { const e = window.__davidRunner.engine; e.activateBoost(); e.simulate(5); const far = e.obstacles.active.filter((o) => o.hit && Math.abs(o.mesh.position.x) > 4).length; return { mode: e.mode, far }; });
-  assert(r2.mode === 'playing' && r2.far >= 1, `Cajado afasta os obstáculos do caminho (afastados=${r2.far}, modo=${r2.mode})`);
   // Harpa: moedas em dobro
   await RUNP('harpa', 2, 5);
   r2 = await page.evaluate(() => { const e = window.__davidRunner.engine; e.autopilot = true; e.simulate(2); const c0 = e.getRunStats().coins; e.activateBoost(); e.simulate(1); const c1 = e.getRunStats().coins; e.autopilot = false; return { c0, c1, mul: e.score.multiplier }; });
   assert(r2.c1 > r2.c0 && r2.mul === 2, `Harpa dobra moedas e pontos (x${r2.mul})`);
-  // Sansão: destrói sem acelerar
-  await RUNP('sansao', 2, 3);
-  r2 = await page.evaluate(() => { const e = window.__davidRunner.engine; e.activateBoost(); e.simulate(5); return { mode: e.mode, smashed: e.getRunStats().smashed, mul: e.chariot.speedMul }; });
-  assert(r2.mode === 'playing' && r2.smashed >= 1 && r2.mul === 1, `Força de Sansão derruba obstáculos sem acelerar (destruídos=${r2.smashed})`);
   // desbloqueio e equipar na loja
   await page.evaluate(() => { const p = window.__davidRunner.progression; p.data.coins = 5000; p.updateSettings({}); });
   await page.click('[data-testid=unlock-harpa]');

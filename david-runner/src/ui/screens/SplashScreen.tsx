@@ -1,91 +1,110 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { audio } from '../../game/AudioManager';
 import { progression } from '../../state/ProgressionManager';
 import { UIManager } from '../UIManager';
 import logoUrl from '../../assets/logo-universo.webp?url';
 
+/** Gestos do Davi enquanto espera o toque em JOGAR: [animação, segundos]. */
+const WAITING: [string, number][] = [['yes', 2.5], ['idle2', 5], ['fold_arms', 2.5], ['idle2', 5]];
+
+/** Abertura: carrega, passa o filme do Davi (um toque pula) e mostra o logo com o botão JOGAR. */
 export function SplashScreen() {
+  const [phase, setPhase] = useState<'loading' | 'film' | 'title'>('loading');
   const [progress, setProgress] = useState(0);
-  const [ready, setReady] = useState(false);
+  const start = useRef(0);
+
   useEffect(() => {
-    let alive = true;
-    const start = performance.now();
+    let raf = 0;
+    start.current = performance.now();
     const tick = () => {
-      if (!alive) return;
-      const t = Math.min(1, (performance.now() - start) / 1600);
-      setProgress(UIManager.engine?.player.heroReady ? t : Math.min(t, 0.85));
-      if (t >= 1 && UIManager.engine && UIManager.engine.player.heroReady) setReady(true);
-      else requestAnimationFrame(tick);
+      const t = Math.min(1, (performance.now() - start.current) / 900);
+      const engine = UIManager.engine;
+      if (t < 1 || !engine?.player.heroReady) {
+        setProgress(Math.min(t, 0.85));
+        raf = requestAnimationFrame(tick);
+        return;
+      }
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        engine.showMenu('title');
+        setPhase('title');
+        return;
+      }
+      engine.playOpening((e) => {
+        if (e === 'hit') {
+          audio.play('smash');
+          setPhase('title');
+        } else audio.play(e === 'throw' ? 'lane' : e);
+      });
+      setPhase('film');
     };
-    requestAnimationFrame(tick);
-    return () => {
-      alive = false;
-    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
   }, []);
 
-  // cena 3D ao vivo atrás da abertura: Davi animado e câmera de cinema
+  // celular muito lento: o filme nunca segura a criança por mais de 8 s
   useEffect(() => {
-    if (ready) UIManager.engine?.showMenu('title');
-  }, [ready]);
+    if (phase !== 'film') return;
+    const timer = window.setTimeout(() => {
+      UIManager.engine?.endOpening();
+      setPhase('title');
+    }, 8000);
+    return () => clearTimeout(timer);
+  }, [phase]);
 
-  const enter = () => {
-    if (!ready) return;
+  useEffect(() => {
+    if (phase !== 'title') return;
+    let i = 0;
+    let timer = 0;
+    const act = () => {
+      const [clip, seconds] = WAITING[i++ % WAITING.length];
+      UIManager.engine?.player.playClip(clip);
+      timer = window.setTimeout(act, seconds * 1000);
+    };
+    timer = window.setTimeout(act, 700);
+    return () => clearTimeout(timer);
+  }, [phase]);
+
+  const tap = () => {
+    if (phase === 'loading') return;
     audio.unlock();
+    if (phase === 'film') {
+      UIManager.engine?.endOpening();
+      setPhase('title');
+      return;
+    }
     audio.play('ui');
     UIManager.showMenuScene();
-    // primeira abertura: cadastro da conta
+    // primeira abertura: apresentação e cadastro
     UIManager.go(progression.data.profile ? 'menu' : 'onboarding', true);
   };
 
   useEffect(() => {
-    if (!ready) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.code === 'Enter' || e.code === 'Space') enter();
+      if (e.code === 'Enter' || e.code === 'Space') tap();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   });
 
   return (
-    <div className={`screen splash intro ${ready ? 'play live' : ''}`} onClick={enter} data-testid="splash">
-      <div className="intro-sky" aria-hidden="true" />
-      <div className="intro-clouds" aria-hidden="true">
-        <span />
-        <span />
-        <span />
+    <div className={`screen splash abertura ab-${phase}`} onClick={tap} data-testid="splash">
+      <div className="ab-load" aria-hidden={phase !== 'loading'}>
+        <span className="ab-star" />
+        <div className="ab-bar">
+          <span style={{ width: `${progress * 100}%` }} />
+        </div>
+        <p>Preparando a aventura…</p>
       </div>
-      <div className="intro-flash" aria-hidden="true" />
-      <div className="intro-sparks" aria-hidden="true">
-        {SPARKS.map((p, i) => (
-          <span key={i} style={{ left: `${p.x}%`, animationDelay: `${p.d}s`, animationDuration: `${p.t}s`, width: p.s, height: p.s }} />
-        ))}
-      </div>
-      <div className="intro-vignette" aria-hidden="true" />
-      <div className="intro-logo">
-        <img className="intro-logo-img" src={logoUrl} alt="Universo da Fé — A aventura de Davi" />
-      </div>
-      <div className="splash-bottom intro-bottom">
-        {!ready ? (
-          <>
-            <div className="loading-bar">
-              <div className="loading-fill" style={{ width: `${progress * 100}%` }} />
-            </div>
-            <p className="loading-text">Preparando a jornada…</p>
-          </>
-        ) : (
-          <button type="button" className="btn btn-gold btn-xl tap-to-start" data-testid="tap-to-start">
+      {phase === 'title' && (
+        <>
+          <div className="ab-shade" aria-hidden="true" />
+          <div className="ab-flash" aria-hidden="true" />
+          <img className="ab-logo" src={logoUrl} alt="Universo da Fé — A aventura de Davi" />
+          <button type="button" className="btn btn-gold btn-xl ab-play" data-testid="tap-to-start">
             JOGAR
           </button>
-        )}
-      </div>
+        </>
+      )}
     </div>
   );
 }
-
-/** Faíscas douradas subindo (posição, atraso, duração e tamanho fixos para não mudar a cada render). */
-const SPARKS = Array.from({ length: 26 }, (_, i) => ({
-  x: (i * 37) % 100,
-  d: (i * 0.53) % 6,
-  t: 5 + ((i * 7) % 6),
-  s: 3 + ((i * 5) % 6),
-}));

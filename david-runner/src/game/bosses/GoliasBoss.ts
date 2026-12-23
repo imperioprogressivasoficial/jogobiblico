@@ -1,7 +1,6 @@
 import * as THREE from 'three';
-import type { CharacterLook } from '../../data/characters';
 import { LANE_X } from '../config';
-import { buildCharacter, type CharacterRig } from '../models/characterModel';
+import { buildCharacter, type CharacterLook, type CharacterRig } from '../models/characterModel';
 import { CharacterAnimator } from '../models/characterAnimator';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';

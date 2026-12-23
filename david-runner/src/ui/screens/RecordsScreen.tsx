@@ -1,4 +1,3 @@
-import { getCharacter } from '../../data/characters';
 import { MAPS, getMap } from '../../data/maps';
 import { progression } from '../../state/ProgressionManager';
 import { TopBar } from '../components/common';
@@ -49,7 +48,6 @@ export function RecordsScreen() {
                 <th>#</th>
                 <th>Pontos</th>
                 <th>Distância</th>
-                <th>Herói</th>
                 <th>Mapa</th>
               </tr>
             </thead>
@@ -59,7 +57,6 @@ export function RecordsScreen() {
                   <td>{i + 1}</td>
                   <td>{fmt(r.score)}</td>
                   <td>{fmt(r.distance)} m</td>
-                  <td>{getCharacter(r.characterId).name}</td>
                   <td>{getMap(r.mapId).emoji}</td>
                 </tr>
               ))}

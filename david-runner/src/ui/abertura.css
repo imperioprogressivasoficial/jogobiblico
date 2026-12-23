@@ -1,0 +1,135 @@
+/* ABERTURA: carregando (estrela no céu da madrugada) → filme do Davi → logo e JOGAR */
+.abertura {
+  overflow: hidden;
+  pointer-events: auto;
+  cursor: pointer;
+  background: none !important;
+}
+.ab-load {
+  position: absolute;
+  inset: 0;
+  z-index: 9;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  background: linear-gradient(180deg, #14204f 0%, #3a4a8c 48%, #e79a6a 88%, #f7c98b 100%);
+  color: #fff;
+  font-family: var(--font-body);
+  font-size: 17px;
+  transition: opacity 0.45s ease-out;
+}
+.ab-load p {
+  margin: 0;
+}
+.ab-film .ab-load,
+.ab-title .ab-load {
+  opacity: 0;
+  pointer-events: none;
+}
+.ab-star {
+  width: 150px;
+  height: 150px;
+  background: radial-gradient(closest-side, #fff 0 5%, transparent 34%), radial-gradient(3% 50% at 50% 50%, #fff6d0, transparent), radial-gradient(50% 3% at 50% 50%, #fff6d0, transparent),
+    radial-gradient(closest-side, rgba(255, 220, 140, 0.45), transparent);
+  animation: ab-pulse 1.6s ease-in-out infinite alternate;
+}
+@keyframes ab-pulse {
+  from {
+    transform: scale(0.85);
+    opacity: 0.75;
+  }
+}
+.ab-bar {
+  width: min(56vw, 240px);
+  height: 10px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.25);
+  overflow: hidden;
+}
+.ab-bar span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: #ffd257;
+}
+.ab-shade {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(180deg, rgba(20, 60, 130, 0.45), transparent 36%, transparent 76%, rgba(50, 30, 12, 0.4));
+}
+/* a pedra bate na tela: clarão de onde sai o logo */
+.ab-flash {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background: radial-gradient(circle at 50% 45%, #fff 30%, #ffe9b0);
+  animation: ab-flash 0.7s ease-out both;
+}
+@keyframes ab-flash {
+  to {
+    opacity: 0;
+  }
+}
+.ab-logo {
+  position: absolute;
+  z-index: 3;
+  top: max(4vh, env(safe-area-inset-top));
+  left: 50%;
+  width: min(92vw, 440px, 62vh);
+  transform: translateX(-50%);
+  filter: drop-shadow(0 8px 14px rgba(10, 20, 60, 0.4));
+  animation: ab-logo 0.6s cubic-bezier(0.3, 1.5, 0.4, 1) both;
+}
+@keyframes ab-logo {
+  from {
+    transform: translateX(-50%) scale(2.2);
+    opacity: 0;
+  }
+}
+.btn.ab-play {
+  position: absolute;
+  z-index: 3;
+  left: 50%;
+  bottom: max(5vh, env(safe-area-inset-bottom));
+  width: min(70vw, 320px);
+  translate: -50% 0;
+  font-size: 34px !important;
+  letter-spacing: 2px;
+  animation: ab-play 0.45s 0.45s cubic-bezier(0.3, 1.4, 0.4, 1) both, ab-breathe 1.8s 1.2s ease-in-out infinite;
+}
+@keyframes ab-play {
+  from {
+    transform: translateY(120px);
+    opacity: 0;
+  }
+}
+@keyframes ab-breathe {
+  50% {
+    transform: scale(1.04);
+  }
+}
+@media (orientation: landscape) {
+  .ab-logo {
+    left: 27%;
+    top: 12vh;
+    width: min(46vw, 90vh);
+  }
+  .btn.ab-play {
+    left: 27%;
+    width: min(34vw, 300px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ab-flash {
+    display: none;
+  }
+  .ab-star,
+  .ab-logo,
+  .btn.ab-play {
+    animation: none;
+  }
+}

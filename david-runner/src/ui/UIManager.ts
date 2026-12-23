@@ -13,7 +13,6 @@ import type { StoryEpisode } from '../data/story';
 export type Screen =
   | 'splash'
   | 'menu'
-  | 'characters'
   | 'maps'
   | 'game'
   | 'records'
@@ -32,10 +31,7 @@ export type Screen =
   | 'access'
   | 'stages'
   | 'coins-info'
-  | 'parents'
-  | 'world';
-
-export type ShopTab = 'destaque' | 'herois' | 'trajes' | 'poderes';
+  | 'parents';
 
 /** Navegação entre telas + acesso ao motor 3D compartilhado. */
 class UIManagerImpl {
@@ -115,8 +111,6 @@ class UIManagerImpl {
     return true;
   }
 
-  /** Aba inicial da Loja (o botão de poderes do menu abre direto em "Poderes"). */
-  shopTab: ShopTab = 'destaque';
   /** Modo escolhido no lobby (o botão JOGAR abre este modo). */
   selectedMode = 'corrida';
 
@@ -134,7 +128,7 @@ class UIManagerImpl {
   /** Fase de herói sendo jogada; null numa corrida normal. */
   stageRun: StageDef | null = null;
 
-  /** Fase do herói: o herói da história, no lugar da história, com um final marcante. */
+  /** Fase da aventura de Davi, com um final marcante. */
   startStage(stage: StageDef): void {
     if (!progression.hasAccess && !FREE_STAGES.includes(stage.id)) return this.go('access');
     this.storyRun = null;
@@ -152,8 +146,6 @@ class UIManagerImpl {
     const diff = DIFFICULTY[d.settings.difficulty] ?? DIFFICULTY.crianca;
     e.startRun({
       mapId: mapOverride ?? d.selectedMap,
-      characterId: stage ? stage.heroId : d.selectedCharacter,
-      skinId: stage ? 'padrao' : d.selectedSkin[d.selectedCharacter] ?? 'padrao',
       stage: stage ? { length: stage.length, boss: stage.boss } : undefined,
       baseMultiplier: progression.baseMultiplier,
       durations: progression.durations(),
@@ -164,12 +156,10 @@ class UIManagerImpl {
     this.go('game', true);
   }
 
-  /** Volta ao menu restaurando o personagem escolhido (a cena é sempre o campo de Belém). */
+  /** Volta ao menu (a cena é sempre o campo de Belém). */
   showMenuScene(): void {
     const e = this.engine;
     if (!e) return;
-    const d = progression.data;
-    e.setCharacter(d.selectedCharacter, d.selectedSkin[d.selectedCharacter] ?? 'padrao');
     e.showMenu('menu');
     audio.playMusic('menu');
   }

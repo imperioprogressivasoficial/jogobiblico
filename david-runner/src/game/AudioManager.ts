@@ -94,7 +94,7 @@ export class AudioManager {
   private lastCoin = 0;
   private suspendedByPause = false;
   private paused = false;
-  /** Som contínuo de fogo/vento da Carruagem de Fogo. */
+  /** Som contínuo de fogo/vento do Fogo do Céu. */
   private boostLoop: { src: AudioBufferSourceNode; lfo: OscillatorNode; gain: GainNode } | null = null;
   private boostWanted = false;
 

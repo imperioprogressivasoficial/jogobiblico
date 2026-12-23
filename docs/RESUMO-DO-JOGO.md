@@ -1,5 +1,8 @@
 # Jogo Bíblico (DAVID RUNNER): resumo para o dono do produto
 
+> **Retrato antigo.** Depois desta avaliação o jogo passou a ser só do Davi: 7 fases até o Golias e 3 poderes (Fogo do Céu,
+> Funda e Harpa). Saíram os outros heróis, as roupas, os poderes deles e o Mundo Aberto.
+
 *Avaliação feita lendo o código em `david-runner/` (nenhum arquivo foi alterado). Os números marcados com (est.) são estimativas; o resto vem direto do código.*
 
 ## 1. O que é

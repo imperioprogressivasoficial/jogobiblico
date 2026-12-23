@@ -12,9 +12,9 @@ export interface RunStats {
   slides: number;
   laneChanges: number;
   stumbles: number;
-  /** Vezes que a Carruagem de Fogo foi chamada. */
+  /** Vezes que o poder foi usado. */
   boosts: number;
-  /** Obstáculos destruídos pela Carruagem de Fogo. */
+  /** Obstáculos destruídos pelo Fogo do Céu. */
   smashed: number;
   time: number;
   baseMultiplier: number;

@@ -9,8 +9,8 @@ export const MAX_SPEED = 31;
 /** Distância (m) em que a velocidade atinge ~63% do ganho total. */
 export const SPEED_RAMP_DISTANCE = 2600;
 
-export const GRAVITY = 52;
-export const JUMP_VELOCITY = 15.5; // apogeu ≈ 2,3 m, tempo no ar ≈ 0,6 s
+export const GRAVITY = 40;
+export const JUMP_VELOCITY = 12.2; // sobe ≈ 1,85 m e fica ≈ 0,6 s no ar
 export const FAST_FALL_VELOCITY = -34;
 export const SLIDE_DURATION = 0.68;
 export const LANE_CHANGE_TIME = 0.14;

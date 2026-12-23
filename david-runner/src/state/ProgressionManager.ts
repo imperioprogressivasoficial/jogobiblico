@@ -1,5 +1,4 @@
 import { callAccess, type AccessResult } from '../data/access';
-import { CHARACTERS, getCharacter, type CharacterDef } from '../data/characters';
 import { MAPS, getMap, type MapDef } from '../data/maps';
 import {
   ACHIEVEMENTS,
@@ -48,9 +47,9 @@ export interface MissionState {
 export interface Profile {
   childName: string;
   age: number;
-  /** Menino ou menina (muda os heróis sugeridos). */
+  /** Menino ou menina (contas antigas). */
   gender: 'm' | 'f';
-  /** Herói escolhido como avatar. */
+  /** Sempre 'davi' (contas antigas podiam ter outro). */
   avatar: string;
   parentEmail: string;
   /** PIN de 4 dígitos do responsável, pedido antes de qualquer compra. */
@@ -86,7 +85,7 @@ export interface SaveData {
   storiesRead: string[];
   /** Quizzes acertados (as denários do quiz são dadas só na primeira vez). */
   storyQuizzes: string[];
-  /** Carruagem de Fogo (compatibilidade com saves antigos; o estado atual está em `powers.chariot`). */
+  /** Fogo do Céu (compatibilidade com saves antigos; o estado atual está em `powers.chariot`). */
   chariot: { charges: number; level: number };
   /** Poderes: cargas guardadas e nível da melhoria de duração, por poder. */
   powers: Record<string, { charges: number; level: number }>;
@@ -94,10 +93,6 @@ export interface SaveData {
   unlockedPowers: string[];
   /** Poder equipado (um por vez). */
   equippedPower: string;
-  characters: string[];
-  selectedCharacter: string;
-  skins: Record<string, string[]>;
-  selectedSkin: Record<string, string>;
   maps: string[];
   selectedMap: string;
   upgrades: Record<UpgradeDef['id'], number>;
@@ -118,7 +113,6 @@ export interface RunSummary {
   newStories: StoryEpisode[];
   newAchievements: AchievementDef[];
   completedMissions: string[];
-  unlockedCharacters: CharacterDef[];
   unlockedMaps: MapDef[];
   unlockedPowers: PowerDef[];
   scrollCoins: number;
@@ -127,7 +121,9 @@ export interface RunSummary {
 const KEY = 'davidrunner.save.v1';
 /** Denários por acertar o quiz de uma história (só na primeira vez). */
 export const STORY_QUIZ_REWARD = 50;
-type ComputedStat = 'charactersOwned' | 'mapsUnlocked' | 'storiesUnlocked' | 'storiesRead' | 'quizzesDone';
+/** Quanto vale 1 talento na Loja, em denários. */
+export const TALENT_VALUE = 300;
+type ComputedStat = 'mapsUnlocked' | 'storiesUnlocked' | 'storiesRead' | 'quizzesDone';
 
 function yesterday(): string {
   const d = new Date();
@@ -175,10 +171,6 @@ function defaults(): SaveData {
     powers: Object.fromEntries(POWERS.map((p) => [p.id, { charges: p.startCharges, level: 0 }])),
     unlockedPowers: POWERS.filter((p) => p.unlock.type === 'free').map((p) => p.id),
     equippedPower: 'chariot',
-    characters: ['davi'],
-    selectedCharacter: 'davi',
-    skins: Object.fromEntries(CHARACTERS.map((c) => [c.id, ['padrao']])),
-    selectedSkin: Object.fromEntries(CHARACTERS.map((c) => [c.id, 'padrao'])),
     maps: ['jerusalem'],
     selectedMap: 'jerusalem',
     upgrades: { magnet: 0, double: 0, shield: 0 },
@@ -196,13 +188,11 @@ function merge(base: SaveData, loaded: Partial<SaveData>): SaveData {
   out.stats = { ...base.stats, ...(loaded.stats ?? {}) };
   out.settings = { ...base.settings, ...(loaded.settings ?? {}) };
   out.upgrades = { ...base.upgrades, ...(loaded.upgrades ?? {}) };
-  out.skins = { ...base.skins, ...(loaded.skins ?? {}) };
-  out.selectedSkin = { ...base.selectedSkin, ...(loaded.selectedSkin ?? {}) };
   out.missions = { ...base.missions, ...(loaded.missions ?? {}) };
   out.daily = { ...base.daily, ...(loaded.daily ?? {}) };
   out.chariot = { ...base.chariot, ...(loaded.chariot ?? {}) };
   out.powers = { ...base.powers, ...(loaded.powers ?? {}) };
-  if (!loaded.powers) out.powers.chariot = { ...out.chariot }; // save antigo: a carruagem vira o poder "chariot"
+  if (!loaded.powers) out.powers.chariot = { ...out.chariot }; // save antigo: o fogo vira o poder "chariot"
   for (const p of POWERS) {
     const st = out.powers[p.id] ?? { charges: p.startCharges, level: 0 };
     out.powers[p.id] = {
@@ -240,9 +230,10 @@ function sanitize(d: SaveData): void {
   const a = d.access as unknown as Record<string, unknown> | null;
   d.access = a && typeof a === 'object' && typeof a.code === 'string' && typeof a.plan === 'string' ? { code: a.code, plan: a.plan, until: typeof a.until === 'string' ? a.until : null } : null;
   if (typeof d.deviceId !== 'string' || d.deviceId.length < 8) d.deviceId = newDeviceId();
-  d.characters = strs(d.characters).filter((id) => CHARACTERS.some((c) => c.id === id));
-  if (!d.characters.includes('davi')) d.characters.unshift('davi');
-  if (!d.characters.includes(d.selectedCharacter)) d.selectedCharacter = d.characters[0];
+  // heróis, roupas e poderes que saíram do jogo
+  for (const k of ['characters', 'selectedCharacter', 'skins', 'selectedSkin']) delete (d as unknown as Record<string, unknown>)[k];
+  for (const id of Object.keys(d.powers)) if (!POWERS.some((p) => p.id === id)) delete d.powers[id];
+  if (d.profile) d.profile.avatar = 'davi';
   d.maps = strs(d.maps).filter((id) => MAPS.some((m) => m.id === id));
   if (!d.maps.includes('jerusalem')) d.maps.unshift('jerusalem');
   if (!d.maps.includes(d.selectedMap)) d.selectedMap = d.maps[0];
@@ -489,7 +480,6 @@ export class ProgressionManager {
 
   // ------------------------------------------------------------ conquistas
   statValue(stat: StatKey): number {
-    if (stat === 'charactersOwned') return this.data.characters.length;
     if (stat === 'mapsUnlocked') return this.data.maps.length;
     if (stat === 'storiesUnlocked') return this.data.scrolls.length;
     if (stat === 'storiesRead') return this.data.storiesRead.length;
@@ -511,77 +501,7 @@ export class ProgressionManager {
     return out;
   }
 
-  // ------------------------------------------------------------ personagens e mapas
-  characterStatus(c: CharacterDef): { owned: boolean; canUnlock: boolean; label: string; progress: number } {
-    const owned = this.data.characters.includes(c.id);
-    const u = c.unlock;
-    if (owned) return { owned, canUnlock: false, label: 'Desbloqueado', progress: 1 };
-    switch (u.type) {
-      case 'free':
-        return { owned: false, canUnlock: true, label: 'Grátis', progress: 1 };
-      case 'coins':
-        return { owned, canUnlock: this.data.coins >= u.amount, label: `${u.amount.toLocaleString('pt-BR')} denários`, progress: Math.min(1, this.data.coins / u.amount) };
-      case 'relics':
-        return { owned, canUnlock: this.data.relics >= u.count, label: `${u.count} talentos`, progress: Math.min(1, this.data.relics / u.count) };
-      case 'distance':
-        return {
-          owned,
-          canUnlock: this.data.stats.bestDistance >= u.meters,
-          label: `Alcance ${u.meters.toLocaleString('pt-BR')} m em uma corrida`,
-          progress: Math.min(1, this.data.stats.bestDistance / u.meters),
-        };
-      case 'scrolls': {
-        // pergaminhos encontrados (cada um revela uma história da Jornada Bíblica)
-        const found = Math.max(this.data.scrolls.length, this.data.stats.totalScrolls);
-        return {
-          owned,
-          canUnlock: found >= u.count,
-          label: `Encontre ${u.count} pergaminhos`,
-          progress: Math.min(1, found / u.count),
-        };
-      }
-    }
-  }
-
-  unlockCharacter(id: string): boolean {
-    const c = getCharacter(id);
-    const st = this.characterStatus(c);
-    if (st.owned || !st.canUnlock) return false;
-    if (c.unlock.type === 'coins') this.data.coins -= c.unlock.amount;
-    if (c.unlock.type === 'relics') this.data.relics -= c.unlock.count;
-    this.data.characters.push(id);
-    this.data.selectedCharacter = id;
-    this.checkAchievements();
-    this.commit();
-    return true;
-  }
-
-  selectCharacter(id: string): void {
-    if (!this.data.characters.includes(id)) return;
-    this.data.selectedCharacter = id;
-    this.commit();
-  }
-
-  buySkin(charId: string, skinId: string): boolean {
-    const c = getCharacter(charId);
-    const s = c.skins.find((x) => x.id === skinId);
-    if (!s || !this.data.characters.includes(charId)) return false;
-    const owned = this.data.skins[charId] ?? ['padrao'];
-    if (owned.includes(skinId)) return false;
-    if (this.data.relics < s.relicCost) return false;
-    this.data.relics -= s.relicCost;
-    this.data.skins[charId] = [...owned, skinId];
-    this.data.selectedSkin[charId] = skinId;
-    this.commit();
-    return true;
-  }
-
-  selectSkin(charId: string, skinId: string): void {
-    if (!(this.data.skins[charId] ?? ['padrao']).includes(skinId)) return;
-    this.data.selectedSkin[charId] = skinId;
-    this.commit();
-  }
-
+  // ------------------------------------------------------------ mapas
   mapStatus(m: MapDef): { owned: boolean; canUnlockFree: boolean; canBuy: boolean; label: string; progress: number } {
     const owned = this.data.maps.includes(m.id);
     if (owned || m.unlock.type === 'free') return { owned: true, canUnlockFree: false, canBuy: false, label: 'Disponível', progress: 1 };
@@ -798,11 +718,6 @@ export class ProgressionManager {
   // ------------------------------------------------------------ conta
   createProfile(p: Omit<Profile, 'createdAt'>): void {
     this.data.profile = { ...p, createdAt: new Date().toISOString() };
-    // o herói escolhido no cadastro é grátis
-    if (CHARACTERS.some((c) => c.id === p.avatar)) {
-      if (!this.data.characters.includes(p.avatar)) this.data.characters.push(p.avatar);
-      this.data.selectedCharacter = p.avatar;
-    }
     this.commit();
   }
 
@@ -811,7 +726,6 @@ export class ProgressionManager {
     this.data.profile = { childName: 'Bruno', age: 8, gender: 'm', avatar: 'davi', parentEmail: 'teste@imperio.app', pin: '1234', consent: true, createdAt: new Date().toISOString() };
     this.data.coins = Math.max(this.data.coins, 50_000);
     this.data.relics = Math.max(this.data.relics, 50);
-    this.data.characters = CHARACTERS.map((c) => c.id);
     this.data.maps = MAPS.map((m) => m.id);
     this.data.unlockedPowers = POWERS.map((p) => p.id);
     for (const p of POWERS) this.data.powers[p.id] = { charges: MAX_CHARGES, level: this.data.powers[p.id]?.level ?? 0 };
@@ -821,7 +735,7 @@ export class ProgressionManager {
     this.commit();
   }
 
-  // ------------------------------------------------------------ fases dos heróis
+  // ------------------------------------------------------------ fases
   /** Registra a vitória numa fase; devolve os denários ganhos (só na primeira vez). */
   clearStage(id: string, coins: number): number {
     if (this.data.stagesCleared.includes(id)) return 0;
@@ -895,16 +809,11 @@ export class ProgressionManager {
     return true;
   }
 
-  /** Compra uma roupa em destaque com desconto, pagando em talentos. */
-  buySkinFor(characterId: string, skinId: string, price: number): boolean {
-    const own = this.data.skins[characterId] ?? [];
-    const c = getCharacter(characterId);
-    if (c.id !== characterId || !c.skins.some((x) => x.id === skinId)) return false;
-    if (!this.data.characters.includes(characterId)) return false;
-    if (!Number.isFinite(price) || price < 0) return false;
-    if (own.includes(skinId) || this.data.relics < price) return false;
-    this.data.relics -= price;
-    this.data.skins[characterId] = [...own, skinId];
+  /** Troca 1 talento por denários. */
+  tradeTalent(): boolean {
+    if (this.data.relics < 1) return false;
+    this.data.relics--;
+    this.data.coins += TALENT_VALUE;
     this.commit();
     return true;
   }
@@ -982,16 +891,6 @@ export class ProgressionManager {
     }
 
     // desbloqueios automáticos (distância / pergaminhos)
-    const unlockedCharacters: CharacterDef[] = [];
-    for (const c of CHARACTERS) {
-      if (d.characters.includes(c.id)) continue;
-      if (c.unlock.type === 'distance' || c.unlock.type === 'scrolls') {
-        if (this.characterStatus(c).canUnlock) {
-          d.characters.push(c.id);
-          unlockedCharacters.push(c);
-        }
-      }
-    }
     const unlockedPowers: PowerDef[] = [];
     for (const pw of POWERS) {
       if (this.isPowerUnlocked(pw.id) || pw.unlock.type !== 'story') continue;
@@ -1024,7 +923,6 @@ export class ProgressionManager {
       newStories,
       newAchievements,
       completedMissions,
-      unlockedCharacters,
       unlockedMaps,
       unlockedPowers,
       scrollCoins,

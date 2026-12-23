@@ -13,7 +13,6 @@ export type StatKey =
   | 'bestDistance'
   | 'bestScore'
   | 'bestCoinsRun'
-  | 'charactersOwned'
   | 'mapsUnlocked'
   | 'missionSets'
   | 'totalBoosts'
@@ -62,12 +61,11 @@ export const ACHIEVEMENTS: AchievementDef[] = [
     goal: Math.min(10, STORY.length),
     reward: 400,
   },
-  { id: 'a_carruagem', name: 'Carro de Fogo', description: 'Chame a Carruagem de Fogo pela primeira vez.', icon: '🔥', stat: 'totalBoosts', goal: 1, reward: 100 },
+  { id: 'a_carruagem', name: 'Fogo do Céu', description: 'Use um poder pela primeira vez.', icon: '🔥', stat: 'totalBoosts', goal: 1, reward: 100 },
   { id: 'a_reliquia', name: 'Achado Raro', description: 'Encontre um talento.', icon: '💎', stat: 'totalRelics', goal: 1, reward: 200 },
   { id: 'a_pulos', name: 'Saltador', description: 'Pule 300 vezes.', icon: '🦘', stat: 'totalJumps', goal: 300, reward: 250 },
   { id: 'a_deslizes', name: 'Escorregadio', description: 'Deslize 200 vezes.', icon: '🛷', stat: 'totalSlides', goal: 200, reward: 250 },
   { id: 'a_poderes', name: 'Bênçãos em Dobro', description: 'Pegue 25 itens mágicos na corrida.', icon: '✨', stat: 'totalPowerups', goal: 25, reward: 300 },
-  { id: 'a_heroi', name: 'Novo Herói', description: 'Desbloqueie um segundo personagem.', icon: '🧔', stat: 'charactersOwned', goal: 2, reward: 300 },
   { id: 'a_explorador', name: 'Explorador', description: 'Desbloqueie 3 mapas.', icon: '🗺️', stat: 'mapsUnlocked', goal: 3, reward: 500 },
   { id: 'a_missoes', name: 'Disciplina Diária', description: 'Complete 3 conjuntos de missões diárias.', icon: '📅', stat: 'missionSets', goal: 3, reward: 600 },
 ];

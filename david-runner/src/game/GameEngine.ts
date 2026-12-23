@@ -4,7 +4,6 @@ import { vibrate } from '../platform/native';
 import { CHARIOT } from '../data/chariot';
 import { getPower } from '../data/powers';
 import { audio } from './AudioManager';
-import { BoostEffect } from './BoostEffect';
 import { CameraController } from './CameraController';
 import { ChariotPower } from './ChariotPower';
 import { CollectibleManager, type PickupEvent } from './CollectibleManager';
@@ -13,37 +12,34 @@ import { EnvironmentManager } from './EnvironmentManager';
 import { InputManager, type GameAction } from './InputManager';
 import { ObstacleManager, type ActiveObstacle } from './ObstacleManager';
 import { ParticleSystem } from './ParticleSystem';
+import { FireEffect } from './hero/FireEffect';
+import { Opening, type OpeningEvent } from './hero/Opening';
 import { PlayerController } from './PlayerController';
 import { PostFX, colorPipelineReady } from './PostFX';
 import { Rng } from './rng';
 import { ScoreManager, type RunStats } from './ScoreManager';
 import { TrackGenerator } from './TrackGenerator';
 import { StoryProps } from './StoryProps';
-import { NpcManager } from './Npcs';
-import { World } from './World';
 import { GoliasBoss, type BossEvent } from './bosses/GoliasBoss';
-import { SeaWalls } from './bosses/SeaWalls';
 
-export type EngineMode = 'menu' | 'showcase' | 'playing' | 'paused' | 'crashed' | 'over' | 'world';
+export type EngineMode = 'menu' | 'showcase' | 'playing' | 'paused' | 'crashed' | 'over';
 export type Quality = 'alta' | 'media' | 'baixa';
 export type PowerType = 'magnet' | 'double' | 'shield';
 
 export interface RunOptions {
   mapId: string;
-  characterId: string;
-  skinId: string;
   baseMultiplier: number;
   /** Duração (s) de cada power-up, conforme as melhorias compradas. */
   durations: Record<PowerType, number>;
   seed?: number;
-  /** Poder equipado (id em data/powers.ts), cargas disponíveis e duração (s). Sem isso, Carruagem com 0 cargas. */
+  /** Poder equipado (id em data/powers.ts), cargas disponíveis e duração (s). Sem isso, Fogo do Céu com 0 cargas. */
   chariot?: { id?: string; charges: number; duration: number };
   /** Escala de velocidade (modo Criança < 1). Padrão 1 = Normal. */
   speedScale?: number;
   /** Escala da distância de aceleração (> 1 = acelera mais devagar). Padrão 1. */
   rampScale?: number;
   /** Fase de herói: tem fim (metros) e, às vezes, um chefe no final. */
-  stage?: { length: number; boss: 'golias' | 'mar' | 'pedras' | null };
+  stage?: { length: number; boss: 'golias' | 'pedras' | null };
 }
 
 export interface HudData {
@@ -53,7 +49,7 @@ export interface HudData {
   multiplier: number;
   speed: number;
   powers: { type: PowerType; remaining: number; total: number }[];
-  /** Carruagem de Fogo: tempo restante, duração total e cargas da corrida. */
+  /** Poder: tempo restante, duração total e cargas da corrida. */
   boost: { remaining: number; total: number; charges: number };
 }
 
@@ -63,10 +59,10 @@ type EngineEvents = {
   stumble: () => void;
   shieldBreak: () => void;
   mode: (m: EngineMode) => void;
-  /** Carruagem de Fogo ativada (gastou 1 carga). */
+  /** Poder ativado (gastou 1 carga). */
   boost: () => void;
   boostEnd: () => void;
-  /** Pediu a carruagem sem cargas. */
+  /** Pediu o poder sem cargas. */
   boostDenied: () => void;
   /** Fase de herói: chegou ao chefe, pegou pedra, pode atirar, venceu. */
   boss: (e: 'start' | 'stones' | 'stone' | 'ready') => void;
@@ -81,10 +77,6 @@ export class GameEngine {
   readonly renderer: THREE.WebGLRenderer;
   readonly scene = new THREE.Scene();
   readonly cameraCtl = new CameraController();
-  /** Moradores do lobby (só aparecem no menu). */
-  npcs!: NpcManager;
-  /** Mundo Aberto (beta): praça para explorar a pé. */
-  world!: World;
   readonly env: EnvironmentManager;
   readonly obstacles: ObstacleManager;
   readonly collectibles: CollectibleManager;
@@ -93,7 +85,7 @@ export class GameEngine {
   readonly score = new ScoreManager();
   readonly input: InputManager;
   readonly chariot = new ChariotPower();
-  readonly boostFx: BoostEffect;
+  readonly fire: FireEffect;
   /** Pós-processamento (bloom, gradação de cor, vinheta, FXAA) por qualidade. */
   readonly post: PostFX;
   mode: EngineMode = 'menu';
@@ -124,11 +116,10 @@ export class GameEngine {
     stageClear: [],
   };
   /** Fase de herói em andamento (null = corrida infinita). */
-  private stage: { length: number; boss: 'golias' | 'mar' | 'pedras' | null } | null = null;
+  private stage: { length: number; boss: 'golias' | 'pedras' | null } | null = null;
   private stagePhase: 'run' | 'boss' | 'done' = 'run';
   private bossEvents: BossEvent[] = [];
   readonly golias: GoliasBoss;
-  readonly seaWalls: SeaWalls;
   private frameListeners: ((hud: HudData) => void)[] = [];
   private runTime = 0;
   private crashTimer = 0;
@@ -146,6 +137,8 @@ export class GameEngine {
   private fpsFrames = 0;
   private lowFpsSeconds = 0;
   private menuTime = 0;
+  /** Filme da abertura em andamento. */
+  private opening: Opening | null = null;
   private resizeObs: ResizeObserver;
   private disposed = false;
   /** Pedra da Funda em voo. */
@@ -153,8 +146,6 @@ export class GameEngine {
   private stoneT = 0;
   private stoneTarget: ActiveObstacle | null = null;
   private stoneMiss = 0;
-  /** Obstáculos afastados pelo Cajado (animação de abertura). */
-  private parted: { o: ActiveObstacle; dir: number }[] = [];
   private hud: HudData = { distance: 0, score: 0, coins: 0, multiplier: 1, speed: 0, powers: [], boost: { remaining: 0, total: 1, charges: 0 } };
   /** Curva de velocidade da corrida atual (Normal ou Criança). */
   private speedAt: (d: number) => number = speedForDistance;
@@ -178,12 +169,9 @@ export class GameEngine {
     this.obstacles = new ObstacleManager(this.scene);
     this.particles = new ParticleSystem(this.scene);
     this.collectibles = new CollectibleManager(this.scene, this.particles);
-    this.player = new PlayerController(this.scene, 'davi', 'padrao');
-    this.npcs = new NpcManager(this.scene);
-    this.world = new World(this.scene);
+    this.player = new PlayerController(this.scene);
     this.golias = new GoliasBoss(this.scene);
-    this.seaWalls = new SeaWalls(this.scene);
-    this.boostFx = new BoostEffect(this.scene);
+    this.fire = new FireEffect(this.scene);
     this.stone = new THREE.Mesh(new THREE.DodecahedronGeometry(0.16, 0), new THREE.MeshStandardMaterial({ color: 0x9aa3ad, roughness: 0.9 }));
     this.stone.visible = false;
     this.scene.add(this.stone);
@@ -258,10 +246,6 @@ export class GameEngine {
     this.collectibles.reset();
   }
 
-  setCharacter(charId: string, skinId: string): void {
-    this.player.setCharacter(charId, skinId);
-  }
-
   setQuality(q: Quality): void {
     this.quality = q;
     const dpr = window.devicePixelRatio || 1;
@@ -301,42 +285,19 @@ export class GameEngine {
   };
 
   // ------------------------------------------------------------- telas
-  /** Entra no Mundo Aberto: esconde a pista e mostra a praça. */
-  enterWorld(charId: string, skinId: string): void {
-    this.stopChariot();
-    this.obstacles.reset();
-    this.collectibles.reset();
-    this.particles.clear();
-    this.storyProps.clear();
-    this.generator = null;
-    this.npcs.hide();
-    this.setMap('jerusalem');
-    this.env.setLobby(false);
-    this.player.root.visible = false;
-    this.env.root.visible = false;
-    this.world.enter(charId, skinId, this.map!.theme);
-    this.setMode('world');
-    audio.playMusic('menu');
-  }
-
   showMenu(view: 'menu' | 'showcase' | 'title' | 'onboarding' = 'menu'): void {
+    this.endOpening();
     this.golias.stop();
-    this.seaWalls.setVisible(false);
     this.stage = null;
-    this.world.leave();
-    this.player.root.visible = true;
-    this.env.root.visible = true;
     this.stopChariot();
-    // NPCs do lobby desligados até existirem versões 3D no padrão do Davi
-    this.npcs.hide();
     this.obstacles.reset();
     this.collectibles.reset();
     this.particles.clear();
     this.generator = null;
     this.player.reset();
     this.player.setShield(false);
-    this.player.animator.setState('idle');
-    this.player.rig.root.rotation.y = 0;
+    this.player.hero.setState('idle');
+    this.player.body.rotation.y = 0;
     this.heroTurn = 0;
     this.cameraCtl.setMode(view);
     this.menuTime = 0;
@@ -346,36 +307,42 @@ export class GameEngine {
     this.setMode(view === 'showcase' ? 'showcase' : 'menu');
   }
 
+  /** Toca o filme da abertura no campo de Belém. */
+  playOpening(onEvent: (e: OpeningEvent) => void): void {
+    this.showMenu('title');
+    this.opening = new Opening(this.player, this.cameraCtl, this.particles, this.stone, onEvent);
+  }
+
+  /** Pula ou encerra a abertura. */
+  endOpening(): void {
+    this.opening?.finish();
+    this.opening = null;
+  }
+
   celebrate(): void {
-    this.player.animator.setState('celebrate');
+    this.player.hero.setState('celebrate');
     this.menuTime = -2.5;
   }
 
   startRun(opts: RunOptions): void {
-    this.npcs.hide();
-    this.world.leave();
-    this.player.root.visible = true;
-    this.env.root.visible = true;
+    this.endOpening();
     this.stopChariot();
     const powerDef = getPower(opts.chariot?.id ?? 'chariot');
     this.chariot.configure(opts.chariot?.charges ?? 0, opts.chariot?.duration ?? CHARIOT.baseDuration, powerDef);
-    this.boostFx.setStyle(powerDef.glow, powerDef.id === 'chariot');
-    this.parted.length = 0;
+    this.fire.setColor(powerDef.glow);
     this.storyProps.clear();
     this.stage = opts.stage ?? null;
     this.stagePhase = 'run';
     this.golias.stop();
-    this.seaWalls.setVisible(this.stage?.boss === 'mar');
     this.speedAt = scaledSpeedCurve(opts.speedScale ?? 1, opts.rampScale ?? 1);
     this.setMap(opts.mapId);
     this.env.setLobby(false);
-    this.setCharacter(opts.characterId, opts.skinId);
     this.durations = { ...opts.durations };
     this.obstacles.reset();
     this.collectibles.reset();
     this.particles.clear();
     this.player.reset();
-    this.player.rig.root.rotation.y = 0;
+    this.player.body.rotation.y = 0;
     this.player.setShield(false);
     for (const k of Object.keys(this.powers) as PowerType[]) this.powers[k].remaining = 0;
     this.distance = 0;
@@ -383,7 +350,7 @@ export class GameEngine {
     this.runTime = 0;
     this.lastStumble = -10;
     this.sideCooldown = 0;
-    this.score.start(opts.mapId, opts.characterId, opts.baseMultiplier);
+    this.score.start(opts.mapId, 'davi', opts.baseMultiplier);
     const rng = new Rng(opts.seed ?? (Date.now() ^ (Math.random() * 1e9)));
     this.generator = new TrackGenerator(this.map!.theme.catalog, rng, {
       obstacle: (o) => this.obstacles.spawn(o),
@@ -426,7 +393,7 @@ export class GameEngine {
     this.player.vy = 0;
     this.player.grounded = true;
     this.player.invulnerable = 2.5;
-    this.player.animator.setState('run');
+    this.player.hero.setState('run');
     this.cameraCtl.setMode('follow');
     this.speed = this.speedAt(this.distance) * 0.6;
     this.setMode('playing');
@@ -454,7 +421,7 @@ export class GameEngine {
     else if (a === 'boost') this.activateBoost();
   }
 
-  // ------------------------------------------------------------- Poderes (Carruagem, Funda, Cajado, Manto, Harpa, Sansão)
+  // ------------------------------------------------------------- Poderes (Fogo do Céu, Funda, Harpa)
   /** Usa o poder equipado (toque duplo, tecla E ou botão do HUD). */
   activateBoost(): boolean {
     if (this.mode !== 'playing') return false;
@@ -467,7 +434,7 @@ export class GameEngine {
     if (fx.stone) {
       this.throwStone();
     } else {
-      this.boostFx.pulse();
+      this.fire.pulse(this.player.x, this.player.y);
       this.cameraCtl.addShake(this.chariot.def.id === 'chariot' ? 0.35 : 0.2);
       audio.play(this.chariot.def.id === 'chariot' ? 'chariot' : 'powerup');
     }
@@ -486,6 +453,7 @@ export class GameEngine {
       if (Math.abs(o.x - p.x) > o.box.hw + 0.6) continue;
       if (!best || s.d < best.spec.d) best = o;
     }
+    p.playClip('throw');
     this.stone.visible = true;
     this.stone.position.set(p.x, p.y + 1.1, -0.3);
     this.stoneT = 0;
@@ -514,7 +482,7 @@ export class GameEngine {
   private destroyObstacle(o: ActiveObstacle, points: number): void {
     o.hit = true;
     const z = o.mesh.position.z;
-    this.boostFx.fling(o.mesh, o.mesh.position.x, z, this.player.x);
+    this.fire.fling(o.mesh, o.mesh.position.x, z, this.player.x);
     o.mesh.visible = false;
     this.particles.burst(o.mesh.position.x, 0.9, z, this.chariot.def.color, 16, 6, 3);
     this.particles.burst(o.mesh.position.x, 0.6, z, '#ffffff', 8, 4, 2);
@@ -524,59 +492,21 @@ export class GameEngine {
     audio.play('smash');
   }
 
-  /** Cajado de Moisés: os obstáculos à frente na pista do herói se afastam para os lados. */
-  private partObstacles(dt: number): void {
-    const p = this.player;
-    if (this.chariot.active) {
-      for (const o of this.obstacles.active) {
-        if (o.hit || o.spec.fullWidth) continue;
-        const s = o.spec;
-        if (s.d + s.length < this.distance - 1 || s.d > this.distance + 28) continue;
-        if (Math.abs(o.x - p.x) > o.box.hw + 0.7) continue;
-        o.hit = true;
-        this.parted.push({ o, dir: o.x <= p.x ? -1 : 1 });
-        this.particles.burst(o.x, 0.5, o.mesh.position.z, this.chariot.def.color, 10, 4, 2);
-      }
-    }
-    for (let i = this.parted.length - 1; i >= 0; i--) {
-      const { o, dir } = this.parted[i];
-      if (!o.mesh.parent || o.mesh.position.z > 12) {
-        this.parted.splice(i, 1);
-        continue;
-      }
-      o.mesh.position.x += (dir * 6.2 - o.mesh.position.x) * Math.min(1, dt * 7);
-      o.mesh.rotation.z = -dir * Math.min(0.25, Math.abs(o.mesh.position.x) * 0.05);
-    }
-  }
-
   private stopChariot(): void {
     this.chariot.stop();
     this.stone.visible = false;
-    this.parted.length = 0;
-    this.boostFx.reset();
+    this.fire.reset();
     audio.setBoostLoop(false);
   }
 
-  /** Carruagem / Sansão: os obstáculos no caminho são arremessados em vez de bater. */
+  /** Fogo do Céu: os obstáculos no caminho são arremessados em vez de bater. */
   private smashObstacles(): void {
     const p = this.player;
     const box = { x: p.x, y: 0, height: 3.4, hw: 0.8, hd: 0.9 };
-    const points = this.chariot.def.id === 'sansao' ? 50 : 20;
     for (let k = 0; k < 6; k++) {
       const hit = this.obstacles.checkCollision(box, this.distance, false);
       if (!hit) return;
-      this.destroyObstacle(hit.obstacle, points);
-    }
-  }
-
-  /** Manto de Elias: o herói atravessa os obstáculos sem destruí-los. */
-  private passThrough(): void {
-    const box = this.player.getBox();
-    for (let k = 0; k < 6; k++) {
-      const hit = this.obstacles.checkCollision(box, this.distance, false);
-      if (!hit) return;
-      hit.obstacle.hit = true;
-      this.particles.burst(this.player.x, 1, 0, this.chariot.def.color, 8, 3, 1.5);
+      this.destroyObstacle(hit.obstacle, 20);
     }
   }
 
@@ -601,9 +531,12 @@ export class GameEngine {
       for (let i = 0; i < steps && (this.mode === 'playing' || this.mode === 'crashed'); i++) this.step(h);
     } else if (this.mode === 'menu' || this.mode === 'showcase') {
       this.menuTime += dt;
-      const anim = this.player.animator;
-      if (this.mode === 'showcase') {
-        this.player.rig.root.rotation.y = Math.sin(this.menuTime * 0.6) * 0.6;
+      const hero = this.player.hero;
+      if (this.opening) {
+        // o filme segue o relógio de verdade, mesmo em celular lento
+        if (!this.opening.update(rawDt)) this.endOpening();
+      } else if (this.mode === 'showcase') {
+        this.player.body.rotation.y = Math.sin(this.menuTime * 0.6) * 0.6;
       } else {
         // na abertura e na apresentação o Davi acompanha a câmera e fica de frente para quem joga
         // (a apresentação pode girar o corpo dele com `heroTurn` e escolhe as animações por conta própria)
@@ -611,27 +544,26 @@ export class GameEngine {
         const camMode = this.cameraCtl.mode;
         const live = camMode === 'title' || camMode === 'onboarding';
         const face = live ? -Math.atan2(cam.x - this.player.root.position.x, -cam.z) + (camMode === 'onboarding' ? this.heroTurn : 0) : 0;
-        this.player.rig.root.rotation.y += (face - this.player.rig.root.rotation.y) * 0.1;
+        this.player.body.rotation.y += (face - this.player.body.rotation.y) * 0.1;
         if (this.menuTime > 5 && !live) {
-          anim.setState('celebrate');
+          hero.setState('celebrate');
           this.menuTime = -1.6;
-        } else if (this.menuTime > 0 && anim.state === 'celebrate') {
-          anim.setState('idle');
+        } else if (this.menuTime > 0 && hero.state === 'celebrate') {
+          hero.setState('idle');
         }
       }
-      anim.update(dt, 0);
-      this.npcs.update(dt, 0);
+      this.player.animate(dt, 0);
       this.env.update(0, dt);
       this.particles.update(dt, 0);
     }
-    if (this.mode === 'world') {
-      this.world.update(dt, this.cameraCtl.camera);
-      this.env.update(0, dt);
-    } else {
-      const camSpeed = this.mode === 'playing' || this.mode === 'crashed' ? this.speed : 0;
+    if (this.mode !== 'paused') {
+      const running = this.mode === 'playing' || this.mode === 'crashed';
+      // no fim da corrida o Davi continua animado (comemora ou fica caído)
+      if (running || this.mode === 'over') this.player.animate(dt, this.mode === 'playing' ? this.speed : 0);
+      this.player.setAura(this.chariot.def.glow, this.fire.intensity);
       this.storyProps.update(this.distance, dt);
-      this.cameraCtl.update(dt, this.player.x, this.player.y, camSpeed);
-      this.boostFx.applyCamera(this.cameraCtl.camera, dt);
+      this.cameraCtl.boost = this.fire.intensity;
+      this.cameraCtl.update(dt, this.player.x, this.player.y, running ? this.speed : 0);
     }
     this.env.atmosphere.setHeroFill(this.mode === 'menu' || this.mode === 'showcase' ? 1 : 0, dt);
     this.renderer.info.reset();
@@ -667,11 +599,11 @@ export class GameEngine {
       this.speed *= Math.exp(-dt * 6);
       const dd = this.speed * dt;
       this.distance += dd;
-      p.update(dt, 0);
+      p.update(dt);
       this.obstacles.update(this.distance, dt);
       this.env.update(dd, dt);
       this.particles.update(dt, dd);
-      this.boostFx.update(dt, dd, 0, p.x, p.y, p.sliding, this.speed);
+      this.fire.update(dt, dd, 0, p.x, p.y, p.sliding, this.speed);
       if (this.crashTimer <= 0) {
         this.setMode('over');
         this.emit('gameover', this.getRunStats());
@@ -680,7 +612,7 @@ export class GameEngine {
     }
 
     this.runTime += dt;
-    // Carruagem de Fogo: tempo, velocidade extra e proteção final
+    // Fogo do Céu: tempo, velocidade extra e proteção final
     if (this.chariot.update(dt) === 'ended') {
       p.invulnerable = Math.max(p.invulnerable, CHARIOT.tailProtection);
       audio.play(this.chariot.def.id === 'chariot' ? 'chariotEnd' : 'uiBack');
@@ -702,11 +634,11 @@ export class GameEngine {
 
     if (this.autopilot) this.runAutopilot();
 
-    p.update(dt, this.speed);
+    p.update(dt);
     this.obstacles.update(this.distance, dt);
     this.env.update(dd, dt);
     this.particles.update(dt, dd);
-    this.boostFx.update(dt, dd, this.chariot.intensity, p.x, p.y, p.sliding, this.speed);
+    this.fire.update(dt, dd, this.chariot.intensity, p.x, p.y, p.sliding, this.speed);
 
     // power-ups
     for (const t of ['magnet', 'double', 'shield'] as PowerType[]) {
@@ -731,10 +663,8 @@ export class GameEngine {
     // colisão
     if (this.sideCooldown > 0) this.sideCooldown -= dt;
     this.updateStone(dt);
-    if (this.chariot.def.effects.part) this.partObstacles(dt);
     if (this.chariot.shielding) {
-      if (this.chariot.def.effects.smash) this.smashObstacles();
-      else this.passThrough();
+      this.smashObstacles();
     } else if (p.invulnerable <= 0 && !this.godMode) {
       const hit = this.obstacles.checkCollision(box, this.distance, p.laneMoving);
       if (hit) {
@@ -773,7 +703,6 @@ export class GameEngine {
   /** Fim da fase: chefe (Golias) ou chegada direta. */
   private updateStage(dt: number): void {
     const st = this.stage!;
-    this.seaWalls.update(this.distance);
     if (this.stagePhase === 'run' && this.distance >= st.length) {
       if (st.boss === 'golias' || st.boss === 'pedras') {
         this.stagePhase = 'boss';
@@ -818,7 +747,7 @@ export class GameEngine {
     this.stagePhase = 'done';
     audio.setBoostLoop(false);
     audio.play('victory');
-    this.player.animator.setState('celebrate');
+    this.player.hero.setState('celebrate');
     this.setMode('over');
     this.emit('stageClear', this.getRunStats());
   }

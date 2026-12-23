@@ -12,16 +12,14 @@ import { UIManager, useProgress } from '../UIManager';
 export function StagesScreen() {
   useProgress();
   const done = progression.data.stagesCleared;
-  // por enquanto só a aventura de Davi; os outros heróis vêm depois
-  const list = STAGES.filter((s) => s.journey === 'davi');
-  const current = list.find((s) => !done.includes(s.id) && stageUnlocked(s, done));
+  const current = STAGES.find((s) => !done.includes(s.id) && stageUnlocked(s, done));
   return (
     <div className="screen list-screen" data-testid="stages-screen">
       <TopBar title="A aventura de Davi" />
       <div className="scroll-area">
         <div className="journey-map">
           <div className="jm-path" aria-hidden="true" />
-          {list.map((s) => {
+          {STAGES.map((s) => {
             const cleared = done.includes(s.id);
             const locked = !stageUnlocked(s, done);
             const isCur = current?.id === s.id;

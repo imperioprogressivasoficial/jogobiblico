@@ -38,7 +38,6 @@ body,
 .btn,
 .sign-title,
 .section-title,
-.tab,
 .pill,
 h1,
 h2,
@@ -129,18 +128,6 @@ h3 {
 }
 .pill-mult {
   background: var(--sol);
-}
-
-/* abas: brancas; a escolhida fica azul */
-.tab {
-  border: 0;
-  border-radius: 999px;
-  background: #fff;
-  color: var(--tinta);
-}
-.tab.on {
-  background: var(--azul);
-  color: #fff;
 }
 
 /* lobby */
@@ -262,10 +249,6 @@ h3 {
 .stage-victory-verse {
   font-style: italic;
   color: #4a6378;
-}
-.stages-list {
-  display: grid;
-  gap: 12px;
 }
 .stage-card {
   display: flex;

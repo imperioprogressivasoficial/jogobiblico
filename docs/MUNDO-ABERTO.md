@@ -1,5 +1,9 @@
 # Mundo Aberto (beta online)
 
+> **Fora do jogo por enquanto.** O jogo agora é só a história do Davi. A tela, o cenário e a conexão foram retirados do
+> `david-runner` (continuam no histórico do Git, até o commit `ea7288c`). O `world-server` fica, porque também cuida dos
+> códigos de acesso. O texto abaixo descreve como era.
+
 Uma praça de Jerusalém para explorar a pé, onde várias crianças aparecem ao mesmo tempo.
 Entrada: **Modos → Mundo Aberto**.
 

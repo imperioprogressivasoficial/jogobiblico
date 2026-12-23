@@ -1,11 +1,12 @@
 /**
- * Carruagem de Fogo — poder especial ativado com dois toques na tela.
- * Inspirada em Elias: “eis que um carro de fogo, com cavalos de fogo...” (2 Reis 2:11).
+ * Fogo do Céu — poder especial ativado com dois toques na tela.
+ * Davi invocou o Senhor, que respondeu com fogo do céu (1 Crônicas 21:26).
+ * O id continua `chariot` (era a Carruagem de Fogo) para não perder o que já foi salvo.
  */
 export const CHARIOT = {
-  name: 'Carruagem de Fogo',
+  name: 'Fogo do Céu',
   icon: '🔥',
-  reference: '2 Reis 2:11',
+  reference: '1 Crônicas 21:26',
   /** Cargas com que todo jogador começa. */
   startCharges: 3,
   /** Preço de uma carga na loja. */

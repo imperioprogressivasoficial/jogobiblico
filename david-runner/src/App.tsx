@@ -2,7 +2,6 @@ import { GameCanvas } from './ui/GameCanvas';
 import { Toasts } from './ui/components/common';
 import { useScreen } from './ui/UIManager';
 import { AchievementsScreen } from './ui/screens/AchievementsScreen';
-import { CharacterSelect } from './ui/screens/CharacterSelect';
 import { GameScreen } from './ui/screens/GameScreen';
 import { MainMenu } from './ui/screens/MainMenu';
 import { MapSelect } from './ui/screens/MapSelect';
@@ -16,7 +15,6 @@ import { OnboardingScreen } from './ui/screens/OnboardingScreen';
 import { ModesScreen } from './ui/screens/ModesScreen';
 import { CoinsInfoScreen } from './ui/screens/CoinsInfoScreen';
 import { ParentsScreen } from './ui/screens/ParentsScreen';
-import { WorldScreen } from './ui/screens/WorldScreen';
 import { QuizMode } from './ui/screens/modes/QuizMode';
 import { MemoryMode } from './ui/screens/modes/MemoryMode';
 import { VerseMode } from './ui/screens/modes/VerseMode';
@@ -39,7 +37,6 @@ export function App() {
       <div className="ui-layer">
         {screen === 'splash' && <SplashScreen />}
         {screen === 'menu' && <MainMenu />}
-        {screen === 'characters' && <CharacterSelect />}
         {screen === 'maps' && <MapSelect />}
         {screen === 'game' && <GameScreen />}
         {screen === 'records' && <RecordsScreen />}
@@ -52,7 +49,6 @@ export function App() {
         {screen === 'modes' && <ModesScreen />}
         {screen === 'coins-info' && <CoinsInfoScreen />}
         {screen === 'parents' && <ParentsScreen />}
-        {screen === 'world' && <WorldScreen />}
         {screen === 'mode-quiz' && <QuizMode />}
         {screen === 'mode-memory' && <MemoryMode />}
         {screen === 'mode-verse' && <VerseMode />}
