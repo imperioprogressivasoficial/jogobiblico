@@ -43,10 +43,12 @@ const DEFAULT_LOOK: MapLook = {
   cloudLit: 1.6,
 };
 
+const LOBBY_SUN = new THREE.Vector3(0.62, 0.8, -0.5).normalize();
+
 const LOOKS: Record<string, Partial<MapLook>> = {
   jerusalem: {},
   deserto: { sunTint: '#ffbf7a', tintAmount: 0.5, skyMid: '#86c6f2', horizonGlow: 0.7, exposure: 0.82 },
-  vale: { sunTint: '#ffdca8', tintAmount: 0.35, skyMid: '#86c4f2', envIntensity: 0.95, rim: '#ffe2b5' },
+  vale: { sunTint: '#ffdca8', tintAmount: 0.35, exposure: 1.12, skyMid: '#86c4f2', envIntensity: 0.95, rim: '#ffe2b5' },
   egito: { sunTint: '#ffc483', tintAmount: 0.5, skyMid: '#84c2f0', horizonGlow: 0.7, exposure: 0.82 },
   babilonia: { sunDir: [-0.5, 0.64, 0.62], sunTint: '#ffae73', tintAmount: 0.55, skyMid: '#88b9ec', horizonGlow: 0.85, rim: '#ffbf8f' },
 };
@@ -185,6 +187,7 @@ export class Atmosphere {
   private envMat = skyMaterial();
   private theme: MapTheme | null = null;
   private envIntensity = 1;
+  private lobby = false;
   private override: Partial<MapLook> = {};
 
   constructor(private scene: THREE.Scene) {
@@ -330,9 +333,9 @@ export class Atmosphere {
    * do jogador até ~55 m à frente (o mundo se move, o jogador fica em z = 0).
    */
   private fitShadow(): void {
-    const target = new THREE.Vector3(0, 0, -20);
+    const target = new THREE.Vector3(0, 0, this.lobby ? 6 : -20);
     this.sun.target.position.copy(target);
-    this.sun.position.copy(target).addScaledVector(this.sunDir, 70);
+    this.sun.position.copy(target).addScaledVector(this.lobby ? LOBBY_SUN : this.sunDir, 70);
     this.sun.updateMatrixWorld();
     this.sun.target.updateMatrixWorld();
     const view = new THREE.Matrix4().lookAt(this.sun.position, target, new THREE.Vector3(0, 1, 0));
@@ -341,9 +344,9 @@ export class Atmosphere {
     const min = new THREE.Vector3(Infinity, Infinity, Infinity);
     const max = new THREE.Vector3(-Infinity, -Infinity, -Infinity);
     const p = new THREE.Vector3();
-    for (const x of [-6.2, 6.2])
+    for (const x of this.lobby ? [-8, 8] : [-6.2, 6.2])
       for (const y of [0, 4.6])
-        for (const z of [-56, 6]) {
+        for (const z of this.lobby ? [-4, 17] : [-56, 6]) {
           p.set(x, y, z).applyMatrix4(view);
           min.min(p);
           max.max(p);
@@ -356,6 +359,13 @@ export class Atmosphere {
     sc.near = Math.max(0.5, -max.z - 8);
     sc.far = -min.z + 8;
     sc.updateProjectionMatrix();
+  }
+
+  /** No lobby o sol vem por trás da câmera: ilumina o rosto do Davi e a sombra cai para dentro da cena. */
+  setLobbyLight(on: boolean): void {
+    if (this.lobby === on) return;
+    this.lobby = on;
+    this.fitShadow();
   }
 
   /** Resolução e suavidade da sombra por qualidade. */

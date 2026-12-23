@@ -164,12 +164,11 @@ class UIManagerImpl {
     this.go('game', true);
   }
 
-  /** Volta ao menu restaurando o personagem e o mapa escolhidos. */
+  /** Volta ao menu restaurando o personagem escolhido (a cena é sempre o campo de Belém). */
   showMenuScene(): void {
     const e = this.engine;
     if (!e) return;
     const d = progression.data;
-    e.setMap(d.selectedMap);
     e.setCharacter(d.selectedCharacter, d.selectedSkin[d.selectedCharacter] ?? 'padrao');
     e.showMenu('menu');
     audio.playMusic('menu');

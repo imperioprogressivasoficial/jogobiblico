@@ -164,8 +164,8 @@ export class CameraController {
         p.copy(MENU_POS);
         l.copy(MENU_LOOK);
         if (this.aspect < 0.8) {
-          p.set(0.55, 1.3, -3.1);
-          l.set(0, 0.62, 0);
+          p.set(0.5, 1.25, -2.8);
+          l.set(0, 0.66, 0);
         }
     }
   }

@@ -309,6 +309,7 @@ export class GameEngine {
     this.generator = null;
     this.npcs.hide();
     this.setMap('jerusalem');
+    this.env.setLobby(false);
     this.player.root.visible = false;
     this.env.root.visible = false;
     this.world.enter(charId, skinId, this.map!.theme);
@@ -336,6 +337,9 @@ export class GameEngine {
     this.player.rig.root.rotation.y = 0;
     this.cameraCtl.setMode(view);
     this.menuTime = 0;
+    // o Davi sempre espera no campo de Belém, venha a criança de que fase vier
+    this.setMap('vale');
+    this.env.setLobby(true);
     this.setMode(view === 'showcase' ? 'showcase' : 'menu');
   }
 
@@ -361,6 +365,7 @@ export class GameEngine {
     this.seaWalls.setVisible(this.stage?.boss === 'mar');
     this.speedAt = scaledSpeedCurve(opts.speedScale ?? 1, opts.rampScale ?? 1);
     this.setMap(opts.mapId);
+    this.env.setLobby(false);
     this.setCharacter(opts.characterId, opts.skinId);
     this.durations = { ...opts.durations };
     this.obstacles.reset();

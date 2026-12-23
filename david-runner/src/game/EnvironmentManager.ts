@@ -8,7 +8,8 @@ import { Atmosphere } from './Atmosphere';
 import { makeRoadTexture, makeSideTexture } from './textures';
 import { Rng } from './rng';
 import { buildVerge } from './scenery/verge';
-import { KIT_FAR, KIT_GROUND, KIT_NEAR, kitPiece, loadNatureKit, natureKitReady, type KitPiece } from './scenery/natureKit';
+import { KIT_FAR, KIT_GROUND, KIT_NEAR, buildPatch, loadNatureKit, natureKitReady, natureMaterial, updateWind, type KitChoice, type KitPiece, type Placement } from './scenery/natureKit';
+import { LobbySet } from './scenery/lobbySet';
 
 interface Slot {
   mesh: THREE.Mesh | null;
@@ -20,13 +21,21 @@ interface Segment {
   slots: Slot[];
   bunting: THREE.Mesh | null;
   verge: THREE.Mesh | null;
-  /** Peças do pacote profissional de natureza (árvores, pedras, capim...). */
-  kit: THREE.Group;
+  /** Pacote profissional de natureza: árvores e pedras da beira (com sombra) e o resto (sem sombra). */
+  kitNear: THREE.Mesh;
+  kitRest: THREE.Mesh;
+  /** Capim, flores e pedrinhas: só nos trechos perto da câmera (ao longe ninguém vê). */
+  kitGround: THREE.Mesh;
 }
 
+const EMPTY = new THREE.BufferGeometry();
 const SEGMENTS_AHEAD = 7;
 const SEGMENTS_BEHIND = 2;
 const SEGMENT_COUNT = SEGMENTS_AHEAD + SEGMENTS_BEHIND;
+/** Canteiros de natureza prontos; cada trecho sorteia um (e às vezes gira 180°). */
+const PATCHES = 5;
+/** Até quantos metros à frente o capim e as flores são desenhados. */
+const GROUND_VIEW = 85;
 /** Posições (z local) e lados dos props laterais em cada segmento. */
 const SLOT_LAYOUT: { side: -1 | 1; z: number; far?: boolean }[] = [
   { side: -1, z: -6 },
@@ -60,12 +69,22 @@ export class EnvironmentManager {
   private roadMat = new THREE.MeshLambertMaterial();
   private sideMat = new THREE.MeshLambertMaterial();
   private rng = new Rng(2024);
+  /** Canteiros prontos (malhas já juntadas): reciclar um trecho é só trocar de malha. */
+  private patches: { near: THREE.BufferGeometry; rest: THREE.BufferGeometry; ground: THREE.BufferGeometry }[] = [];
+  /** Cenário montado à mão em volta do Davi no lobby e na abertura. */
+  private lobby = new LobbySet();
+  private lobbyOn = false;
 
   constructor(scene: THREE.Scene) {
     scene.add(this.root);
     this.atmosphere = new Atmosphere(scene);
     // pacote de natureza: quando chegar, redecora os mapas de campo
+    this.root.add(this.lobby.root);
     loadNatureKit().then(() => {
+      if (!natureKitReady()) return;
+      this.patches = Array.from({ length: PATCHES }, () => this.buildKitPatch());
+      this.lobby.build();
+      this.refreshLobby();
       if (this.useKit()) for (const seg of this.segments) this.decorate(seg);
     });
 
@@ -95,8 +114,14 @@ export class EnvironmentManager {
       side.receiveShadow = true;
       group.add(road, side);
       this.root.add(group);
-      this.segments.push({ group, slots: SLOT_LAYOUT.map(() => ({ mesh: null, id: null })), bunting: null, verge: null, kit: new THREE.Group() });
-      group.add(this.segments[this.segments.length - 1].kit);
+      const kitNear = new THREE.Mesh(EMPTY, natureMaterial);
+      const kitRest = new THREE.Mesh(EMPTY, natureMaterial);
+      kitNear.castShadow = true;
+      kitNear.receiveShadow = true;
+      const kitGround = new THREE.Mesh(EMPTY, natureMaterial);
+      kitNear.visible = kitRest.visible = kitGround.visible = false;
+      group.add(kitNear, kitRest, kitGround);
+      this.segments.push({ group, slots: SLOT_LAYOUT.map(() => ({ mesh: null, id: null })), bunting: null, verge: null, kitNear, kitRest, kitGround });
     }
   }
 
@@ -159,6 +184,7 @@ export class EnvironmentManager {
     for (const p of this.propWeights) this.propGeos.set(p.id, SIDE_FACTORIES[p.id](theme.palette));
 
     for (const seg of this.segments) this.decorate(seg);
+    this.refreshLobby();
   }
 
   /** Mapas de campo aberto usam o pacote profissional no lugar das árvores feitas em código. */
@@ -166,7 +192,7 @@ export class EnvironmentManager {
     return !!this.theme && natureKitReady() && (this.theme.verge === 'campo' || this.theme.backdrop === 'vale');
   }
 
-  private pickKit(list: { id: KitPiece; w: number; s: [number, number] }[]): { id: KitPiece; s: number } {
+  private pickKit(list: KitChoice[]): { id: KitPiece; s: number } {
     let total = 0;
     for (const p of list) total += p.w;
     let r = this.rng.next() * total;
@@ -177,44 +203,60 @@ export class EnvironmentManager {
     return { id: list[0].id, s: list[0].s[0] };
   }
 
-  private placeKit(seg: Segment, id: KitPiece, x: number, z: number, s: number): void {
-    const o = kitPiece(id);
-    if (!o) return;
-    o.position.set(x, 0, z);
-    o.rotation.y = this.rng.range(0, Math.PI * 2);
-    o.scale.setScalar(s);
-    seg.kit.add(o);
-  }
-
   /** Natureza profissional: árvores e arbustos na beira, mata ao fundo, capim e flores no gramado. */
-  private decorateKit(seg: Segment): void {
+  private buildKitPatch(): { near: THREE.BufferGeometry; rest: THREE.BufferGeometry; ground: THREE.BufferGeometry } {
     const L = SEGMENT_LENGTH;
+    const near: Placement[] = [];
+    const rest: Placement[] = [];
+    const ground: Placement[] = [];
+    const put = (list: Placement[], id: KitPiece, x: number, z: number, s: number) => list.push({ id, x, z, s, ry: this.rng.range(0, Math.PI * 2) });
     for (const side of [-1, 1]) {
       // beira (perto da estrada)
       for (let k = 0; k < 3; k++) {
         const p = this.pickKit(KIT_NEAR);
         const z = -L / 2 + (k + 0.5) * (L / 3) + this.rng.range(-2, 2);
-        this.placeKit(seg, p.id, side * (ROAD_HALF_WIDTH + 3.2 + this.rng.range(0, 2.2)), z, p.s);
+        put(near, p.id, side * (ROAD_HALF_WIDTH + 3.4 + this.rng.range(0, 2.2)), z, p.s);
       }
-      // mata ao fundo (duas fileiras)
-      for (let k = 0; k < 4; k++) {
+      // mata ao fundo (duas fileiras: bosque e colina)
+      for (let k = 0; k < 7; k++) {
         const p = this.pickKit(KIT_FAR);
-        const z = -L / 2 + (k + 0.5) * (L / 4) + this.rng.range(-2.5, 2.5);
-        this.placeKit(seg, p.id, side * (ROAD_HALF_WIDTH + 9 + this.rng.range(0, 10)), z, p.s);
+        const z = -L / 2 + (k + 0.5) * (L / 7) + this.rng.range(-2, 2);
+        const deep = k % 2 ? 19 : 9;
+        put(rest, p.id, side * (ROAD_HALF_WIDTH + deep + this.rng.range(0, 9)), z, p.s * (k % 2 ? 1.25 : 1));
       }
       // beira da trilha: tufos de capim e pedrinhas no lugar do meio-fio
-      for (let k = 0; k < 9; k++) {
-        const z = -L / 2 + (k + 0.5) * (L / 9) + this.rng.range(-0.6, 0.6);
+      for (let k = 0; k < 14; k++) {
+        const z = -L / 2 + (k + 0.5) * (L / 14) + this.rng.range(-0.6, 0.6);
         const x = side * (ROAD_HALF_WIDTH + this.rng.range(0.05, 0.6));
-        if (this.rng.chance(0.3)) this.placeKit(seg, 'pebble', x, z, this.rng.range(0.8, 1.4));
-        else this.placeKit(seg, this.rng.chance(0.5) ? 'grass_a' : 'clover', x, z, this.rng.range(0.45, 0.7));
+        if (this.rng.chance(0.25)) put(ground, 'pebble', x, z, this.rng.range(0.8, 1.4));
+        else put(ground, this.rng.chance(0.6) ? 'grass_a' : 'clover', x, z, this.rng.range(0.24, 0.42));
       }
       // capim, flores e samambaias
-      for (let k = 0; k < 7; k++) {
+      for (let k = 0; k < 12; k++) {
         const id = this.rng.pick(KIT_GROUND);
-        this.placeKit(seg, id, side * (ROAD_HALF_WIDTH + 1.4 + this.rng.range(0, 7)), this.rng.range(-L / 2, L / 2), this.rng.range(0.55, 0.9));
+        put(ground, id, side * (ROAD_HALF_WIDTH + 1.2 + this.rng.range(0, 7.5)), this.rng.range(-L / 2, L / 2), this.rng.range(0.4, 0.7));
       }
     }
+    return { near: buildPatch(near), rest: buildPatch(rest), ground: buildPatch(ground) };
+  }
+
+  /** Liga o cenário do lobby (só no mapa do campo); os trechos em volta do Davi saem da frente. */
+  setLobby(on: boolean): void {
+    this.lobbyOn = on;
+    if (on) {
+      // realinha os trechos para o lobby ser sempre igual, venha de onde vier
+      this.segments.forEach((seg, i) => {
+        seg.group.position.z = SEGMENTS_BEHIND * SEGMENT_LENGTH - i * SEGMENT_LENGTH;
+      });
+    }
+    this.refreshLobby();
+  }
+
+  private refreshLobby(): void {
+    const on = this.lobbyOn && this.useKit();
+    this.lobby.root.visible = on;
+    this.atmosphere.setLobbyLight(on);
+    for (const seg of this.segments) seg.group.visible = !on;
   }
 
   private pickProp(): string {
@@ -247,9 +289,15 @@ export class EnvironmentManager {
 
   private decorate(seg: Segment): void {
     if (!this.theme) return;
-    seg.kit.clear();
     const kit = this.useKit();
-    if (kit) this.decorateKit(seg);
+    seg.kitNear.visible = seg.kitRest.visible = kit;
+    if (kit) {
+      const patch = this.rng.pick(this.patches);
+      seg.kitNear.geometry = patch.near;
+      seg.kitRest.geometry = patch.rest;
+      seg.kitGround.geometry = patch.ground;
+      seg.kitNear.rotation.y = seg.kitRest.rotation.y = seg.kitGround.rotation.y = this.rng.chance(0.5) ? Math.PI : 0;
+    }
     // no campo o meio-fio de pedra some: a beira vira capim e pedrinhas
     const curb = seg.group.children.find((c) => c.userData.curb);
     if (curb) curb.visible = !kit;
@@ -301,7 +349,9 @@ export class EnvironmentManager {
         seg.group.position.z -= SEGMENT_COUNT * SEGMENT_LENGTH;
         this.decorate(seg);
       }
+      seg.kitGround.visible = seg.kitNear.visible && seg.group.position.z > -GROUND_VIEW;
     }
+    updateWind(dt);
     this.atmosphere.update(dt);
   }
 

@@ -103,7 +103,7 @@ function deserto(b: GeoBuilder, p: Palette, rng: Rng, sx: SX, v: number): void {
   }
 }
 
-/** Vale: cerca de madeira com grama alta, flores e cogumelos. */
+/** Vale: cerca de madeira. */
 function campo(b: GeoBuilder, p: Palette, rng: Rng, sx: SX, v: number): void {
   // cerca
   const open = v % 2 ? 2 : 5;
@@ -114,15 +114,7 @@ function campo(b: GeoBuilder, p: Palette, rng: Rng, sx: SX, v: number): void {
       for (const y of [0.42, 0.78]) b.box(0.08, 0.1, L / 8 - 0.1, p.wood, { pos: [sx(X0 + 2.2), y, z + L / 16], rot: [0, 0, rng.range(-0.05, 0.05)] });
     }
   }
-  // grama alta e flores perto do meio-fio
-  for (let i = 0; i < 18; i++) {
-    const z = -L / 2 + rng.range(0.3, L - 0.3);
-    const x = X0 + rng.range(0.2, 2.0);
-    const h = 0.25 + rng.range(0, 0.3);
-    b.cone(0.12, h, 3, i % 3 ? p.leaf : p.leafDark, { pos: [sx(x), h / 2, z], rot: [0, rng.range(0, 3), rng.range(-0.3, 0.3)] });
-    if (i % 4 === 0) b.sphere(0.07, 5, 4, ['#ffffff', '#ffd23f', '#ff7eb3', '#7fb3ff'][i % 4 === 0 ? (i / 4) % 4 : 0], { pos: [sx(x), h + 0.04, z] });
-  }
-  // moitas, cogumelos e árvores agora vêm do pacote profissional de natureza (natureKit)
+  // capim, flores, moitas e árvores vêm do pacote profissional de natureza (natureKit)
 }
 
 /** Egito: canal de irrigação com papiros e flores de lótus, pedras pintadas na borda. */
