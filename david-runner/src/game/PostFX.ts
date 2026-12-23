@@ -92,10 +92,10 @@ export interface GradeParams {
 export const GRADE: GradeParams = {
   mode: 0,
   agxPower: 1.38,
-  agxSat: 1.7,
+  agxSat: 1.35,
   whiteBalance: [1.05, 1.0, 0.93],
   shadowTint: [-0.25, 0.05, 0.5],
-  saturation: 1.12,
+  saturation: 0.94,
   contrast: 0.22,
 };
 

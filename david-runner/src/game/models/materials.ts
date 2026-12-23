@@ -148,7 +148,7 @@ export const Materials = {
   prop: stylize(
     new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.86, metalness: 0 }),
     'dr-prop',
-    { aoMin: 0.62, aoHeight: 0.55, rim: 0, saturation: 0.88 },
+    { aoMin: 0.58, aoHeight: 0.6, rim: 0, saturation: 0.74 },
   ),
   character: stylize(
     new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.64, metalness: 0 }),

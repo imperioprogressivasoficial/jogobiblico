@@ -243,7 +243,8 @@ export class Atmosphere {
     this.theme = theme;
     const look: MapLook = { ...DEFAULT_LOOK, ...(LOOKS[theme.backdrop] ?? {}), ...this.override };
     const scene = this.scene;
-    scene.fog = new THREE.Fog(theme.fog, theme.fogNear, theme.fogFar);
+    // perspectiva aérea mais próxima: o fundo "some" na névoa e o cenário ganha profundidade
+    scene.fog = new THREE.Fog(theme.fog, theme.fogNear * 0.42, theme.fogFar * 0.72);
     scene.background = new THREE.Color(theme.fog);
     this.exposure = look.exposure;
     if (this.renderer) this.renderer.toneMappingExposure = look.exposure;

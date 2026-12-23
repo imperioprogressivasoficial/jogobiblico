@@ -73,6 +73,7 @@ export class GlbHero {
         model.traverse((o) => {
           const m = o as THREE.Mesh;
           if (m.isMesh) {
+            keepColors(m.material as THREE.Material);
             m.castShadow = true;
             m.receiveShadow = false;
             m.frustumCulled = false;
@@ -138,4 +139,21 @@ export class GlbHero {
     this.mixer?.stopAllAction();
     this.object.removeFromParent();
   }
+}
+
+/**
+ * O cenário ficou menos saturado, mas as cores do herói devem continuar como na arte:
+ * compensa a saturação só no material do modelo 3D.
+ */
+function keepColors(mat: THREE.Material): void {
+  if ((mat.userData as { drKeep?: boolean }).drKeep) return;
+  (mat.userData as { drKeep?: boolean }).drKeep = true;
+  mat.onBeforeCompile = (sh) => {
+    sh.fragmentShader = sh.fragmentShader.replace(
+      '#include <map_fragment>',
+      `#include <map_fragment>
+	diffuseColor.rgb = mix( vec3( dot( diffuseColor.rgb, vec3( 0.3, 0.59, 0.11 ) ) ), diffuseColor.rgb, 1.16 );`,
+    );
+  };
+  mat.needsUpdate = true;
 }
