@@ -21,6 +21,8 @@ import { TrackGenerator } from './TrackGenerator';
 import { StoryProps } from './StoryProps';
 import { NpcManager } from './Npcs';
 import { World } from './World';
+import { GoliasBoss, type BossEvent } from './bosses/GoliasBoss';
+import { SeaWalls } from './bosses/SeaWalls';
 
 export type EngineMode = 'menu' | 'showcase' | 'playing' | 'paused' | 'crashed' | 'over' | 'world';
 export type Quality = 'alta' | 'media' | 'baixa';
@@ -40,6 +42,8 @@ export interface RunOptions {
   speedScale?: number;
   /** Escala da distância de aceleração (> 1 = acelera mais devagar). Padrão 1. */
   rampScale?: number;
+  /** Fase de herói: tem fim (metros) e, às vezes, um chefe no final. */
+  stage?: { length: number; boss: 'golias' | 'mar' | null };
 }
 
 export interface HudData {
@@ -64,6 +68,9 @@ type EngineEvents = {
   boostEnd: () => void;
   /** Pediu a carruagem sem cargas. */
   boostDenied: () => void;
+  /** Fase de herói: chegou ao chefe, pegou pedra, pode atirar, venceu. */
+  boss: (e: 'start' | 'stone' | 'ready') => void;
+  stageClear: (stats: RunStats) => void;
 };
 
 /**
@@ -111,7 +118,15 @@ export class GameEngine {
     boost: [],
     boostEnd: [],
     boostDenied: [],
+    boss: [],
+    stageClear: [],
   };
+  /** Fase de herói em andamento (null = corrida infinita). */
+  private stage: { length: number; boss: 'golias' | 'mar' | null } | null = null;
+  private stagePhase: 'run' | 'boss' | 'done' = 'run';
+  private bossEvents: BossEvent[] = [];
+  readonly golias: GoliasBoss;
+  readonly seaWalls: SeaWalls;
   private frameListeners: ((hud: HudData) => void)[] = [];
   private runTime = 0;
   private crashTimer = 0;
@@ -164,6 +179,8 @@ export class GameEngine {
     this.player = new PlayerController(this.scene, 'davi', 'padrao');
     this.npcs = new NpcManager(this.scene);
     this.world = new World(this.scene);
+    this.golias = new GoliasBoss(this.scene);
+    this.seaWalls = new SeaWalls(this.scene);
     this.boostFx = new BoostEffect(this.scene);
     this.stone = new THREE.Mesh(new THREE.DodecahedronGeometry(0.16, 0), new THREE.MeshStandardMaterial({ color: 0x9aa3ad, roughness: 0.9 }));
     this.stone.visible = false;
@@ -300,6 +317,9 @@ export class GameEngine {
   }
 
   showMenu(view: 'menu' | 'showcase' = 'menu'): void {
+    this.golias.stop();
+    this.seaWalls.setVisible(false);
+    this.stage = null;
     this.world.leave();
     this.player.root.visible = true;
     this.env.root.visible = true;
@@ -335,6 +355,10 @@ export class GameEngine {
     this.boostFx.setStyle(powerDef.glow, powerDef.id === 'chariot');
     this.parted.length = 0;
     this.storyProps.clear();
+    this.stage = opts.stage ?? null;
+    this.stagePhase = 'run';
+    this.golias.stop();
+    this.seaWalls.setVisible(this.stage?.boss === 'mar');
     this.speedAt = scaledSpeedCurve(opts.speedScale ?? 1, opts.rampScale ?? 1);
     this.setMap(opts.mapId);
     this.setCharacter(opts.characterId, opts.skinId);
@@ -656,8 +680,11 @@ export class GameEngine {
     this.distance += dd;
     this.score.addDistance(dd, dt);
 
-    this.generator!.generateUntil(this.distance + SPAWN_AHEAD, this.speedAt);
+    // fase de herói: a pista acaba antes do chefe / da chegada
+    const genTo = this.stage ? Math.min(this.distance + SPAWN_AHEAD, this.stage.length - 25) : this.distance + SPAWN_AHEAD;
+    this.generator!.generateUntil(genTo, this.speedAt);
     this.generator!.prune(this.distance);
+    if (this.stage) this.updateStage(dt);
 
     if (this.autopilot) this.runAutopilot();
 
@@ -727,6 +754,56 @@ export class GameEngine {
         }
       }
     }
+  }
+
+  /** Fim da fase: chefe (Golias) ou chegada direta. */
+  private updateStage(dt: number): void {
+    const st = this.stage!;
+    this.seaWalls.update(this.distance);
+    if (this.stagePhase === 'run' && this.distance >= st.length) {
+      if (st.boss === 'golias') {
+        this.stagePhase = 'boss';
+        this.golias.start();
+        audio.play('achievement');
+        this.emit('boss', 'start');
+      } else {
+        this.clearStage();
+        return;
+      }
+    }
+    if (this.stagePhase !== 'boss') return;
+    // no duelo o herói corre devagar, só desviando e pegando pedras
+    this.speed += (8 - this.speed) * Math.min(1, dt * 3);
+    this.bossEvents.length = 0;
+    this.golias.update(dt, this.player.lane, this.player.y, this.bossEvents);
+    for (const e of this.bossEvents) {
+      if (e === 'hit') {
+        if (this.player.invulnerable <= 0 && !this.godMode) this.crash();
+      } else if (e === 'stone') {
+        audio.play('scroll');
+        this.emit('boss', 'stone');
+      } else if (e === 'ready') {
+        audio.play('powerup');
+        this.emit('boss', 'ready');
+      } else if (e === 'win') {
+        this.score.addBonus(2000);
+        this.clearStage();
+      }
+    }
+  }
+
+  /** A criança tocou em "Atirar": Davi gira a funda. */
+  bossThrow(): void {
+    if (this.golias.throwStone(this.player.x, this.player.y)) audio.play('jump');
+  }
+
+  private clearStage(): void {
+    this.stagePhase = 'done';
+    audio.setBoostLoop(false);
+    audio.play('victory');
+    this.player.animator.setState('celebrate');
+    this.setMode('over');
+    this.emit('stageClear', this.getRunStats());
   }
 
   private crash(): void {

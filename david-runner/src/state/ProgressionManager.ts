@@ -70,6 +70,8 @@ export interface SaveData {
   purchases: string[];
   /** Acesso ao jogo completo, ativado com o código comprado fora do app (null = versão grátis). */
   access: { code: string; plan: string; until: string | null } | null;
+  /** Fases de herói já vencidas (ids de data/stages.ts). */
+  stagesCleared: string[];
   /** Id aleatório deste aparelho (liga o código de acesso ao aparelho; não identifica a pessoa). */
   deviceId: string;
   coins: number;
@@ -146,6 +148,7 @@ function defaults(): SaveData {
     purchases: [],
     access: null,
     deviceId: '',
+    stagesCleared: [],
     coins: 0,
     relics: 0,
     stats: {
@@ -233,6 +236,7 @@ function sanitize(d: SaveData): void {
   for (const k of Object.keys(d.stats) as (keyof SaveData['stats'])[]) d.stats[k] = num(d.stats[k]);
   const strs = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []);
   d.purchases = strs(d.purchases);
+  d.stagesCleared = strs(d.stagesCleared);
   const a = d.access as unknown as Record<string, unknown> | null;
   d.access = a && typeof a === 'object' && typeof a.code === 'string' && typeof a.plan === 'string' ? { code: a.code, plan: a.plan, until: typeof a.until === 'string' ? a.until : null } : null;
   if (typeof d.deviceId !== 'string' || d.deviceId.length < 8) d.deviceId = newDeviceId();
@@ -815,6 +819,17 @@ export class ProgressionManager {
     this.data.tutorialDone = true;
     this.data.access = { code: 'EQUIPE', plan: 'equipe', until: null };
     this.commit();
+  }
+
+  // ------------------------------------------------------------ fases dos heróis
+  /** Registra a vitória numa fase; devolve os denários ganhos (só na primeira vez). */
+  clearStage(id: string, coins: number): number {
+    if (this.data.stagesCleared.includes(id)) return 0;
+    this.data.stagesCleared.push(id);
+    const c = Math.max(0, Math.floor(coins));
+    this.data.coins += c;
+    this.commit();
+    return c;
   }
 
   // ------------------------------------------------------------ acesso (compra feita fora do app)

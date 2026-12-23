@@ -1,4 +1,8 @@
 import { isFreeStory } from '../data/access';
+import type { StageDef } from '../data/stages';
+
+/** Fase grátis (sem o código de acesso). */
+const FREE_STAGE = 'davi-golias';
 import { useSyncExternalStore } from 'react';
 import type { GameEngine } from '../game/GameEngine';
 import { DIFFICULTY } from '../data/chariot';
@@ -26,6 +30,7 @@ export type Screen =
   | 'mode-sling'
   | 'mode-gideon'
   | 'access'
+  | 'stages'
   | 'coins-info'
   | 'parents'
   | 'world';
@@ -126,17 +131,30 @@ class UIManagerImpl {
     this.startRun(story.mapId, true);
   }
 
+  /** Fase de herói sendo jogada; null numa corrida normal. */
+  stageRun: StageDef | null = null;
+
+  /** Fase do herói: o herói da história, no lugar da história, com um final marcante. */
+  startStage(stage: StageDef): void {
+    if (!progression.hasAccess && stage.id !== FREE_STAGE) return this.go('access');
+    this.storyRun = null;
+    this.stageRun = stage;
+    this.startRun(stage.mapId, false, stage);
+  }
+
   /** Inicia uma corrida com as escolhas atuais do jogador. */
-  startRun(mapOverride?: string, keepStory = false): void {
+  startRun(mapOverride?: string, keepStory = false, stage?: StageDef): void {
     const e = this.engine;
     if (!e) return;
     if (!keepStory) this.storyRun = null;
+    if (!stage) this.stageRun = null;
     const d = progression.data;
     const diff = DIFFICULTY[d.settings.difficulty] ?? DIFFICULTY.crianca;
     e.startRun({
       mapId: mapOverride ?? d.selectedMap,
-      characterId: d.selectedCharacter,
-      skinId: d.selectedSkin[d.selectedCharacter] ?? 'padrao',
+      characterId: stage ? stage.heroId : d.selectedCharacter,
+      skinId: stage ? 'padrao' : d.selectedSkin[d.selectedCharacter] ?? 'padrao',
+      stage: stage ? { length: stage.length, boss: stage.boss } : undefined,
       baseMultiplier: progression.baseMultiplier,
       durations: progression.durations(),
       chariot: { id: progression.data.equippedPower, charges: progression.chariotCharges, duration: progression.chariotDuration() },

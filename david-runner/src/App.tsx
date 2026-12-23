@@ -23,6 +23,7 @@ import { VerseMode } from './ui/screens/modes/VerseMode';
 import { SlingMode } from './ui/screens/modes/SlingMode';
 import { GideonMode } from './ui/screens/modes/GideonMode';
 import { AccessScreen } from './ui/screens/AccessScreen';
+import { StagesScreen } from './ui/screens/StagesScreen';
 import { useEffect } from 'react';
 import { progression } from './state/ProgressionManager';
 
@@ -58,6 +59,7 @@ export function App() {
         {screen === 'mode-sling' && <SlingMode />}
         {screen === 'mode-gideon' && <GideonMode />}
         {screen === 'access' && <AccessScreen />}
+        {screen === 'stages' && <StagesScreen />}
       </div>
       <Toasts />
     </div>

@@ -85,6 +85,7 @@ export function MainMenu() {
 
       <div className="lobby-col lobby-col-left">
         {side('shop', 'shop', 'Loja', 'btn-shop', undefined, 'lobby-round-shop')}
+        {side('stages', 'map', 'Fases', 'btn-stages', undefined, 'lobby-round-stages')}
       </div>
       <div className="lobby-col lobby-col-right">
         <button type="button" className={`lobby-round ${more ? 'on' : ''}`} onClick={() => { audio.play('ui'); setMore(!more); }} data-testid="btn-more" aria-label="Mais">

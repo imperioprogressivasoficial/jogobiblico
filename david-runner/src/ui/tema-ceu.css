@@ -184,3 +184,124 @@ h3 {
   border-radius: 28px !important;
   box-shadow: 0 6px 0 rgba(23, 50, 77, 0.15) !important;
 }
+
+/* Fases dos heróis */
+.stage-intro {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  top: calc(84px + env(safe-area-inset-top));
+  padding: 14px 18px;
+  border-radius: 24px;
+  background: rgba(255, 255, 255, 0.95);
+  color: var(--tinta);
+  box-shadow: var(--card-shadow);
+  display: grid;
+  gap: 4px;
+  pointer-events: auto;
+  animation: fadeIn 0.3s ease both;
+}
+.stage-intro small {
+  color: var(--azul);
+  font-weight: 800;
+}
+.stage-intro strong {
+  font-family: var(--font-title);
+  font-size: 22px;
+}
+.stage-intro p {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.35;
+}
+.boss-hud {
+  position: absolute;
+  top: calc(120px + env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.9);
+}
+.boss-hud span {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #d9e3ea;
+  border: 2px solid #b8c6d2;
+}
+.boss-hud span.on {
+  background: #d8d2c4;
+  border-color: #8a8374;
+  box-shadow: inset -3px -3px 0 rgba(0, 0, 0, 0.12);
+}
+.boss-throw {
+  position: absolute;
+  left: 50%;
+  bottom: calc(110px + env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  min-width: 240px;
+  padding: 20px 30px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--sol);
+  color: var(--tinta);
+  font-family: var(--font-title);
+  font-size: 30px;
+  font-weight: 800;
+  box-shadow: 0 6px 0 #d9a21f;
+  pointer-events: auto;
+  animation: pulse 1s ease-in-out infinite;
+}
+.stage-victory-text {
+  font-size: 17px;
+  font-weight: 700;
+}
+.stage-victory-verse {
+  font-style: italic;
+  color: #4a6378;
+}
+.stages-list {
+  display: grid;
+  gap: 12px;
+}
+.stage-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 16px;
+  border: 0;
+  border-radius: 26px;
+  background: #fff;
+  color: var(--tinta);
+  text-align: left;
+  font-family: var(--font-body);
+  box-shadow: 0 6px 0 rgba(23, 50, 77, 0.12);
+}
+.stage-card.soon {
+  opacity: 0.55;
+}
+.stage-card.cleared {
+  background: #eafbe9;
+}
+.stage-text {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+.stage-text strong {
+  font-family: var(--font-title);
+  font-size: 19px;
+}
+.stage-text small {
+  color: #4a6378;
+  font-weight: 700;
+}
+.stage-state {
+  font-weight: 800;
+  font-size: 13px;
+  color: var(--azul);
+}

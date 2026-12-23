@@ -58,6 +58,12 @@ export function GameScreen() {
   const storyHold = useRef(false);
 
   const showBanner = useCallback((text: string) => setBanner({ id: Date.now() + Math.random(), text }), []);
+  /** Fase de herói: duelo com o chefe (pedras juntadas, pronto para atirar) e a tela de vitória. */
+  const stage = UIManager.stageRun;
+  const [boss, setBoss] = useState<{ on: boolean; stones: number; ready: boolean }>({ on: false, stones: 0, ready: false });
+  const [victory, setVictory] = useState<{ coins: number } | null>(null);
+  const [stageIntro, setStageIntro] = useState(!!stage);
+  const hideIntro = useCallback(() => setStageIntro(false), []);
 
   // HUD atualizado direto no DOM (sem re-render a cada quadro)
   useEffect(() => {
@@ -118,6 +124,28 @@ export function GameScreen() {
       engine.on('boostDenied', () => {
         audio.play('error');
         showBanner(`${engine.chariot.def.icon} Sem ${engine.chariot.def.chargeName[1]}! Ganhe nas missões ou na loja.`);
+      }),
+      engine.on('boss', (e) => {
+        if (e === 'start') {
+          setBoss({ on: true, stones: 0, ready: false });
+          showBanner('⚔️ Golias apareceu! Fuja das lanças e pegue 5 pedras');
+        } else if (e === 'stone') {
+          setBoss((b) => {
+            const n = b.stones + 1;
+            showBanner(`🪨 Pedra lisa ${n}/5`);
+            return { ...b, stones: n };
+          });
+        } else if (e === 'ready') {
+          setBoss((b) => ({ ...b, ready: true }));
+          showBanner('🪨 5 pedras! Toque em ATIRAR!');
+        }
+      }),
+      engine.on('stageClear', (stats) => {
+        pendingStats.current = stats;
+        const st = UIManager.stageRun;
+        const coins = st ? progression.clearStage(st.id, st.coins) : 0;
+        setBoss({ on: false, stones: 0, ready: false });
+        setVictory({ coins });
       }),
       engine.on('mode', (m) => {
         if (m === 'paused' && !storyHold.current) setPhase((p) => (p === 'playing' ? 'paused' : p));
@@ -257,7 +285,10 @@ export function GameScreen() {
     setReading(null);
     setPhase('playing');
     storyHold.current = false;
-    if (UIManager.storyRun) UIManager.startStoryRun(UIManager.storyRun);
+    setBoss({ on: false, stones: 0, ready: false });
+    setVictory(null);
+    if (UIManager.stageRun) UIManager.startStage(UIManager.stageRun);
+    else if (UIManager.storyRun) UIManager.startStoryRun(UIManager.storyRun);
     else UIManager.startRun();
     setBoost({ remaining: 0, total: engine.chariot.duration, charges: engine.chariot.charges });
   }
@@ -447,6 +478,57 @@ export function GameScreen() {
         />
       )}
 
+      {/* FASE DO HERÓI: objetivo, duelo e vitória */}
+      {stage && stageIntro && phase === 'playing' && (
+        <div className="stage-intro" data-testid="stage-intro" onClick={hideIntro}>
+          <small>{stage.reference}</small>
+          <strong>{stage.title}</strong>
+          <p>{stage.goal}</p>
+          <StageIntroTimer onDone={hideIntro} />
+        </div>
+      )}
+      {boss.on && !victory && (
+        <div className="boss-hud" data-testid="boss-hud">
+          {Array.from({ length: 5 }, (_, i) => (
+            <span key={i} className={i < boss.stones ? 'on' : ''} />
+          ))}
+        </div>
+      )}
+      {boss.ready && !victory && phase === 'playing' && (
+        <button
+          type="button"
+          className="boss-throw"
+          data-testid="boss-throw"
+          onClick={() => {
+            engine.bossThrow();
+            setBoss((b) => ({ ...b, ready: false }));
+          }}
+        >
+          🪨 ATIRAR!
+        </button>
+      )}
+      {victory && stage && (
+        <div className="overlay" data-testid="stage-victory">
+          <div className="panel center stage-victory">
+            <h2 className="sign-title">Vitória!</h2>
+            <p className="stage-victory-text">{stage.victory}</p>
+            <p className="stage-victory-verse">{stage.verse}</p>
+            {victory.coins > 0 && (
+              <div className="mf-coins">
+                +<CoinIcon size={22} /> {victory.coins}
+              </div>
+            )}
+            <Btn variant="green" size="lg" testId="stage-continue" onClick={() => {
+              const st = pendingStats.current;
+              setVictory(null);
+              if (st) finalize(st);
+            }}>
+              Continuar ▶
+            </Btn>
+          </div>
+        </div>
+      )}
+
       {/* FIM DE PARTIDA */}
       {phase === 'results' && summary && <Results summary={summary} onRestart={restart} onMenu={toMenu} onRead={setReading} />}
       {reading && (
@@ -559,4 +641,13 @@ function Results({
       </div>
     </div>
   );
+}
+
+/** Some com o cartão de objetivo da fase depois de alguns segundos. */
+function StageIntroTimer({ onDone }: { onDone: () => void }) {
+  useEffect(() => {
+    const t = window.setTimeout(onDone, 5000);
+    return () => window.clearTimeout(t);
+  }, [onDone]);
+  return null;
 }
