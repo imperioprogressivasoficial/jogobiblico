@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { StageStop } from '../../data/stages';
 import { audio } from '../../game/AudioManager';
 import { Btn } from './common';
+import { CAST } from '../../data/cast';
 import { speak, stopSpeaking } from '../narrator';
 
 /**
@@ -27,6 +28,7 @@ export function DialogueStop({ stop, onDone }: { stop: StageStop; onDone: () => 
 
   return (
     <div className="overlay stop-overlay" data-testid="stage-stop">
+      {stop.cast && <img className="stop-cast" src={CAST[stop.cast]} alt="" />}
       <div className="panel stop-panel">
         <div className="stop-who">
           <span className="stop-face" style={{ background: stop.color }}>

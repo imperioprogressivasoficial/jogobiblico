@@ -1,50 +1,54 @@
-import { CHARACTERS } from '../../data/characters';
+import { CAST } from '../../data/cast';
 import { STAGES, stageUnlocked } from '../../data/stages';
 import { audio } from '../../game/AudioManager';
 import { progression } from '../../state/ProgressionManager';
-import { Portrait } from '../art/Portrait';
-import { Icon } from '../art/icons';
 import { TopBar } from '../components/common';
 import { UIManager, useProgress } from '../UIManager';
 
-/** Fases dos heróis: cada um vive a sua história, com um final marcante. */
+/**
+ * Mapa da aventura de Davi: as 7 fases em ordem, ligadas por um caminho.
+ * Cada parada mostra o personagem principal daquela parte da história.
+ */
 export function StagesScreen() {
   useProgress();
   const done = progression.data.stagesCleared;
+  // por enquanto só a aventura de Davi; os outros heróis vêm depois
+  const list = STAGES.filter((s) => s.journey === 'davi');
+  const current = list.find((s) => !done.includes(s.id) && stageUnlocked(s, done));
   return (
     <div className="screen list-screen" data-testid="stages-screen">
       <TopBar title="A aventura de Davi" />
       <div className="scroll-area">
-        <div className="stages-list">
-          {/* por enquanto só a aventura de Davi; os outros heróis vêm depois */}
-          {STAGES.filter((s) => s.journey === 'davi').map((s) => {
-            const hero = CHARACTERS.find((c) => c.id === s.heroId);
+        <div className="journey-map">
+          <div className="jm-path" aria-hidden="true" />
+          {list.map((s) => {
             const cleared = done.includes(s.id);
-            const locked = !s.soon && !stageUnlocked(s, done);
+            const locked = !stageUnlocked(s, done);
+            const isCur = current?.id === s.id;
             return (
-              <button
-                key={s.id}
-                type="button"
-                className={`stage-card ${s.soon || locked ? 'soon' : ''} ${cleared ? 'cleared' : ''}`}
-                data-testid={`stage-${s.id}`}
-                disabled={s.soon || locked}
-                onClick={() => {
-                  audio.play('buy');
-                  UIManager.startStage(s);
-                }}
-              >
-                <Portrait charId={s.heroId} size={64} className="stage-face" />
-                <span className="stage-text">
+              <div key={s.id} className="jm-step">
+                <div className="jm-node-wrap">
+                  <button
+                    type="button"
+                    className={`jm-node ${locked ? 'locked' : ''} ${isCur ? 'current' : ''}`}
+                    data-testid={`stage-${s.id}`}
+                    disabled={locked}
+                    aria-label={`Fase ${s.order}: ${s.title}`}
+                    onClick={() => {
+                      audio.play('buy');
+                      UIManager.startStage(s);
+                    }}
+                  >
+                    <img src={CAST[s.cast ?? 'davi']} alt="" />
+                  </button>
+                  <span className="jm-num">{s.order}</span>
+                </div>
+                <div className="jm-info">
                   <strong>{s.title}</strong>
-                  <small>
-                    {s.journey ? `Fase ${s.order} · ` : `${hero?.name} · `}
-                    {s.reference}
-                  </small>
-                </span>
-                <span className="stage-state">
-                  {s.soon ? 'Em breve' : locked ? <Icon name="lock" size={22} /> : cleared ? <Icon name="check" size={22} /> : <Icon name="play" size={22} />}
-                </span>
-              </button>
+                  <small>{s.reference}</small>
+                  <span className={`jm-badge ${cleared ? 'done' : ''}`}>{locked ? '🔒 Bloqueada' : cleared ? '✔ Concluída' : isCur ? '▶ Jogar agora' : 'Jogar de novo'}</span>
+                </div>
+              </div>
             );
           })}
         </div>

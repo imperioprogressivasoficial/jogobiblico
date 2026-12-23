@@ -11,6 +11,7 @@ import { StoryReader } from '../components/StoryReader';
 import { speak } from '../narrator';
 import { DialogueStop, HarpGame } from '../components/StageStops';
 import { nextStage, type StageStop } from '../../data/stages';
+import { CAST } from '../../data/cast';
 import { StoryRunOverlay } from '../components/StoryRunOverlay';
 import { StoryScene, eraInfo } from '../components/StoryScene';
 import { UIManager, fmt, useProgress } from '../UIManager';
@@ -65,6 +66,7 @@ export function GameScreen() {
   const stage = UIManager.stageRun;
   const [boss, setBoss] = useState<{ on: boolean; stones: number; ready: boolean }>({ on: false, stones: 0, ready: false });
   const [victory, setVictory] = useState<{ coins: number } | null>(null);
+  const [bossIntro, setBossIntro] = useState(false);
   const [stageIntro, setStageIntro] = useState(!!stage);
   const hideIntro = useCallback(() => setStageIntro(false), []);
   /** Trecho da história que está sendo narrado agora (fase de herói). */
@@ -159,6 +161,8 @@ export function GameScreen() {
       engine.on('boss', (e) => {
         if (e === 'start') {
           setBoss({ on: true, stones: 0, ready: false });
+          setBossIntro(true);
+          window.setTimeout(() => setBossIntro(false), 2600);
           showBanner('⚔️ Golias apareceu! Fuja das lanças e pegue 5 pedras');
         } else if (e === 'stones') {
           setBoss({ on: true, stones: 0, ready: false });
@@ -558,6 +562,12 @@ export function GameScreen() {
           }}
         />
       )}
+      {bossIntro && (
+        <div className="boss-banner" aria-hidden="true">
+          <img src={CAST.golias} alt="" />
+          <strong>GOLIAS!</strong>
+        </div>
+      )}
       {boss.on && !victory && (
         <div className="boss-hud" data-testid="boss-hud">
           {Array.from({ length: 5 }, (_, i) => (
@@ -581,6 +591,7 @@ export function GameScreen() {
       {victory && stage && (
         <div className="overlay" data-testid="stage-victory">
           <div className="panel center stage-victory">
+            <img className="victory-cast" src={CAST.davi} alt="" />
             <h2 className="sign-title">Vitória!</h2>
             <p className="stage-victory-text">{stage.victory}</p>
             <p className="stage-victory-verse">{stage.verse}</p>

@@ -29,11 +29,15 @@ export interface StageDef {
   stops?: StageStop[];
   /** Desafio final que não é luta (ex.: tocar harpa para o rei Saul). */
   finale?: 'harpa';
+  /** Personagem que aparece no mapa da jornada. */
+  cast?: 'davi' | 'golias' | 'samuel' | 'jesse' | 'saul' | 'eliabe';
 }
 
 export interface StageStop {
   at: number;
   speaker: string;
+  /** Arte do personagem que fala (data/cast.ts). */
+  cast?: 'davi' | 'golias' | 'samuel' | 'jesse' | 'saul' | 'eliabe';
   /** Cor do círculo com a inicial de quem fala. */
   color: string;
   lines: string[];
@@ -45,6 +49,7 @@ export const STAGES: StageDef[] = [
   // ---------------------------------------------------------------- Jornada de Davi (1 Samuel 16–17), na ordem da história
   {
     id: 'davi-1-pastor',
+    cast: 'davi',
     heroId: 'davi',
     journey: 'davi',
     order: 1,
@@ -73,6 +78,7 @@ export const STAGES: StageDef[] = [
   },
   {
     id: 'davi-2-uncao',
+    cast: 'samuel',
     heroId: 'davi',
     journey: 'davi',
     order: 2,
@@ -92,7 +98,7 @@ export const STAGES: StageDef[] = [
     stops: [
       {
         at: 330,
-        speaker: 'Samuel, o profeta',
+        speaker: 'Samuel, o profeta', cast: 'samuel',
         color: '#6c7bff',
         lines: ['Davi! Deus me mandou aqui. Seus irmãos são altos e fortes, mas Deus não escolheu nenhum deles.', 'O Senhor escolheu você, Davi, para ser rei de Israel um dia!'],
         choice: { question: 'Por que Deus escolheu Davi?', options: ['Porque ele era o mais alto', 'Porque Deus olha o coração', 'Porque ele era o mais velho'], answer: 1, right: 'Isso! Deus olha o coração.', wrong: 'Não foi isso. Deus olha o coração, não a aparência.' },
@@ -101,6 +107,7 @@ export const STAGES: StageDef[] = [
   },
   {
     id: 'davi-3-harpa',
+    cast: 'saul',
     heroId: 'davi',
     journey: 'davi',
     order: 3,
@@ -119,11 +126,12 @@ export const STAGES: StageDef[] = [
       { at: 300, title: 'O palácio do rei', text: 'Davi chegou ao palácio com a sua harpa.' },
     ],
     stops: [
-      { at: 380, speaker: 'Rei Saul', color: '#c0392b', lines: ['Estou tão agitado... Dizem que você toca muito bem, menino.', 'Toque para mim, Davi.'] },
+      { at: 380, speaker: 'Rei Saul', cast: 'saul', color: '#c0392b', lines: ['Estou tão agitado... Dizem que você toca muito bem, menino.', 'Toque para mim, Davi.'] },
     ],
   },
   {
     id: 'davi-4-recado',
+    cast: 'jesse',
     heroId: 'davi',
     journey: 'davi',
     order: 4,
@@ -138,12 +146,13 @@ export const STAGES: StageDef[] = [
     coins: 250,
     chapters: [{ at: 0, title: 'O pedido do pai', text: 'Os irmãos de Davi estavam no exército, lutando contra os filisteus.' }],
     stops: [
-      { at: 40, speaker: 'Jessé, o pai', color: '#8a6a3a', lines: ['Davi, meu filho, leve estes pães e queijos para os seus irmãos.', 'Veja se eles estão bem e volte com notícias!'] },
-      { at: 440, speaker: 'Eliabe, o irmão', color: '#2e7d32', lines: ['Davi?! O que você está fazendo aqui? Quem ficou com as ovelhas?', 'Você só veio ver a batalha!'], choice: { question: 'Como Davi deve responder ao irmão?', options: ['Brigar com ele', 'Responder com calma e seguir', 'Voltar chorando para casa'], answer: 1, right: 'Muito bem! Davi respondeu com calma.', wrong: 'Davi não fez isso: ele respondeu com calma e seguiu em frente.' } },
+      { at: 40, speaker: 'Jessé, o pai', cast: 'jesse', color: '#8a6a3a', lines: ['Davi, meu filho, leve estes pães e queijos para os seus irmãos.', 'Veja se eles estão bem e volte com notícias!'] },
+      { at: 440, speaker: 'Eliabe, o irmão', cast: 'eliabe', color: '#2e7d32', lines: ['Davi?! O que você está fazendo aqui? Quem ficou com as ovelhas?', 'Você só veio ver a batalha!'], choice: { question: 'Como Davi deve responder ao irmão?', options: ['Brigar com ele', 'Responder com calma e seguir', 'Voltar chorando para casa'], answer: 1, right: 'Muito bem! Davi respondeu com calma.', wrong: 'Davi não fez isso: ele respondeu com calma e seguiu em frente.' } },
     ],
   },
   {
     id: 'davi-5-armadura',
+    cast: 'eliabe',
     heroId: 'davi',
     journey: 'davi',
     order: 5,
@@ -164,7 +173,7 @@ export const STAGES: StageDef[] = [
       { at: 120, speaker: 'Soldado de Israel', color: '#546e7a', lines: ['Você viu aquele gigante? Ninguém tem coragem de lutar com ele!'] },
       {
         at: 420,
-        speaker: 'Rei Saul',
+        speaker: 'Rei Saul', cast: 'saul',
         color: '#c0392b',
         lines: ['Você é só um menino, Davi! Golias é guerreiro desde jovem.', 'Pelo menos use a minha armadura e a minha espada.'],
         choice: { question: 'O que Davi escolheu levar?', options: ['A armadura pesada do rei', 'O cajado, a funda e a confiança em Deus', 'Nada, e fugiu'], answer: 1, right: 'Isso! Davi confiou em Deus.', wrong: 'A armadura era pesada demais. Davi levou a funda e confiou em Deus.' },
@@ -173,6 +182,7 @@ export const STAGES: StageDef[] = [
   },
   {
     id: 'davi-6-riacho',
+    cast: 'davi',
     heroId: 'davi',
     journey: 'davi',
     order: 6,
@@ -189,6 +199,7 @@ export const STAGES: StageDef[] = [
   },
   {
     id: 'davi-golias',
+    cast: 'golias',
     heroId: 'davi',
     journey: 'davi',
     order: 7,
@@ -206,7 +217,7 @@ export const STAGES: StageDef[] = [
       { at: 380, title: 'O Vale de Elá', text: 'Lá está o gigante! Davi correu ao encontro dele, em nome do Senhor.' },
     ],
     stops: [
-      { at: 460, speaker: 'Golias', color: '#7a5a34', lines: ['Você vem contra mim com pedaços de pau, menino?!'] },
+      { at: 460, speaker: 'Golias', cast: 'golias', color: '#7a5a34', lines: ['Você vem contra mim com pedaços de pau, menino?!'] },
     ],
   },
   {

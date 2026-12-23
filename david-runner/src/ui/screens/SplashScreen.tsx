@@ -3,6 +3,7 @@ import { audio } from '../../game/AudioManager';
 import { Logo } from '../components/common';
 import { progression } from '../../state/ProgressionManager';
 import { UIManager } from '../UIManager';
+import { CAST } from '../../data/cast';
 
 export function SplashScreen() {
   const [progress, setProgress] = useState(0);
@@ -45,6 +46,10 @@ export function SplashScreen() {
   return (
     <div className="screen splash" onClick={enter} data-testid="splash">
       <div className="splash-sun" />
+      <div className="splash-cast" aria-hidden="true">
+        <img className="c-golias" src={CAST.golias} alt="" />
+        <img className="c-davi" src={CAST.davi} alt="" />
+      </div>
       <Logo />
       <div className="splash-bottom">
         {!ready ? (
