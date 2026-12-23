@@ -383,7 +383,7 @@ export function GameScreen() {
       </div>
 
       <div className="hud-powers">
-        {boostActive && phase !== 'results' && (
+        {false && boostActive && phase !== 'results' && (
           <div className="power-chip power-chip-fire" data-testid="boost-bar" style={{ borderColor: engine.chariot.def.color }}>
             <span>{engine.chariot.def.icon}</span>
             <div className="power-bar">
@@ -403,31 +403,6 @@ export function GameScreen() {
 
       {boostActive && phase === 'playing' && <div className="boost-vignette" aria-hidden="true" />}
 
-      {(phase === 'playing' || phase === 'countdown') && (
-        <button
-          type="button"
-          className={`chariot-btn ${boostActive ? 'active' : ''} ${boost.charges <= 0 && !boostActive ? 'empty' : ''} ${hint && hint.includes('Toque duas vezes') || hint && hint.includes('Aperte E') ? 'hinting' : ''}`}
-          style={
-            boostActive
-              ? { background: `conic-gradient(${engine.chariot.def.color} ${boostPct * 360}deg, rgba(60, 20, 4, 0.75) 0deg)` }
-              : { background: `radial-gradient(circle at 35% 30%, #fff3c4, ${engine.chariot.def.color} 55%, #4a2610)` }
-          }
-          data-testid="btn-chariot"
-          aria-label={`${engine.chariot.def.name}: ${boost.charges} ${engine.chariot.def.chargeName[1]}`}
-          disabled={phase !== 'playing'}
-          onClick={() => {
-            audio.unlock();
-            engine.activateBoost();
-          }}
-        >
-          <span className="chariot-btn-inner">
-            <span className="chariot-btn-icon">{engine.chariot.def.icon}</span>
-            <span className="chariot-btn-count" data-testid="hud-chariot-charges">
-              {boost.charges}
-            </span>
-          </span>
-        </button>
-      )}
 
       {banner && phase === 'playing' && (
         <div key={banner.id} className="game-banner">

@@ -139,6 +139,7 @@ export class GoliasBoss {
         });
         const holder = new THREE.Group();
         holder.add(m);
+        if (this.model) this.model.removeFromParent();
         this.group.add(holder);
         this.model = holder;
         this.body.visible = false;

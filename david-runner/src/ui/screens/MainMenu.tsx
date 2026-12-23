@@ -49,8 +49,6 @@ export function MainMenu() {
   const moreItems: { id: Screen; icon: IconName; label: string; testId: string; badge?: number }[] = [
     { id: 'journey', icon: 'journey', label: 'Histórias', testId: 'btn-journey', badge: unread },
     { id: 'modes', icon: 'modes', label: 'Jogos', testId: 'btn-modes' },
-    { id: 'characters', icon: 'heroes', label: 'Heróis', testId: 'btn-characters' },
-    { id: 'maps', icon: 'map', label: 'Mapas', testId: 'btn-maps' },
     { id: 'missions', icon: 'missions', label: 'Missões', testId: 'btn-missions', badge: claimable },
     { id: 'achievements', icon: 'trophy', label: 'Conquistas', testId: 'btn-achievements' },
     { id: 'parents', icon: 'family', label: 'Pais', testId: 'btn-parents-menu' },
