@@ -9,7 +9,8 @@
 :root {
   --font-title: 'Lilita One', 'Fredoka', system-ui, sans-serif;
   --font-body: 'Fredoka', 'Nunito', system-ui, sans-serif;
-  --scene: url('../assets/scene/vale.svg');
+  --scene: url('../assets/scene/vale.webp');
+  --scene-night: url('../assets/scene/noite.webp');
   --night-1: #2a2fa8;
   --night-2: #1b1868;
   --night-3: #120f45;
@@ -165,10 +166,11 @@ h3,
   background: rgba(10, 6, 40, 0.5) !important;
 }
 .list-screen {
-  background: radial-gradient(120% 55% at 50% 0%, rgba(120, 90, 255, 0.55), transparent 60%), linear-gradient(180deg, var(--night-1), var(--night-3)) !important;
+  background: linear-gradient(180deg, rgba(14, 10, 60, 0.35), rgba(14, 10, 60, 0.15) 40%, rgba(10, 8, 40, 0.55)), var(--scene-night) center / cover no-repeat !important;
   color: #fff;
 }
 .list-screen::before {
+  display: none;
   content: '';
   position: absolute;
   inset: 0;
@@ -844,4 +846,11 @@ h3,
 }
 .lobby-hero-name small {
   display: block;
+}
+
+.victory-overlay {
+  background: linear-gradient(rgba(14, 10, 60, 0.15), rgba(14, 10, 60, 0.65)), var(--vbg) center / cover no-repeat !important;
+}
+.intro-bg {
+  background-position: center 40% !important;
 }

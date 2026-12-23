@@ -11,7 +11,7 @@ import { StoryReader } from '../components/StoryReader';
 import { speak } from '../narrator';
 import { DialogueStop, HarpGame } from '../components/StageStops';
 import { nextStage, type StageStop } from '../../data/stages';
-import { CAST } from '../../data/cast';
+import { CAST, SCENES, STAGE_SCENE } from '../../data/cast';
 import { StoryRunOverlay } from '../components/StoryRunOverlay';
 import { StoryScene, eraInfo } from '../components/StoryScene';
 import { UIManager, fmt, useProgress } from '../UIManager';
@@ -589,7 +589,11 @@ export function GameScreen() {
         </button>
       )}
       {victory && stage && (
-        <div className="overlay" data-testid="stage-victory">
+        <div
+          className="overlay victory-overlay"
+          data-testid="stage-victory"
+          style={{ ['--vbg' as string]: `url(${SCENES[STAGE_SCENE[stage.id] ?? 'vale']})` }}
+        >
           <div className="panel center stage-victory">
             <img className="victory-cast" src={CAST.davi} alt="" />
             <h2 className="sign-title">Vitória!</h2>
