@@ -105,22 +105,22 @@ You are continuing work from a previous chat. That chat is gone; this file is th
 ## 10. Work state
 | Item | Status | Version / location | Notes |
 |---|---|---|---|
-| 7 fases de Davi | funcionando (teste ponta a ponta OK) | main | não publicado |
-| Abertura 3D ao vivo | feita | SplashScreen + CameraController 'title' | Davi às vezes fica de lado; outros personagens só quando houver 3D |
+| Escopo | só Davi | main | saíram Mundo Aberto, outros heróis, roupas e poderes deles (no histórico até `ea7288c`) |
+| 7 fases de Davi | funcionando | main | não publicado no link oficial |
+| Abertura em filme | feita | `game/hero/Opening.ts`, `SplashScreen.tsx`, `ui/abertura.css` | Davi desce a trilha, salta e atira a pedra; um toque pula |
+| Animações do Davi | feitas | `game/hero/DaviModel.ts` + `davi-anims.json` | malha `davi.glb` intocada |
+| Fogo do Céu | refeito | `game/hero/FireEffect.ts` | sem botão na tela: toque duplo ou tecla E |
+| Cenário, cores, lobby, cadastro | visual novo | `game/scenery/`, `OnboardingScreen.tsx` | Nature MegaKit |
+| Ovelhas, casas de Belém, tendas e pedras | a fazer | — | ainda feitas em código |
 | Logo | provisória (opção 3) | logo-universo.webp | aguardando escolha/nome |
-| Cenário (rua/campo) | feio, procedural | EnvironmentManager/scenery | trocar por Nature + Medieval Village MegaKit |
-| Animações do Davi | só run/jump/idle | davi.glb | retarget UAL→Davi no Blender (sem mexer na malha) |
-| Cores | supersaturadas | PostFX/Atmosphere | ajustar tone mapping/luz |
-| Onboarding/cadastro | existe, visual antigo | OnboardingScreen.tsx | refazer no visual novo e mostrar fluxo |
-| Golias 3D e outros personagens | bloqueado | Higgsfield grace period | 5 personagens × 38 créditos |
-| Publicação | não feita | — | só com OK do Bruno |
+| Golias 3D | aguardando | tarefa agendada 24/12 13:04Z | sem ele aparece o provisório |
+| Landing | desatualizada | `landing/*.html` | ainda fala do Mundo Aberto e de outros heróis; acertar junto com a publicação |
 
 ## 11. Next steps
-1. **Next action:** baixar os pacotes (section 8) no container novo, montar no Blender uma cena-teste do campo de Belém com Nature MegaKit + Davi com animação Sprint_Loop retargetada, renderizar e mandar imagem/vídeo ao Bruno.
-2. Retarget no Blender das animações UAL (Sprint, Jump, Slide, Roll, Hit, Dance, OverhandThrow, Idle, Yes) para o esqueleto do Davi; exportar novo GLB com as mesmas malhas.
-3. Trocar o cenário procedural da corrida e do lobby pelos modelos dos pacotes (Three.js), reduzir saturação.
-4. Refazer onboarding/cadastro no visual novo e gravar o fluxo completo.
-5. Rodar tsc, vitest e o teste das 7 fases; mostrar ao Bruno; publicar só com OK.
+1. **Next action:** ovelhas animadas, casas de Belém e acampamento com os pacotes gratuitos já baixados.
+2. Pôr o Golias 3D quando a geração agendada sair.
+3. Acertar a landing e a política de privacidade (sem Mundo Aberto).
+4. Publicar no link oficial só com OK do Bruno.
 
 ## 12. Open questions ⚠️
 - Qual logo (1, 2 ou 3) e qual nome final?
