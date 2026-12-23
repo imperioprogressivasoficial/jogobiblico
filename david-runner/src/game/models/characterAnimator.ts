@@ -109,6 +109,8 @@ export class CharacterAnimator {
   lean = 0;
   /** Velocidade vertical (para a pose de pulo). */
   vy = 0;
+  /** Chamado a cada quadro, depois da pose (usado pelo modelo 3D .glb do herói). */
+  onUpdate: ((dt: number, runSpeed: number) => void) | null = null;
 
   constructor(private rig: CharacterRig) {
     this.idlePose(this.cur, 0);
@@ -138,6 +140,7 @@ export class CharacterAnimator {
 
   update(dt: number, runSpeed: number): void {
     if (dt <= 0) return;
+    this.onUpdate?.(dt, runSpeed);
     this.time += dt;
     this.stateTime += dt;
     this.landT += dt;

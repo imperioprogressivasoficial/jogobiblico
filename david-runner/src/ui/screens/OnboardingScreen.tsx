@@ -1,10 +1,10 @@
-import { useEffect, useState } from 'react';
-import { audio } from '../../game/AudioManager';
-import { CHARACTERS } from '../../data/characters';
-import { progression } from '../../state/ProgressionManager';
-import { Btn, CoinIcon, Logo, RelicIcon } from '../components/common';
-import { UIManager } from '../UIManager';
-import { Portrait } from '../art/Portrait';
+import { useEffect, useState } from "react";
+import { audio } from "../../game/AudioManager";
+import { CHARACTERS } from "../../data/characters";
+import { progression } from "../../state/ProgressionManager";
+import { Btn, CoinIcon, Logo, RelicIcon } from "../components/common";
+import { UIManager } from "../UIManager";
+import { Portrait } from "../art/Portrait";
 
 /** Presente de boas-vindas ao criar a conta. */
 const WELCOME = { coins: 300, talents: 3 };
@@ -15,11 +15,14 @@ const WELCOME = { coins: 300, talents: 3 };
  */
 export function OnboardingScreen() {
   const [step, setStep] = useState(0);
-  const [name, setName] = useState('');
-  const [avatar, setAvatar] = useState('davi');
-  const [gender, setGender] = useState<'m' | 'f' | null>(null);
+  const [taps, setTaps] = useState(0);
+  const [name, setName] = useState("");
+  const [avatar, setAvatar] = useState("davi");
+  const [gender, setGender] = useState<"m" | "f" | null>(null);
 
-  const canNext = [true, name.trim().length >= 2, !!gender, !!avatar, true][step];
+  const canNext = [true, name.trim().length >= 2, !!gender, !!avatar, true][
+    step
+  ];
   const total = 4;
 
   // botão voltar do Android: volta um passo do cadastro (depois de criar a conta, não volta mais)
@@ -30,19 +33,32 @@ export function OnboardingScreen() {
 
   const next = () => {
     if (!canNext) {
-      audio.play('error');
+      audio.play("error");
       return;
     }
-    audio.play('ui');
+    audio.play("ui");
     if (step === 3) {
       // os dados do adulto (e-mail, PIN e termos) ficam para o Painel dos Pais: a criança joga logo
-      progression.createProfile({ childName: name.trim(), age: 0, gender: gender ?? 'm', avatar, parentEmail: '', pin: '', consent: false });
-      progression.grantPack('boas-vindas', WELCOME.coins, WELCOME.talents, true);
-      audio.play('victory');
+      progression.createProfile({
+        childName: name.trim(),
+        age: 0,
+        gender: gender ?? "m",
+        avatar,
+        parentEmail: "",
+        pin: "",
+        consent: false,
+      });
+      progression.grantPack(
+        "boas-vindas",
+        WELCOME.coins,
+        WELCOME.talents,
+        true,
+      );
+      audio.play("victory");
     }
     if (step === 4) {
       UIManager.showMenuScene();
-      UIManager.go('menu', true);
+      UIManager.go("menu", true);
       return;
     }
     setStep(step + 1);
@@ -58,29 +74,36 @@ export function OnboardingScreen() {
       {step > 0 && step < 4 && (
         <div className="ob-progress" aria-hidden="true">
           {Array.from({ length: total - 1 }, (_, i) => (
-            <span key={i} className={i < step ? 'on' : ''} />
+            <span key={i} className={i < step ? "on" : ""} />
           ))}
         </div>
       )}
       <div className="ob-card" key={step}>
         {step === 0 && (
           <>
-            <Logo small />
+            {/* acesso da equipe escondido: tocar 5 vezes no logo (não aparece para o público) */}
+            <div onClick={() => setTaps((t) => t + 1)} data-testid="ob-logo">
+              <Logo small />
+            </div>
             <h1 className="ob-title">Bem-vindo à aventura!</h1>
-            <p className="ob-text">Corra com os heróis da Bíblia e aprenda as histórias brincando!</p>
-            <button
-              type="button"
-              className="ob-quick"
-              data-testid="ob-quick"
-              onClick={() => {
-                audio.play('buy');
-                progression.quickTestAccount();
-                UIManager.showMenuScene();
-                UIManager.go('menu', true);
-              }}
-            >
-              Acesso rápido (equipe) · PIN 1234
-            </button>
+            <p className="ob-text">
+              Corra com os heróis da Bíblia e aprenda as histórias brincando!
+            </p>
+            {taps >= 5 && (
+              <button
+                type="button"
+                className="ob-quick"
+                data-testid="ob-quick"
+                onClick={() => {
+                  audio.play("buy");
+                  progression.quickTestAccount();
+                  UIManager.showMenuScene();
+                  UIManager.go("menu", true);
+                }}
+              >
+                Acesso rápido (equipe) · PIN 1234
+              </button>
+            )}
           </>
         )}
 
@@ -96,7 +119,7 @@ export function OnboardingScreen() {
               placeholder="Seu nome"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              onKeyDown={(e) => e.key === 'Enter' && next()}
+              onKeyDown={(e) => e.key === "Enter" && next()}
             />
           </>
         )}
@@ -108,17 +131,17 @@ export function OnboardingScreen() {
             <div className="ob-genders">
               {(
                 [
-                  ['m', 'Menino', 'davi'],
-                  ['f', 'Menina', 'ester'],
+                  ["m", "Menino", "davi"],
+                  ["f", "Menina", "ester"],
                 ] as const
               ).map(([g, label, hero]) => (
                 <button
                   key={g}
                   type="button"
-                  className={`ob-hero ob-gender ${gender === g ? 'on' : ''}`}
+                  className={`ob-hero ob-gender ${gender === g ? "on" : ""}`}
                   data-testid={`ob-gender-${g}`}
                   onClick={() => {
-                    audio.play('ui');
+                    audio.play("ui");
                     setGender(g);
                     setAvatar(hero);
                   }}
@@ -134,25 +157,35 @@ export function OnboardingScreen() {
         {step === 3 && (
           <>
             <h1 className="ob-title">Escolha o seu herói</h1>
-            <p className="ob-text small">O primeiro é de presente. Os outros você libera jogando!</p>
+            <p className="ob-text small">
+              O primeiro é de presente. Os outros você libera jogando!
+            </p>
             <div className="ob-heroes">
-              {CHARACTERS.filter((c) => c.gender === (gender ?? 'm')).map((c) => (
-                <button
-                  key={c.id}
-                  type="button"
-                  className={`ob-hero ${avatar === c.id ? 'on' : ''}`}
-                  data-testid={`ob-hero-${c.id}`}
-                  onClick={() => {
-                    audio.play('ui');
-                    setAvatar(c.id);
-                  }}
-                >
-                  <Portrait charId={c.id} size={58} className="ob-hero-face" />
-                  <strong>{c.name}</strong>
-                </button>
-              ))}
+              {CHARACTERS.filter((c) => c.gender === (gender ?? "m")).map(
+                (c) => (
+                  <button
+                    key={c.id}
+                    type="button"
+                    className={`ob-hero ${avatar === c.id ? "on" : ""}`}
+                    data-testid={`ob-hero-${c.id}`}
+                    onClick={() => {
+                      audio.play("ui");
+                      setAvatar(c.id);
+                    }}
+                  >
+                    <Portrait
+                      charId={c.id}
+                      size={58}
+                      className="ob-hero-face"
+                    />
+                    <strong>{c.name}</strong>
+                  </button>
+                ),
+              )}
             </div>
-            <p className="ob-text small">{CHARACTERS.find((c) => c.id === avatar)?.title}</p>
+            <p className="ob-text small">
+              {CHARACTERS.find((c) => c.id === avatar)?.title}
+            </p>
           </>
         )}
 
@@ -175,12 +208,31 @@ export function OnboardingScreen() {
 
       <div className="ob-nav">
         {step > 0 && step < 4 && (
-          <Btn variant="wood" onClick={() => setStep(step - 1)} sfx="uiBack" testId="ob-back">
+          <Btn
+            variant="wood"
+            onClick={() => setStep(step - 1)}
+            sfx="uiBack"
+            testId="ob-back"
+          >
             ◀
           </Btn>
         )}
-        <Btn variant="green" size="lg" onClick={next} disabled={!canNext} sfx={null} testId="ob-next" className="ob-next">
-          {step === 0 ? 'Vamos lá!' : step === 3 ? 'Pronto ✔' : step === 4 ? 'Jogar ▶' : 'Próximo ▶'}
+        <Btn
+          variant="green"
+          size="lg"
+          onClick={next}
+          disabled={!canNext}
+          sfx={null}
+          testId="ob-next"
+          className="ob-next"
+        >
+          {step === 0
+            ? "Vamos lá!"
+            : step === 3
+              ? "Pronto ✔"
+              : step === 4
+                ? "Jogar ▶"
+                : "Próximo ▶"}
         </Btn>
       </div>
     </div>

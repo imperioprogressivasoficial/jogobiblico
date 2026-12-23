@@ -15,6 +15,7 @@ import {
 } from './config';
 import { CharacterAnimator } from './models/characterAnimator';
 import { buildCharacter, type CharacterRig } from './models/characterModel';
+import { GlbHero, hasGlbHero } from './models/glbHero';
 import type { PlayerBox } from './ObstacleManager';
 
 export type PlayerEvent = 'jump' | 'slide' | 'land' | 'lane';
@@ -47,11 +48,19 @@ export class PlayerController {
   private fxTime = 0;
   private readonly tmpV = new THREE.Vector3();
   onEvent: (e: PlayerEvent) => void = () => {};
+  /** Modelo 3D profissional do herói (quando existe); o rig antigo vira só o "esqueleto" invisível. */
+  private glb: GlbHero | null = null;
 
   constructor(scene: THREE.Scene, charId: string, skinId: string) {
     this.rig = buildCharacter(resolveLook(charId, skinId));
     this.root.add(this.rig.root);
     this.animator = new CharacterAnimator(this.rig);
+    this.animator.onUpdate = (dt, sp) => {
+      if (!this.glb) return;
+      this.glb.setState(this.animator.state);
+      this.glb.update(dt, this.animator.lean, sp);
+    };
+    this.attachGlb(charId);
 
     // sombra de contato suave (degradê radial por transparência nos vértices)
     this.blobMat = new THREE.MeshBasicMaterial({ color: 0x1c0e05, vertexColors: true, transparent: true, opacity: 0.4, depthWrite: false });
@@ -89,6 +98,22 @@ export class PlayerController {
     this.rig = buildCharacter(resolveLook(charId, skinId));
     this.root.add(this.rig.root);
     this.animator.setRig(this.rig);
+    this.attachGlb(charId);
+  }
+
+  /** Troca o boneco feito em código pelo modelo 3D, assim que ele carregar. */
+  private attachGlb(charId: string): void {
+    this.glb?.dispose();
+    this.glb = null;
+    if (!hasGlbHero(charId)) return;
+    const rig = this.rig;
+    const glb = new GlbHero(charId, 1.62, () => {
+      if (this.rig !== rig) return;
+      // esconde as partes visíveis do boneco antigo (o rig continua guiando pulo e colisão)
+      rig.pivot.visible = false;
+    });
+    rig.root.add(glb.object);
+    this.glb = glb;
   }
 
   setShadowsEnabled(on: boolean): void {
