@@ -160,6 +160,9 @@ export function GameScreen() {
         if (e === 'start') {
           setBoss({ on: true, stones: 0, ready: false });
           showBanner('⚔️ Golias apareceu! Fuja das lanças e pegue 5 pedras');
+        } else if (e === 'stones') {
+          setBoss({ on: true, stones: 0, ready: false });
+          showBanner('🪨 Pegue 5 pedras lisas do riacho!');
         } else if (e === 'stone') {
           setBoss((b) => {
             const n = b.stones + 1;

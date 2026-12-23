@@ -228,7 +228,7 @@ body,
   paint-order: stroke fill;
 }
 .logo-david {
-  font-size: clamp(54px, 15vw, 104px);
+  font-size: clamp(40px, 11vw, 78px);
   background: linear-gradient(#fff3a0, #ffd23f 45%, #f0a20a);
   -webkit-background-clip: text;
   background-clip: text;
@@ -241,7 +241,7 @@ body,
   filter: drop-shadow(0 4px 0 #5a2a08);
 }
 .logo-small .logo-david {
-  font-size: clamp(40px, 10vw, 70px);
+  font-size: clamp(32px, 8.5vw, 54px);
 }
 .logo-small .logo-runner {
   font-size: clamp(28px, 7vw, 48px);

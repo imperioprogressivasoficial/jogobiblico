@@ -11,7 +11,7 @@ export interface StageDef {
   mapId: string;
   /** Metros até o final (chefe ou chegada). */
   length: number;
-  boss: 'golias' | 'mar' | null;
+  boss: 'golias' | 'mar' | 'pedras' | null;
   /** O que a criança precisa fazer (aparece antes de começar). */
   goal: string;
   victory: string;
@@ -42,23 +42,51 @@ export interface StageStop {
 }
 
 export const STAGES: StageDef[] = [
-  // ---------------------------------------------------------------- Jornada de Davi (1 Samuel 16–17)
+  // ---------------------------------------------------------------- Jornada de Davi (1 Samuel 16–17), na ordem da história
   {
-    id: 'davi-1-belem',
+    id: 'davi-1-pastor',
     heroId: 'davi',
     journey: 'davi',
     order: 1,
+    title: 'O pastor corajoso',
+    reference: '1 Samuel 17:34-36',
+    mapId: 'vale',
+    length: 420,
+    boss: null,
+    goal: 'Corra pelos campos cuidando das ovelhas do seu pai. Cuidado: há um leão e um urso por perto!',
+    victory: 'Com a ajuda de Deus, Davi salvou as ovelhas do leão e do urso!',
+    verse: '“O Senhor me livrou das garras do leão e das garras do urso.” 1 Samuel 17:37',
+    coins: 250,
+    chapters: [
+      { at: 0, title: 'Nos campos de Belém', text: 'Davi era o filho mais novo de Jessé e cuidava das ovelhas do pai.' },
+      { at: 280, title: 'O urso', text: 'Outro dia veio um urso! E Deus ajudou Davi de novo.' },
+    ],
+    stops: [
+      {
+        at: 150,
+        speaker: 'Narrador',
+        color: '#c98a2e',
+        lines: ['Um leão apareceu e pegou um cordeirinho do rebanho!'],
+        choice: { question: 'O que Davi fez?', options: ['Fugiu com medo', 'Foi atrás do leão e salvou o cordeiro', 'Deixou o cordeiro para lá'], answer: 1, right: 'Isso! Davi confiou em Deus e salvou o cordeiro.', wrong: 'Não! Davi foi corajoso: correu atrás do leão e salvou o cordeiro.' },
+      },
+    ],
+  },
+  {
+    id: 'davi-2-uncao',
+    heroId: 'davi',
+    journey: 'davi',
+    order: 2,
     title: 'O pastor escolhido',
     reference: '1 Samuel 16:1-13',
     mapId: 'vale',
     length: 420,
     boss: null,
-    goal: 'Corra pelos campos de Belém cuidando das ovelhas. O profeta Samuel está chegando!',
+    goal: 'O profeta Samuel chegou a Belém! Corra até a casa de Jessé.',
     victory: 'Deus escolheu Davi! Deus não olha a aparência, olha o coração.',
     verse: '“O homem vê a aparência, mas o Senhor vê o coração.” 1 Samuel 16:7',
     coins: 250,
     chapters: [
-      { at: 0, title: 'Nos campos de Belém', text: 'Davi era o filho mais novo de Jessé e cuidava das ovelhas do pai.' },
+      { at: 0, title: 'Samuel em Belém', text: 'Deus mandou o profeta Samuel à casa de Jessé para ungir um novo rei.' },
       { at: 260, title: 'Um recado urgente', text: 'Chamaram Davi: o profeta Samuel queria ver todos os filhos de Jessé!' },
     ],
     stops: [
@@ -72,10 +100,10 @@ export const STAGES: StageDef[] = [
     ],
   },
   {
-    id: 'davi-2-harpa',
+    id: 'davi-3-harpa',
     heroId: 'davi',
     journey: 'davi',
-    order: 2,
+    order: 3,
     title: 'O harpista do rei',
     reference: '1 Samuel 16:14-23',
     mapId: 'jerusalem',
@@ -95,10 +123,10 @@ export const STAGES: StageDef[] = [
     ],
   },
   {
-    id: 'davi-3-recado',
+    id: 'davi-4-recado',
     heroId: 'davi',
     journey: 'davi',
-    order: 3,
+    order: 4,
     title: 'O recado de Jessé',
     reference: '1 Samuel 17:12-22',
     mapId: 'vale',
@@ -115,10 +143,10 @@ export const STAGES: StageDef[] = [
     ],
   },
   {
-    id: 'davi-4-acampamento',
+    id: 'davi-5-armadura',
     heroId: 'davi',
     journey: 'davi',
-    order: 4,
+    order: 5,
     title: 'Coragem no acampamento',
     reference: '1 Samuel 17:23-40',
     mapId: 'vale',
@@ -144,21 +172,37 @@ export const STAGES: StageDef[] = [
     ],
   },
   {
+    id: 'davi-6-riacho',
+    heroId: 'davi',
+    journey: 'davi',
+    order: 6,
+    title: 'As cinco pedras',
+    reference: '1 Samuel 17:40',
+    mapId: 'vale',
+    length: 380,
+    boss: 'pedras',
+    goal: 'Corra até o riacho e pegue 5 pedras lisas para a funda!',
+    victory: 'Davi guardou as cinco pedras no alforje. Agora é hora de enfrentar o gigante!',
+    verse: '“Escolheu cinco pedras lisas do riacho e as pôs no alforje.” 1 Samuel 17:40',
+    coins: 300,
+    chapters: [{ at: 0, title: 'O riacho', text: 'Davi pegou o seu cajado, a funda, e foi até o riacho.' }],
+  },
+  {
     id: 'davi-golias',
     heroId: 'davi',
     journey: 'davi',
-    order: 5,
+    order: 7,
     title: 'Davi e o gigante',
     reference: '1 Samuel 17:40-51',
     mapId: 'vale',
     length: 520,
     boss: 'golias',
-    goal: 'Pegue as pedras no riacho e enfrente Golias: desvie das lanças, junte 5 pedras e toque em ATIRAR!',
+    goal: 'Enfrente Golias: desvie das lanças, junte 5 pedras e toque em ATIRAR!',
     victory: 'Davi venceu o gigante! Não foi pela força dele, mas pela força de Deus.',
     verse: '“Você vem contra mim com espada, mas eu vou contra você em nome do Senhor.” 1 Samuel 17:45',
     coins: 500,
     chapters: [
-      { at: 0, title: 'O riacho', text: 'Davi escolheu cinco pedras lisas do riacho e as guardou no seu alforje.' },
+      { at: 0, title: 'Diante do gigante', text: 'Com a funda e as cinco pedras, Davi desceu ao Vale de Elá.' },
       { at: 380, title: 'O Vale de Elá', text: 'Lá está o gigante! Davi correu ao encontro dele, em nome do Senhor.' },
     ],
     stops: [

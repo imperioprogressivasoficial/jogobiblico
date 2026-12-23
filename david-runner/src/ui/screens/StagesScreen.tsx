@@ -13,10 +13,11 @@ export function StagesScreen() {
   const done = progression.data.stagesCleared;
   return (
     <div className="screen list-screen" data-testid="stages-screen">
-      <TopBar title="Jornadas" />
+      <TopBar title="A aventura de Davi" />
       <div className="scroll-area">
         <div className="stages-list">
-          {STAGES.map((s) => {
+          {/* por enquanto só a aventura de Davi; os outros heróis vêm depois */}
+          {STAGES.filter((s) => s.journey === 'davi').map((s) => {
             const hero = CHARACTERS.find((c) => c.id === s.heroId);
             const cleared = done.includes(s.id);
             const locked = !s.soon && !stageUnlocked(s, done);

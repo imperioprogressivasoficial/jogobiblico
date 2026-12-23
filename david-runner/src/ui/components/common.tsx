@@ -100,13 +100,13 @@ export function TopBar({ title, right }: { title: string; right?: ReactNode }) {
 
 export function Logo({ small = false }: { small?: boolean }) {
   return (
-    <div className={`logo ${small ? 'logo-small' : ''}`} aria-label="DAVID RUNNER — Corra pela História">
+    <div className={`logo ${small ? 'logo-small' : ''}`} aria-label="Universo da Fé — A aventura de Davi">
       <div className="logo-crown">👑</div>
       <div className="logo-board">
-        <div className="logo-david">DAVID</div>
-        <div className="logo-runner">RUNNER</div>
+        <div className="logo-david">UNIVERSO</div>
+        <div className="logo-runner">DA FÉ</div>
       </div>
-      <div className="logo-ribbon">CORRA PELA HISTÓRIA</div>
+      <div className="logo-ribbon">A AVENTURA DE DAVI</div>
     </div>
   );
 }

@@ -2,7 +2,7 @@ import { isFreeStory } from '../data/access';
 import type { StageDef } from '../data/stages';
 
 /** Fases grátis (sem o código de acesso): o começo da jornada de Davi. */
-const FREE_STAGES = ['davi-1-belem', 'davi-2-harpa'];
+const FREE_STAGES = ['davi-1-pastor', 'davi-2-uncao'];
 import { useSyncExternalStore } from 'react';
 import type { GameEngine } from '../game/GameEngine';
 import { DIFFICULTY } from '../data/chariot';

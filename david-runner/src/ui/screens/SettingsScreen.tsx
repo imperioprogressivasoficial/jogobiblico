@@ -224,7 +224,7 @@ export function SettingsScreen() {
         <section className="settings-group about">
           <h3 className="section-title">Sobre</h3>
           <p>
-            <strong>DAVID RUNNER — Corra pela História</strong> · versão 1.0
+            <strong>Universo da Fé — A aventura de Davi</strong> · versão 1.0
           </p>
           <p className="muted">
             Personagens, cenários e músicas originais. Modelos 3D construídos em código e áudio sintetizado em tempo real — sem

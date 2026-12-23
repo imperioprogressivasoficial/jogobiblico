@@ -43,7 +43,7 @@ export interface RunOptions {
   /** Escala da distância de aceleração (> 1 = acelera mais devagar). Padrão 1. */
   rampScale?: number;
   /** Fase de herói: tem fim (metros) e, às vezes, um chefe no final. */
-  stage?: { length: number; boss: 'golias' | 'mar' | null };
+  stage?: { length: number; boss: 'golias' | 'mar' | 'pedras' | null };
 }
 
 export interface HudData {
@@ -69,7 +69,7 @@ type EngineEvents = {
   /** Pediu a carruagem sem cargas. */
   boostDenied: () => void;
   /** Fase de herói: chegou ao chefe, pegou pedra, pode atirar, venceu. */
-  boss: (e: 'start' | 'stone' | 'ready') => void;
+  boss: (e: 'start' | 'stones' | 'stone' | 'ready') => void;
   stageClear: (stats: RunStats) => void;
 };
 
@@ -122,7 +122,7 @@ export class GameEngine {
     stageClear: [],
   };
   /** Fase de herói em andamento (null = corrida infinita). */
-  private stage: { length: number; boss: 'golias' | 'mar' | null } | null = null;
+  private stage: { length: number; boss: 'golias' | 'mar' | 'pedras' | null } | null = null;
   private stagePhase: 'run' | 'boss' | 'done' = 'run';
   private bossEvents: BossEvent[] = [];
   readonly golias: GoliasBoss;
@@ -761,11 +761,11 @@ export class GameEngine {
     const st = this.stage!;
     this.seaWalls.update(this.distance);
     if (this.stagePhase === 'run' && this.distance >= st.length) {
-      if (st.boss === 'golias') {
+      if (st.boss === 'golias' || st.boss === 'pedras') {
         this.stagePhase = 'boss';
-        this.golias.start();
+        this.golias.start(st.boss);
         audio.play('achievement');
-        this.emit('boss', 'start');
+        this.emit('boss', st.boss === 'pedras' ? 'stones' : 'start');
       } else {
         this.clearStage();
         return;

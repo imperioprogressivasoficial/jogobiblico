@@ -5,20 +5,20 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <!-- O nome do app é provisório. A fonte única é CONFIG.nome no <script> do fim da página;
      os textos estáticos abaixo (title, metas e [data-nome]) são atualizados por ele. Ver DESIGN.md. -->
-<title>Jogo Bíblico: o app que ensina a Bíblia enquanto a criança joga</title>
+<title>Universo da Fé: o app que ensina a Bíblia enquanto a criança joga</title>
 <meta name="description" content="App para crianças de 4 a 12 anos aprenderem a Bíblia jogando: 68 histórias em ordem, 6 modos de jogo e um Painel dos Pais com a pergunta do dia. Sem anúncios, compras só com PIN." />
 <meta name="theme-color" content="#FBF7EF" />
 <link rel="canonical" href="https://srv1969277.hstgr.cloud/david-runner/" />
 <meta property="og:type" content="website" />
 <meta property="og:locale" content="pt_BR" />
-<meta property="og:site_name" content="Jogo Bíblico" />
-<meta property="og:title" content="Jogo Bíblico: seu filho joga e aprende a Bíblia" />
+<meta property="og:site_name" content="Universo da Fé" />
+<meta property="og:title" content="Universo da Fé: seu filho joga e aprende a Bíblia" />
 <meta property="og:description" content="68 histórias bíblicas em ordem, 6 modos de jogo e um Painel dos Pais com a pergunta do dia. Sem anúncios. Teste no navegador do celular." />
 <meta property="og:url" content="https://srv1969277.hstgr.cloud/david-runner/" />
 <meta property="og:image" content="https://srv1969277.hstgr.cloud/david-runner/img/og.jpg" />
 <meta property="og:image:width" content="1200" />
 <meta property="og:image:height" content="630" />
-<meta property="og:image:alt" content="Telas do Jogo Bíblico: o herói Davi em Jerusalém e a corrida bíblica" />
+<meta property="og:image:alt" content="Telas do Universo da Fé: o herói Davi em Jerusalém e a corrida bíblica" />
 <meta name="twitter:card" content="summary_large_image" />
 <link rel="icon" href="img/icon-192.png" type="image/png" />
 <link rel="apple-touch-icon" href="img/apple-touch-icon.png" />
@@ -456,7 +456,7 @@ strong,b{font-weight:800;color:var(--ink)}
 
 <header class="top" id="topo">
   <div class="wrap">
-    <a class="brand" href="#inicio" aria-label="Início"><img src="img/icon-192.png" width="36" height="36" alt="" /><span data-nome>Jogo Bíblico</span></a>
+    <a class="brand" href="#inicio" aria-label="Início"><img src="img/icon-192.png" width="36" height="36" alt="" /><span data-nome>Universo da Fé</span></a>
     <nav class="nav" aria-label="Seções da página">
       <a href="#como">Como funciona</a>
       <a href="#telas">Telas</a>
@@ -777,7 +777,7 @@ strong,b{font-weight:800;color:var(--ink)}
 <footer class="foot on-dark">
   <div class="wrap">
     <div>
-      <a class="brand" href="#inicio"><img src="img/icon-192.png" width="36" height="36" alt="" loading="lazy" /><span data-nome>Jogo Bíblico</span></a>
+      <a class="brand" href="#inicio"><img src="img/icon-192.png" width="36" height="36" alt="" loading="lazy" /><span data-nome>Universo da Fé</span></a>
       <p style="margin-top:var(--s4);max-width:34em">Conteúdo cristão para crianças de 4 a 12 anos, com o consentimento e o acompanhamento dos pais. Versão de teste.</p>
     </div>
     <div>
@@ -800,7 +800,7 @@ strong,b{font-weight:800;color:var(--ink)}
         <li><a href="#faq">Perguntas dos pais</a></li>
       </ul>
     </div>
-    <p class="legal"><span data-nome>Jogo Bíblico</span> (nome provisório) · feito com carinho pela Império Progressivas</p>
+    <p class="legal"><span data-nome>Universo da Fé</span> (nome provisório) · feito com carinho pela Império Progressivas</p>
   </div>
 </footer>
 
@@ -814,7 +814,7 @@ strong,b{font-weight:800;color:var(--ink)}
 /* ============ CONFIGURAÇÃO (o único lugar para trocar estes dados) ============ */
 var CONFIG = {
   // Nome do app (provisório). Trocar aqui atualiza a página inteira, o título e as metas.
-  nome: 'Jogo Bíblico',
+  nome: 'Universo da Fé',
   // "Avise-me no lançamento": deixe '' para esconder o bloco. Aceita:
   //   WhatsApp só com números, com DDI e DDD  -> '5511999999999'
   //   e-mail                                  -> 'contato@exemplo.com'
@@ -830,7 +830,7 @@ var CONFIG = {
   var calm = w.matchMedia && w.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   /* nome do app em um lugar só */
-  var PADRAO = 'Jogo Bíblico';
+  var PADRAO = 'Universo da Fé';
   if (CONFIG.nome && CONFIG.nome !== PADRAO) {
     $$('[data-nome]').forEach(function (e) { e.textContent = CONFIG.nome; });
     d.title = d.title.split(PADRAO).join(CONFIG.nome);

@@ -124,14 +124,19 @@ export class GoliasBoss {
     this.rig.foreR.add(spear);
   }
 
-  start(): void {
-    this.phase = 'enter';
+  /** 'pedras' = fase do riacho: só juntar as 5 pedras, sem o gigante. */
+  private stonesOnly = false;
+
+  start(mode: 'golias' | 'pedras' = 'golias'): void {
+    this.stonesOnly = mode === 'pedras';
+    this.phase = this.stonesOnly ? 'fight' : 'enter';
     this.t = 0;
     this.stones = 0;
     this.stonesSpawned = 0;
     this.nextAttack = 2.2;
     this.nextStone = 1.4;
-    this.group.visible = true;
+    this.group.visible = !this.stonesOnly;
+    this.nextStone = this.stonesOnly ? 0.6 : 1.4;
     this.group.position.set(0, -9, BOSS_Z);
     this.group.rotation.set(0, 0, 0);
     this.anim.setState('idle');
@@ -179,21 +184,21 @@ export class GoliasBoss {
       // balança de um lado para o outro, ameaçador
       this.group.position.x = Math.sin(this.t * 0.7) * 1.2;
       this.nextAttack -= dt;
-      if (this.nextAttack <= 0) {
+      if (this.nextAttack <= 0 && !this.stonesOnly) {
         const l = Math.floor(Math.random() * 3);
         this.spears.push({ mesh: this.makeSpear(l), lane: l, z: BOSS_Z + 2, warn: TELEGRAPH });
         this.nextAttack = Math.max(1.5, 2.6 - this.stones * 0.2);
         this.anim.setState('celebrate');
       }
       this.nextStone -= dt;
-      if (this.nextStone <= 0 && this.stonesSpawned < STONES + 3 && this.stoneList.length < 2) {
+      if (this.nextStone <= 0 && this.stonesSpawned < STONES + (this.stonesOnly ? 30 : 3) && this.stoneList.length < 2) {
         const l = Math.floor(Math.random() * 3);
         const m = new THREE.Mesh(this.stoneGeo, this.stoneMat);
         m.castShadow = true;
         scene.add(m);
         this.stoneList.push({ mesh: m, lane: l, z: BOSS_Z + 4 });
         this.stonesSpawned++;
-        this.nextStone = 2.4;
+        this.nextStone = this.stonesOnly ? 1.3 : 2.4;
       }
     }
 
@@ -236,6 +241,11 @@ export class GoliasBoss {
         s.mesh.removeFromParent();
         this.stoneList.splice(i, 1);
         if (this.stones >= STONES) {
+          if (this.stonesOnly) {
+            this.stop();
+            events.push('win');
+            return;
+          }
           this.phase = 'ready';
           events.push('ready');
         }

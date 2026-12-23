@@ -1,4 +1,4 @@
-# Publicar o Jogo Bíblico no Google Play
+# Publicar o Universo da Fé no Google Play
 
 Guia para o dono do produto. O app Android é o projeto Expo em `david-runner-expo/` (uma WebView em tela cheia com o jogo empacotado dentro dele, em `src/gameHtml.ts`).
 
@@ -13,7 +13,7 @@ Guia para o dono do produto. O app Android é o projeto Expo em `david-runner-ex
 | Item | Situação | Quem |
 |---|---|---|
 | **E-mail de contato** | Falta. Trocar `[EMAIL DE CONTATO]` em `landing/privacidade.html` e usar o mesmo no Play Console (o Google exige e-mail de contato público). | Dono |
-| **Nome do app** | No celular o ícone hoje aparece como **"David Runner"** (`app.json` → `expo.name`). A ficha da loja abaixo usa **"Jogo Bíblico"**, que a landing chama de nome provisório. Escolher um e deixar igual nos dois lugares. | Dono |
+| **Nome do app** | No celular o ícone hoje aparece como **"David Runner"** (`app.json` → `expo.name`). A ficha da loja abaixo usa **"Universo da Fé"**, que a landing chama de nome provisório. Escolher um e deixar igual nos dois lugares. | Dono |
 | **Botão "Acesso rápido (equipe) · PIN 1234"** | **Bloqueia a publicação.** Está na primeira tela (`david-runner/src/ui/screens/OnboardingScreen.tsx`) e libera tudo para qualquer pessoa. Tirar (ou esconder fora da versão de teste) e rodar `npm run sync-game` no `david-runner-expo/` antes do build. | Agente do jogo |
 | **Arte nova** | Em andamento. As capturas de tela e a imagem de destaque só devem ser feitas depois dela. | Agente do jogo |
 | **Conta do Play Console** | Usar a conta que já existe (Grupo IPG, a mesma do Sua Escala 5x2) ou criar uma. Ver a seção 7. | Dono |
@@ -53,7 +53,7 @@ Guia para o dono do produto. O app Android é o projeto Expo em `david-runner-ex
 **Nome do app** (máx. 30; este tem 23):
 
 ```
-Jogo Bíblico: Histórias
+Universo da Fé
 ```
 
 **Descrição curta** (máx. 80; esta tem 78):
@@ -67,7 +67,7 @@ Corra com Davi, Moisés e Ester e aprenda 68 histórias da Bíblia. Sem anúncio
 ```
 Seu filho corre com os heróis da Bíblia e aprende as histórias brincando.
 
-No Jogo Bíblico, a criança corre por Jerusalém, pelo deserto e pelo Egito com Davi, Moisés, Ester, Noé e outros heróis. Desvia de obstáculos, junta moedas e acha pergaminhos. Cada pergaminho abre a próxima história da Bíblia, em ordem, da Criação até a Igreja.
+No Universo da Fé, a criança corre por Jerusalém, pelo deserto e pelo Egito com Davi, Moisés, Ester, Noé e outros heróis. Desvia de obstáculos, junta moedas e acha pergaminhos. Cada pergaminho abre a próxima história da Bíblia, em ordem, da Criação até a Igreja.
 
 68 HISTÓRIAS DA BÍBLIA, EM ORDEM
 Cada história tem livro ilustrado com narração, uma lição simples, um versículo para guardar no coração e perguntas para ver o que a criança aprendeu. Os textos são curtos e fiéis à Bíblia, em linguagem de criança.
@@ -269,7 +269,7 @@ Não usar nas imagens: preços, "grátis por tempo limitado", selos de prêmios 
 3. Notas da versão:
    ```
    <pt-BR>
-   Primeira versão do Jogo Bíblico.
+   Primeira versão do Universo da Fé.
    </pt-BR>
    ```
 4. Criar a lista de testadores (e-mails), salvar e enviar. Mandar o link de inscrição para a família e a equipe testarem no celular de verdade.
