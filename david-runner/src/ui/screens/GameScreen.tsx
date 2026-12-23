@@ -184,9 +184,13 @@ export function GameScreen() {
         const coins = st ? progression.clearStage(st.id, st.coins) : 0;
         setBoss({ on: false, stones: 0, ready: false });
         if (st?.finale === 'harpa') {
+          audio.stopMusic(1.2); // silêncio no palácio: quem toca agora é a criança
           setHarp(true);
           pendingCoins.current = coins;
-        } else setVictory({ coins });
+        } else {
+          audio.playMusic('vitoria');
+          setVictory({ coins });
+        }
       }),
       engine.on('mode', (m) => {
         if (m === 'paused' && !storyHold.current) setPhase((p) => (p === 'playing' ? 'paused' : p));
@@ -276,7 +280,7 @@ export function GameScreen() {
     setSummary(s);
     setPhase('results');
     audio.play('gameover');
-    audio.playMusic('menu');
+    audio.playMusic('lobby');
   }
 
   function revive() {
@@ -523,6 +527,7 @@ export function GameScreen() {
         <HarpGame
           onDone={() => {
             setHarp(false);
+            audio.playMusic('vitoria');
             setVictory({ coins: pendingCoins.current });
           }}
         />

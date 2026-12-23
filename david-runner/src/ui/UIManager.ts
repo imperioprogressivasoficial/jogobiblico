@@ -1,3 +1,4 @@
+import { songForRun, songForScreen } from '../data/music';
 import { isFreeStory } from '../data/access';
 import type { StageDef } from '../data/stages';
 
@@ -62,19 +63,30 @@ class UIManagerImpl {
     if (s === this.screen) return;
     if (!replace && this.screen !== 'splash' && this.screen !== 'game') this.stack.push(this.screen);
     this.screen = s;
+    this.playScreenMusic();
     for (const l of this.listeners) l();
+  }
+
+  private soundtrackTimer = 0;
+
+  /** Cada tela tem a sua música (a troca é suave). */
+  private playScreenMusic(): void {
+    const song = songForScreen(this.screen);
+    if (song) audio.playMusic(song);
   }
 
   back(): void {
     audio.play('uiBack');
     const prev = this.stack.pop() ?? 'menu';
     this.screen = prev;
+    this.playScreenMusic();
     for (const l of this.listeners) l();
   }
 
   home(): void {
     this.stack = [];
     this.screen = 'menu';
+    this.playScreenMusic();
     for (const l of this.listeners) l();
   }
 
@@ -147,6 +159,7 @@ class UIManagerImpl {
     e.startRun({
       mapId: mapOverride ?? d.selectedMap,
       stage: stage ? { length: stage.length, boss: stage.boss } : undefined,
+      music: songForRun(mapOverride ?? d.selectedMap, stage?.id),
       baseMultiplier: progression.baseMultiplier,
       durations: progression.durations(),
       chariot: { id: progression.data.equippedPower, charges: progression.chariotCharges, duration: progression.chariotDuration() },
@@ -161,7 +174,9 @@ class UIManagerImpl {
     const e = this.engine;
     if (!e) return;
     e.showMenu('menu');
-    audio.playMusic('menu');
+    audio.playMusic('lobby');
+    window.clearTimeout(this.soundtrackTimer);
+    this.soundtrackTimer = window.setTimeout(() => void audio.music.fetchAll(), 8000);
   }
 }
 

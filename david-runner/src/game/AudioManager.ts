@@ -1,40 +1,9 @@
-/**
- * Áudio 100% original e procedural (Web Audio API): nenhuma amostra externa.
- * Músicas inspiradas em escalas do Oriente Médio (Hijaz em Ré) e efeitos sintetizados.
- */
+import type { SongName } from '../data/music';
+import { MusicPlayer } from './MusicPlayer';
 
-type Song = {
-  tempo: number;
-  melody: number[][]; // seções (colcheias), 0 = pausa
-  bass: number[]; // semínimas por compasso (4 por compasso)
-  drums: boolean;
-  drone: boolean;
-};
+/** Som do jogo: músicas gravadas (MusicPlayer) e efeitos sintetizados na hora (Web Audio API). */
 
 const midi = (n: number) => 440 * Math.pow(2, (n - 69) / 12);
-
-const SONGS: Record<'menu' | 'game', Song> = {
-  game: {
-    tempo: 124,
-    melody: [
-      [74, 0, 69, 70, 69, 67, 66, 67, 69, 0, 0, 66, 67, 69, 70, 69, 72, 0, 70, 69, 70, 69, 67, 66, 67, 66, 63, 62, 0, 0, 62, 0],
-      [62, 63, 66, 67, 69, 0, 69, 0, 70, 69, 67, 66, 67, 0, 0, 0, 74, 72, 70, 69, 70, 72, 74, 0, 69, 67, 66, 63, 62, 0, 0, 0],
-    ],
-    bass: [38, 0, 45, 0, 38, 0, 45, 0, 43, 0, 50, 0, 45, 0, 38, 0],
-    drums: true,
-    drone: false,
-  },
-  menu: {
-    tempo: 84,
-    melody: [
-      [62, 0, 0, 63, 66, 0, 67, 0, 69, 0, 0, 0, 67, 66, 63, 0, 66, 0, 67, 69, 70, 0, 69, 0, 67, 0, 66, 0, 62, 0, 0, 0],
-      [69, 0, 70, 0, 72, 0, 70, 69, 67, 0, 0, 0, 66, 67, 69, 0, 70, 69, 67, 66, 63, 0, 66, 0, 62, 0, 0, 0, 0, 0, 0, 0],
-    ],
-    bass: [38, 0, 0, 0, 38, 0, 0, 0, 43, 0, 0, 0, 45, 0, 0, 0],
-    drums: false,
-    drone: true,
-  },
-};
 
 export type Sfx =
   | 'coin'
@@ -61,6 +30,9 @@ export type Sfx =
   | 'oops'
   | 'page';
 
+/** Volume da música em relação aos efeitos. */
+const MUSIC_LEVEL = 1.1;
+
 /** WAV de silêncio (0,1 s, 8 kHz, 8 bits) gerado em código, sem arquivo externo. */
 const SILENT_WAV = (() => {
   const n = 800;
@@ -82,12 +54,7 @@ export class AudioManager {
   private musicGain!: GainNode;
   private sfxGain!: GainNode;
   private noise!: AudioBuffer;
-  private song: Song | null = null;
-  private songName: 'menu' | 'game' | null = null;
-  private step = 0;
-  private nextTime = 0;
-  private timer: number | null = null;
-  private droneNodes: { osc: OscillatorNode[]; gain: GainNode } | null = null;
+  readonly music = new MusicPlayer();
   private musicVolume = 0.6;
   private sfxVolume = 0.8;
   private coinCombo = 0;
@@ -119,7 +86,7 @@ export class AudioManager {
       this.noise = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
       const d = this.noise.getChannelData(0);
       for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
-      if (this.songName) this.playMusic(this.songName, true);
+      this.music.attach(this.ctx, this.musicGain);
       if (this.boostWanted) {
         this.boostWanted = false;
         this.setBoostLoop(true);
@@ -176,15 +143,14 @@ export class AudioManager {
 
   private applyVolumes(): void {
     if (!this.ctx) return;
-    this.musicGain.gain.setTargetAtTime(this.musicVolume * 0.55 * (this.paused ? 0.15 : 1) * (this.ducked ? 0.3 : 1), this.ctx.currentTime, 0.05);
+    this.musicGain.gain.setTargetAtTime(this.musicVolume * MUSIC_LEVEL * Math.min(this.paused ? 0.25 : 1, this.ducked ? 0.3 : 1), this.ctx.currentTime, 0.08);
     this.sfxGain.gain.setTargetAtTime(this.sfxVolume, this.ctx.currentTime, 0.02);
   }
 
   /** Na pausa a música fica bem baixinha; os sons de interface continuam. */
   setPaused(paused: boolean): void {
     this.paused = paused;
-    if (!this.ctx) return;
-    this.musicGain.gain.setTargetAtTime(this.musicVolume * 0.55 * (paused ? 0.15 : 1) * (this.ducked ? 0.3 : 1), this.ctx.currentTime, 0.08);
+    this.applyVolumes();
   }
 
   private ducked = false;
@@ -209,80 +175,15 @@ export class AudioManager {
   }
 
   // ------------------------------------------------------------------ música
-  playMusic(name: 'menu' | 'game', force = false): void {
-    if (this.songName === name && !force && this.timer !== null) return;
-    this.songName = name;
-    if (!this.ctx) return;
-    this.stopMusic(false);
-    this.song = SONGS[name];
-    this.step = 0;
-    this.nextTime = this.ctx.currentTime + 0.08;
-    if (this.song.drone) this.startDrone();
-    this.timer = window.setInterval(() => this.schedule(), 25);
+  playMusic(name: SongName, resume = false): void {
+    this.music.play(name, resume);
   }
 
-  stopMusic(clearName = true): void {
-    if (this.timer !== null) window.clearInterval(this.timer);
-    this.timer = null;
-    if (clearName) this.songName = null;
-    if (this.droneNodes && this.ctx) {
-      const { osc, gain } = this.droneNodes;
-      gain.gain.setTargetAtTime(0, this.ctx.currentTime, 0.2);
-      osc.forEach((o) => o.stop(this.ctx!.currentTime + 1));
-      this.droneNodes = null;
-    }
+  stopMusic(fade = 0.6): void {
+    this.music.stop(fade);
   }
 
-  private startDrone(): void {
-    const ctx = this.ctx!;
-    const gain = ctx.createGain();
-    gain.gain.value = 0;
-    gain.gain.setTargetAtTime(0.045, ctx.currentTime, 1.2);
-    const filter = ctx.createBiquadFilter();
-    filter.type = 'lowpass';
-    filter.frequency.value = 700;
-    gain.connect(filter).connect(this.musicGain);
-    const osc = [50, 57, 62].map((n, i) => {
-      const o = ctx.createOscillator();
-      o.type = i === 0 ? 'sawtooth' : 'triangle';
-      o.frequency.value = midi(n);
-      o.detune.value = i * 4;
-      o.connect(gain);
-      o.start();
-      return o;
-    });
-    this.droneNodes = { osc, gain };
-  }
-
-  private schedule(): void {
-    const ctx = this.ctx;
-    const song = this.song;
-    if (!ctx || !song) return;
-    const eighth = 60 / song.tempo / 2;
-    while (this.nextTime < ctx.currentTime + 0.12) {
-      const t = this.nextTime;
-      const sectionLen = song.melody[0].length;
-      const section = Math.floor(this.step / sectionLen) % song.melody.length;
-      const i = this.step % sectionLen;
-      const note = song.melody[section][i];
-      if (note) this.pluck(midi(note), t, eighth * 1.8, song.drums ? 0.16 : 0.14);
-      // baixo em semínimas
-      if (i % 2 === 0) {
-        const bn = song.bass[(i / 2) % song.bass.length];
-        if (bn) this.bassNote(midi(bn), t, eighth * (song.drums ? 1.8 : 7), song.drums ? 0.2 : 0.12);
-      }
-      if (song.drums) {
-        const pos = i % 8; // maqsum: D T . T D . T .
-        if (pos === 0 || pos === 4) this.kick(t, 0.5);
-        if (pos === 1 || pos === 3 || pos === 6) this.tak(t, pos === 6 ? 0.22 : 0.16);
-        this.shaker(t, 0.035);
-        this.shaker(t + eighth / 2, 0.02);
-      }
-      this.nextTime += eighth;
-      this.step++;
-    }
-  }
-
+  // ------------------------------------------------------------------ peças dos efeitos
   private env(t: number, attack: number, decay: number, vol: number, dest: AudioNode): GainNode {
     const g = this.ctx!.createGain();
     g.gain.setValueAtTime(0.0001, t);
@@ -292,52 +193,9 @@ export class AudioManager {
     return g;
   }
 
-  private pluck(freq: number, t: number, dur: number, vol: number): void {
+  private kick(t: number, vol: number, dest: AudioNode): void {
     const ctx = this.ctx!;
-    const g = this.env(t, 0.006, dur, vol, this.musicGain);
-    const f = ctx.createBiquadFilter();
-    f.type = 'lowpass';
-    f.frequency.setValueAtTime(freq * 6, t);
-    f.frequency.exponentialRampToValueAtTime(freq * 1.5, t + dur);
-    f.connect(g);
-    const o1 = ctx.createOscillator();
-    o1.type = 'triangle';
-    o1.frequency.value = freq;
-    const o2 = ctx.createOscillator();
-    o2.type = 'sawtooth';
-    o2.frequency.value = freq * 1.002;
-    const g2 = ctx.createGain();
-    g2.gain.value = 0.35;
-    o1.connect(f);
-    o2.connect(g2).connect(f);
-    o1.start(t);
-    o2.start(t);
-    o1.stop(t + dur + 0.05);
-    o2.stop(t + dur + 0.05);
-  }
-
-  private bassNote(freq: number, t: number, dur: number, vol: number): void {
-    const ctx = this.ctx!;
-    const g = this.env(t, 0.01, dur, vol, this.musicGain);
-    const o = ctx.createOscillator();
-    o.type = 'sine';
-    o.frequency.value = freq;
-    const o2 = ctx.createOscillator();
-    o2.type = 'triangle';
-    o2.frequency.value = freq * 2;
-    const g2 = ctx.createGain();
-    g2.gain.value = 0.25;
-    o.connect(g);
-    o2.connect(g2).connect(g);
-    o.start(t);
-    o2.start(t);
-    o.stop(t + dur + 0.05);
-    o2.stop(t + dur + 0.05);
-  }
-
-  private kick(t: number, vol: number, dest?: AudioNode): void {
-    const ctx = this.ctx!;
-    const g = this.env(t, 0.004, 0.22, vol, dest ?? this.musicGain);
+    const g = this.env(t, 0.004, 0.22, vol, dest);
     const o = ctx.createOscillator();
     o.frequency.setValueAtTime(130, t);
     o.frequency.exponentialRampToValueAtTime(45, t + 0.18);
@@ -359,20 +217,6 @@ export class AudioManager {
     src.connect(f).connect(g);
     src.start(t, Math.random() * 0.5);
     src.stop(t + dur + 0.05);
-  }
-
-  private tak(t: number, vol: number): void {
-    this.noiseHit(t, vol, 0.07, 'bandpass', 2200, this.musicGain, 1.4);
-    const o = this.ctx!.createOscillator();
-    o.frequency.value = 420;
-    const g = this.env(t, 0.002, 0.05, vol * 0.4, this.musicGain);
-    o.connect(g);
-    o.start(t);
-    o.stop(t + 0.08);
-  }
-
-  private shaker(t: number, vol: number): void {
-    this.noiseHit(t, vol, 0.035, 'highpass', 7000, this.musicGain);
   }
 
   private tone(freq: number, t: number, dur: number, vol: number, type: OscillatorType = 'sine', freqEnd?: number): void {
@@ -423,6 +267,39 @@ export class AudioManager {
       lfo.stop(ctx.currentTime + 0.8);
       this.boostLoop = null;
     }
+  }
+
+  /** Corda de harpa (corda dedilhada simulada): nota principal e a quinta abaixo. */
+  harp(note: number): void {
+    const ctx = this.ctx;
+    if (!ctx || ctx.state !== 'running') return;
+    [note, note - 12, note - 5].forEach((n, i) => {
+      const src = ctx.createBufferSource();
+      src.buffer = this.string(midi(n));
+      const g = ctx.createGain();
+      g.gain.value = i ? 0.22 : 0.5;
+      src.connect(g).connect(this.sfxGain);
+      src.start(ctx.currentTime + 0.005 + i * 0.07);
+    });
+  }
+
+  private strings = new Map<number, AudioBuffer>();
+
+  private string(freq: number): AudioBuffer {
+    let buf = this.strings.get(freq);
+    if (buf) return buf;
+    const ctx = this.ctx!;
+    const rate = ctx.sampleRate;
+    const n = Math.floor(rate * 2.4);
+    buf = ctx.createBuffer(1, n, rate);
+    const d = buf.getChannelData(0);
+    const period = Math.round(rate / freq);
+    let last = 0;
+    for (let i = 0; i < period; i++) d[i] = last = last * 0.55 + (Math.random() * 2 - 1) * 0.45; // dedo macio
+    for (let i = period; i < n; i++) d[i] = 0.4985 * (d[i - period] + d[i - period + (i > period ? -1 : 0)]);
+    for (let i = 0; i < n; i++) d[i] *= Math.min(1, (n - i) / (rate * 0.4));
+    this.strings.set(freq, buf);
+    return buf;
   }
 
   // ------------------------------------------------------------------ efeitos

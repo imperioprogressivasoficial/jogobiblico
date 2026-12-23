@@ -3,8 +3,12 @@
  * Escolhe a melhor voz pt-BR disponível e fala um pouco mais devagar, para crianças.
  */
 
+import { audio } from '../game/AudioManager';
+
 let current: SpeechSynthesisUtterance | null = null;
 let currentEnd: (() => void) | undefined;
+/** Se o aparelho "esquecer" de avisar que a fala acabou, a música volta mesmo assim. */
+let duckTimer = 0;
 let chosen: SpeechSynthesisVoice | null | undefined;
 
 export function speechSupported(): boolean {
@@ -88,6 +92,7 @@ export function speak(text: string, onEnd?: () => void): boolean {
     if (current === u) {
       current = null;
       currentEnd = undefined;
+      duck(0);
     }
     onEnd?.();
   };
@@ -98,7 +103,15 @@ export function speak(text: string, onEnd?: () => void): boolean {
   current = u;
   currentEnd = onEnd; // mantém a referência (no Chrome, sem isso o evento de fim pode se perder)
   synth.speak(u);
+  duck(4000 + u.text.length * 130);
   return true;
+}
+
+/** Abaixa a música enquanto o narrador fala (0 = devolve o volume). */
+function duck(ms: number): void {
+  window.clearTimeout(duckTimer);
+  audio.setDucked(ms > 0);
+  if (ms > 0) duckTimer = window.setTimeout(() => audio.setDucked(false), ms);
 }
 
 export function stopSpeaking(): void {
@@ -106,6 +119,7 @@ export function stopSpeaking(): void {
   const u = current;
   current = null;
   currentEnd = undefined;
+  duck(0);
   if (u) {
     u.onend = null;
     u.onerror = null;

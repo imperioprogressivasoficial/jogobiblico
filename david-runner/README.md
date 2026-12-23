@@ -44,7 +44,7 @@ O jogo é um app mobile, empacotado com [Capacitor](https://capacitorjs.com) a p
 - **6 heróis**: Davi, Moisés, Noé, José, Daniel e Sansão — cada um com modelo 3D, descrição, trajes alternativos e condição de desbloqueio.
 - **Telas**: abertura em filme, lobby, fases do Davi, mapas, corrida (HUD), pausa, reviver, fim de partida, recordes, loja, conquistas, missões diárias, pergaminhos e configurações — tudo em português.
 - **Progressão**: pontuação por distância, multiplicador (sobe ao completar as missões do dia), recordes, 19 conquistas, missões diárias, loja de poderes e melhorias, salvamento local (`localStorage`).
-- **Áudio original**: músicas e efeitos sintetizados em tempo real (Web Audio), sem nenhum arquivo de terceiros.
+- **Músicas gravadas de domínio público (CC0)**, uma para cada momento (`../docs/MUSICAS.md`), e efeitos sintetizados em tempo real (Web Audio).
 - **Desempenho**: modelos unidos em uma geometria por objeto (1 draw call), moedas instanciadas, pools de objetos reciclados, partículas limitadas e qualidade gráfica automática (reduz resolução/sombras se o aparelho ficar lento).
 
 ## Arquitetura
@@ -60,7 +60,8 @@ src/
     CollectibleManager.ts  moedas (InstancedMesh), pergaminhos, relíquias, power-ups
     EnvironmentManager.ts  céu, luz, neblina, chão em segmentos, cenário lateral
     ScoreManager.ts        pontuação e estatísticas da corrida
-    AudioManager.ts        música e efeitos procedurais
+    AudioManager.ts        volumes e efeitos sonoros (sintetizados)
+    MusicPlayer.ts         músicas gravadas: troca suave e repetição sem emenda
     InputManager.ts        teclado e gestos de deslizar
     hero/                  o Davi: modelo e animações (DaviModel), fogo (FireEffect) e filme da abertura (Opening)
     scenery/               campo de Belém, natureza e cenário das fases

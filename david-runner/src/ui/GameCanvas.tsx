@@ -1,3 +1,4 @@
+import { audio } from '../game/AudioManager';
 import { useEffect, useRef, useState } from 'react';
 import { GameEngine } from '../game/GameEngine';
 import { UIManager } from './UIManager';
@@ -28,7 +29,7 @@ export function GameCanvas() {
     try {
       engine = new GameEngine(canvas.current, wrap.current);
       UIManager.setEngine(engine);
-      (window as unknown as { __davidRunner: unknown }).__davidRunner = { engine, ui: UIManager, progression };
+      (window as unknown as { __davidRunner: unknown }).__davidRunner = { engine, ui: UIManager, progression, audio };
     } catch (e) {
       console.error(e);
       setError('Não foi possível iniciar os gráficos 3D (WebGL). Tente atualizar o navegador.');

@@ -1,3 +1,4 @@
+import type { SongName } from '../data/music';
 import * as THREE from 'three';
 import { getMap, type MapDef } from '../data/maps';
 import { vibrate } from '../platform/native';
@@ -40,6 +41,8 @@ export interface RunOptions {
   rampScale?: number;
   /** Fase de herói: tem fim (metros) e, às vezes, um chefe no final. */
   stage?: { length: number; boss: 'golias' | 'pedras' | null };
+  /** Música da corrida. */
+  music: SongName;
 }
 
 export interface HudData {
@@ -359,8 +362,13 @@ export class GameEngine {
     this.generator.generateUntil(SPAWN_AHEAD, this.speedAt);
     this.cameraCtl.setMode('follow');
     this.setMode('playing');
-    audio.playMusic('game');
+    this.runMusic = opts.music;
+    audio.playMusic(opts.music);
+    if (opts.stage) audio.music.preload('vitoria');
+    if (opts.stage?.boss === 'golias') audio.music.preload('golias');
   }
+
+  private runMusic: SongName = 'pastor';
 
   /** Figuras da história ao lado da pista (modo "Viver a história"). */
   readonly storyProps = new StoryProps();
@@ -398,7 +406,7 @@ export class GameEngine {
     this.speed = this.speedAt(this.distance) * 0.6;
     this.setMode('playing');
     audio.setPaused(false);
-    audio.playMusic('game');
+    audio.playMusic(this.stagePhase === 'boss' && this.stage?.boss === 'golias' ? 'golias' : this.runMusic, true);
   }
 
   /** Encerra a corrida sem reviver (vai para o fim de partida). */
@@ -707,7 +715,8 @@ export class GameEngine {
       if (st.boss === 'golias' || st.boss === 'pedras') {
         this.stagePhase = 'boss';
         this.golias.start(st.boss);
-        audio.play('achievement');
+        if (st.boss === 'golias') audio.playMusic('golias');
+        else audio.play('achievement');
         this.emit('boss', st.boss === 'pedras' ? 'stones' : 'start');
       } else {
         this.clearStage();
@@ -746,7 +755,6 @@ export class GameEngine {
   private clearStage(): void {
     this.stagePhase = 'done';
     audio.setBoostLoop(false);
-    audio.play('victory');
     this.player.hero.setState('celebrate');
     this.setMode('over');
     this.emit('stageClear', this.getRunStats());
@@ -760,7 +768,7 @@ export class GameEngine {
     this.crashTimer = 1.25;
     this.setMode('crashed');
     audio.play('crash');
-    audio.stopMusic(false);
+    audio.stopMusic(0.25);
     if (this.vibration) vibrate(180);
   }
 

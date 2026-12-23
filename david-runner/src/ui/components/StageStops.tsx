@@ -80,7 +80,9 @@ export function DialogueStop({ stop, onDone }: { stop: StageStop; onDone: () => 
   );
 }
 
-const NOTES = 8;
+/** A melodia que nasce quando a criança acerta as cordas (notas em lá maior, calma). */
+const MELODY = [69, 73, 76, 81, 78, 76, 73, 69];
+const NOTES = MELODY.length;
 
 /** Final "harpa": as cordas acendem e a criança toca a que brilha (1 Samuel 16:23). */
 export function HarpGame({ onDone }: { onDone: (hits: number) => void }) {
@@ -94,7 +96,7 @@ export function HarpGame({ onDone }: { onDone: (hits: number) => void }) {
   }, []);
   useEffect(() => {
     if (n >= NOTES) {
-      const t = window.setTimeout(() => onDone(hits.current), 600);
+      const t = window.setTimeout(() => onDone(hits.current), 1300);
       return () => window.clearTimeout(t);
     }
     // se demorar, a nota passa
@@ -126,7 +128,8 @@ export function HarpGame({ onDone }: { onDone: (hits: number) => void }) {
               className={`harp-string ${k === lit && n < NOTES ? 'lit' : ''}`}
               onClick={() => {
                 const ok = k === lit;
-                audio.play(ok ? 'coin' : 'oops');
+                if (ok) audio.harp(MELODY[Math.min(n, NOTES - 1)]);
+                else audio.play('oops');
                 advance(ok);
               }}
             />

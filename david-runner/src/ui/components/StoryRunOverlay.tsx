@@ -69,10 +69,8 @@ export function StoryRunOverlay({
       engine.pause();
     }
     if (!playing && card.kind !== 'quiz') return;
-    audio.setDucked(true);
     const ok = speak(textOf(card), () => {
       spoken.current = true;
-      audio.setDucked(false);
     });
     if (!ok) spoken.current = true;
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -88,13 +86,11 @@ export function StoryRunOverlay({
     if (card.kind === 'quiz' || card.kind === 'done') return;
     if (!playing) {
       stopSpeaking();
-      audio.setDucked(false);
       return;
     }
     elapsed.current = Math.min(elapsed.current, 1);
     spoken.current = false;
-    audio.setDucked(true);
-    if (!speak(textOf(card), () => ((spoken.current = true), audio.setDucked(false)))) spoken.current = true;
+    if (!speak(textOf(card), () => (spoken.current = true))) spoken.current = true;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [playing]);
 
@@ -116,11 +112,10 @@ export function StoryRunOverlay({
     return () => clearInterval(h);
   }, [playing, engine, story]);
 
-  // ao sair da corrida: cala o narrador e devolve a música
+  // ao sair da corrida: cala o narrador
   useEffect(
     () => () => {
       stopSpeaking();
-      audio.setDucked(false);
       holdRef.current = false;
       // sair da corrida antes dos temporizadores do quiz não pode religar a contagem no menu
       timers.current.forEach((t) => window.clearTimeout(t));
@@ -134,13 +129,11 @@ export function StoryRunOverlay({
     if (i !== story.quiz.answer) {
       setWrong((w) => (w.includes(i) ? w : [...w, i]));
       audio.play('oops');
-      audio.setDucked(false); // a fala do quiz foi interrompida: devolve a música
       speak('Quase! Tente de novo.');
       return;
     }
     answered.current = true;
     stopSpeaking();
-    audio.setDucked(false);
     const reward = progression.completeStoryQuiz(story.id);
     progression.markStoryRead(story.id);
     audio.play('victory');

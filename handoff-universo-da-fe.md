@@ -110,6 +110,7 @@ You are continuing work from a previous chat. That chat is gone; this file is th
 | Abertura em filme | feita | `game/hero/Opening.ts`, `SplashScreen.tsx`, `ui/abertura.css` | Davi desce a trilha, salta e atira a pedra; um toque pula |
 | Animações do Davi | feitas | `game/hero/DaviModel.ts` + `davi-anims.json` | malha `davi.glb` intocada |
 | Fogo do Céu | refeito | `game/hero/FireEffect.ts` | sem botão na tela: toque duplo ou tecla E |
+| Músicas | feitas (23/12), aguardam o ouvido do Bruno | `src/data/music.ts`, `game/MusicPlayer.ts`, `docs/MUSICAS.md` | 10 gravações CC0 sem grave, uma por momento; o app Expo só recebe com `npm run sync-game` (ainda não rodado; o HTML único foi a 16 MB) |
 | Cenário, cores, lobby, cadastro | visual novo | `game/scenery/`, `OnboardingScreen.tsx` | Nature MegaKit |
 | Ovelhas, casas de Belém, tendas e pedras | a fazer | — | ainda feitas em código |
 | Logo | provisória (opção 3) | logo-universo.webp | aguardando escolha/nome |

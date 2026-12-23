@@ -15,6 +15,9 @@ export function SplashScreen() {
 
   useEffect(() => {
     let raf = 0;
+    // onde o aparelho deixa, a abertura já toca com música; senão, ela entra no primeiro toque
+    audio.unlock();
+    audio.music.preload('golias', 'lobby');
     start.current = performance.now();
     const tick = () => {
       const t = Math.min(1, (performance.now() - start.current) / 900);
@@ -24,6 +27,7 @@ export function SplashScreen() {
         raf = requestAnimationFrame(tick);
         return;
       }
+      audio.playMusic('golias');
       if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
         engine.showMenu('title');
         setPhase('title');
