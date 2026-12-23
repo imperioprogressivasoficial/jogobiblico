@@ -324,8 +324,8 @@ export class GameEngine {
     this.player.root.visible = true;
     this.env.root.visible = true;
     this.stopChariot();
-    if (view === 'menu') this.npcs.show();
-    else this.npcs.hide();
+    // NPCs do lobby desligados até existirem versões 3D no padrão do Davi
+    this.npcs.hide();
     this.obstacles.reset();
     this.collectibles.reset();
     this.particles.clear();

@@ -842,3 +842,6 @@ h3,
 .intro:not(.play) .intro-bottom {
   animation: none !important;
 }
+.lobby-hero-name small {
+  display: block;
+}
