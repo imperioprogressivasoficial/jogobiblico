@@ -2,7 +2,7 @@
 import numpy as np, sys
 E=sys.argv[2] if len(sys.argv)>2 else 'capi'  # capi, ovelha, coelho, leao, jumento
 from skimage.measure import marching_cubes
-N=190; lo=np.array([-1.15,-.05,-.85]); hi=np.array([1.15,2.72,1.15]); h=(hi-lo).max()/N
+N=170; lo=np.array([-1.18,-.05,-.85]); hi=np.array([1.18,2.72,1.15]); h=(hi-lo).max()/N
 ax=[np.arange(lo[i],hi[i],h) for i in range(3)]; G=np.stack(np.meshgrid(*ax,indexing='ij'),-1).astype('f4')
 def rot(p,c,a):  # gira em x (graus) em volta de c
     a=np.radians(a); q=p-c; return np.stack([q[...,0],q[...,1]*np.cos(a)+q[...,2]*np.sin(a),-q[...,1]*np.sin(a)+q[...,2]*np.cos(a)],-1)
@@ -26,8 +26,9 @@ def campos(p):
     cabeca=un(cabeca,foc,.17); cabeca=un(cabeca,el(m-[.33,1.22,.22],[.17,.15,.17]),.12)            # bochecha
     cabeca=un(cabeca,el(m-[.27,1.60,.27],[.14,.05,.10]),.09)                                        # testa por cima do olho
     oc_,oa,orr=ORE[E]; orr=np.array(orr); q=rotz(m-oc_,oa); ore=el(q,orr); ore=np.maximum(ore,-el(q-[0,.015,.93*orr[2]],orr*[.65,.72,.73]))
-    braco=cap(m,[.50,.93,.12],[.63,.62,.42],.135,.105); mao=el(m-[.61,.57,.47],[.115,.10,.115])
-    for dx,dy in ((-.075,-.035),(0,-.06),(.075,-.035)): mao=un(mao,cap(m,[.61+dx*.6,.56+dy*.5,.50],[.61+dx,.53+dy,.575],.045,.036),.022)
+    # braço aberto, longe do corpo: no jogo o osso abaixa; assim ele levanta sem esticar a pele
+    braco=cap(m,[.50,.93,.12],[.89,.685,.30],.135,.105); mao=el(m-[.95,.645,.33],[.112,.108,.112])
+    for dx,dz in ((-.07,.03),(0,.05),(.07,.03)): mao=un(mao,cap(m,[.99+dx*.45,.62+dx*.55,.35+dz*.5],[1.03+dx*.55,.585+dx*.85,.36+dz],.045,.036),.022)
     braco=un(braco,mao,.05)
     pe=el(m-[.31,.10,.34],[.19,.11,.27]); pe=un(pe,el(m-[.33,.24,.12],[.26,.22,.30]),.1)
     for dx in (-.115,0,.115): pe=un(pe,cap(m,[.32+dx*.8,.085,.50],[.32+dx*1.05,.07,.625],.07,.055),.022)

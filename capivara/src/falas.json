@@ -41,10 +41,45 @@
     "papo1": "Você sabia? Capivara adora água!",
     "papo2": "Ter amigos é um presente de Deus!",
     "papo3": "Você é muito especial!",
-    "papo4": "Vamos agradecer por hoje?"
+    "papo4": "Vamos agradecer por hoje?",
+    "qualnome": "Oi! Como você se chama?",
+    "escolhe": "Eu sou menina ou menino?",
+    "cor": "Qual cor você quer pra mim?",
+    "batiza": "E qual vai ser o meu nome?",
+    "tut_comer": "Arrasta a laranja até a minha boquinha!",
+    "tut_banho": "Agora, me dá um banho? Aperta na gotinha!",
+    "tut_esponja": "Passa a esponja em mim!",
+    "tut_ducha": "Agora tira a espuma com o chuveirinho!",
+    "tut_fim": "Obrigada! Agora somos melhores amigos!",
+    "danca": "Olha a minha dancinha!",
+    "saudade": "Que saudade de você!"
   },
-  "ovelha": { "oi": "Oi! Eu sou a Lãzinha!", "a": "O Senhor é o meu pastor!", "b": "Vamos brincar juntas?" },
-  "coelho": { "oi": "Oi! Eu sou o Pulinho!", "a": "Pula, pula! Deus é bom!", "b": "Amigo ajuda amigo!" },
-  "leao": { "oi": "Oi! Eu sou o Judá!", "a": "Deus me dá coragem!", "b": "Eu sou grande, mas sou bonzinho!" },
-  "jumento": { "oi": "Oi! Eu sou o Tobias!", "a": "Eu gosto muito de ajudar!", "b": "Vamos agradecer a Deus?" }
+  "capim": {
+    "comeu3": "Obrigado, Papai do Céu, pela comidinha!",
+    "limpa": "Oba! Fiquei limpinho!",
+    "oracao": "Papai do Céu, obrigado por este dia. Cuida de mim e dos meus amigos. Amém!",
+    "cansada": "Tô cansado. Preciso dormir primeiro.",
+    "roupa1": "Eu fiquei lindo!",
+    "tut_fim": "Obrigado! Agora somos melhores amigos!"
+  },
+  "ovelha": {
+    "oi": "Oi! Eu sou a Lãzinha!",
+    "a": "O Senhor é o meu pastor!",
+    "b": "Vamos brincar comigo?"
+  },
+  "coelho": {
+    "oi": "Oi! Eu sou o Pulinho!",
+    "a": "Pula, pula! Deus é bom!",
+    "b": "Amigo ajuda amigo!"
+  },
+  "leao": {
+    "oi": "Oi! Eu sou o Judá!",
+    "a": "Deus me dá coragem!",
+    "b": "Eu sou grande, mas sou bonzinho!"
+  },
+  "jumento": {
+    "oi": "Oi! Eu sou o Tobias!",
+    "a": "Eu gosto muito de ajudar!",
+    "b": "Vamos agradecer a Deus?"
+  }
 }

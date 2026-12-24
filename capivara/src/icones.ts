@@ -7,6 +7,7 @@ export const I = {
   sono: s(`<path fill="currentColor" d="M20.500 14.500A9 9 0 0 1 9.500 3.500a9 9 0 1 0 11 11Z"/>`),
   quintal: s(`<path fill="currentColor" d="M12 2a6 6 0 0 0-5.700 7.900A4.600 4.600 0 0 0 8 18.700h2.700V22h2.600v-3.300H16a4.600 4.600 0 0 0 1.700-8.800A6 6 0 0 0 12 2Z"/>`),
   orar: s(`<path fill="currentColor" d="M10 2h4v5.500h5.500v4H14V22h-4V11.500H4.500v-4H10Z"/>`),
+  mao: s(`<path fill="#fff" stroke="#4a2c1a" stroke-width="1.300" stroke-linejoin="round" d="M8.500 11.500V4.200a1.700 1.700 0 0 1 3.400 0v5l.100.900a1.500 1.500 0 0 1 2.900 0v.700a1.500 1.500 0 0 1 2.700.300v.800a1.400 1.400 0 0 1 2.400 1v3.600c0 3.300-2.200 5.700-5.600 5.700-3 0-4.500-1-6-3.300l-3.200-4.700c-1-1.600 1-3.100 2.300-1.800l1 1Z"/>`),
   loja: s(`<path ${l} d="M8.500 3 3 6.500 5 11l2.500-1V21h9V10l2.500 1 2-4.500L15.500 3a3.500 3.500 0 0 1-7 0Z"/>`),
   som: s(`<path fill="currentColor" d="M3 9v6h4l5 4.500v-15L7 9H3Z"/><path ${l} d="M16 8.500a5 5 0 0 1 0 7M18.800 5.800a9 9 0 0 1 0 12.400"/>`),
   mudo: s(`<path fill="currentColor" d="M3 9v6h4l5 4.500v-15L7 9H3Z"/><path ${l} d="m16.500 9.500 5 5m0-5-5 5"/>`),

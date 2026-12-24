@@ -17,11 +17,15 @@ export const ESTAMPAS: Record<string, { n: number; a: number; b: number }> = {
 const PANO = /* glsl */ `
   // 1 dentro da camiseta, 0 fora (tronco e mangas curtas)
   float pano(vec3 p, vec3 z){ float gola = mix(1.015 - 0.05 * smoothstep(0.0, 0.4, p.z), 1.14, smoothstep(0.36, 0.44, abs(p.x)));
-    float tronco = step(0.33, p.y) * step(p.y, gola); float manga = step(0.735 - 0.1 * (abs(p.x) - 0.5), p.y) * step(p.y, 1.14);
+    float tronco = step(0.33, p.y) * step(p.y, gola); float manga = step(dot(vec3(abs(p.x), p.yz) - vec3(0.5, 0.93, 0.12), vec3(0.79, -0.496, 0.364)), 0.27);
     return (z.y > 0.62 ? 0.0 : 1.0) * (1.0 - step(0.45, z.z)) * mix(tronco, manga, step(0.4, z.x)); }`;
 const PAIS = [-1, 0, 1, 1, 0, 0, 0, 0];
 /** Onde cada osso gira (corpo, cabeça, orelhas, braços, pernas). */
 const PIVOS = [[0, 0, 0], [0, 1.0, -0.05], [0.32, 1.72, -0.08], [-0.32, 1.72, -0.08], [0.5, 0.93, 0.12], [-0.5, 0.93, 0.12], [0.3, 0.25, 0.1], [-0.3, 0.25, 0.1]];
+
+/** Animações curtas, por cima do jeito normal dela. */
+export type Ato = 'danca' | 'gira' | 'palmas' | 'espreguica' | 'boceja' | 'coca' | 'olha' | 'comemora';
+const DURA: Record<Ato, number> = { danca: 3.6, gira: 1.0, palmas: 1.8, espreguica: 2.4, boceja: 2.0, coca: 1.7, olha: 2.6, comemora: 1.8 };
 
 export type Humor = 'normal' | 'feliz' | 'triste' | 'dormindo';
 
@@ -55,6 +59,9 @@ export class Capivara {
   private mastigando = 0;
   private abrindo = 0;
   private pulo = 0;
+  private ato: { nome: Ato; t: number } | null = null;
+  private cilios: THREE.Object3D[] = [];
+  private corNormal!: THREE.BufferAttribute;
   private falando = 0;
   private orando = 0;
   private carinho = 0;
@@ -99,6 +106,7 @@ export class Capivara {
     }
     g.setAttribute('aZona', new THREE.BufferAttribute(zona, 3));
     this.geo = g;
+    this.corNormal = g.getAttribute('color') as THREE.BufferAttribute;
 
     this.ossos = PIVOS.map(() => new THREE.Bone());
     this.ossos.forEach((b, i) => {
@@ -133,6 +141,20 @@ export class Capivara {
     }
     this.rosto(frente);
   }
+
+  /** Troca a cor do pelo ('' = caramelo). */
+  async pintar(cor: string): Promise<void> {
+    if (!cor) { this.geo.setAttribute('color', this.corNormal); return; }
+    const b = new Uint8Array(await (await fetch(`./modelos/cor_${cor}.bin`)).arrayBuffer());
+    if (b.length !== this.corNormal.count * 3) return;
+    this.geo.setAttribute('color', new THREE.BufferAttribute(Float32Array.from(b, (v) => (v / 255) ** 2), 3));
+  }
+
+  /** Menina tem cílios. */
+  set menina(sim: boolean) { this.cilios.forEach((c) => { c.visible = sim; }); }
+
+  agir(nome: Ato): void { if (!this.ato || nome === 'gira') this.ato = { nome, t: 0 }; }
+  get agindo(): boolean { return this.ato !== null; }
 
   private material(u: number): THREE.Material {
     const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, metalness: 0, alphaToCoverage: true });
@@ -239,6 +261,15 @@ export class Capivara {
       b2.scale.z = 0.35;
       olho.add(bola, b1, b2);
       olho.rotation.y = 0.34 * lado;
+      if (this.especie === 'capi') for (let i = 0; i < 3; i++) {
+        const a = 0.35 + i * 0.42;
+        const c = new THREE.Mesh(new THREE.ConeGeometry(0.0135, 0.075, 8), linha);
+        c.position.set(Math.cos(a) * 0.132 * lado, Math.sin(a) * 0.146, 0.03);
+        c.rotation.z = (a - Math.PI / 2 - 0.18) * lado;
+        c.visible = false;
+        olho.add(c);
+        this.cilios.push(c);
+      }
       poe(olho, x, y, z + 0.022);
       this.olhos.push(olho);
       const arco = new THREE.Mesh(new THREE.TorusGeometry(0.09, 0.019, 10, 24, Math.PI * 0.8), linha);
@@ -346,8 +377,9 @@ export class Capivara {
     orD.rotation.z = -tremor * 0.6 + (triste || dorme ? 0.35 : 0);
     const feliz = this.humor === 'feliz' ? Math.max(0, Math.sin(t * 3)) * 0.12 : 0;
     const alto = arco * 1.5;
-    brE.rotation.z = resp * 0.03 + feliz + alto + passo * 0.25 + (this.aceno > 0 ? 1.25 + Math.sin(t * 13) * 0.28 : 0) * Math.min(1, this.aceno * 4);
-    brD.rotation.z = -resp * 0.03 - feliz - alto + passo * 0.25;
+    const SOLTO = -0.72; // os braços foram esculpidos abertos; aqui ficam caídos ao lado do corpo
+    brE.rotation.z = SOLTO + resp * 0.03 + feliz + alto + passo * 0.25 + (this.aceno > 0 ? 2.1 + Math.sin(t * 13) * 0.35 : 0) * Math.min(1, this.aceno * 4);
+    brD.rotation.z = -SOLTO - resp * 0.03 - feliz - alto + passo * 0.25;
     // mãozinhas juntas para orar
     brE.rotation.x = brD.rotation.x = -this.reza * 0.55;
     brE.rotation.y = -this.reza * 0.95;
@@ -355,7 +387,67 @@ export class Capivara {
     peE.rotation.x = -passo * 0.35;
     peD.rotation.x = passo * 0.35;
 
-    const fecha = dorme || this.reza > 0.4 || this.carinho > 0 || (this.mastigando > 0 && this.mastigando < 1.2) || arco > 0.35 || this.piscar < 0 ? 1 : 0;
+    let fechado = false;
+    let bocao = 0;
+    corpo.rotation.y = 0;
+    if (this.ato) {
+      this.ato.t += dt;
+      const { nome, t: at } = this.ato;
+      const u = at / DURA[nome];
+      const f = Math.min(1, u * 6, (1 - u) * 6); // entra e sai macio
+      if (u >= 1) this.ato = null;
+      else if (nome === 'danca') {
+        const b = Math.sin(at * 8.5);
+        corpo.rotation.z += f * b * 0.15;
+        corpo.rotation.y = f * Math.sin(at * 4.25) * 0.4;
+        corpo.position.y += f * Math.abs(b) * 0.13;
+        cabeca.rotation.z -= f * b * 0.16;
+        brE.rotation.z += f * (1.35 + 0.75 * b);
+        brD.rotation.z -= f * (1.35 - 0.75 * b);
+        peE.rotation.x -= f * Math.max(0, b) * 0.4;
+        peD.rotation.x -= f * Math.max(0, -b) * 0.4;
+        bocao = f * 0.45;
+      } else if (nome === 'gira') {
+        const s = u * u * (3 - 2 * u);
+        corpo.rotation.y = s * Math.PI * 2;
+        corpo.position.y += Math.sin(u * Math.PI) * 0.28;
+        brE.rotation.z += f * 1.1;
+        brD.rotation.z -= f * 1.1;
+      } else if (nome === 'palmas' || nome === 'comemora') {
+        const p = Math.abs(Math.sin(at * 13));
+        brE.rotation.x -= f * 0.6;
+        brD.rotation.x -= f * 0.6;
+        brE.rotation.y -= f * (0.45 + 0.5 * p);
+        brD.rotation.y += f * (0.45 + 0.5 * p);
+        corpo.position.y += f * p * (nome === 'comemora' ? 0.2 : 0.04);
+        fechado = f > 0.6;
+        bocao = f * 0.6;
+      } else if (nome === 'espreguica') {
+        corpo.scale.y += f * 0.07;
+        corpo.scale.x -= f * 0.03;
+        corpo.rotation.z += f * Math.sin(at * 2.6) * 0.09;
+        brE.rotation.z += f * 2.25;
+        brD.rotation.z -= f * 2.25;
+        cabeca.rotation.x -= f * 0.16;
+        fechado = f > 0.4;
+        bocao = f * 0.35;
+      } else if (nome === 'boceja') {
+        cabeca.rotation.x -= f * 0.2;
+        brE.rotation.x -= f * 0.7;
+        brE.rotation.y -= f * 0.6;
+        fechado = f > 0.4;
+        bocao = f;
+      } else if (nome === 'coca') {
+        brE.rotation.z += f * (2.35 + Math.sin(at * 26) * 0.14);
+        cabeca.rotation.z -= f * (0.2 + Math.sin(at * 26) * 0.03);
+        fechado = f > 0.5;
+      } else if (nome === 'olha') {
+        cabeca.rotation.y += f * Math.sin(u * Math.PI * 2) * 0.55;
+        cabeca.rotation.z += f * Math.sin(u * Math.PI * 4) * 0.07;
+      }
+    }
+
+    const fecha = dorme || fechado || this.reza > 0.4 || this.carinho > 0 || (this.mastigando > 0 && this.mastigando < 1.2) || arco > 0.35 || this.piscar < 0 ? 1 : 0;
     this.olhoFechado += (fecha - this.olhoFechado) * k(32);
     const aberto = 1 - this.olhoFechado;
     this.olhos.forEach((o) => {
@@ -368,7 +460,7 @@ export class Capivara {
       a.position.y = this.tr.olho[1] - PIVOS[1][1] + (dorme ? 0.03 : -0.035);
     });
     const conversa = this.falando > 0 ? 0.18 + 0.5 * Math.abs(Math.sin(t * 9.5) * Math.sin(t * 5.3 + 1)) : 0;
-    const alvo = Math.max(conversa, this.abrindo, mast * 0.55, arco > 0.1 ? 0.8 : 0, this.carinho > 0 ? 0.3 : 0);
+    const alvo = Math.max(conversa, bocao, this.abrindo, mast * 0.55, arco > 0.1 ? 0.8 : 0, this.carinho > 0 ? 0.3 : 0);
     this.bocaAberta += (alvo - this.bocaAberta) * k(20);
     this.boca.visible = this.bocaAberta > 0.05;
     this.boca.scale.set(0.75 + this.bocaAberta * 0.35, Math.max(0.05, this.bocaAberta), 1);
@@ -398,7 +490,7 @@ function tecido(estampa: string): THREE.Material {
         else if (uN < 3.5) { vec2 h = q * 5.4; h.y += 0.15; h.x = abs(h.x); h.y -= 0.62 * sqrt(h.x + 0.001) * 0.9; cor = mix(uB, uA, smoothstep(0.86, 0.92, length(h * vec2(1.0, 1.1)) + (1.0 - frente) * 9.0)); }
         else if (uN < 4.5) { float an = atan(q.x, q.y); float st = length(q) * (1.0 + 0.0) ; float ra = mix(0.075, 0.18, pow(abs(cos(an * 2.5)), 2.2)); cor = mix(uB, uA, smoothstep(ra, ra + 0.012, st + (1.0 - frente) * 9.0)); }
         else { float cz = min(max(abs(q.x) - 0.032, abs(q.y + 0.01) - 0.17), max(abs(q.x) - 0.115, abs(q.y - 0.045) - 0.032)); cor = mix(uB, uA, smoothstep(0.0, 0.01, cz + (1.0 - frente) * 9.0)); }
-        float barra = vZona.x > 0.4 ? vRep.y - (0.735 - 0.1 * (abs(vRep.x) - 0.5)) : vRep.y - 0.33;
+        float barra = vZona.x > 0.4 ? 0.27 - dot(vec3(abs(vRep.x), vRep.yz) - vec3(0.5, 0.93, 0.12), vec3(0.79, -0.496, 0.364)) : vRep.y - 0.33;
         vec3 debrum = uN < 1.5 || uN > 4.5 ? mix(uA, vec3(0.05, 0.13, 0.35), uN < 1.5 ? 0.75 : 0.0) : uB;
         if (uN > 4.5) debrum = uB;
         cor = mix(debrum, cor, smoothstep(0.035, 0.042, barra));

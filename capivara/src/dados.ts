@@ -52,6 +52,9 @@ export const VERSICULOS = [
 export type Medida = 'fome' | 'banho' | 'alegria' | 'sono';
 export interface Estado {
   nome: string;
+  sexo: 'menina' | 'menino';
+  cor: string;
+  aprendeu: boolean;
   moedas: number;
   xp: number;
   fome: number;
@@ -66,16 +69,46 @@ export interface Estado {
   quando: number;
 }
 
-const CHAVE = 'capivara.v1';
+export const CORES = [
+  { id: '', nome: 'Caramelo', tom: '#c08350' }, { id: 'chocolate', nome: 'Chocolate', tom: '#70442b' }, { id: 'mel', nome: 'Mel', tom: '#eda93f' },
+  { id: 'branca', nome: 'Neve', tom: '#f3e9dc' }, { id: 'cinza', nome: 'Cinza', tom: '#8c919e' }, { id: 'rosa', nome: 'Rosa', tom: '#f08fb0' },
+];
+
+/** Cada criança tem o seu perfil. Tudo fica só neste aparelho. */
+export interface Perfil { id: string; jogador: string }
+const LISTA = 'capivara.perfis';
+const ANTIGA = 'capivara.v1';
+let atual = '';
+const chave = () => `${ANTIGA}.${atual}`;
+export function perfis(): Perfil[] {
+  try {
+    const l = JSON.parse(localStorage.getItem(LISTA) ?? '[]') as Perfil[];
+    return Array.isArray(l) ? l.filter((p) => p && typeof p.id === 'string' && typeof p.jogador === 'string') : [];
+  } catch { return []; }
+}
+export function novoPerfil(jogador: string): Perfil {
+  const p = { id: Date.now().toString(36), jogador };
+  try {
+    const l = perfis();
+    // quem já jogava antes dos perfis continua de onde parou
+    const antes = l.length ? null : localStorage.getItem(ANTIGA);
+    if (antes) { localStorage.setItem(`${ANTIGA}.${p.id}`, antes); localStorage.removeItem(ANTIGA); }
+    localStorage.setItem(LISTA, JSON.stringify([...l, p]));
+  } catch { /* navegação privada */ }
+  return p;
+}
+export function entrar(id: string): Estado { atual = id; return ler(); }
+/** Lê só para mostrar no cartão do perfil. */
+export function espiar(id: string): Estado { const a = atual; atual = id; const e = ler(); atual = a; return e; }
 /** Quanto cada medida cai por hora (com o jogo aberto ou fechado). */
 const QUEDA: Record<Medida, number> = { fome: 22, banho: 13, alegria: 18, sono: 12 };
 export const MEDIDAS: Medida[] = ['fome', 'banho', 'alegria', 'sono'];
 
-const novo = (): Estado => ({ nome: '', moedas: 40, xp: 0, fome: 45, banho: 40, alegria: 60, sono: 70, tem: ['laranja'], usa: { cabeca: '', corpo: '', rosto: '' }, orou: '', recorde: 0, som: true, quando: Date.now() });
+const novo = (): Estado => ({ nome: '', sexo: 'menina', cor: '', aprendeu: false, moedas: 40, xp: 0, fome: 45, banho: 40, alegria: 60, sono: 70, tem: ['laranja'], usa: { cabeca: '', corpo: '', rosto: '' }, orou: '', recorde: 0, som: true, quando: Date.now() });
 
 export function ler(): Estado {
   try {
-    const s = JSON.parse(localStorage.getItem(CHAVE) ?? 'null') as Partial<Estado> | null;
+    const s = JSON.parse(localStorage.getItem(chave()) ?? 'null') as Partial<Estado> | null;
     if (!s || typeof s !== 'object') return novo();
     const e = { ...novo(), ...s };
     for (const m of MEDIDAS) e[m] = Number.isFinite(e[m]) ? e[m] : 50;
@@ -91,9 +124,10 @@ export function ler(): Estado {
 }
 
 export function gravar(e: Estado): void {
+  if (!atual) return;
   e.quando = Date.now();
   try {
-    localStorage.setItem(CHAVE, JSON.stringify(e));
+    localStorage.setItem(chave(), JSON.stringify(e));
   } catch {
     /* navegação privada: segue sem salvar */
   }
