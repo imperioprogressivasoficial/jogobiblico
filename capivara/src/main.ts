@@ -1,0 +1,895 @@
+import '@fontsource/baloo-2/latin-600.css';
+import '@fontsource/lilita-one/latin-400.css';
+import './estilo.css';
+import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { Capivara, ESTAMPAS } from './capivara';
+import { LUGARES, carregarModelos, modelo, montar, roupa, type Cenario, type Lugar } from './cenarios';
+import { AMIGOS, COMIDAS, MEDIDAS, ROUPAS, VERSICULOS, faltaNivel, gastar, gravar, ler, nivel, type Medida, type Parte } from './dados';
+import FALAS from './falas.json';
+import { I } from './icones';
+import { Som } from './som';
+
+const NOMES: Record<Lugar, string> = { cozinha: 'Cozinha', banho: 'Banho', quintal: 'Quintal', quarto: 'Quarto' };
+const MEDE: Record<Lugar, Medida> = { cozinha: 'fome', banho: 'banho', quintal: 'alegria', quarto: 'sono' };
+const $ = <T extends HTMLElement>(q: string) => document.querySelector<T>(q)!;
+
+const e = ler();
+const som = new Som();
+som.ligado = e.som;
+const capi = new Capivara();
+const v3 = () => new THREE.Vector3();
+
+/* ---------- cena ---------- */
+const tela = $<HTMLCanvasElement>('#tela');
+// tela sem transparência: o pelo usa a transparência só para suavizar os fios
+const rend = new THREE.WebGLRenderer({ canvas: tela, context: tela.getContext('webgl2', { alpha: false, antialias: true, powerPreference: 'high-performance' })! });
+let nitidez = Math.min(devicePixelRatio, 2);
+rend.setPixelRatio(nitidez);
+rend.shadowMap.enabled = true;
+rend.shadowMap.type = THREE.PCFShadowMap;
+rend.toneMapping = THREE.NeutralToneMapping;
+rend.toneMappingExposure = 0.8;
+const cena = new THREE.Scene();
+const pm = new THREE.PMREMGenerator(rend);
+cena.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture;
+cena.environmentIntensity = 0.3;
+const cam = new THREE.PerspectiveCamera(34, 1, 0.1, 80);
+const ceu = new THREE.HemisphereLight(0xffffff, 0xd9a06a, 0.75);
+const sol = new THREE.DirectionalLight(0xfff1dc, 2.5);
+sol.position.set(-2.6, 5.2, 4.6);
+sol.target.position.set(0, 0.8, 0);
+sol.castShadow = true;
+sol.shadow.mapSize.set(1024, 1024);
+Object.assign(sol.shadow.camera, { left: -3.6, right: 3.6, top: 4, bottom: -2.4, near: 0.5, far: 16 });
+sol.shadow.bias = -0.0006;
+sol.shadow.normalBias = 0.03;
+cena.add(ceu, sol, sol.target);
+
+let cenarios: Record<Lugar, Cenario>;
+let lugar: Lugar = 'cozinha';
+let dormindo = false;
+let escuro = 0;
+let pronto = false;
+let quadro = 1;
+
+/* corpo simplificado, só para saber onde o dedo encosta */
+const alvo = new THREE.Group();
+const bola = (y: number, r: [number, number, number], z = 0) => {
+  const m = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 14), new THREE.MeshBasicMaterial());
+  m.scale.set(...r);
+  m.position.set(0, y, z);
+  alvo.add(m);
+};
+bola(0.62, [0.68, 0.64, 0.56]);
+bola(1.4, [0.54, 0.52, 0.5]);
+bola(1.28, [0.35, 0.28, 0.4], 0.38);
+alvo.visible = false;
+capi.raiz.add(alvo);
+cena.add(capi.raiz);
+
+/* ---------- partículas ---------- */
+interface Gota { m: THREE.Mesh; v: THREE.Vector3; vida: number; total: number; peso: number }
+const gotas: Gota[] = [];
+const esfera = new THREE.SphereGeometry(1, 12, 9);
+const mats = {
+  espuma: new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.35, emissive: 0x9fb8c8, emissiveIntensity: 0.18 }),
+  bolha: new THREE.MeshPhysicalMaterial({ color: 0xd7f4ff, transparent: true, opacity: 0.42, roughness: 0.05, clearcoat: 1 }),
+  agua: new THREE.MeshStandardMaterial({ color: 0x7ed3f4, transparent: true, opacity: 0.8, roughness: 0.1 }),
+  coracao: new THREE.MeshStandardMaterial({ color: 0xff5e7a, roughness: 0.4, emissive: 0xff3b62, emissiveIntensity: 0.25 }),
+  migalha: new THREE.MeshStandardMaterial({ color: 0xffa63d, roughness: 0.6 }),
+};
+const formaC = new THREE.Shape();
+formaC.moveTo(0, -0.9);
+formaC.bezierCurveTo(-1.5, 0.1, -1, 1.2, 0, 0.45);
+formaC.bezierCurveTo(1, 1.2, 1.5, 0.1, 0, -0.9);
+const geoC = new THREE.ExtrudeGeometry(formaC, { depth: 0.25, bevelSize: 0.14, bevelThickness: 0.14, bevelSegments: 4, curveSegments: 14 });
+geoC.center();
+
+function solta(tipo: keyof typeof mats, p: THREE.Vector3, tam: number, v: THREE.Vector3, vida: number, peso = 0): void {
+  if (gotas.length > 130) return;
+  const m = new THREE.Mesh(tipo === 'coracao' ? geoC : esfera, mats[tipo]);
+  m.position.copy(p);
+  m.scale.setScalar(tam);
+  cena.add(m);
+  gotas.push({ m, v, vida, total: vida, peso });
+}
+const sorte = (a: number) => (Math.random() - 0.5) * a;
+function coracoes(n: number): void {
+  for (let i = 0; i < n; i++) solta('coracao', capi.raiz.position.clone().add(new THREE.Vector3(sorte(1.3), 1.6 + sorte(0.5), 0.75)), 0.065 + Math.random() * 0.04, new THREE.Vector3(sorte(0.5), 0.8 + Math.random() * 0.5, 0), 1.2);
+}
+
+/* espuma presa no corpo */
+const espuma: THREE.Mesh[] = [];
+function ensaboa(p: THREE.Vector3): void {
+  if (espuma.length >= 90) return;
+  const m = new THREE.Mesh(esfera, mats.espuma);
+  capi.raiz.worldToLocal(m.position.copy(p).add(new THREE.Vector3(sorte(0.16), sorte(0.16), sorte(0.06))));
+  m.scale.setScalar(0.05 + Math.random() * 0.065);
+  capi.raiz.add(m);
+  espuma.push(m);
+}
+function semEspuma(): void {
+  for (const m of espuma.splice(0)) capi.raiz.remove(m);
+}
+
+/* ---------- interface ---------- */
+$('#ui').innerHTML = `
+  <header>
+    <div class="linha">
+      <div class="nivel"><b id="nv"></b><span><strong id="nome"></strong><i><u id="xp"></u></i></span></div>
+      <div class="moedas">${I.moeda}<b id="moedas"></b></div>
+      <button class="redondo" id="b-loja" aria-label="Roupinhas">${I.loja}</button>
+      <button class="redondo" id="b-som" aria-label="Som"></button>
+    </div>
+    <div class="medidas">${MEDIDAS.map((m) => `<div class="medida ${m}" id="m-${m}">${I[m]}<i><u></u></i></div>`).join('')}</div>
+  </header>
+  <div id="fala"></div>
+  <div id="aviso"></div>
+  <div id="placar"><span id="vidas"></span><b id="pontos">0</b><button class="redondo" id="b-sair" aria-label="Parar de jogar">${I.fechar}</button></div>
+  <footer>
+    <div id="bandeja"></div>
+    <nav>${LUGARES.map((l) => `<button data-lugar="${l}">${I[l === 'quintal' ? 'quintal' : MEDE[l]]}<span>${NOMES[l]}</span></button>`).join('')}</nav>
+  </footer>
+  <div id="noite"></div>
+  <div id="janela"></div>`;
+
+const fotos: Record<string, string> = {};
+function fotografa(): void {
+  const r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+  r.setSize(160, 160, false);
+  r.toneMapping = THREE.NeutralToneMapping;
+  r.toneMappingExposure = 0.8;
+  const s = new THREE.Scene();
+  const pg = new THREE.PMREMGenerator(r);
+  s.environment = pg.fromScene(new RoomEnvironment(), 0.04).texture;
+  s.environmentIntensity = 0.7;
+  const luz = new THREE.DirectionalLight(0xffffff, 2.6);
+  luz.position.set(-2, 3, 4);
+  s.add(luz);
+  const c = new THREE.PerspectiveCamera(26, 1, 0.1, 30);
+  const tira = (id: string, o: THREE.Object3D, rx = 0.3, ry = -0.5, caixa?: THREE.Box3) => {
+    const g = new THREE.Group();
+    const cx = caixa ?? new THREE.Box3().setFromObject(o);
+    const meio = cx.getCenter(v3());
+    const raio = cx.getSize(v3()).length() / 2;
+    o.position.sub(meio);
+    g.add(o);
+    g.rotation.set(rx, ry, 0);
+    s.add(g);
+    c.position.set(0, 0, raio / Math.sin(0.215));
+    r.render(s, c);
+    fotos[id] = r.domElement.toDataURL('image/png');
+    s.remove(g);
+  };
+  for (const f of COMIDAS) tira(f.id, modelo(`c_${f.id}`));
+  for (const f of ROUPAS) tira(`r_${f.id}`, ESTAMPAS[f.id] ? capi.molde(f.id) : roupa(f.id), f.parte === 'cabeca' ? 0.22 : 0.04, f.parte === 'corpo' ? -0.2 : -0.35, f.parte === 'corpo' ? new THREE.Box3(new THREE.Vector3(-0.72, 0.3, -0.5), new THREE.Vector3(0.72, 1.06, 0.6)) : undefined);
+  tira('esponja', esponja());
+  tira('ducha', ducha(), 0.1, -0.6);
+  pg.dispose();
+  r.dispose();
+  r.forceContextLoss();
+}
+
+function esponja(): THREE.Object3D {
+  const g = new THREE.Group();
+  const a = new THREE.Mesh(new RoundedBoxGeometry(0.44, 0.2, 0.28, 4, 0.06), new THREE.MeshStandardMaterial({ color: 0xffd23f, roughness: 1 }));
+  const b = new THREE.Mesh(new RoundedBoxGeometry(0.44, 0.09, 0.28, 3, 0.03), new THREE.MeshStandardMaterial({ color: 0x43b97f, roughness: 1 }));
+  b.position.y = -0.11;
+  g.add(a, b);
+  return g;
+}
+function ducha(): THREE.Object3D {
+  const g = new THREE.Group();
+  const br = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.25 });
+  const az = new THREE.MeshStandardMaterial({ color: 0x48b4e6, roughness: 0.4 });
+  const c = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.23, 0.13, 28), br);
+  const f = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.03, 28), az);
+  f.position.y = -0.07;
+  const cabo = new THREE.Mesh(new THREE.CapsuleGeometry(0.05, 0.42, 6, 14), br);
+  cabo.position.set(0.24, 0.16, 0);
+  cabo.rotation.z = -1.05;
+  g.add(c, f, cabo);
+  return g;
+}
+
+function pinta(): void {
+  $('#nome').textContent = e.nome || 'Capibara';
+  $('#nv').textContent = String(nivel(e.xp));
+  $('#xp').style.width = `${faltaNivel(e.xp) * 100}%`;
+  $('#moedas').textContent = String(e.moedas);
+  $('#b-som').innerHTML = e.som ? I.som : I.mudo;
+  for (const m of MEDIDAS) {
+    const d = $(`#m-${m}`);
+    d.querySelector('u')!.style.width = `${Math.max(4, e[m])}%`;
+    d.classList.toggle('baixa', e[m] < 30);
+  }
+  document.querySelectorAll<HTMLElement>('nav button').forEach((b) => {
+    const l = b.dataset.lugar as Lugar;
+    b.classList.toggle('ativo', l === lugar);
+    b.classList.toggle('chama', l !== lugar && e[MEDE[l]] < 30);
+  });
+}
+
+let falaFim = 0;
+type Quem = keyof typeof FALAS;
+const um = (...ids: string[]) => ids[Math.floor(Math.random() * ids.length)];
+/** Mostra o balão, fala com voz e mexe a boquinha. */
+function fala(id: string, quem: Quem = 'capi'): Promise<number> {
+  const t = (FALAS[quem] as Record<string, string>)[id];
+  const b = $('#fala');
+  b.textContent = t;
+  b.className = `on ${quem}`;
+  const lido = 1.3 + t.length * 0.062;
+  const boca = quem === 'capi' ? capi : amigos.find((a) => a.especie === quem);
+  capi.falar(0);
+  amigos.forEach((a) => a.falar(0));
+  falaFim = performance.now() + lido * 1000;
+  boca?.falar(lido - 0.8);
+  pede = Math.max(pede, 9);
+  return som.diz(`${quem}_${id}`).then((d) => {
+    if (d) { falaFim = performance.now() + (d + 0.7) * 1000; boca?.falar(d); }
+    return d || lido;
+  });
+}
+
+/* ---------- amigos ---------- */
+const amigos: Capivara[] = [];
+const chamando = new Set<string>();
+const LUGAR_AMIGO: Record<string, [number, number, number]> = { ovelha: [-1.14, 0.1, 0.55], coelho: [1.12, 0.1, 0.52], leao: [-1.78, -1.0, 0.72], jumento: [1.76, -1.0, 0.74] };
+async function chamaAmigos(): Promise<void> {
+  for (const a of AMIGOS) {
+    if (nivel(e.xp) < a.nivel || chamando.has(a.id)) continue;
+    chamando.add(a.id);
+    try {
+      const b = new Capivara(a.id);
+      await b.carregar(`./modelos/${a.id}.bin`);
+      const [x, z, s] = LUGAR_AMIGO[a.id];
+      b.raiz.position.set(x, 0, z);
+      b.raiz.scale.setScalar(s);
+      b.raiz.rotation.y = -x * 0.22;
+      b.humor = 'feliz';
+      b.raiz.visible = lugar === 'quintal' && !jogo;
+      cena.add(b.raiz);
+      amigos.push(b);
+      enquadra();
+      if (leve) b.aliviar();
+    } catch { chamando.delete(a.id); }
+  }
+}
+function tocaAmigo(): boolean {
+  if (lugar !== 'quintal' || jogo) return false;
+  const caixa = new THREE.Box3();
+  const perto = amigos.filter((a) => raio.ray.intersectsBox(caixa.setFromCenterAndSize(a.raiz.position.clone().setY(a.raiz.scale.y), new THREE.Vector3(1.15, 2.1, 1).multiplyScalar(a.raiz.scale.y))))
+    .sort((a, b) => b.raiz.position.z - a.raiz.position.z)[0];
+  if (!perto || perto.especie === 'capi') return false;
+  perto.pular();
+  perto.acenar();
+  ganha('alegria', 3);
+  const vez = (visita[perto.especie] = (visita[perto.especie] ?? -1) + 1);
+  void fala(['oi', 'a', 'b'][vez % 3], perto.especie);
+  return true;
+}
+const visita: Record<string, number> = {};
+let leve = false;
+let avisoT = 0;
+function aviso(t: string): void {
+  $('#aviso').textContent = t;
+  $('#aviso').classList.add('on');
+  clearTimeout(avisoT);
+  avisoT = window.setTimeout(() => $('#aviso').classList.remove('on'), 1900);
+}
+
+function ganha(m: Medida, q: number): void { e[m] = Math.min(100, e[m] + q); }
+function premio(xp: number, moedas = 0): void {
+  const antes = nivel(e.xp);
+  e.xp += xp;
+  e.moedas += moedas;
+  if (nivel(e.xp) > antes) {
+    e.moedas += 20;
+    som.festa();
+    capi.pular();
+    coracoes(8);
+    novidade(nivel(e.xp));
+  } else if (moedas) som.moeda();
+  pinta();
+}
+
+/** Festa de subir de nível: mostra o que chegou de novo. */
+function novidade(n: number): void {
+  const roupas = ROUPAS.filter((r) => r.nivel === n);
+  const amigo = AMIGOS.find((a) => a.nivel === n);
+  void chamaAmigos();
+  setTimeout(() => {
+    if (jogo || dormindo) return;
+    const j = $('#janela');
+    j.className = 'on';
+    j.innerHTML = `<div class="cartao"><h2>Nível ${n}!</h2><p>Você ganhou 20 moedas${amigo ? ` e um amigo novo: <b>${amigo.nome}</b>` : ''}.</p>
+      ${amigo ? `<img class="amigo" src="./amigos/${amigo.id}.webp" alt="">` : ''}
+      ${roupas.length ? `<p class="menor">Chegou na lojinha:</p><div class="chegou">${roupas.map((r) => `<div><img src="${fotos[`r_${r.id}`]}" alt=""><span>${r.nome}</span></div>`).join('')}</div>` : ''}
+      <button class="acao verde" id="b-oba"><span>Oba!</span></button></div>`;
+    $('#b-oba').onclick = () => { fechaJanela(); if (amigo) { vai('quintal'); setTimeout(() => void fala('oi', amigo.id), 700); } };
+    void fala(amigo ? 'amigo' : 'nivel');
+  }, $('#janela').classList.contains('on') ? 0 : 900);
+}
+
+let ferramenta: 'esponja' | 'ducha' | null = null;
+function bandeja(): void {
+  const b = $('#bandeja');
+  b.className = lugar;
+  if (lugar === 'cozinha') {
+    b.innerHTML = COMIDAS.map((f) => `<button class="item" data-comida="${f.id}" aria-label="${f.nome}"><img src="${fotos[f.id]}" alt="" draggable="false"><span>${f.preco ? `${I.moeda}${f.preco}` : 'Grátis'}</span></button>`).join('');
+  } else if (lugar === 'banho') {
+    b.innerHTML = `<button class="item grande" data-ferramenta="esponja"><img src="${fotos.esponja}" alt="" draggable="false"><span>Esfregar</span></button><button class="item grande" data-ferramenta="ducha"><img src="${fotos.ducha}" alt="" draggable="false"><span>Enxaguar</span></button>`;
+  } else if (lugar === 'quarto') {
+    b.innerHTML = `${dormindo ? '' : `<button class="acao ouro" id="b-orar">${I.orar}<span>Orar</span></button>`}<button class="acao" id="b-dormir">${I.sono}<span>${dormindo ? 'Acordar' : 'Dormir'}</span></button>`;
+    if (!dormindo) $('#b-orar').onclick = ora;
+    $('#b-dormir').onclick = () => (dormindo ? acorda() : dorme());
+  } else {
+    b.innerHTML = `<button class="acao verde" id="b-jogar"><img src="${fotos.laranja}" alt=""><span>Pegar laranjas</span></button>`;
+    $('#b-jogar').onclick = comeca;
+  }
+}
+
+function vai(l: Lugar): void {
+  if (jogo) return;
+  if (dormindo) acorda();
+  larga();
+  lugar = l;
+  semEspuma();
+  for (const x of LUGARES) cenarios[x].grupo.visible = x === l;
+  for (const a of amigos) a.raiz.visible = l === 'quintal';
+  cena.background = new THREE.Color(cenarios[l].ceu);
+  cena.fog = l === 'quintal' ? new THREE.Fog(cenarios[l].ceu, 17, 46) : null;
+  capi.raiz.position.set(0, l === 'banho' ? 0.1 : 0, 0);
+  capi.raiz.rotation.set(0, 0, 0);
+  capi.molhado = 0;
+  veste();
+  som.toca(l === 'quintal' ? 'quintal' : 'casa');
+  bandeja();
+  enquadra();
+  pinta();
+  if (!pronto) return;
+  if (l === 'cozinha') void fala(e.fome < 60 ? um('fome1', 'fome2', 'fome3') : 'cozinha');
+  if (l === 'banho') void fala(e.banho < 60 ? um('banho1', 'banho2') : 'agua');
+  if (l === 'quintal') void fala('quintal');
+  if (l === 'quarto') void fala(e.sono < 60 ? um('sono1', 'sono2') : 'quarto');
+}
+
+function dorme(): void {
+  if (e.sono > 97) { void fala('semsono'); capi.negar(); som.nao(); return; }
+  void fala('boanoite');
+  dormindo = true;
+  document.body.classList.add('dormindo');
+  setTimeout(() => { if (dormindo) som.pausa(true); }, 2600);
+  bandeja();
+}
+function acorda(): void {
+  if (!dormindo) return;
+  dormindo = false;
+  document.body.classList.remove('dormindo');
+  som.pausa(false);
+  if (lugar === 'quarto') bandeja();
+  capi.pular();
+  som.cuic();
+  void fala('bomdia');
+  if (e.sono > 80) premio(5, 3);
+}
+
+/** Oração curtinha e um versículo. A primeira do dia vale moedas. */
+async function ora(): Promise<void> {
+  if (capi.ocupada && document.body.classList.contains('orando')) return;
+  document.body.classList.add('orando');
+  capi.orar(9);
+  const d = await fala('oracao');
+  capi.orar(d + 0.3);
+  setTimeout(() => {
+    document.body.classList.remove('orando');
+    if (lugar !== 'quarto' || jogo || dormindo) return;
+    const hoje = new Date().toLocaleDateString('pt-BR');
+    const primeira = e.orou !== hoje;
+    e.orou = hoje;
+    ganha('alegria', 10);
+    coracoes(6);
+    const [t, ref] = VERSICULOS[Math.floor(Date.now() / 864e5) % VERSICULOS.length];
+    const j = $('#janela');
+    j.className = 'on';
+    j.innerHTML = `<div class="cartao versiculo"><h2>Versículo do dia</h2><blockquote>${t}</blockquote><cite>${ref}</cite>${primeira ? `<p class="menor">Você ganhou 10 moedas.</p>` : ''}<button class="acao verde" id="b-amem"><span>Amém</span></button></div>`;
+    $('#b-amem').onclick = () => { fechaJanela(); if (primeira) premio(8, 10); gravar(e); };
+  }, (d + 0.4) * 1000);
+}
+
+/* ---------- roupinhas ---------- */
+let aba: Parte = 'cabeca';
+function veste(): void {
+  capi.topo.clear();
+  capi.olhosAcessorio.clear();
+  if (lugar === 'banho') { capi.vestir(''); return; } // banho é sem roupa
+  if (e.usa.cabeca) capi.topo.add(roupa(e.usa.cabeca));
+  if (e.usa.rosto) capi.olhosAcessorio.add(roupa(e.usa.rosto));
+  capi.vestir(e.usa.corpo);
+}
+function fechaJanela(): void { $('#janela').className = ''; $('#janela').innerHTML = ''; }
+function abreLoja(): void {
+  if (jogo) return;
+  if (dormindo) acorda();
+  const j = $('#janela');
+  j.className = 'on';
+  j.innerHTML = `<div class="cartao"><button class="redondo fechar" aria-label="Fechar">${I.fechar}</button><h2>Roupinhas</h2><div class="saldo">${I.moeda}<b>${e.moedas}</b></div><div class="abas">${([['cabeca', 'Cabeça'], ['corpo', 'Camisetas'], ['rosto', 'Óculos']] as [Parte, string][]).map(([p, n]) => `<button data-aba="${p}" class="${p === aba ? 'ativo' : ''}">${n}</button>`).join('')}</div><div class="grade">${ROUPAS.filter((r) => r.parte === aba).map((r) => {
+    const preso = r.nivel > nivel(e.xp);
+    const tem = e.tem.includes(r.id);
+    const usa = e.usa[r.parte] === r.id;
+    return `<button data-roupa="${r.id}" class="${usa ? 'usa' : ''} ${preso ? 'preso' : ''} ${!tem && e.moedas < r.preco ? 'caro' : ''}"><img src="${fotos[`r_${r.id}`]}" alt=""><strong>${r.nome}</strong><span>${preso ? `Nível ${r.nivel}` : usa ? 'Tirar' : tem ? 'Usar' : `${I.moeda}${r.preco}`}</span></button>`;
+  }).join('')}</div></div>`;
+  j.querySelector<HTMLElement>('.fechar')!.onclick = fechaJanela;
+  j.querySelectorAll<HTMLElement>('[data-aba]').forEach((b) => { b.onclick = () => { aba = b.dataset.aba as Parte; som.toque(); abreLoja(); }; });
+  j.querySelectorAll<HTMLElement>('[data-roupa]').forEach((b) => {
+    b.onclick = () => {
+      const r = ROUPAS.find((x) => x.id === b.dataset.roupa)!;
+      if (r.nivel > nivel(e.xp)) { som.nao(); aviso(`Libera no nível ${r.nivel}. Cuide de mim e brinque comigo!`); return; }
+      if (!e.tem.includes(r.id)) {
+        if (e.moedas < r.preco) { som.nao(); aviso(`Faltam ${r.preco - e.moedas} moedas. Pegue laranjas no quintal!`); return; }
+        e.moedas -= r.preco;
+        e.tem.push(r.id);
+        e.usa[r.parte] = r.id;
+        som.festa();
+        capi.pular();
+        ganha('alegria', 10);
+        void fala(um('roupa1', 'roupa2'));
+      } else {
+        e.usa[r.parte] = e.usa[r.parte] === r.id ? '' : r.id;
+        som.toque();
+      }
+      veste();
+      gravar(e);
+      pinta();
+      abreLoja();
+    };
+  });
+}
+function perguntaNome(): void {
+  const j = $('#janela');
+  j.className = 'on inicio';
+  j.innerHTML = `<form class="cartao"><h1>Oi!</h1><p>Sou sua capivara.<br>Qual vai ser o meu nome?</p><input maxlength="12" autocomplete="off" aria-label="Nome da capivara" placeholder="Capibara"><button class="acao verde" type="submit"><span>Vamos lá</span></button></form>`;
+  j.querySelector('form')!.onsubmit = (ev) => {
+    ev.preventDefault();
+    e.nome = j.querySelector('input')!.value.trim().slice(0, 12) || 'Capibara';
+    fechaJanela();
+    som.destravar();
+    capi.acenar();
+    som.cuic();
+    pinta();
+    gravar(e);
+    void fala('nome').then((d) => setTimeout(() => { if (lugar === 'cozinha' && !jogo) void fala('fome3'); }, (d + 0.5) * 1000));
+  };
+}
+
+/* ---------- dedo: comida, esponja, chuveiro, carinho ---------- */
+const dedo = new THREE.Vector2();
+const raio = new THREE.Raycaster();
+const plano = new THREE.Plane(new THREE.Vector3(0, 0, 1), -1.15);
+const naMao = v3();
+let segurando: THREE.Object3D | null = null;
+let comida: (typeof COMIDAS)[number] | null = null;
+let voando = 0;
+let inicioToque = { x: 0, y: 0, t: 0 };
+let apertado = false;
+let mimo = 0;
+let ultimo = { x: 0, y: 0 };
+
+function mira(ev: PointerEvent): void {
+  dedo.set((ev.clientX / innerWidth) * 2 - 1, 1 - (ev.clientY / innerHeight) * 2);
+  raio.setFromCamera(dedo, cam);
+  raio.ray.intersectPlane(plano, naMao);
+}
+const encosta = () => {
+  alvo.updateWorldMatrix(true, true);
+  return raio.intersectObjects(alvo.children, false)[0]?.point ?? null;
+};
+function larga(): void {
+  if (segurando) cena.remove(segurando);
+  segurando = null;
+  comida = null;
+  ferramenta = null;
+  voando = 0;
+  capi.abrirBoca(0);
+  document.querySelectorAll('.item.pego').forEach((x) => x.classList.remove('pego'));
+}
+function pega(b: HTMLElement): void {
+  larga();
+  b.classList.add('pego');
+  if (b.dataset.comida) {
+    comida = COMIDAS.find((c) => c.id === b.dataset.comida)!;
+    segurando = modelo(`c_${comida.id}`, 0.42);
+    segurando.rotation.set(0.25, -0.4, 0);
+  } else {
+    ferramenta = b.dataset.ferramenta as 'esponja' | 'ducha';
+    segurando = ferramenta === 'esponja' ? esponja() : ducha();
+  }
+  segurando.position.copy(naMao);
+  cena.add(segurando);
+  som.toque();
+}
+function come(): void {
+  const c = comida!;
+  larga();
+  if (e.moedas < c.preco) { som.nao(); capi.negar(); aviso(`Faltam ${c.preco - e.moedas} moedas`); void fala('moedas'); return; }
+  if (e.fome > 96) { som.nao(); capi.negar(); void fala('cheia'); return; }
+  e.moedas -= c.preco;
+  ganha('fome', c.fome);
+  ganha('alegria', c.alegria);
+  e.banho = Math.max(0, e.banho - 2);
+  capi.comer();
+  som.mastiga();
+  const p = capi.pontoBoca(v3());
+  for (let i = 0; i < 9; i++) solta('migalha', p.clone().add(new THREE.Vector3(sorte(0.2), 0, 0.12)), 0.018 + Math.random() * 0.018, new THREE.Vector3(sorte(1.4), 0.8 + Math.random(), 0.5), 0.8, 5);
+  setTimeout(() => { void fala(um('comeu1', 'comeu2', 'comeu3')); coracoes(3); }, 1100);
+  premio(3);
+}
+
+addEventListener('pointerdown', (ev) => {
+  if (!pronto) return;
+  som.destravar();
+  mira(ev);
+  apertado = true;
+  inicioToque = { x: ev.clientX, y: ev.clientY, t: performance.now() };
+  ultimo = { x: ev.clientX, y: ev.clientY };
+  if (jogo || $('#janela').classList.contains('on')) return;
+  const b = (ev.target as HTMLElement).closest<HTMLElement>('.item');
+  if (b) pega(b);
+});
+addEventListener('pointermove', (ev) => {
+  if (!pronto) return;
+  mira(ev);
+  const andou = Math.hypot(ev.clientX - ultimo.x, ev.clientY - ultimo.y);
+  ultimo = { x: ev.clientX, y: ev.clientY };
+  // na fila de comidas, arrastar para o lado só passa a fila
+  if (comida && !voando && lugar === 'cozinha') {
+    const dx = Math.abs(ev.clientX - inicioToque.x);
+    const dy = inicioToque.y - ev.clientY;
+    if (dx > 12 && dy < 10 && performance.now() - inicioToque.t < 260) larga();
+  }
+  if (jogo || segurando || !apertado || dormindo || (ev.target as HTMLElement).id !== 'tela') return;
+  if (encosta()) {
+    mimo += andou;
+    if (mimo > 60) {
+      if (!capi.noCarinho) { som.cuic(); if (!capi.ocupada) void fala(um('carinho1', 'carinho2', 'carinho3')); }
+      capi.acariciar();
+      ganha('alegria', 0.6);
+      if (mimo > 200) { mimo = 61; coracoes(1); }
+    }
+  }
+});
+function solto(ev: PointerEvent): void {
+  if (!apertado) return;
+  apertado = false;
+  mimo = 0;
+  const toque = Math.hypot(ev.clientX - inicioToque.x, ev.clientY - inicioToque.y) < 12;
+  if (comida && segurando) {
+    if (toque) { voando = 0.001; return; }
+    if (capi.pontoBoca(v3()).distanceTo(segurando.position) < 0.95) come();
+    else larga();
+    return;
+  }
+  if (ferramenta) {
+    if (toque) aviso(ferramenta === 'esponja' ? 'Arraste a esponja na capivara' : 'Arraste o chuveirinho na capivara');
+    larga();
+    return;
+  }
+  if (!toque || jogo || dormindo || (ev.target as HTMLElement).id !== 'tela') return;
+  if (!encosta()) tocaAmigo();
+  else {
+    if (!capi.ocupada) void fala(um('papo1', 'papo2', 'papo3', 'papo4', 'carinho1', 'carinho3'));
+    capi.pular();
+    som.cuic();
+    ganha('alegria', 2);
+    coracoes(2);
+    pinta();
+  }
+}
+addEventListener('pointerup', solto);
+addEventListener('pointercancel', () => { apertado = false; if (!voando) larga(); });
+addEventListener('contextmenu', (ev) => ev.preventDefault());
+
+let somBanho = 0;
+let limpou = false;
+function banho(dt: number): void {
+  if (!ferramenta || !segurando) return;
+  const p = encosta();
+  somBanho -= dt;
+  if (ferramenta === 'esponja') {
+    if (!p) return;
+    segurando.position.copy(p).add(new THREE.Vector3(0, 0, 0.12));
+    segurando.rotation.z = Math.sin(performance.now() / 70) * 0.25;
+    if (!espuma.length) void fala('sabao');
+    if (Math.random() < dt * 34) ensaboa(p);
+    if (Math.random() < dt * 9) solta('bolha', p.clone().add(new THREE.Vector3(sorte(0.4), 0.1, 0.25)), 0.03 + Math.random() * 0.06, new THREE.Vector3(sorte(0.5), 0.55, 0.1), 1.6);
+    ganha('banho', dt * 9);
+    capi.sujeira = Math.max(0, capi.sujeira - dt * 0.35);
+    limpou = false;
+    if (somBanho <= 0) { som.bolha(); somBanho = 0.13; }
+  } else {
+    segurando.position.z = 1.0;
+    const o = segurando.position;
+    for (let i = 0; i < 2; i++) solta('agua', o.clone().add(new THREE.Vector3(sorte(0.32), -0.12, sorte(0.2) - 0.25)), 0.016 + Math.random() * 0.012, new THREE.Vector3(sorte(0.3), -2.4, -0.5), 0.62, 5);
+    if (somBanho <= 0) { som.agua(); somBanho = 0.2; }
+    const perto = Math.abs(o.x - capi.raiz.position.x) < 0.95;
+    if (!perto) return;
+    capi.molhado = 1;
+    for (let i = espuma.length - 1; i >= 0; i--) {
+      const w = espuma[i].getWorldPosition(v3());
+      if (w.y < o.y + 0.1 && Math.abs(w.x - o.x) < 0.42) {
+        espuma[i].position.y -= dt * 0.9;
+        espuma[i].scale.multiplyScalar(1 - dt * 3.2);
+        if (espuma[i].scale.x < 0.022) { capi.raiz.remove(espuma[i]); espuma.splice(i, 1); }
+      }
+    }
+    if (!espuma.length && !limpou && e.banho > 60) {
+      limpou = true;
+      e.banho = 100;
+      void fala('limpa');
+      coracoes(7);
+      som.festa();
+      premio(8, 5);
+      setTimeout(() => { capi.molhado = 0; }, 2600);
+    }
+  }
+}
+
+/* ---------- joguinho: pegar laranjas ---------- */
+interface Cai { o: THREE.Object3D; tipo: 'laranja' | 'melancia' | 'cacto'; v: number }
+let jogo: { itens: Cai[]; pontos: number; vidas: number; t: number; prox: number; x: number } | null = null;
+let largura = 1.4;
+
+function placar(): void {
+  $('#pontos').textContent = String(jogo?.pontos ?? 0);
+  $('#vidas').innerHTML = Array.from({ length: 3 }, (_, i) => `<i class="${i < (jogo?.vidas ?? 0) ? '' : 'foi'}">${I.vida}</i>`).join('');
+}
+function comeca(): void {
+  if (e.sono < 8) { void fala('cansada'); capi.negar(); som.nao(); return; }
+  fechaJanela();
+  jogo = { itens: [], pontos: 0, vidas: 3, t: 0, prox: 0.9, x: 0 };
+  document.body.classList.add('jogando');
+  for (const a of amigos) a.raiz.visible = false;
+  void fala('jogo');
+  placar();
+  enquadra();
+  aviso('Arraste o dedo. Cuidado com o cacto!');
+}
+function termina(): void {
+  if (!jogo) return;
+  const p = jogo.pontos;
+  for (const i of jogo.itens) cena.remove(i.o);
+  jogo = null;
+  document.body.classList.remove('jogando');
+  capi.raiz.position.set(0, 0, 0);
+  capi.raiz.rotation.y = 0;
+  for (const a of amigos) a.raiz.visible = true;
+  enquadra();
+  const novo = p > e.recorde;
+  e.recorde = Math.max(e.recorde, p);
+  ganha('alegria', Math.min(45, 8 + p));
+  e.sono = Math.max(0, e.sono - 6);
+  e.fome = Math.max(0, e.fome - 4);
+  e.banho = Math.max(0, e.banho - 8);
+  const subiu = nivel(e.xp + Math.min(30, p)) > nivel(e.xp);
+  if (subiu) $('#janela').className = '';
+  premio(Math.min(30, p), p);
+  gravar(e);
+  if (subiu) return;
+  void fala(novo && p ? 'recorde' : 'fim');
+  const j = $('#janela');
+  j.className = 'on';
+  j.innerHTML = `<div class="cartao fim"><h2>${novo && p ? 'Novo recorde!' : 'Muito bem!'}</h2><div class="total"><img src="${fotos.laranja}" alt=""><b>${p}</b></div><p>Você ganhou ${p} ${p === 1 ? 'moeda' : 'moedas'}.<br>Recorde: ${e.recorde}</p><button class="acao verde" id="b-denovo"><span>Jogar de novo</span></button><button class="texto" id="b-chega">Voltar</button></div>`;
+  $('#b-denovo').onclick = comeca;
+  $('#b-chega').onclick = fechaJanela;
+}
+function jogando(dt: number): number {
+  const j = jogo!;
+  j.t += dt;
+  if (apertado) j.x = THREE.MathUtils.clamp(naMao.x * 1.12, -largura, largura);
+  const antes = capi.raiz.position.x;
+  capi.raiz.position.x += (j.x - antes) * (1 - Math.exp(-dt * 11));
+  const vel = (capi.raiz.position.x - antes) / Math.max(dt, 0.001);
+  capi.raiz.rotation.y += (THREE.MathUtils.clamp(vel * 0.16, -0.75, 0.75) - capi.raiz.rotation.y) * (1 - Math.exp(-dt * 10));
+  j.prox -= dt;
+  if (j.prox <= 0) {
+    const s = Math.random();
+    const tipo = j.t > 5 && s < Math.min(0.38, 0.16 + j.t * 0.004) ? 'cacto' : s > 0.92 ? 'melancia' : 'laranja';
+    const o = modelo(`c_${tipo}`, tipo === 'laranja' ? 0.36 : tipo === 'melancia' ? 0.6 : 0.62, (Math.random() * 2 - 1) * largura, 5.2, 0.25);
+    cena.add(o);
+    j.itens.push({ o, tipo, v: Math.min(4.6, 1.9 + j.t * 0.035) });
+    j.prox = Math.max(0.42, 1.05 - j.t * 0.009);
+  }
+  let perto = 0;
+  for (let i = j.itens.length - 1; i >= 0; i--) {
+    const it = j.itens[i];
+    it.o.position.y -= it.v * dt;
+    if (it.tipo !== 'cacto') it.o.rotation.z += dt * 2;
+    const dx = Math.abs(it.o.position.x - capi.raiz.position.x);
+    const y = it.o.position.y;
+    if (it.tipo !== 'cacto' && dx < 0.8 && y < 3 && y > 1) perto = 1;
+    if (y < 1.75 && y > 0.7 && dx < 0.58) {
+      if (it.tipo === 'cacto') {
+        j.vidas--;
+        som.ai();
+        if (j.vidas > 0) void fala('ai');
+        capi.negar();
+        document.body.classList.remove('bateu');
+        void document.body.offsetWidth;
+        document.body.classList.add('bateu');
+      } else {
+        j.pontos += it.tipo === 'melancia' ? 3 : 1;
+        som.moeda();
+        for (let k = 0; k < 6; k++) solta('migalha', it.o.position.clone(), 0.03, new THREE.Vector3(sorte(2.4), 1.2 + Math.random(), 0.6), 0.6, 6);
+      }
+      cena.remove(it.o);
+      j.itens.splice(i, 1);
+      placar();
+    } else if (y < -0.1) {
+      cena.remove(it.o);
+      j.itens.splice(i, 1);
+    }
+  }
+  capi.abrirBoca(perto);
+  if (j.vidas <= 0) { capi.abrirBoca(0); termina(); return 0; }
+  return Math.min(1, Math.abs(vel) * 0.45);
+}
+
+/* ---------- câmera e laço ---------- */
+function enquadra(): void {
+  const a = innerWidth / innerHeight;
+  cam.aspect = a;
+  rend.setSize(innerWidth, innerHeight, false);
+  const fora = lugar === 'quintal';
+  const alto = jogo ? 5.1 : fora ? 4.5 : 3.95;
+  const largo = jogo ? 3.5 : fora ? (amigos.length > 2 ? 4.25 : 3.4) : 2.5;
+  const d = Math.max(alto, largo / a) / 2 / Math.tan(THREE.MathUtils.degToRad(cam.fov / 2));
+  cam.position.set(0, jogo ? 2.5 : 1.75, d + 0.4);
+  cam.lookAt(0, jogo ? 2.0 : 1.12, 0);
+  cam.updateProjectionMatrix();
+  largura = Math.min(2.4, Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)) * a * d - 0.55);
+}
+addEventListener('resize', enquadra);
+
+let antes = performance.now();
+const delta = () => { const a = performance.now(); const d = (a - antes) / 1000; antes = a; return d; };
+let semDesenho = false; // só para testes
+let salva = 0;
+let pede = 7;
+let lentos = 0;
+let zz = 0;
+function passo(dt: number): void {
+  const agora = performance.now();
+  if (!jogo) gastar(e, dt, dormindo);
+  const andando = jogo ? jogando(dt) : 0;
+
+  if (segurando && !voando) segurando.position.lerp(naMao, 1 - Math.exp(-dt * 28));
+  if (comida && segurando) {
+    const boca = capi.pontoBoca(v3());
+    if (voando) {
+      voando += dt * 1.9;
+      segurando.position.lerp(boca, Math.min(1, voando * 0.22));
+      segurando.position.y += Math.sin(Math.min(1, voando) * Math.PI) * 0.03;
+    }
+    capi.abrirBoca(voando || boca.distanceTo(segurando.position) < 1.25 ? 1 : 0);
+    if (voando >= 1) come();
+  }
+  if (lugar === 'banho') banho(dt);
+
+  const media = MEDIDAS.reduce((s, m) => s + e[m], 0) / 4;
+  const pior = Math.min(...MEDIDAS.map((m) => e[m]));
+  capi.humor = dormindo ? 'dormindo' : pior < 14 ? 'triste' : media > 72 ? 'feliz' : 'normal';
+  if (lugar !== 'banho' || !ferramenta) capi.sujeira = THREE.MathUtils.clamp((62 - e.banho) / 55, 0, 1);
+  if (apertado || segurando) {
+    const c = capi.raiz.position.clone().setY(1.4).project(cam);
+    capi.olhar.set(THREE.MathUtils.clamp((dedo.x - c.x) * 1.3, -1, 1), THREE.MathUtils.clamp((dedo.y - c.y) * 1.3, -1, 1));
+  } else capi.olhar.set(Math.sin(agora / 2300) * 0.35, Math.sin(agora / 3100) * 0.15);
+  if (jogo) capi.olhar.set(0, 0.5);
+  capi.atualizar(dt, andando);
+  if (lugar === 'quintal' && !jogo) amigos.forEach((a, i) => { a.olhar.set(Math.sin(agora / 1900 + i * 2) * 0.5, 0.1); a.atualizar(dt); if (!a.ocupada && Math.random() < dt * 0.07) a.pular(); });
+
+  for (let i = gotas.length - 1; i >= 0; i--) {
+    const g = gotas[i];
+    g.vida -= dt;
+    g.v.y -= g.peso * dt;
+    g.m.position.addScaledVector(g.v, dt);
+    if (g.m.geometry === geoC) { g.m.position.x += Math.sin(agora / 180 + i) * dt * 0.25; g.m.scale.setScalar(0.085 * Math.min(1, (g.vida / g.total) * 2.5)); }
+    if (g.vida <= 0) { cena.remove(g.m); gotas.splice(i, 1); }
+  }
+
+  escuro += ((dormindo ? 1 : 0) - escuro) * (1 - Math.exp(-dt * 3));
+  sol.intensity = 2.5 - escuro * 2.2;
+  ceu.intensity = 0.75 - escuro * 0.45;
+  cena.environmentIntensity = 0.3 - escuro * 0.2;
+  ceu.color.setRGB(1 - escuro * 0.45, 1 - escuro * 0.35, 1);
+  $('#noite').style.opacity = String(escuro);
+  if (lugar === 'quarto') ((cenarios.quarto.grupo.getObjectByName('vidro') as THREE.Mesh).material as THREE.MeshBasicMaterial).color.setRGB(1 - escuro * 0.85, 1 - escuro * 0.8, 1 - escuro * 0.55);
+  if (dormindo) {
+    zz -= dt;
+    if (zz <= 0) {
+      zz = 1.1;
+      const z = document.createElement('b');
+      z.textContent = 'z';
+      z.style.left = `${54 + Math.random() * 8}%`;
+      $('#noite').append(z);
+      setTimeout(() => z.remove(), 2600);
+    }
+    if (e.sono >= 100) acorda();
+  }
+
+  cenarios[lugar].anima?.(agora / 1000);
+  if (falaFim && agora > falaFim) { $('#fala').classList.remove('on'); falaFim = 0; }
+  pede -= dt;
+  if (pede <= 0 && !dormindo && !jogo && !segurando && !$('#janela').classList.contains('on')) {
+    pede = 11;
+    const m = MEDIDAS.reduce((a, b) => (e[a] < e[b] ? a : b));
+    if (e[m] < 45) { void fala({ fome: um('fome1', 'fome1', 'fome2'), banho: um('banho1', 'banho2'), alegria: um('brincar1', 'brincar2'), sono: um('sono1', 'sono2') }[m]); }
+    else { capi.acenar(); const a = lugar === 'quintal' ? amigos[Math.floor(Math.random() * amigos.length)] : null; if (a && a.especie !== 'capi' && Math.random() < 0.6) { a.pular(); void fala(um('a', 'b'), a.especie); } else void fala(um('papo1', 'papo2', 'papo3', 'papo4', 'carinho3')); }
+  }
+  salva += dt;
+  if (salva > 3) { salva = 0; gravar(e); pinta(); }
+}
+function laco(): void {
+  requestAnimationFrame(laco);
+  const bruto = delta();
+  passo(Math.min(bruto, 0.05));
+  if (!semDesenho) rend.render(cena, cam);
+  // celular mais simples: baixa a nitidez até ficar fluido
+  if (++quadro > 60 && bruto > 0.03 && bruto < 0.5) lentos++; else lentos = Math.max(0, lentos - 0.5);
+  if (lentos > 40 && !leve) { leve = true; capi.aliviar(); amigos.forEach((a) => a.aliviar()); lentos = 0; }
+  else if (lentos > 40 && nitidez > 1) { nitidez = Math.max(1, nitidez - 0.35); rend.setPixelRatio(nitidez); enquadra(); lentos = 0; }
+}
+
+document.addEventListener('visibilitychange', () => {
+  if (!pronto) return;
+  if (document.hidden) { gravar(e); som.pausa(true); }
+  else { Object.assign(e, ler()); delta(); if (!dormindo) som.pausa(false); pinta(); }
+});
+$('#b-loja').onclick = abreLoja;
+$('#b-som').onclick = () => { e.som = !e.som; som.liga(e.som); pinta(); gravar(e); };
+$('#b-sair').onclick = termina;
+document.querySelectorAll<HTMLElement>('nav button').forEach((b) => { b.onclick = () => { som.toque(); vai(b.dataset.lugar as Lugar); }; });
+
+async function inicia(): Promise<void> {
+  await Promise.all([carregarModelos(), capi.carregar('./modelos/capivara.bin')]);
+  cenarios = montar();
+  for (const l of LUGARES) cena.add(cenarios[l].grupo);
+  fotografa();
+  veste();
+  vai('cozinha');
+  pronto = true;
+  document.body.classList.add('pronto');
+  if (!e.nome) perguntaNome();
+  else { capi.acenar(); addEventListener('pointerdown', () => { if (!capi.ocupada) void fala('oi'); }, { once: true }); }
+  laco();
+  void chamaAmigos();
+}
+inicia().catch((err) => { console.error(err); document.body.classList.add('erro'); });
+/** Foto de um amigo para os cartões (usada só ao gerar public/amigos). */
+function retrato(id: string): string {
+  const a = amigos.find((x) => x.especie === id)!;
+  const c = new THREE.PerspectiveCamera(26, 1, 0.1, 40);
+  const s = a.raiz.scale.x;
+  const p = a.raiz.position;
+  const vis = cena.children.filter((o) => o !== a.raiz && !(o as THREE.Light).isLight && o.visible);
+  vis.forEach((o) => { o.visible = false; });
+  a.raiz.visible = true;
+  const [fundo, nevoa] = [cena.background, cena.fog];
+  cena.background = new THREE.Color(0xffefcf);
+  cena.fog = null;
+  a.raiz.rotation.y = 0;
+  c.position.set(p.x, 1.3 * s, p.z + 6.6 * s);
+  c.lookAt(p.x, 1.25 * s, p.z);
+  rend.setPixelRatio(1);
+  rend.setSize(420, 420, false);
+  rend.render(cena, c);
+  const url = tela.toDataURL('image/webp', 0.88);
+  vis.forEach((o) => { o.visible = true; });
+  [cena.background, cena.fog] = [fundo, nevoa];
+  rend.setPixelRatio(nitidez);
+  enquadra();
+  return url;
+}
+if (import.meta.env.DEV || new URLSearchParams(location.search).has('teste')) Object.assign(window, { __capi: { e, capi, cam, passo, vai, amigos, fala, veste, chamaAmigos, premio, desenha: (v: boolean) => { semDesenho = !v; }, retrato, jogo: () => jogo } });
