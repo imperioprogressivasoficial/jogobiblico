@@ -114,7 +114,7 @@ You are continuing work from a previous chat. That chat is gone; this file is th
 | Cenário, cores, lobby, cadastro | visual novo | `game/scenery/`, `OnboardingScreen.tsx` | Nature MegaKit |
 | Ovelhas, casas de Belém, tendas e pedras | a fazer | — | ainda feitas em código |
 | Logo | provisória (opção 3) | logo-universo.webp | aguardando escolha/nome |
-| Golias 3D | aguardando | tarefa agendada 24/12 13:04Z | sem ele aparece o provisório |
+| Golias 3D | aguardando o limite diário da Higgsfield (umas 5 gerações/dia; 203 créditos em 24/12) | tarefa agendada 25/12 00:06Z (21h06 de 24/12 na Bahia): arte sem lança → 3D com esqueleto, 44 créditos | sem ele aparece o provisório |
 | Landing | desatualizada | `landing/*.html` | ainda fala do Mundo Aberto e de outros heróis; acertar junto com a publicação |
 
 ## 11. Next steps
