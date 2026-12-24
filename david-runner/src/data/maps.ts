@@ -212,7 +212,6 @@ export const MAPS: MapDef[] = [
         { id: 'pinheiro', weight: 2 },
         { id: 'arbustos', weight: 3 },
         { id: 'rochas', weight: 2 },
-        { id: 'rebanho', weight: 2 },
         { id: 'acampamento', weight: 2 },
       ],
       catalog: {

@@ -488,9 +488,15 @@ export class GameEngine {
 
   /** Obstáculo destruído por um poder: arremessado em pedaços, com pontos. */
   private destroyObstacle(o: ActiveObstacle, points: number): void {
+    if (o.sheep) {
+      // o Davi é pastor: a ovelha só leva um susto e sai correndo
+      this.obstacles.scare(o);
+      this.particles.burst(o.x, 0.2, o.mesh.position.z, '#d9c49a', 8, 2.5, 1);
+      return;
+    }
     o.hit = true;
     const z = o.mesh.position.z;
-    this.fire.fling(o.mesh, o.mesh.position.x, z, this.player.x);
+    this.fire.fling(o.mesh as THREE.Mesh, o.mesh.position.x, z, this.player.x);
     o.mesh.visible = false;
     this.particles.burst(o.mesh.position.x, 0.9, z, this.chariot.def.color, 16, 6, 3);
     this.particles.burst(o.mesh.position.x, 0.6, z, '#ffffff', 8, 4, 2);
@@ -696,7 +702,8 @@ export class GameEngine {
           p.setShield(false);
           p.invulnerable = 1.2;
           hit.obstacle.hit = true;
-          hit.obstacle.mesh.visible = false;
+          if (hit.obstacle.sheep) this.obstacles.scare(hit.obstacle);
+          else hit.obstacle.mesh.visible = false;
           this.particles.burst(hit.obstacle.x, 1, 0, '#8fd0ff', 24, 6, 2);
           this.cameraCtl.addShake(0.4);
           audio.play('shieldBreak');

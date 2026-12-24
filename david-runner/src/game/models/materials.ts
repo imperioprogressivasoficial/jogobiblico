@@ -155,6 +155,12 @@ export const Materials = {
     'dr-character',
     { aoMin: 0.82, aoHeight: 0.28, rim: 0.55, saturation: 0.72 },
   ),
+  /** Bichos do rebanho: lã clara, na cor original. */
+  animal: stylize(
+    new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, metalness: 0, color: new THREE.Color(1.12, 1.08, 1.02) }),
+    'dr-animal',
+    { aoMin: 0.8, aoHeight: 0.3, rim: 0.4 },
+  ),
   backdrop: new THREE.MeshBasicMaterial({ vertexColors: true, fog: false }),
   /** Nuvens fofas: iluminação "embrulhada", borda prateada e névoa no horizonte. */
   cloud: new THREE.ShaderMaterial({

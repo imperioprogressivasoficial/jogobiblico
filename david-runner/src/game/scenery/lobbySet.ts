@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { Rng } from '../rng';
+import { Sheep } from '../models/Sheep';
 import { buildPatch, natureMaterial, type KitPiece, type Placement } from './natureKit';
 
 /**
@@ -22,11 +23,11 @@ export function lobbyGround(x: number, z: number): number {
   return k * (roll + 2.6 + d * 0.035);
 }
 
-/** Lugares bons para os bichos do rebanho (usados quando houver ovelhas no jogo). */
-export const LOBBY_ANCHORS: { x: number; z: number; ry: number }[] = [
-  { x: -2.3, z: 3.4, ry: 0.7 },
-  { x: 2.1, z: 7.2, ry: -1.9 },
-  { x: -4.4, z: 9.5, ry: 2.4 },
+/** Onde ficam as ovelhas do rebanho em volta do Davi. */
+const FLOCK: { x: number; z: number; ry: number }[] = [
+  { x: -1.95, z: 4.1, ry: 0.85 },
+  { x: -2.75, z: 9.2, ry: 2.9 },
+  { x: 2.8, z: 6.3, ry: 1.9 },
 ];
 
 const GRASS = new THREE.Color('#7da352');
@@ -37,6 +38,7 @@ const DIRT_DARK = new THREE.Color('#a38259');
 
 export class LobbySet {
   readonly root = new THREE.Group();
+  private flock: { sheep: Sheep; wait: number; up: boolean }[] = [];
 
   constructor() {
     this.root.visible = false;
@@ -102,6 +104,26 @@ export class LobbySet {
     const restMesh = new THREE.Mesh(buildPatch(rest), natureMaterial);
     restMesh.receiveShadow = true;
     this.root.add(ground, nearMesh, restMesh);
+
+    for (const f of FLOCK) {
+      const sheep = new Sheep();
+      sheep.root.position.set(f.x, lobbyGround(f.x, f.z), f.z);
+      sheep.root.rotation.y = f.ry;
+      this.root.add(sheep.root);
+      this.flock.push({ sheep, wait: 0, up: Math.random() < 0.5 });
+    }
+  }
+
+  /** As ovelhas pastam e, de vez em quando, levantam a cabeça. */
+  update(dt: number): void {
+    for (const f of this.flock) {
+      if ((f.wait -= dt) <= 0) {
+        f.up = !f.up;
+        f.wait = f.up ? 2 + Math.random() * 3 : 4 + Math.random() * 5;
+        f.sheep.play(f.up ? 'Idle' : 'Graze', 0, 0.8);
+      }
+      f.sheep.update(dt);
+    }
   }
 }
 

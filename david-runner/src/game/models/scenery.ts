@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { GeoBuilder } from './geo';
-import { PI, amphora, crate, house, palm, rock, sheepBody, stripedCloth, tree, type GeoFactory, type Palette } from './shapes';
+import { PI, amphora, crate, house, palm, rock, stripedCloth, tree, type GeoFactory, type Palette } from './shapes';
 
 export const SIDE_FACTORIES: Record<string, GeoFactory> = {
   // ---------------- Jerusalém ----------------
@@ -139,15 +139,6 @@ export const SIDE_FACTORIES: Record<string, GeoFactory> = {
     const b = new GeoBuilder();
     for (let i = 0; i < 5; i++) b.ico(0.5 + (i % 3) * 0.15, 0, i % 2 ? p.leaf : p.leafDark, { pos: [-0.8 - (i % 3) * 0.9, 0.35, -1.8 + i * 0.9], jitter: 0.1 });
     for (let i = 0; i < 8; i++) b.sphere(0.09, 5, 3, i % 3 === 0 ? '#ffffff' : i % 3 === 1 ? '#f2d046' : '#e86a8a', { pos: [-0.3 - (i % 4) * 0.5, 0.12, -1.6 + i * 0.45] });
-    return b.build();
-  },
-  rebanho: (p) => {
-    const b = new GeoBuilder();
-    sheepBody(b, p.wool, '#3a2c26', -1.2, -0.8, 0.6);
-    sheepBody(b, p.wool, '#3a2c26', -2.6, 0.9, -0.3);
-    for (let i = 0; i < 5; i++) b.box(0.12, 0.9, 0.12, p.woodDark, { pos: [-0.3, 0.45, -2.4 + i * 1.2] });
-    b.box(0.08, 0.1, 5, p.wood, { pos: [-0.3, 0.75, 0] });
-    b.box(0.08, 0.1, 5, p.wood, { pos: [-0.3, 0.4, 0] });
     return b.build();
   },
   acampamento: (p) => {

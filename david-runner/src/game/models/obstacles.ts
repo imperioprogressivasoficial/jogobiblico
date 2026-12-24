@@ -55,11 +55,6 @@ export const OBSTACLE_FACTORIES: Record<string, GeoFactory> = {
     b.cyl(0.36, 0.36, 0.02, 9, '#d8b27a', { pos: [-0.96, 0.4, 0], rot: [0, 0, PI / 2] });
     return b.build();
   },
-  ovelha: (p) => {
-    const b = new GeoBuilder();
-    sheepBody(b, p.wool, '#3a2c26');
-    return b.build();
-  },
   cabra: () => {
     const b = new GeoBuilder();
     sheepBody(b, '#9a7048', '#4a3020');

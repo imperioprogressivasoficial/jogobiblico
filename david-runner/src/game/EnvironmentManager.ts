@@ -10,6 +10,7 @@ import { Rng } from './rng';
 import { buildVerge } from './scenery/verge';
 import { KIT_FAR, KIT_GROUND, KIT_NEAR, buildPatch, loadNatureKit, natureKitReady, natureMaterial, updateWind, type KitChoice, type KitPiece, type Placement } from './scenery/natureKit';
 import { LobbySet } from './scenery/lobbySet';
+import { Sheep } from './models/Sheep';
 
 interface Slot {
   mesh: THREE.Mesh | null;
@@ -21,6 +22,8 @@ interface Segment {
   slots: Slot[];
   bunting: THREE.Mesh | null;
   verge: THREE.Mesh | null;
+  /** Ovelhas pastando na beira deste trecho. */
+  flock: Sheep[];
   /** Pacote profissional de natureza: árvores e pedras da beira (com sombra) e o resto (sem sombra). */
   kitNear: THREE.Mesh;
   kitRest: THREE.Mesh;
@@ -36,6 +39,9 @@ const SEGMENT_COUNT = SEGMENTS_AHEAD + SEGMENTS_BEHIND;
 const PATCHES = 5;
 /** Até quantos metros à frente o capim e as flores são desenhados. */
 const GROUND_VIEW = 85;
+/** Ovelhas do cenário (o total nunca passa disto) e até onde elas aparecem. */
+const FLOCK_SIZE = 7;
+const FLOCK_VIEW = 70;
 /** Posições (z local) e lados dos props laterais em cada segmento. */
 const SLOT_LAYOUT: { side: -1 | 1; z: number; far?: boolean }[] = [
   { side: -1, z: -6 },
@@ -60,6 +66,7 @@ export class EnvironmentManager {
   private propGeos = new Map<string, THREE.BufferGeometry>();
   private propPool = new Map<string, THREE.Mesh[]>();
   private propWeights: { id: string; weight: number }[] = [];
+  private spareSheep: Sheep[] = [];
   private buntingGeo: THREE.BufferGeometry | null = null;
   private buntingPool: THREE.Mesh[] = [];
   private roadGeo: THREE.BufferGeometry;
@@ -78,6 +85,7 @@ export class EnvironmentManager {
   constructor(scene: THREE.Scene) {
     scene.add(this.root);
     this.atmosphere = new Atmosphere(scene);
+    this.spareSheep = Array.from({ length: FLOCK_SIZE }, () => new Sheep());
     // pacote de natureza: quando chegar, redecora os mapas de campo
     this.root.add(this.lobby.root);
     loadNatureKit().then(() => {
@@ -121,7 +129,7 @@ export class EnvironmentManager {
       const kitGround = new THREE.Mesh(EMPTY, natureMaterial);
       kitNear.visible = kitRest.visible = kitGround.visible = false;
       group.add(kitNear, kitRest, kitGround);
-      this.segments.push({ group, slots: SLOT_LAYOUT.map(() => ({ mesh: null, id: null })), bunting: null, verge: null, kitNear, kitRest, kitGround });
+      this.segments.push({ group, slots: SLOT_LAYOUT.map(() => ({ mesh: null, id: null })), bunting: null, verge: null, flock: [], kitNear, kitRest, kitGround });
     }
   }
 
@@ -298,6 +306,7 @@ export class EnvironmentManager {
       seg.kitGround.geometry = patch.ground;
       seg.kitNear.rotation.y = seg.kitRest.rotation.y = seg.kitGround.rotation.y = this.rng.chance(0.5) ? Math.PI : 0;
     }
+    this.placeFlock(seg, kit);
     // no campo o meio-fio de pedra some: a beira vira capim e pedrinhas
     const curb = seg.group.children.find((c) => c.userData.curb);
     if (curb) curb.visible = !kit;
@@ -307,9 +316,9 @@ export class EnvironmentManager {
       slot.mesh = null;
       slot.id = null;
       let id = this.pickProp();
-      // com o pacote, as árvores/arbustos/pedras de código saem; ficam só acampamentos e rebanhos, de vez em quando
+      // com o pacote, as árvores/arbustos/pedras de código saem; ficam só os acampamentos, de vez em quando
       if (kit) {
-        if (id !== 'acampamento' && id !== 'rebanho') return;
+        if (id !== 'acampamento') return;
         if (!layout.far || !this.rng.chance(0.5)) return;
       }
       const m = this.acquireProp(id);
@@ -340,6 +349,40 @@ export class EnvironmentManager {
     }
   }
 
+  /** Rebanho do campo: grupinhos de ovelhas pastando na beira da trilha. */
+  private placeFlock(seg: Segment, on: boolean): void {
+    for (const s of seg.flock) {
+      s.root.removeFromParent();
+      this.spareSheep.push(s);
+    }
+    seg.flock.length = 0;
+    if (!on || !this.rng.chance(0.55)) return;
+    const side = this.rng.chance(0.5) ? 1 : -1;
+    const z = this.rng.range(-7, 7);
+    for (let n = this.rng.int(2, 3); n > 0 && this.spareSheep.length; n--) {
+      const s = this.spareSheep.pop()!;
+      // umas entre a trilha e a cerca, outras do lado de dentro do pasto
+      const off = n % 2 ? this.rng.range(1.0, 1.4) : this.rng.range(3.1, 3.8);
+      s.root.position.set(side * (ROAD_HALF_WIDTH + off), 0, z + n * 1.9);
+      s.root.rotation.y = this.rng.range(0, Math.PI * 2);
+      s.root.scale.setScalar(this.rng.range(0.82, 1.05));
+      s.play('Graze', 0, 0);
+      seg.group.add(s.root);
+      seg.flock.push(s);
+    }
+  }
+
+  /** Levantam a cabeça para ver o Davi passar. */
+  private updateFlock(seg: Segment, dt: number): void {
+    for (const s of seg.flock) {
+      const z = seg.group.position.z + s.root.position.z;
+      s.root.visible = z > -FLOCK_VIEW && z < 6;
+      if (!s.root.visible) continue;
+      s.play(z > -17 ? 'Idle' : 'Graze', 0, 0.6);
+      s.update(dt);
+    }
+  }
+
   /** Avança o cenário em `dd` metros. */
   update(dd: number, dt: number): void {
     const limit = SEGMENTS_BEHIND * SEGMENT_LENGTH + SEGMENT_LENGTH / 2;
@@ -350,7 +393,9 @@ export class EnvironmentManager {
         this.decorate(seg);
       }
       seg.kitGround.visible = seg.kitNear.visible && seg.group.position.z > -GROUND_VIEW;
+      if (seg.group.visible) this.updateFlock(seg, dt);
     }
+    if (this.lobby.root.visible) this.lobby.update(dt);
     updateWind(dt);
     this.atmosphere.update(dt);
   }

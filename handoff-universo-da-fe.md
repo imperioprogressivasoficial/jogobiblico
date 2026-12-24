@@ -112,13 +112,14 @@ You are continuing work from a previous chat. That chat is gone; this file is th
 | Fogo do Céu | refeito | `game/hero/FireEffect.ts` | sem botão na tela: toque duplo ou tecla E |
 | Músicas | feitas (23/12), aguardam o ouvido do Bruno | `src/data/music.ts`, `game/MusicPlayer.ts`, `docs/MUSICAS.md` | 10 gravações CC0 sem grave, uma por momento; o app Expo só recebe com `npm run sync-game` (ainda não rodado; o HTML único foi a 16 MB) |
 | Cenário, cores, lobby, cadastro | visual novo | `game/scenery/`, `OnboardingScreen.tsx` | Nature MegaKit |
-| Ovelhas, casas de Belém, tendas e pedras | a fazer | — | ainda feitas em código |
+| Ovelhas | feitas (24/12) | `game/models/Sheep.ts`, `assets/bichos/ovelha.glb` | lobby, beira da trilha e obstáculo que atravessa; com fogo/funda ela só se assusta e foge |
+| Casas de Belém, tendas e pedras | a fazer | — | ainda feitas em código |
 | Logo | provisória (opção 3) | logo-universo.webp | aguardando escolha/nome |
 | Golias 3D | aguardando o limite diário da Higgsfield (umas 5 gerações/dia; 203 créditos em 24/12) | tarefa agendada 25/12 00:06Z (21h06 de 24/12 na Bahia): arte sem lança → 3D com esqueleto, 44 créditos | sem ele aparece o provisório |
 | Landing | desatualizada | `landing/*.html` | ainda fala do Mundo Aberto e de outros heróis; acertar junto com a publicação |
 
 ## 11. Next steps
-1. **Next action:** ovelhas animadas, casas de Belém e acampamento com os pacotes gratuitos já baixados.
+1. **Next action:** acampamento (tendas e pedras) e casas de Belém com os pacotes gratuitos já baixados.
 2. Pôr o Golias 3D quando a geração agendada sair.
 3. Acertar a landing e a política de privacidade (sem Mundo Aberto).
 4. Publicar no link oficial só com OK do Bruno.

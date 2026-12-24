@@ -1,8 +1,9 @@
 import * as THREE from 'three';
 import type { MapTheme } from '../data/maps';
-import { DESPAWN_BEHIND, LANE_X, OBSTACLE_HEIGHT } from './config';
+import { DESPAWN_BEHIND, LANE_X, OBSTACLE_HEIGHT, ROAD_HALF_WIDTH } from './config';
 import { Materials } from './models/materials';
 import { OBSTACLE_FACTORIES } from './models/props';
+import { Sheep } from './models/Sheep';
 import type { ObstacleSpec } from './TrackGenerator';
 
 export interface Hitbox {
@@ -13,7 +14,9 @@ export interface Hitbox {
 
 export interface ActiveObstacle {
   spec: ObstacleSpec;
-  mesh: THREE.Mesh;
+  mesh: THREE.Object3D;
+  /** Ovelha animada (anda, vira e foge). */
+  sheep?: Sheep;
   x: number;
   vx: number;
   box: Hitbox;
@@ -46,12 +49,18 @@ const LOW_HEIGHT: Record<string, number> = {
   coluna_caida: 0.92,
 };
 
+const SHEEP = 'ovelha';
+const FLEE_SPEED = 7.5;
+/** Onde a ovelha assustada salta (a cerca fica no meio do pulo). */
+const FENCE_LEAP = 3;
+const FENCE_FROM = ROAD_HALF_WIDTH + 2.2 - FENCE_LEAP / 2;
+
 /** Obstáculos com pool de malhas por variante e colisão AABB. */
 export class ObstacleManager {
   readonly root = new THREE.Group();
   readonly active: ActiveObstacle[] = [];
   private geos = new Map<string, THREE.BufferGeometry>();
-  private pools = new Map<string, THREE.Mesh[]>();
+  private pools = new Map<string, THREE.Object3D[]>();
   private time = 0;
 
   constructor(scene: THREE.Scene) {
@@ -62,7 +71,9 @@ export class ObstacleManager {
     this.reset();
     for (const g of this.geos.values()) g.dispose();
     this.geos.clear();
+    const flock = this.pools.get(SHEEP) ?? []; // a ovelha é a mesma em todos os mapas
     this.pools.clear();
+    this.pools.set(SHEEP, flock);
     const c = theme.catalog;
     const ids = new Set<string>([
       ...c.low.map((v) => v.id),
@@ -74,6 +85,7 @@ export class ObstacleManager {
       c.trainCar.id,
     ]);
     for (const id of ids) {
+      if (id === SHEEP) continue;
       const f = OBSTACLE_FACTORIES[id];
       if (!f) throw new Error(`Obstáculo desconhecido: ${id}`);
       this.geos.set(id, f(theme.palette));
@@ -83,12 +95,7 @@ export class ObstacleManager {
 
   spawn(spec: ObstacleSpec): void {
     const pool = this.pools.get(spec.variant)!;
-    let mesh = pool.pop();
-    if (!mesh) {
-      mesh = new THREE.Mesh(this.geos.get(spec.variant)!, Materials.prop);
-      mesh.castShadow = true;
-      mesh.userData.variant = spec.variant;
-    }
+    const mesh = pool.pop() ?? this.make(spec.variant);
     const x = spec.fullWidth ? 0 : LANE_X[spec.lane];
     let box: Hitbox;
     let vx = 0;
@@ -106,7 +113,23 @@ export class ObstacleManager {
     mesh.visible = true; // pode ter sido escondida (escudo/carruagem) antes de voltar ao pool
     mesh.rotation.set(0, spec.kind === 'animal' && vx < 0 ? Math.PI : 0, 0);
     this.root.add(mesh);
-    this.active.push({ spec, mesh, x, vx, box, hit: false });
+    const sheep = mesh.userData.sheep as Sheep | undefined;
+    sheep?.play('Graze', 0, 0);
+    this.active.push({ spec, mesh, sheep, x, vx, box, hit: false });
+  }
+
+  private make(variant: string): THREE.Object3D {
+    const o = variant === SHEEP ? new Sheep().root : new THREE.Mesh(this.geos.get(variant)!, Materials.prop);
+    o.castShadow = true;
+    o.userData.variant = variant;
+    return o;
+  }
+
+  /** A ovelha se assusta e corre para fora da trilha (ninguém machuca o rebanho do Davi). */
+  scare(o: ActiveObstacle): void {
+    o.hit = true;
+    o.vx = (Math.abs(o.x) > 0.3 ? Math.sign(o.x) : Math.sign(o.vx)) * FLEE_SPEED;
+    o.sheep?.play('Run', FLEE_SPEED, 0.1);
   }
 
   update(distance: number, dt: number): void {
@@ -123,13 +146,22 @@ export class ObstacleManager {
         // só começa a andar quando está razoavelmente perto
         if (s.d - distance < 60) {
           o.x += o.vx * dt;
-          if (o.x > LANE_X[2] + 0.4 || o.x < LANE_X[0] - 0.4) {
-            o.vx = -o.vx;
-            o.mesh.rotation.y = o.vx < 0 ? Math.PI : 0;
+          if (!o.hit) {
+            o.sheep?.play('Walk', Math.abs(o.vx));
+            if ((o.vx > 0 && o.x > LANE_X[2] + 0.4) || (o.vx < 0 && o.x < LANE_X[0] - 0.4)) o.vx = -o.vx;
           }
+          // vira o corpo aos poucos, sem dar um pulo
+          const face = o.vx < 0 ? Math.PI : 0;
+          o.mesh.rotation.y += (face - o.mesh.rotation.y) * Math.min(1, dt * 9);
         }
         o.mesh.position.x = o.x;
-        o.mesh.position.y = Math.abs(Math.sin(this.time * 9 + s.d)) * 0.06;
+        if (o.sheep) {
+          o.sheep.update(dt);
+          // fugindo, pula a cerca do pasto
+          const k = o.hit ? Math.min(1, Math.max(0, (Math.abs(o.x) - FENCE_FROM) / FENCE_LEAP)) : 0;
+          o.mesh.position.y = Math.sin(k * Math.PI) * 1.2;
+        }
+        else o.mesh.position.y = Math.abs(Math.sin(this.time * 9 + s.d)) * 0.06;
       }
     }
   }
