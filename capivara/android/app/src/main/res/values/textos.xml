@@ -2,6 +2,7 @@
 <resources>
     <string name="nome">Capibara</string>
     <string name="atualize">Para jogar, atualize o "Android System WebView" (ou o Chrome) na Play Store e abra o jogo de novo.</string>
+    <string name="sem3d">Este aparelho não conseguiu mostrar o jogo em 3D. Feche outros aplicativos e abra o Capibara de novo.</string>
     <color name="fundo">#F7C98B</color>
     <color name="tinta">#4A2C1A</color>
     <style name="Jogo" parent="@android:style/Theme.Material.Light.NoActionBar">

@@ -1,10 +1,10 @@
 package br.com.grupoipg.capibara;
 
 import android.app.Activity;
-import android.content.pm.PackageInfo;
 import android.graphics.Insets;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.SystemClock;
 import android.view.Gravity;
 import android.view.View;
 import android.view.WindowInsets;
@@ -24,6 +24,8 @@ import java.io.IOException;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /** Tela única: o jogo roda numa WebView e todos os arquivos saem de dentro do app. */
 public class Jogo extends Activity {
@@ -45,6 +47,10 @@ public class Jogo extends Activity {
         TIPOS.put("woff", "font/woff");
         TIPOS.put("glb", "model/gltf-binary");
     }
+    private static final int MAX_QUEDAS = 3;
+    private static final long INTERVALO_QUEDAS = 5 * 60_000;
+    private int quedas;
+    private long ultimaQueda;
     private FrameLayout raiz;
     private WebView web;
 
@@ -72,16 +78,20 @@ public class Jogo extends Activity {
         }
         telaCheia();
         if (navegadorAntigo()) {
-            TextView t = new TextView(this);
-            t.setText(R.string.atualize);
-            t.setTextSize(22);
-            t.setTextColor(getColor(R.color.tinta));
-            t.setGravity(Gravity.CENTER);
-            t.setPadding(64, 64, 64, 64);
-            raiz.addView(t);
+            aviso(R.string.atualize);
             return;
         }
         abre();
+    }
+
+    private void aviso(int texto) {
+        TextView t = new TextView(this);
+        t.setText(texto);
+        t.setTextSize(22);
+        t.setTextColor(getColor(R.color.tinta));
+        t.setGravity(Gravity.CENTER);
+        t.setPadding(64, 64, 64, 64);
+        raiz.addView(t);
     }
 
     private void abre() {
@@ -111,13 +121,21 @@ public class Jogo extends Activity {
                 return !r.getUrl().toString().startsWith(CASA);
             }
 
-            /** Se o Android fechar a WebView por falta de memória, o jogo reabre em vez de cair. */
+            /**
+             * Se o Android fechar a WebView por falta de memória, o jogo reabre em vez de cair.
+             * Se ela cair várias vezes seguidas, o aparelho não aguenta o 3D: avisa e para.
+             */
             @Override
             public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) {
                 raiz.removeAllViews();
                 v.destroy();
                 web = null;
-                if (!isFinishing()) abre();
+                if (isFinishing()) return true;
+                long agora = SystemClock.elapsedRealtime();
+                if (agora - ultimaQueda > INTERVALO_QUEDAS) quedas = 0;
+                ultimaQueda = agora;
+                if (++quedas >= MAX_QUEDAS) aviso(R.string.sem3d);
+                else abre();
                 return true;
             }
         });
@@ -143,14 +161,8 @@ public class Jogo extends Activity {
     }
 
     private boolean navegadorAntigo() {
-        if (Build.VERSION.SDK_INT < 26) return false;
-        PackageInfo p = WebView.getCurrentWebViewPackage();
-        if (p == null || p.versionName == null) return true;
-        try {
-            return Integer.parseInt(p.versionName.split("\\.")[0]) < WEBVIEW_MINIMA;
-        } catch (NumberFormatException e) {
-            return false;
-        }
+        Matcher m = Pattern.compile("Chrome/(\\d+)").matcher(WebSettings.getDefaultUserAgent(this));
+        return m.find() && Integer.parseInt(m.group(1)) < WEBVIEW_MINIMA;
     }
 
     private void telaCheia() {

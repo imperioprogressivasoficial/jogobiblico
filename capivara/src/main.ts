@@ -29,7 +29,12 @@ const v3 = () => new THREE.Vector3();
 /* ---------- cena ---------- */
 const tela = $<HTMLCanvasElement>('#tela');
 // tela sem transparência: o pelo usa a transparência só para suavizar os fios
-const rend = new THREE.WebGLRenderer({ canvas: tela, context: tela.getContext('webgl2', { alpha: false, antialias: true, powerPreference: 'high-performance' })! });
+const gl = tela.getContext('webgl2', { alpha: false, antialias: true, powerPreference: 'high-performance' });
+if (!gl) {
+  document.body.innerHTML = '<p style="padding:30vh 32px 0;text-align:center;font-size:22px">Este aparelho não conseguiu mostrar o jogo em 3D. Atualize o navegador e tente de novo.</p>';
+  throw new Error('sem WebGL2');
+}
+const rend = new THREE.WebGLRenderer({ canvas: tela, context: gl });
 let nitidez = Math.min(devicePixelRatio, 2);
 rend.setPixelRatio(nitidez);
 rend.shadowMap.enabled = true;
