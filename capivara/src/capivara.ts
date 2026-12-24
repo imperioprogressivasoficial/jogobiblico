@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 import { baixa } from './baixa';
+import { DURA, Movimento, SALTO, type Ato, type Fazendo } from './movimento';
+export type { Ato } from './movimento';
 
 export type Especie = 'capi' | 'ovelha' | 'coelho' | 'leao' | 'jumento';
 interface Traco { camadas: number; pelo: number; fio: number; nariz: 'capi' | 'bolinha' | 'fendas'; corNariz: number; orelha: [number, number, number]; olho: [number, number] }
@@ -28,13 +30,9 @@ const CORPO = /* glsl */ `
     return vec3(p.x * g * (meio + 0.42 * rosto), 0.0, p.z * g * meio + g * 0.24 * meio * smoothstep(0.05, 0.4, p.z)); }`;
 /** Bebê, jovem e adulta: tamanho do corpo, da cabeça, dos olhos e dos bracinhos. */
 const IDADES = [[0.7, 1.32, 1.2, 0.84], [0.86, 1.14, 1.09, 0.94], [1, 1, 1, 1]];
-const PAIS = [-1, 0, 1, 1, 0, 0, 0, 0];
-/** Onde cada osso gira (corpo, cabeça, orelhas, braços, pernas). */
-const PIVOS = [[0, 0, 0], [0, 1.0, -0.05], [0.32, 1.72, -0.08], [-0.32, 1.72, -0.08], [0.5, 0.93, 0.12], [-0.5, 0.93, 0.12], [0.3, 0.25, 0.1], [-0.3, 0.25, 0.1]];
-
-/** Animações curtas, por cima do jeito normal dela. */
-export type Ato = 'danca' | 'gira' | 'palmas' | 'espreguica' | 'boceja' | 'coca' | 'olha' | 'comemora';
-const DURA: Record<Ato, number> = { danca: 3.6, gira: 1.0, palmas: 1.8, espreguica: 2.4, boceja: 2.0, coca: 1.7, olha: 2.6, comemora: 1.8 };
+const PAIS = [-1, 8, 1, 1, 8, 8, 0, 0, 0, 4, 5];
+/** Onde cada osso gira (corpo, cabeça, orelhas, braços, pernas, peito e antebraços). */
+const PIVOS = [[0, 0, 0], [0, 1.0, -0.05], [0.32, 1.72, -0.08], [-0.32, 1.72, -0.08], [0.5, 0.93, 0.12], [-0.5, 0.93, 0.12], [0.3, 0.25, 0.1], [-0.3, 0.25, 0.1], [0, 0.36, 0], [0.77, 0.76, 0.244], [-0.77, 0.76, 0.244]];
 
 export type Humor = 'normal' | 'feliz' | 'triste' | 'dormindo';
 
@@ -76,19 +74,22 @@ export class Capivara {
   private piscar = 2;
   private mastigando = 0;
   private abrindo = 0;
-  private pulo = 0;
+  private salto = -1;
+  private mov = new Movimento();
+  private fazendo: Fazendo = { olharX: 0, olharY: 0, andando: 0, triste: 0, dorme: 0, feliz: 0, reza: 0, carinho: 0, aceno: 0, recusa: 0, fala: 0, mastiga: 0, pede: 0, sentada: 0, ato: null, salto: -1, tam: 1 };
+  private pula = false;
+  private antes = new THREE.Vector2();
+  private pes = { peE: new THREE.Vector3(), peD: new THREE.Vector3() };
   private ato: { nome: Ato; t: number } | null = null;
   private cilios: THREE.Object3D[] = [];
   private corNormal!: THREE.BufferAttribute;
   private falando = 0;
   private orando = 0;
   private carinho = 0;
-  private reza = 0;
   private aceno = 0;
   private recusa = 0;
   private bocaAberta = 0;
   private olhoFechado = 0;
-  private suave = new THREE.Vector2();
 
   constructor(readonly especie: Especie = 'capi') {
     this.tr = TRACOS[especie];
@@ -123,6 +124,7 @@ export class Capivara {
       else if (b >= 6) zona[i * 3 + 2] += w;
     }
     g.setAttribute('aZona', new THREE.BufferAttribute(zona, 3));
+    dobra(g);
     this.geo = g;
     this.corNormal = g.getAttribute('color') as THREE.BufferAttribute;
 
@@ -134,6 +136,8 @@ export class Capivara {
       if (p >= 0) this.ossos[p].add(b);
     });
     this.raiz.add(this.ossos[0]);
+    this.pes.peE.copy(this.ossos[6].position);
+    this.pes.peD.copy(this.ossos[7].position);
     this.raiz.updateMatrixWorld(true);
     const esq = (this.esq = new THREE.Skeleton(this.ossos));
 
@@ -171,7 +175,7 @@ export class Capivara {
   /** Menina tem cílios. */
   set menina(sim: boolean) { this.cilios.forEach((c) => { c.visible = sim; }); }
 
-  agir(nome: Ato): void { if (!this.ato || nome === 'gira') this.ato = { nome, t: 0 }; }
+  agir(nome: Ato): void { if (this.orando <= 0 && (!this.ato || nome === 'gira')) this.ato = { nome, t: 0 }; }
   get agindo(): boolean { return this.ato !== null; }
 
   private material(u: number): THREE.Material {
@@ -349,15 +353,17 @@ export class Capivara {
     return IDADES[i].map((v, k) => v + (IDADES[i + 1][k] - v) * (this.idadeVista - i));
   }
   /** Mostra já a idade e o peso certos, sem a passagem devagar. */
-  ajusta(): void { this.idadeVista = this.idade; this.pesoVisto = this.peso; }
+  ajusta(): void { this.idadeVista = this.idade; this.pesoVisto = this.peso; this.pula = true; }
   /** Barriga roncando ou balançando. */
   balanca(seg = 0.9): void { this.treme = seg; }
   falar(seg: number): void { this.falando = seg; }
-  orar(seg: number): void { this.orando = seg; }
+  orar(seg: number): void { this.orando = seg; this.ato = null; }
   get ocupada(): boolean { return this.falando > 0 || this.orando > 0; }
   comer(): void { this.mastigando = 1.5; }
   abrirBoca(q: number): void { this.abrindo = q; }
-  pular(): void { if (this.pulo <= 0) this.pulo = 1; }
+  /** Parou de andar, caiu na tina: o corpo balança e assenta. */
+  freia(q = 1.3): void { this.mov.tranco(q); }
+  pular(): void { if (this.salto < 0) this.salto = 0; }
   acenar(): void { this.aceno = 1.6; }
   negar(): void { this.recusa = 0.8; }
   acariciar(): void { this.carinho = 0.9; }
@@ -375,122 +381,61 @@ export class Capivara {
     this.recusa = Math.max(0, this.recusa - dt);
     this.falando = Math.max(0, this.falando - dt);
     this.orando = Math.max(0, this.orando - dt);
-    this.reza += ((this.orando > 0.2 ? 1 : 0) - this.reza) * k(6);
-    this.pulo = Math.max(0, this.pulo - dt * 1.9);
+    if (this.salto >= 0) { this.salto += dt; if (this.salto > SALTO.agacha + SALTO.ar) this.salto = -1; }
     this.piscar -= dt;
-    if (this.piscar < -0.13) this.piscar = 1.6 + Math.random() * 3.2;
+    // às vezes pisca duas vezes seguidas
+    if (this.piscar < -0.13) this.piscar = Math.random() < 0.2 ? 0.12 : 1.6 + Math.random() * 3.2;
 
     this.idadeVista += (this.idade - this.idadeVista) * k(2.4);
     this.pesoVisto += (this.peso - this.pesoVisto) * k(2.5);
     this.treme = Math.max(0, this.treme - dt);
     const [tam, cab, olho, membro] = this.medidas();
     const w = this.pesoVisto;
-
     const dorme = this.humor === 'dormindo';
     const triste = this.humor === 'triste';
-    const [corpo, cabeca, orE, orD, brE, brD, peE, peD] = this.ossos;
-    const resp = Math.sin(t * (dorme ? 1.5 : 2.5));
-    const p = 1 - this.pulo;
-    const arco = this.pulo > 0 ? Math.sin(p * Math.PI) : 0;
-    const amassa = this.pulo > 0 ? (p < 0.14 ? p / 0.14 : p > 0.88 ? (1 - p) / 0.12 : -0.45) * 0.1 : 0;
-    const passo = Math.sin(t * 13) * andando;
-    corpo.scale.set(1 + resp * 0.012 + amassa, 1 - resp * 0.014 - amassa * 1.2, 1 + resp * 0.014 + amassa);
-    corpo.scale.multiplyScalar(tam);
-    cabeca.scale.setScalar(cab);
-    // a barriga balança quando ela anda, pula ou ronca de fome
-    this.uni.uPeso.value = w + Math.sin(t * 26) * Math.min(1, this.treme * 3) * 0.16 + Math.max(0, w) * (passo * 0.16 + Math.sin(p * 25) * arco * 0.3);
-    [brE, brD].forEach((b, i) => { b.scale.setScalar(membro * (1 + w * 0.1)); b.position.x = (i ? -1 : 1) * (this.pivos[4][0] + w * 0.07); });
-    [peE, peD].forEach((b) => b.scale.setScalar(1 + w * 0.08));
-    corpo.position.y = arco * 0.55 + Math.abs(passo) * 0.07;
-    corpo.rotation.z = passo * 0.07 + (this.carinho > 0 ? Math.sin(t * 7) * 0.025 : 0);
 
-    this.suave.x += ((dorme ? 0 : this.olhar.x) - this.suave.x) * k(6);
-    this.suave.y += ((dorme ? 0 : this.olhar.y) - this.suave.y) * k(6);
-    const mast = this.mastigando > 0 ? Math.abs(Math.sin(t * 11)) : 0;
-    cabeca.rotation.set(
-      -this.suave.y * 0.2 + (dorme ? 0.2 + resp * 0.025 : 0) + (triste ? 0.13 : 0) + mast * 0.035 + this.reza * 0.2,
-      this.suave.x * 0.42 + (this.recusa > 0 ? Math.sin(this.recusa * 24) * 0.28 : 0),
-      Math.sin(t * 0.8) * 0.025 + (this.carinho > 0 ? 0.1 : 0) + (dorme ? 0.12 : 0),
-    );
-    const tremor = Math.max(0, Math.sin(t * 0.9)) ** 24 * Math.sin(t * 34) * 0.25;
-    orE.rotation.z = tremor - (triste || dorme ? 0.35 : 0);
-    orD.rotation.z = -tremor * 0.6 + (triste || dorme ? 0.35 : 0);
-    const feliz = this.humor === 'feliz' ? Math.max(0, Math.sin(t * 3)) * 0.12 : 0;
-    const alto = arco * 1.5;
-    const SOLTO = -0.72; // os braços foram esculpidos abertos; aqui ficam caídos ao lado do corpo
-    brE.rotation.z = SOLTO + resp * 0.03 + feliz + alto + passo * 0.25 + (this.aceno > 0 ? 2.1 + Math.sin(t * 13) * 0.35 : 0) * Math.min(1, this.aceno * 4);
-    brD.rotation.z = -SOLTO - resp * 0.03 - feliz - alto + passo * 0.25;
-    // mãozinhas juntas para orar
-    brE.rotation.x = brD.rotation.x = -this.reza * 0.55;
-    brE.rotation.y = -this.reza * 0.95;
-    brD.rotation.y = this.reza * 0.95;
-    peE.rotation.x = -passo * 0.35;
-    peD.rotation.x = passo * 0.35;
-
-    let fechado = false;
+    // cada jeito entra e sai aos poucos
+    const f = this.fazendo;
+    const vai = (c: 'olharX' | 'olharY' | 'andando' | 'triste' | 'dorme' | 'feliz' | 'reza' | 'carinho' | 'aceno' | 'recusa' | 'fala' | 'mastiga' | 'pede' | 'sentada', alvo: number, v: number) => { f[c] += (alvo - f[c]) * (this.pula ? 1 : k(v)); };
+    vai('olharX', this.olhar.x, 7); vai('olharY', this.olhar.y, 7);
+    vai('andando', Math.min(1, andando), 9); vai('triste', +triste, 3); vai('dorme', +dorme, 3); vai('feliz', +(this.humor === 'feliz'), 3);
+    vai('reza', +(this.orando > 0.2), 5); vai('carinho', +(this.carinho > 0), 7); vai('aceno', +(this.aceno > 0.25), 10); vai('recusa', Math.min(1, this.recusa * 2.5), 16);
+    vai('fala', +(this.falando > 0.15), 6); vai('mastiga', +(this.mastigando > 0.2), 9); vai('pede', this.abrindo, 9); vai('sentada', +(this.assento.y > 0), 12);
+    f.salto = this.salto;
+    f.tam = tam;
     let bocao = 0;
-    corpo.rotation.y = 0;
+    let fechado = false;
     if (this.ato) {
       this.ato.t += dt;
       const { nome, t: at } = this.ato;
       const u = at / DURA[nome];
-      const f = Math.min(1, u * 6, (1 - u) * 6); // entra e sai macio
       if (u >= 1) this.ato = null;
-      else if (nome === 'danca') {
-        const b = Math.sin(at * 8.5);
-        corpo.rotation.z += f * b * 0.15;
-        corpo.rotation.y = f * Math.sin(at * 4.25) * 0.4;
-        corpo.position.y += f * Math.abs(b) * 0.13;
-        cabeca.rotation.z -= f * b * 0.16;
-        brE.rotation.z += f * (1.35 + 0.75 * b);
-        brD.rotation.z -= f * (1.35 - 0.75 * b);
-        peE.rotation.x -= f * Math.max(0, b) * 0.4;
-        peD.rotation.x -= f * Math.max(0, -b) * 0.4;
-        bocao = f * 0.45;
-      } else if (nome === 'gira') {
-        const s = u * u * (3 - 2 * u);
-        corpo.rotation.y = s * Math.PI * 2;
-        corpo.position.y += Math.sin(u * Math.PI) * 0.28;
-        brE.rotation.z += f * 1.1;
-        brD.rotation.z -= f * 1.1;
-      } else if (nome === 'palmas' || nome === 'comemora') {
-        const p = Math.abs(Math.sin(at * 13));
-        brE.rotation.x -= f * 0.6;
-        brD.rotation.x -= f * 0.6;
-        brE.rotation.y -= f * (0.45 + 0.5 * p);
-        brD.rotation.y += f * (0.45 + 0.5 * p);
-        corpo.position.y += f * p * (nome === 'comemora' ? 0.2 : 0.04);
-        fechado = f > 0.6;
-        bocao = f * 0.6;
-      } else if (nome === 'espreguica') {
-        corpo.scale.y += f * 0.07;
-        corpo.scale.x -= f * 0.03;
-        corpo.rotation.z += f * Math.sin(at * 2.6) * 0.09;
-        brE.rotation.z += f * 2.25;
-        brD.rotation.z -= f * 2.25;
-        cabeca.rotation.x -= f * 0.16;
-        fechado = f > 0.4;
-        bocao = f * 0.35;
-      } else if (nome === 'boceja') {
-        cabeca.rotation.x -= f * 0.2;
-        brE.rotation.x -= f * 0.7;
-        brE.rotation.y -= f * 0.6;
-        fechado = f > 0.4;
-        bocao = f;
-      } else if (nome === 'coca') {
-        brE.rotation.z += f * (2.35 + Math.sin(at * 26) * 0.14);
-        cabeca.rotation.z -= f * (0.2 + Math.sin(at * 26) * 0.03);
-        fechado = f > 0.5;
-      } else if (nome === 'olha') {
-        cabeca.rotation.y += f * Math.sin(u * Math.PI * 2) * 0.55;
-        cabeca.rotation.z += f * Math.sin(u * Math.PI * 4) * 0.07;
-      }
+      else if (nome === 'danca') bocao = 0.45;
+      else if (nome === 'palmas' || nome === 'comemora') { fechado = u > 0.12 && u < 0.8; bocao = 0.65; }
+      else if (nome === 'espreguica') { fechado = u > 0.14 && u < 0.76; bocao = fechado ? 0.35 : 0; }
+      else if (nome === 'boceja') { fechado = u > 0.16 && u < 0.68; bocao = Math.sin(Math.min(1, Math.max(0, (u - 0.06) / 0.62)) * Math.PI) * 1.05; }
+      else if (nome === 'coca') fechado = u > 0.15 && u < 0.85;
+      else if (nome === 'gira') bocao = 0.5;
     }
-
+    f.ato = this.ato;
+    const m = this.mov;
+    const chao = this.raiz.position;
+    const andou = Math.hypot(chao.x - this.antes.x, chao.z - this.antes.y) / this.raiz.scale.x;
+    this.antes.set(chao.x, chao.z);
+    if (this.pula) { m.ja(f); this.pula = false; } else if (dt > 0) m.passo(f, dt, andou > 0.6 ? 0 : andou / dt / tam);
+    const [corpo, cabeca, orE, orD, brE, brD, peE, peD, peito, anE, anD] = this.ossos;
+    m.aplica({ corpo, cabeca, orE, orD, brE, brD, peE, peD, peito, anE, anD }, this.pes, tam);
     corpo.position.y += this.assento.y;
     corpo.position.z = this.assento.z;
+    cabeca.scale.setScalar(cab);
+    // a barriga respira, e balança quando ela anda, pula ou ronca de fome
+    this.uni.uPeso.value = w + m.ar + Math.sin(t * 26) * Math.min(1, this.treme * 3) * 0.16 + Math.max(0, w) * (Math.sin(t * 19) * f.andando * 0.12 + Math.sin(t * 25) * Math.min(1, m.altura * 4) * 0.2);
+    [brE, brD].forEach((b, i) => { b.scale.setScalar(membro * (1 + w * 0.1)); b.position.x = (i ? -1 : 1) * (this.pivos[4][0] + w * 0.07); });
+    [peE, peD].forEach((b) => b.scale.setScalar(1 + w * 0.08));
+    const arco = m.altura / 0.55;
+    const mast = this.mastigando > 0 ? Math.abs(Math.sin(t * 11)) : 0;
 
-    const fecha = dorme || fechado || this.reza > 0.4 || this.carinho > 0 || (this.mastigando > 0 && this.mastigando < 1.2) || arco > 0.35 || this.piscar < 0 ? 1 : 0;
+    const fecha = dorme || fechado || f.reza > 0.4 || this.carinho > 0 || (this.mastigando > 0 && this.mastigando < 1.2) || arco > 0.45 || this.piscar < 0 ? 1 : 0;
     this.olhoFechado += (fecha - this.olhoFechado) * k(32);
     const aberto = 1 - this.olhoFechado;
     this.olhos.forEach((o) => {
@@ -508,6 +453,30 @@ export class Capivara {
     this.boca.visible = this.bocaAberta > 0.05;
     this.boca.scale.set(0.75 + this.bocaAberta * 0.35, Math.max(0.05, this.bocaAberta), 1);
     this.sorriso.scale.y = 1;
+  }
+}
+
+/** Dá coluna e cotovelo: divide o peso do corpo entre quadril e peito, e o do braço entre braço e antebraço. */
+function dobra(g: THREE.BufferGeometry): void {
+  const pos = g.getAttribute('position');
+  const osso = g.getAttribute('skinIndex');
+  const peso = g.getAttribute('skinWeight');
+  const meio = (a: number, b: number, x: number) => THREE.MathUtils.smoothstep(x, a, b);
+  for (let i = 0; i < osso.count; i++) {
+    const [x, y, z] = [Math.abs(pos.getX(i)), pos.getY(i), pos.getZ(i)];
+    const alto = meio(0.2, 0.78, y);
+    const longe = meio(0.22, 0.5, (x - 0.5) * 0.79 - (y - 0.93) * 0.496 + (z - 0.12) * 0.364);
+    const soma = new Map<number, number>();
+    for (let k = 0; k < 4; k++) {
+      const [b, w] = [osso.getComponent(i, k), peso.getComponent(i, k)];
+      if (w <= 0) continue;
+      const [novo, q] = b === 0 ? [8, alto] : b === 4 ? [9, longe] : b === 5 ? [10, longe] : [b, 0];
+      if (q < 1) soma.set(b, (soma.get(b) ?? 0) + w * (1 - q));
+      if (q > 0) soma.set(novo, (soma.get(novo) ?? 0) + w * q);
+    }
+    const l = [...soma].sort((a, b) => b[1] - a[1]).slice(0, 4);
+    const total = l.reduce((s, v) => s + v[1], 0) || 1;
+    for (let k = 0; k < 4; k++) { osso.setComponent(i, k, l[k]?.[0] ?? 0); peso.setComponent(i, k, (l[k]?.[1] ?? 0) / total); }
   }
 }
 

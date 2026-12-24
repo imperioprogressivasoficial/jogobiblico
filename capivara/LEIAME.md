@@ -49,3 +49,10 @@ O FreePD.com saiu do ar; as cópias vieram do espelho `a.ocv.me/pub/stuff/music/
 - **Tamanho da tela**: sempre pelo tamanho do `#tela`, nunca por `innerHeight` (no iPhone ele encolhe com o teclado aberto).
 - **Testes**: `node testes/corpo.cjs cresce|peso|tela`.
 
+## Movimento (`src/movimento.ts`)
+
+- O corpo tem quadril, peito, cabeça, orelhas, braço, antebraço e pés. Cada junta vai até a pose como uma mola: ganha embalo, passa um pouco e assenta.
+- `pose()` monta o que ela quer fazer; `gesto()` tem os movimentos especiais (dançar, girar, palmas...). O que tem ritmo vai em `rapido`; o resto, em `alvo`.
+- Um gesto cortado no meio continua de onde estava. Aceno, pulo e oração passam na frente da dança.
+- `desvia()` faz a mão escorregar por fora da cabeça e da barriga.
+- Teste: `node testes/movimento.cjs 0|1|2` (bebê, jovem, adulta).

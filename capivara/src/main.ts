@@ -482,7 +482,8 @@ let lado = 1;
 const piso = (l: Lugar) => (l === 'banho' ? 0.1 + (1 - capi.tamanho) * 0.95 : 0);
 function vai(l: Lugar): void {
   if (jogo) return;
-  lado = LUGARES.indexOf(l) >= LUGARES.indexOf(lugar) ? 1 : -1;
+  // no quarto a cama fica à direita: ela entra sempre pela esquerda
+  lado = l !== 'quarto' && LUGARES.indexOf(l) >= LUGARES.indexOf(lugar) ? 1 : -1;
   if (dormindo) acorda();
   larga();
   lugar = l;
@@ -1181,7 +1182,7 @@ function passo(dt: number): void {
   if (filme) { filme.passo(dt); return; }
   const agora = performance.now();
   if (!jogo && !inicio && e.aprendeu) gastar(e, dt, dormindo);
-  const andando = jogo ? jogando(dt) : entrando && lugar !== 'banho' ? 1 : (rua?.anda(dt) ?? 0);
+  const andando = jogo ? jogando(dt) : entrando && lugar !== 'banho' ? THREE.MathUtils.smoothstep(entrando, 0.14, 0.4) : (rua?.anda(dt) ?? 0);
 
   if (segurando && !voando) segurando.position.lerp(naMao, 1 - Math.exp(-dt * 28));
   if (comida && segurando) {
@@ -1204,15 +1205,18 @@ function passo(dt: number): void {
     if (n >= 3) { cena.remove(m.o); mordidas.splice(i, 1); }
   }
   if (entrando > 0) {
-    entrando = Math.max(0, entrando - dt * (lugar === 'banho' ? 2.2 : 1.35));
+    entrando = Math.max(0, entrando - dt * (lugar === 'banho' ? 2.2 : 0.85));
     if (lugar === 'banho') {
       // pulo na tina, com água para todo lado
       capi.raiz.position.y = piso(lugar) + 2.5 * entrando * entrando;
       if (!entrando) { som.agua(); for (let i = 0; i < 26; i++) { const a = Math.random() * 6.28; solta('agua', new THREE.Vector3(Math.cos(a) * 0.8, 0.95, Math.sin(a) * 0.6 + 0.2), 0.03 + Math.random() * 0.03, new THREE.Vector3(Math.cos(a) * 1.4, 2 + Math.random() * 1.6, Math.sin(a) * 1.1), 0.9, 7); } }
     } else {
-      const u = entrando * entrando * (3 - 2 * entrando);
+      // vem andando de lado, freia e vira de frente
+      const q = Math.max(0, (entrando - 0.16) / 0.84);
+      const u = q * q * (1.6 - 0.6 * q);
       capi.raiz.position.x = lado * 2.6 * u;
-      capi.raiz.rotation.y = -lado * 0.85 * Math.min(1, entrando * 3);
+      capi.raiz.rotation.y = -lado * 1.2 * THREE.MathUtils.smoothstep(entrando, 0.02, 0.32);
+      if (!entrando) capi.freia();
     }
   }
 
