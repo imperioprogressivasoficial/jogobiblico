@@ -534,7 +534,6 @@ export function GameScreen() {
       )}
       {bossIntro && (
         <div className="boss-banner" aria-hidden="true">
-          <img src={CAST.golias} alt="" />
           <strong>GOLIAS!</strong>
         </div>
       )}

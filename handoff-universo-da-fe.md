@@ -115,18 +115,18 @@ You are continuing work from a previous chat. That chat is gone; this file is th
 | Ovelhas | feitas (24/12) | `game/models/Sheep.ts`, `assets/bichos/ovelha.glb` | lobby, beira da trilha e obstáculo que atravessa; com fogo/funda ela só se assusta e foge |
 | Casas de Belém, tendas e pedras | a fazer | — | ainda feitas em código |
 | Logo | provisória (opção 3) | logo-universo.webp | aguardando escolha/nome |
-| Golias 3D | aguardando o limite diário da Higgsfield (umas 5 gerações/dia; 203 créditos em 24/12) | tarefa agendada 25/12 00:06Z (21h06 de 24/12 na Bahia): arte sem lança → 3D com esqueleto, 44 créditos | sem ele aparece o provisório |
+| Golias 3D | feito (24/12), sem créditos | `game/bosses/GoliasModel.ts`, `assets/bosses/golias.glb` | gerado da arte aprovada com TRELLIS no processador (`ferramentas/arte/LEIAME.md`); entrada em close, risada, lança, tontura e queda; tarefa agendada desligada; Bruno ainda não avaliou a versão no jogo |
 | Landing | desatualizada | `landing/*.html` | ainda fala do Mundo Aberto e de outros heróis; acertar junto com a publicação |
 
 ## 11. Next steps
 1. **Next action:** acampamento (tendas e pedras) e casas de Belém com os pacotes gratuitos já baixados.
-2. Pôr o Golias 3D quando a geração agendada sair.
+2. Samuel, Jessé, Saul e Eliabe em 3D pelo mesmo caminho do Golias (sem créditos), se o Bruno quiser.
 3. Acertar a landing e a política de privacidade (sem Mundo Aberto).
 4. Publicar no link oficial só com OK do Bruno.
 
 ## 12. Open questions ⚠️
 - Qual logo (1, 2 ou 3) e qual nome final?
-- Bruno vai regularizar a assinatura da Higgsfield (grace period) para gerar Golias, Samuel, Jessé, Saul e Eliabe em 3D?
+- Higgsfield segue em grace period, mas não é mais necessária para personagens 3D (o Golias saiu pelo gerador local).
 - Publicar a versão atual antes ou esperar os personagens 3D?
 
 ## 13. Re-attach checklist

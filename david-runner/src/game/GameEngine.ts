@@ -123,6 +123,8 @@ export class GameEngine {
   private stagePhase: 'run' | 'boss' | 'done' = 'run';
   private bossEvents: BossEvent[] = [];
   readonly golias: GoliasBoss;
+  private readonly bossCam = new THREE.Vector3();
+  private readonly bossLook = new THREE.Vector3();
   private frameListeners: ((hud: HudData) => void)[] = [];
   private runTime = 0;
   private crashTimer = 0;
@@ -722,6 +724,7 @@ export class GameEngine {
       if (st.boss === 'golias' || st.boss === 'pedras') {
         this.stagePhase = 'boss';
         this.golias.start(st.boss);
+        if (st.boss === 'golias') this.obstacles.clearRange(this.distance - 2, this.distance + 120);
         if (st.boss === 'golias') audio.playMusic('golias');
         else audio.play('achievement');
         this.emit('boss', st.boss === 'pedras' ? 'stones' : 'start');
@@ -732,11 +735,16 @@ export class GameEngine {
     }
     if (this.stagePhase !== 'boss') return;
     // no duelo o herói corre devagar, só desviando e pegando pedras
-    this.speed += (8 - this.speed) * Math.min(1, dt * 3);
+    this.speed += (this.golias.pace - this.speed) * Math.min(1, dt * 3);
     this.bossEvents.length = 0;
     this.golias.update(dt, this.player.lane, this.player.y, this.bossEvents);
+    if (this.golias.introShot(this.bossCam, this.bossLook)) this.cameraCtl.film(this.bossCam, this.bossLook, 44);
+    else this.cameraCtl.endFilm(false);
     for (const e of this.bossEvents) {
-      if (e === 'hit') {
+      if (e === 'land') {
+        this.cameraCtl.addShake(1);
+        audio.play('crash');
+      } else if (e === 'hit') {
         if (this.player.invulnerable <= 0 && !this.godMode) this.crash();
       } else if (e === 'stone') {
         audio.play('scroll');

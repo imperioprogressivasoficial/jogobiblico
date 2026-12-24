@@ -70,6 +70,15 @@ function stylize<T extends THREE.MeshStandardMaterial>(mat: T, key: string, o: S
   return mat;
 }
 
+/** Personagem com textura pintada (Golias), na mesma luz de contorno dos outros. */
+export function paintedCharacter(map: THREE.Texture | null): THREE.MeshStandardMaterial {
+  return stylize(new THREE.MeshStandardMaterial({ map, roughness: 0.72, metalness: 0, color: new THREE.Color(1.55, 1.5, 1.45) }), 'dr-painted', {
+    aoMin: 0.78,
+    aoHeight: 0.9,
+    rim: 0.45,
+  });
+}
+
 /**
  * Ouro: as cores por vértice das moedas são amarelo-alaranjadas (boas para
  * Lambert); como cor especular de metal elas ficam "laranja". Aqui a cor vira um

@@ -523,7 +523,7 @@ h3,
   position: absolute;
   left: 0;
   right: 0;
-  top: 18%;
+  bottom: 20%;
   display: flex;
   justify-content: center;
   pointer-events: none;
@@ -535,15 +535,9 @@ h3,
     opacity: 0;
   }
 }
-.boss-banner img {
-  height: 260px;
-  filter: drop-shadow(0 0 3px #ffcf7a) drop-shadow(0 14px 24px rgba(0, 0, 0, 0.6));
-}
 .boss-banner strong {
-  position: absolute;
-  bottom: -18px;
   font-family: var(--font-title);
-  font-size: 52px;
+  font-size: 68px;
   color: var(--y-2);
   transform: skewX(-8deg) rotate(-4deg);
   text-shadow: 0 3px 0 #b86200, 0 6px 0 var(--outline), 0 9px 0 var(--outline), 0 14px 24px rgba(0, 0, 0, 0.7);
