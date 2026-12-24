@@ -12,7 +12,7 @@ export interface Mesa {
   e: Estado; som: Som; capi: Capivara; cena: THREE.Scene; cam: THREE.PerspectiveCamera; amigos: Capivara[]; fotos: Record<string, string>;
   fala(id: string, quem?: never | string, semBalao?: boolean): Promise<number>;
   premio(xp: number, moedas?: number): void; alegra(q: number): void; coracoes(n: number): void; aviso(t: string): void;
-  vai(l: Lugar): void; onde(): Lugar; bandeja(): void; pinta(): void; salva(): void; fechaJanela(): void; enquadra(): void; trocaCasa(): void; soCasa(sim: boolean): void; ora(): void; abreLoja(): void;
+  vai(l: Lugar): void; passa(troca: () => unknown): void; onde(): Lugar; bandeja(): void; pinta(): void; salva(): void; fechaJanela(): void; enquadra(): void; trocaCasa(): void; soCasa(sim: boolean): void; ora(): void; abreLoja(): void;
 }
 const $ = <T extends HTMLElement>(q: string) => document.querySelector<T>(q)!;
 const um = <T>(l: readonly T[]) => l[Math.floor(Math.random() * l.length)];
@@ -97,7 +97,7 @@ export function passeio(m: Mesa) {
       if (falta < v * dt + 0.02) {
         r.position.set(a.x, 0, a.z);
         rota.pts.shift();
-        if (!rota.pts.length) { const p = rota.destino; rota = null; m.vai(p === 'casa' ? 'cozinha' : p); return 0; }
+        if (!rota.pts.length) { const p = rota.destino; rota = null; m.passa(() => m.vai(p === 'casa' ? 'cozinha' : p)); return 0; }
       } else {
         r.position.addScaledVector(d, (v * dt) / falta);
         const g = Math.atan2(d.x, d.z);

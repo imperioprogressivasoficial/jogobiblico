@@ -61,6 +61,8 @@ export interface Estado {
   banho: number;
   alegria: number;
   sono: number;
+  /** -1 magrinha, 0 no ponto, 1 bem gordinha. */
+  peso: number;
   tem: string[];
   usa: Record<Parte, string>;
   orou: string;
@@ -136,9 +138,21 @@ export function apagarPerfil(id: string): void {
 export function espiar(id: string): Estado { const a = atual; atual = id; const e = ler(); atual = a; return e; }
 /** Quanto cada medida cai por hora (com o jogo aberto ou fechado). */
 const QUEDA: Record<Medida, number> = { fome: 22, banho: 13, alegria: 18, sono: 12 };
+/** Abaixo disto ela começa a emagrecer. */
+const FAMINTA = 25;
+/** Comer sem fome engorda; comer depois de emagrecer recupera. Doce engorda um pouco mais. */
+export function engorda(e: Estado, c: { fome: number; alegria: number }): void {
+  if (e.peso < 0) e.peso = Math.min(0, e.peso + c.fome * 0.014);
+  else if (e.fome > 70) e.peso = Math.min(1, e.peso + 0.05 + Math.max(0, e.fome + c.fome - 100) * 0.007 + (c.alegria > 10 ? 0.05 : 0));
+}
+/** -1 magrinha, 0 no ponto, 1 gordinha. */
+export const faixa = (peso: number) => (peso > 0.35 ? 1 : peso < -0.35 ? -1 : 0);
+export const FASES = [{ nivel: 1, menina: 'Bebê', menino: 'Bebê' }, { nivel: 3, menina: 'Jovem', menino: 'Jovem' }, { nivel: 6, menina: 'Adulta', menino: 'Adulto' }] as const;
+/** 0 bebê, 1 jovem, 2 adulta. */
+export const fase = (xp: number) => (nivel(xp) >= FASES[2].nivel ? 2 : nivel(xp) >= FASES[1].nivel ? 1 : 0);
 export const MEDIDAS: Medida[] = ['fome', 'banho', 'alegria', 'sono'];
 
-const novo = (): Estado => ({ nome: '', sexo: 'menina', cor: '', aprendeu: false, moedas: 40, xp: 0, fome: 45, banho: 40, alegria: 60, sono: 70, tem: ['laranja'], usa: { cabeca: '', corpo: '', rosto: '' }, orou: '', casa: casaPadrao(), garagem: [], veiculo: '', despensa: {}, hoje: { dia: '', feitos: [] }, recorde: 0, quando: Date.now() });
+const novo = (): Estado => ({ nome: '', sexo: 'menina', cor: '', aprendeu: false, moedas: 40, xp: 0, fome: 45, banho: 40, alegria: 60, sono: 70, peso: 0, tem: ['laranja'], usa: { cabeca: '', corpo: '', rosto: '' }, orou: '', casa: casaPadrao(), garagem: [], veiculo: '', despensa: {}, hoje: { dia: '', feitos: [] }, recorde: 0, quando: Date.now() });
 
 export function ler(): Estado {
   try {
@@ -146,6 +160,7 @@ export function ler(): Estado {
     if (!s || typeof s !== 'object') return novo();
     const e = { ...novo(), ...s };
     for (const m of MEDIDAS) e[m] = Number.isFinite(e[m]) ? e[m] : 50;
+    if (!Number.isFinite(e.peso)) e.peso = 0;
     if (!Array.isArray(e.tem)) e.tem = ['laranja'];
     if (!e.usa || typeof e.usa !== 'object') e.usa = novo().usa;
     e.casa = { ...casaPadrao(), ...(s.casa ?? {}) };
@@ -153,6 +168,10 @@ export function ler(): Estado {
     if (!e.despensa || typeof e.despensa !== 'object') e.despensa = {};
     if (!Array.isArray(e.hoje?.feitos)) e.hoje = { dia: '', feitos: [] };
     const horas = Math.min(24, Math.max(0, (Date.now() - e.quando) / 36e5));
+    // com o jogo fechado: quem estava gordinha volta ao normal, e com fome vai emagrecendo
+    const comFome = Math.max(0, horas - Math.max(0, (e.fome - FAMINTA) / QUEDA.fome));
+    e.peso = Math.max(Math.min(0, e.peso), e.peso - (horas - comFome) * 0.1);
+    e.peso = Math.max(Math.min(e.peso, -0.75), e.peso - comFome * 0.12);
     // ela nunca chega a zero sozinha: fica com saudade, não sofre
     for (const m of MEDIDAS) e[m] = Math.max(Math.min(e[m], 12), e[m] - QUEDA[m] * horas);
     return e;
@@ -171,10 +190,14 @@ export function gravar(e: Estado): void {
   }
 }
 
+/** Com o jogo aberto o tempo corre mais depressa, para a criança ver o que muda. */
+const RITMO = 3;
 export function gastar(e: Estado, dt: number, dormindo: boolean): void {
+  if (e.fome < FAMINTA) e.peso = Math.max(-1, e.peso - dt / 260);
+  else if (e.peso > 0) e.peso = Math.max(0, e.peso - dt / 900);
   for (const m of MEDIDAS) {
     if (m === 'sono' && dormindo) e.sono = Math.min(100, e.sono + dt * 5);
-    else e[m] = Math.max(0, e[m] - (QUEDA[m] / 3600) * dt * (dormindo ? 0.4 : 1));
+    else e[m] = Math.max(0, e[m] - ((QUEDA[m] * RITMO) / 3600) * dt * (dormindo ? 0.4 : 1));
   }
 }
 

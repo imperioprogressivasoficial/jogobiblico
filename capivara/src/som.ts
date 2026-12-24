@@ -178,7 +178,8 @@ export class Som {
 
   /** Fala uma frase gravada. Devolve a duração em segundos (0 se estiver mudo). */
   private vez = 0;
-  async diz(id: string): Promise<number> {
+  /** `tom` acima de 1 deixa a voz mais fininha (bebê). */
+  async diz(id: string, tom = 1): Promise<number> {
     const vez = ++this.vez;
     this.cala();
     if (!this.ajustes.voz.ligado || !this.ctx || this.ctx.state !== 'running') return 0;
@@ -187,12 +188,13 @@ export class Som {
       if (vez !== this.vez || !this.ajustes.voz.ligado) return 0;
       const s = this.ctx.createBufferSource();
       s.buffer = b;
+      s.playbackRate.value = tom;
       s.connect(this.canais.voz);
       s.onended = () => { if (this.falando === s) this.cala(); };
       this.falando = s;
       this.fundo.gain.setTargetAtTime(0.3 * this.realce, this.ctx.currentTime, 0.08);
       s.start();
-      return b.duration;
+      return b.duration / tom;
     } catch {
       return 0;
     }
@@ -210,6 +212,11 @@ export class Som {
   toque(): void { this.nota(620, 860, 0.08, 0.07); }
   /** O assobio curtinho da capivara. */
   cuic(): void { this.nota(980, 1650, 0.11, 0.08); this.nota(1500, 1050, 0.13, 0.06, 'sine', 0.1); }
+  /** Barriguinha roncando de fome. */
+  ronco(): void { [0, 0.22, 0.5].forEach((a, i) => this.nota(150 + i * 25, 95, 0.26, 0.14, 'triangle', a)); }
+  /** Arrotinho de quem comeu demais. */
+  arroto(): void { this.nota(190, 120, 0.3, 0.14, 'sawtooth'); this.nota(130, 90, 0.16, 0.08, 'triangle', 0.24); }
+  brilho(): void { [1568, 2093, 2637].forEach((f, i) => this.nota(f, f, 0.22, 0.04, 'sine', i * 0.07)); }
   mastiga(): void { for (let i = 0; i < 4; i++) this.chiado(0.07, 1900, 0.35, i * 0.28); }
   bolha(): void { this.nota(380 + Math.random() * 300, 900 + Math.random() * 400, 0.09, 0.05); }
   agua(): void { this.chiado(0.35, 2600, 0.12); }

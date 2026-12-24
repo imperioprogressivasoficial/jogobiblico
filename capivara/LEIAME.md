@@ -40,3 +40,12 @@ Todas em domínio público (CC0 1.0), com o grave cortado e volume igualado. `sr
 | Mercado | mercado.mp3 | Funshine | FreePD.com |
 
 O FreePD.com saiu do ar; as cópias vieram do espelho `a.ocv.me/pub/stuff/music/freepd`, que guarda a licença.
+
+## Crescimento, peso e carregamento
+
+- **Idades** (`fase` em `src/dados.ts`): bebê (nível 1), jovem (nível 3) e adulta (nível 6). O tamanho de cada uma está em `IDADES`, em `src/capivara.ts`.
+- **Peso** (`peso`, de -1 a 1): comer com a barriga cheia engorda, ficar com fome emagrece, pegar laranjas gasta. A forma do corpo é feita em `gordo()`, em `src/capivara.ts`.
+- **Carregamento**: `vite.config.ts` cria cópias apertadas (`.z`) dos modelos e do programa; `src/baixa.ts` lê e mostra o andamento. No app Android elas não entram.
+- **Tamanho da tela**: sempre pelo tamanho do `#tela`, nunca por `innerHeight` (no iPhone ele encolhe com o teclado aberto).
+- **Testes**: `node testes/corpo.cjs cresce|peso|tela`.
+

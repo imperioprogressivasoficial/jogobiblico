@@ -20,6 +20,14 @@ const PANO = /* glsl */ `
   float pano(vec3 p, vec3 z){ float gola = mix(1.015 - 0.05 * smoothstep(0.0, 0.4, p.z), 1.14, smoothstep(0.36, 0.44, abs(p.x)));
     float tronco = step(0.33, p.y) * step(p.y, gola); float manga = step(dot(vec3(abs(p.x), p.yz) - vec3(0.5, 0.93, 0.12), vec3(0.79, -0.496, 0.364)), 0.27);
     return (z.y > 0.62 ? 0.0 : 1.0) * (1.0 - step(0.45, z.z)) * mix(tronco, manga, step(0.4, z.x)); }`;
+/** Engorda (até 1) ou emagrece (até -1): barriga, costas e bochechas. */
+const CORPO = /* glsl */ `
+  vec3 gordo(vec3 p, vec3 z, float w){ float g = w * (w > 0.0 ? 0.36 : 0.24);
+    float meio = exp(-pow((p.y - 0.58) / 0.34, 2.0)) * (1.0 - clamp(z.x + z.y, 0.0, 1.0));
+    float rosto = z.y * exp(-pow((p.y - 1.22) / 0.2, 2.0)) * smoothstep(0.2, 0.46, abs(p.x));
+    return vec3(p.x * g * (meio + 0.42 * rosto), 0.0, p.z * g * meio + g * 0.24 * meio * smoothstep(0.05, 0.4, p.z)); }`;
+/** Bebê, jovem e adulta: tamanho do corpo, da cabeça, dos olhos e dos bracinhos. */
+const IDADES = [[0.7, 1.32, 1.2, 0.84], [0.86, 1.14, 1.09, 0.94], [1, 1, 1, 1]];
 const PAIS = [-1, 0, 1, 1, 0, 0, 0, 0];
 /** Onde cada osso gira (corpo, cabeça, orelhas, braços, pernas). */
 const PIVOS = [[0, 0, 0], [0, 1.0, -0.05], [0.32, 1.72, -0.08], [-0.32, 1.72, -0.08], [0.5, 0.93, 0.12], [-0.5, 0.93, 0.12], [0.3, 0.25, 0.1], [-0.3, 0.25, 0.1]];
@@ -43,6 +51,13 @@ export class Capivara {
   molhado = 0;
   /** Para onde olha (-1..1). */
   readonly olhar = new THREE.Vector2();
+  /** 0 bebê, 1 jovem, 2 adulta. Muda aos poucos. */
+  idade = 2;
+  /** -1 magrinha, 0 no ponto, 1 bem gordinha. */
+  peso = 0;
+  private idadeVista = 2;
+  private pesoVisto = 0;
+  private treme = 0;
   corpo!: THREE.SkinnedMesh;
   private readonly tr: Traco;
   private readonly pivos: number[][];
@@ -52,7 +67,7 @@ export class Capivara {
   private esq!: THREE.Skeleton;
 
   private ossos: THREE.Bone[] = [];
-  private uni = { uSujo: { value: 0 }, uMolhado: { value: 0 }, uPelo: { value: 0.05 }, uFio: { value: 78 }, uVeste: { value: 0 } };
+  private uni = { uSujo: { value: 0 }, uMolhado: { value: 0 }, uPelo: { value: 0.05 }, uFio: { value: 78 }, uVeste: { value: 0 }, uPeso: { value: 0 } };
   private olhos: THREE.Group[] = [];
   private fechados: THREE.Mesh[] = [];
   private sorriso!: THREE.Mesh;
@@ -164,13 +179,13 @@ export class Capivara {
     m.onBeforeCompile = (s) => {
       Object.assign(s.uniforms, this.uni, { uL: { value: u } });
       s.vertexShader = s.vertexShader
-        .replace('#include <common>', '#include <common>\nattribute float aPelo; attribute vec3 aZona; uniform float uL, uMolhado, uPelo, uVeste; varying vec3 vRep; varying float vPelo;' + PANO + '')
+        .replace('#include <common>', '#include <common>\nattribute float aPelo; attribute vec3 aZona; uniform float uL, uMolhado, uPelo, uVeste, uPeso; varying vec3 vRep; varying float vPelo;' + PANO + CORPO)
         .replace(
           '#include <begin_vertex>',
           `#include <begin_vertex>
           vRep = position; vPelo = aPelo;
           float comp = uPelo * aPelo * mix(1.0, 0.35, uMolhado) * (1.0 - uVeste * pano(position, aZona));
-          transformed += normal * (uL * comp) + vec3(0.0, -0.55, 0.12) * (uL * uL * comp);`,
+          transformed += gordo(position, aZona, uPeso) + normal * (uL * comp) + vec3(0.0, -0.55, 0.12) * (uL * uL * comp);`,
         );
       s.fragmentShader = s.fragmentShader
         .replace(
@@ -221,7 +236,7 @@ export class Capivara {
     this.roupa = null;
     this.uni.uVeste.value = ESTAMPAS[estampa] ? 1 : 0;
     if (!ESTAMPAS[estampa]) return;
-    const m = new THREE.SkinnedMesh(this.geo, tecido(estampa));
+    const m = new THREE.SkinnedMesh(this.geo, tecido(estampa, this.uni.uPeso));
     m.bind(this.esq, new THREE.Matrix4());
     m.frustumCulled = false;
     m.castShadow = m.receiveShadow = true;
@@ -327,6 +342,16 @@ export class Capivara {
     return this.boca.getWorldPosition(out);
   }
 
+  /** Tamanho dela agora (1 = adulta). */
+  get tamanho(): number { return this.medidas()[0]; }
+  private medidas(): number[] {
+    const i = Math.min(1, Math.floor(this.idadeVista));
+    return IDADES[i].map((v, k) => v + (IDADES[i + 1][k] - v) * (this.idadeVista - i));
+  }
+  /** Mostra já a idade e o peso certos, sem a passagem devagar. */
+  ajusta(): void { this.idadeVista = this.idade; this.pesoVisto = this.peso; }
+  /** Barriga roncando ou balançando. */
+  balanca(seg = 0.9): void { this.treme = seg; }
   falar(seg: number): void { this.falando = seg; }
   orar(seg: number): void { this.orando = seg; }
   get ocupada(): boolean { return this.falando > 0 || this.orando > 0; }
@@ -355,6 +380,12 @@ export class Capivara {
     this.piscar -= dt;
     if (this.piscar < -0.13) this.piscar = 1.6 + Math.random() * 3.2;
 
+    this.idadeVista += (this.idade - this.idadeVista) * k(2.4);
+    this.pesoVisto += (this.peso - this.pesoVisto) * k(2.5);
+    this.treme = Math.max(0, this.treme - dt);
+    const [tam, cab, olho, membro] = this.medidas();
+    const w = this.pesoVisto;
+
     const dorme = this.humor === 'dormindo';
     const triste = this.humor === 'triste';
     const [corpo, cabeca, orE, orD, brE, brD, peE, peD] = this.ossos;
@@ -364,6 +395,12 @@ export class Capivara {
     const amassa = this.pulo > 0 ? (p < 0.14 ? p / 0.14 : p > 0.88 ? (1 - p) / 0.12 : -0.45) * 0.1 : 0;
     const passo = Math.sin(t * 13) * andando;
     corpo.scale.set(1 + resp * 0.012 + amassa, 1 - resp * 0.014 - amassa * 1.2, 1 + resp * 0.014 + amassa);
+    corpo.scale.multiplyScalar(tam);
+    cabeca.scale.setScalar(cab);
+    // a barriga balança quando ela anda, pula ou ronca de fome
+    this.uni.uPeso.value = w + Math.sin(t * 26) * Math.min(1, this.treme * 3) * 0.16 + Math.max(0, w) * (passo * 0.16 + Math.sin(p * 25) * arco * 0.3);
+    [brE, brD].forEach((b, i) => { b.scale.setScalar(membro * (1 + w * 0.1)); b.position.x = (i ? -1 : 1) * (this.pivos[4][0] + w * 0.07); });
+    [peE, peD].forEach((b) => b.scale.setScalar(1 + w * 0.08));
     corpo.position.y = arco * 0.55 + Math.abs(passo) * 0.07;
     corpo.rotation.z = passo * 0.07 + (this.carinho > 0 ? Math.sin(t * 7) * 0.025 : 0);
 
@@ -457,7 +494,7 @@ export class Capivara {
     this.olhoFechado += (fecha - this.olhoFechado) * k(32);
     const aberto = 1 - this.olhoFechado;
     this.olhos.forEach((o) => {
-      o.scale.y = Math.max(0.04, aberto * (triste ? 0.82 : 1));
+      o.scale.set(olho, Math.max(0.04, aberto * (triste ? 0.82 : 1) * olho), 1);
       o.visible = aberto > 0.12;
     });
     this.fechados.forEach((a) => {
@@ -475,16 +512,16 @@ export class Capivara {
 }
 
 /** Tecido das camisetas, com a estampa desenhada na hora. */
-function tecido(estampa: string): THREE.Material {
+function tecido(estampa: string, uPeso = { value: 0 }): THREE.Material {
   const e = ESTAMPAS[estampa];
   const m = new THREE.MeshStandardMaterial({ roughness: 0.85, side: THREE.DoubleSide, alphaToCoverage: true });
   m.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, { uN: { value: e.n }, uA: { value: new THREE.Color(e.a) }, uB: { value: new THREE.Color(e.b) } });
+    Object.assign(s.uniforms, { uPeso, uN: { value: e.n }, uA: { value: new THREE.Color(e.a) }, uB: { value: new THREE.Color(e.b) } });
     s.vertexShader = s.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute vec3 aZona; varying vec3 vRep; varying vec3 vZona;')
+      .replace('#include <common>', '#include <common>\nattribute vec3 aZona; uniform float uPeso; varying vec3 vRep; varying vec3 vZona;' + CORPO)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
         vRep = position; vZona = aZona;
-        transformed += normal * (0.034 + 0.006 * sin(position.y * 26.0 + position.x * 5.0) * smoothstep(0.7, 0.4, position.y));`);
+        transformed += gordo(position, aZona, uPeso) + normal * (0.034 + 0.02 * max(uPeso, 0.0) + 0.006 * sin(position.y * 26.0 + position.x * 5.0) * smoothstep(0.7, 0.4, position.y));`);
     s.fragmentShader = s.fragmentShader
       .replace('#include <common>', `#include <common>
         uniform float uN; uniform vec3 uA, uB; varying vec3 vRep; varying vec3 vZona;${PANO}`)

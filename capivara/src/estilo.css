@@ -1,6 +1,6 @@
-:root { --tinta: #4a2c1a; --creme: #fff8ea; --laranja: #ff8a2b; --verde: #45b45a; font-family: 'Baloo 2', sans-serif; font-weight: 600; color: var(--tinta); }
+:root { --tinta: #4a2512; --traco: 3px solid var(--tinta); --madeira: #c07b3e; --creme: #fff8ea; --laranja: #ff8a2b; --verde: #45b45a; font-family: 'Baloo 2', sans-serif; font-weight: 600; color: var(--tinta); }
 * { box-sizing: border-box; margin: 0; -webkit-tap-highlight-color: transparent; }
-html, body { height: 100%; overflow: hidden; background: #ffe0b0; touch-action: none; user-select: none; -webkit-user-select: none; overscroll-behavior: none; }
+html, body { height: 100%; overflow: hidden; background: #8fd3f0; touch-action: none; user-select: none; -webkit-user-select: none; overscroll-behavior: none; }
 button, input { font: inherit; color: inherit; border: 0; }
 button { cursor: pointer; background: none; padding: 0; touch-action: manipulation; }
 button:focus-visible, input:focus-visible { outline: 3px solid #2f7fe0; outline-offset: 2px; }
@@ -10,57 +10,75 @@ svg { display: block; width: 1em; height: 1em; flex: none; }
 #ui { position: fixed; inset: 0; pointer-events: none; max-width: 560px; margin: auto; visibility: hidden; }
 .pronto #ui { visibility: visible; }
 #ui button, #ui input { pointer-events: auto; }
-body::before { content: 'Abrindo o jogo…'; position: fixed; inset: 0 0 60px; display: grid; place-content: center; font: 400 28px 'Lilita One', sans-serif; }
-#abrindo { position: fixed; left: 50%; top: 50%; translate: -50% 0; width: min(240px, 70vw); height: 22px; border-radius: 11px; padding: 4px; background: #fff; } #abrindo i { display: block; width: 8%; height: 100%; border-radius: 7px; background: var(--laranja); transition: width .3s; } .erro #abrindo { display: none; }
-body.pronto::before { display: none; }
-body.erro::before { content: 'Não abriu. Feche e tente de novo.'; font-size: 20px; }
+
+/* carregando */
+#abrindo { position: fixed; inset: 0; z-index: 20; display: grid; justify-items: center; align-content: center; background: radial-gradient(120vmax 46vmax at 50% calc(50% + 62vmax), #6cb544 99%, #0000) , #8fd3f0; transition: opacity .35s; }
+.pronto #abrindo { opacity: 0; pointer-events: none; }
+#abrindo h1 { display: flex; font: 400 min(17vw, 78px)/1 'Lilita One', 'Arial Black', sans-serif; color: #ff9330; -webkit-text-stroke: 10px var(--tinta); paint-order: stroke fill; }
+#abrindo h1 b { font-weight: 400; margin-right: -.02em; animation: pula 1.5s ease-in-out infinite; } #abrindo h1 b:nth-child(2n) { rotate: 4deg; animation-delay: .12s; } #abrindo h1 b:nth-child(3n) { rotate: -5deg; animation-delay: .24s; } #abrindo h1 b:nth-child(4n) { animation-delay: .36s; }
+@keyframes pula { 30% { transform: translateY(-9px) } 55% { transform: none } }
+#abrindo img { width: min(46vw, 30vh, 190px); height: auto; margin: 14px 0 -3px; transform-origin: 50% 100%; animation: gingado 1s ease-in-out infinite alternate; }
+@keyframes gingado { from { transform: rotate(-3deg) scaleY(.985) } to { transform: rotate(3deg) } }
+.trilho { position: relative; width: min(74vw, 290px); height: 24px; border-radius: 12px; border: 4px solid var(--tinta); background: #fff3d6; }
+.trilho i { position: absolute; inset: 0 auto 0 0; border-radius: 8px; width: calc(var(--q, 0) * 100%); background: #ffb52e; transition: width .3s; }
+.trilho u { position: absolute; top: -12px; left: calc(var(--q, 0) * 100% - 20px); width: 40px; height: 40px; border-radius: 50%; border: 4px solid var(--tinta); background: radial-gradient(circle at 50% 12%, #3f9a3a 0 4px, #0000 5px), #ff8a2b; rotate: calc(var(--q, 0) * 720deg); transition: left .3s, rotate .3s; }
+#abrindo p { margin-top: 18px; font: 400 21px 'Lilita One', sans-serif; } #abrindo button { display: none; }
+.erro #abrindo p { font-size: 0; } .erro #abrindo p::before { content: 'A internet falhou.'; font-size: 21px; } .erro .trilho { display: none; }
+.erro #abrindo button { display: block; margin-top: 12px; padding: 12px 26px; border: 4px solid var(--tinta); border-radius: 16px; background: var(--verde); color: #fff; font: 400 22px 'Lilita One', sans-serif; }
 
 header { position: absolute; inset: 0 0 auto; padding: calc(env(safe-area-inset-top) + 10px) 12px 0; }
 .linha { display: flex; align-items: center; gap: 8px; }
-.nivel { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; }
-.nivel > b { flex: none; width: 46px; height: 46px; border-radius: 50%; display: grid; place-content: center; background: var(--laranja); color: #fff; font: 400 23px 'Lilita One'; border: 3px solid #fff; }
-.nivel span { min-width: 0; background: var(--creme); border-radius: 14px; padding: 3px 12px 7px; }
-.nivel strong { display: block; font: 400 17px/1.25 'Lilita One'; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.nivel i, .medida i { display: block; background: #ead9bd; border-radius: 9px; overflow: hidden; }
-.nivel i { width: 78px; height: 6px; }
-.nivel u, .medida u { display: block; height: 100%; border-radius: inherit; background: var(--laranja); transition: width .4s; }
-.moedas { display: flex; align-items: center; gap: 5px; height: 44px; padding: 0 13px 0 9px; border-radius: 22px; background: var(--creme); font: 400 20px 'Lilita One'; }
-.moedas svg { font-size: 25px; }
-.redondo { width: 44px; height: 44px; border-radius: 50%; background: var(--creme); display: grid; place-content: center; font-size: 23px; }
-.redondo:active, .acao:active, .item:active { transform: scale(.94); }
-.medidas { display: flex; gap: 7px; margin-top: 9px; }
-.medida { flex: 1; display: flex; align-items: center; gap: 5px; background: var(--creme); border-radius: 15px; padding: 6px 9px 6px 7px; font-size: 18px; }
-.medida i { flex: 1; height: 11px; }
-.fome { color: #e8641b } .fome u { background: #ff8a2b } .medida.banho { color: #1e93cf } .medida.banho u { background: #3cb4ec }
-.alegria { color: #e23c60 } .alegria u { background: #ff5e7e } .sono { color: #6a57c9 } .sono u { background: #8b79ea }
-.medida.baixa { animation: chama 1.1s ease-in-out infinite; background: #ffe1d6; }
-@keyframes chama { 50% { transform: scale(1.07) } }
+.nivel { display: flex; align-items: center; gap: 2px; flex: 1; min-width: 0; text-align: left; }
+.nivel > b { flex: none; position: relative; width: 58px; height: 58px; margin: -4px 0 -6px -6px; } .nivel > b img { width: 100%; height: 100%; scale: 1.42; } .nivel > b span { position: absolute; inset: 6px 0 0; display: grid; place-content: center; font: 400 25px 'Lilita One'; }
+.nivel > span { min-width: 0; display: grid; grid-template-columns: auto auto; justify-content: start; align-items: center; gap: 0 6px; }
+.nivel strong { font: 400 20px/1.15 'Lilita One'; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 2px 3px; margin-left: -3px; }
+.nivel em { font: 400 13px/1 'Lilita One'; background: #ffd23f; border: 2px solid var(--tinta); border-radius: 6px; padding: 3px 6px; rotate: -3deg; }
+.nivel strong, .nivel > b span, .moedas b, nav span, .acao, .opcoes button, .sobe { color: #fff; -webkit-text-stroke: 5px var(--tinta); paint-order: stroke fill; }
+.nivel i, .medida i { display: block; background: #7a4a2c; border: var(--traco); border-radius: 9px; overflow: hidden; }
+.nivel i { grid-column: 1 / -1; width: 104px; height: 15px; }
+.nivel u, .medida u { display: block; height: 100%; background: #ffc72e; box-shadow: inset 0 -4px #0002; transition: width .4s; }
+.moedas { position: relative; display: flex; align-items: center; height: 32px; margin-left: 14px; padding: 0 12px 0 28px; border: var(--traco); border-radius: 10px; background: #7a4a2c; font: 400 21px 'Lilita One'; }
+.moedas svg { position: absolute; left: -17px; font-size: 40px; }
+.redondo { width: 46px; height: 46px; border-radius: 14px; border: var(--traco); background: #ffb52e; box-shadow: 0 4px 0 var(--tinta); display: grid; place-content: center; font-size: 24px; }
+.redondo img { width: 40px; height: 40px; scale: 1.25; }
+.redondo:active, .acao:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--tinta) !important; } .item:active { transform: scale(.94); }
+.medidas { display: flex; gap: 6px; margin-top: 13px; }
+.medida { position: relative; flex: 1; padding-left: 15px; }
+.medida img { position: absolute; left: -5px; top: -9px; width: 39px; height: 39px; scale: 1.2; }
+.sobe { position: absolute; right: 2px; top: 6px; font: 400 25px 'Lilita One'; animation: sobe2 .9s ease-out forwards; } @keyframes sobe2 { from { transform: translateY(26px) scale(.5); opacity: 0 } 30% { transform: translateY(8px) scale(1.15); opacity: 1 } to { transform: translateY(-4px); opacity: 0 } }
+.encheu img { animation: pulsa .45s 2; }
+.voa { position: fixed; left: 0; top: 0; z-index: 8; font-size: 34px; pointer-events: none; }
+.medida i { height: 21px; }
+.fome u { background: #ff8a2b; } .medida.banho u { background: #3cb4ec; } .alegria u { background: #ff5e7e; } .sono u { background: #9a86f2; }
+.medida.baixa img { animation: chama .55s ease-in-out infinite; } .medida.baixa u { background: #f0364f; }
+@keyframes chama { 25% { transform: rotate(-11deg) scale(1.12) } 75% { transform: rotate(11deg) scale(1.12) } }
 
-#fala { position: absolute; top: calc(env(safe-area-inset-top) + 122px); left: 50%; translate: -50% 0; background: #fff; border-radius: 22px; padding: 8px 20px; font: 400 21px 'Lilita One'; white-space: nowrap; opacity: 0; scale: .7; transform-origin: 50% 120%; transition: .2s; }
-#fala::after { content: ''; position: absolute; left: 50%; bottom: -9px; width: 20px; height: 20px; background: #fff; rotate: 45deg; border-radius: 4px; translate: -50% 0; z-index: -1; }
+#fala { position: absolute; top: calc(env(safe-area-inset-top) + 122px); left: 50%; translate: -50% 0; background: #fff; border: var(--traco); border-radius: 20px; padding: 8px 18px; font: 400 21px 'Lilita One'; white-space: nowrap; opacity: 0; scale: .7; transform-origin: 50% 120%; transition: .2s; }
+#fala::after { content: ''; position: absolute; left: 50%; bottom: -10px; width: 15px; height: 15px; background: #fff; border: solid var(--tinta); border-width: 0 3px 3px 0; rotate: 45deg; margin-left: -7px; }
 #fala.on { opacity: 1; scale: 1; }
-#aviso { position: absolute; bottom: calc(env(safe-area-inset-bottom) + 226px); left: 50%; translate: -50% 0; width: max-content; max-width: 88%; text-align: center; background: var(--tinta); color: #fff; border-radius: 18px; padding: 8px 18px; font-size: 17px; line-height: 1.25; opacity: 0; transition: opacity .2s; z-index: 9; }
+#aviso { border: 3px solid #fff; position: absolute; bottom: calc(env(safe-area-inset-bottom) + 226px); left: 50%; translate: -50% 0; width: max-content; max-width: 88%; text-align: center; background: var(--tinta); color: #fff; border-radius: 18px; padding: 8px 18px; font-size: 17px; line-height: 1.25; opacity: 0; transition: opacity .2s; z-index: 9; }
 #aviso.on { opacity: 1; }
 
-footer { position: absolute; inset: auto 0 0; padding: 0 10px calc(env(safe-area-inset-bottom) + 10px); }
+footer { position: absolute; inset: auto 0 0; padding: 0; }
 #bandeja { display: flex; justify-content: center; gap: 10px; padding: 8px 2px 12px; }
-#bandeja.cozinha { justify-content: flex-start; overflow-x: auto; pointer-events: auto; scrollbar-width: none; margin: 0 -10px; padding-inline: 12px; }
+#bandeja.cozinha { justify-content: flex-start; overflow-x: auto; pointer-events: auto; scrollbar-width: none; padding-inline: 12px; }
 #bandeja::-webkit-scrollbar { display: none; }
-.item { width: 84px; flex: none; border-radius: 22px; background: var(--creme); padding: 5px 4px 7px; display: grid; justify-items: center; }
+.item { width: 82px; flex: none; display: grid; justify-items: center; }
 .cozinha .item { touch-action: pan-x; }
 .banho .item { touch-action: none; }
-.item img { width: 62px; height: 62px; pointer-events: none; }
-.item span { display: flex; align-items: center; gap: 4px; font: 400 16px 'Lilita One'; }
-.item.grande { width: 122px; } .item.grande img { width: 74px; height: 74px; }
-.item.pego img { opacity: .25; }
-.acao { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 64px; padding: 6px 30px; border-radius: 32px; background: #6f5fd6; color: #fff !important; font: 400 24px 'Lilita One' !important; box-shadow: 0 5px 0 #4d3fae; }
+.item img { width: 78px; height: 78px; padding: 9px; border-radius: 50%; border: var(--traco); background: radial-gradient(circle, #fff 0 26px, #cfe4ee 27px 28px, #fff 29px); box-shadow: 0 4px 0 #0003; pointer-events: none; }
+.item span { display: flex; align-items: center; gap: 4px; margin-top: -12px; z-index: 1; padding: 1px 9px; border: var(--traco); border-radius: 8px; background: #ffd98a; font: 400 16px 'Lilita One'; }
+.item.grande { width: 118px; } .item.grande img { width: 92px; height: 92px; padding: 7px; background: #bfe9fb; }
+.item.pego img { object-position: -200px 0; }
+.acao { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 62px; padding: 4px 26px 6px; border: var(--traco); border-radius: 18px; background: #7d69e0; font: 400 25px 'Lilita One' !important; box-shadow: inset 0 -7px 0 #0002, 0 5px 0 var(--tinta) !important; }
 .acao svg { font-size: 28px; } .acao img { width: 46px; height: 46px; margin-left: -12px; }
-.acao.verde { background: var(--verde); box-shadow: 0 5px 0 #2f8842; }
-nav { display: flex; gap: 6px; background: var(--creme); border-radius: 28px; padding: 6px; }
-nav button { flex: 1; min-height: 62px; border-radius: 22px; display: grid; place-content: center; justify-items: center; gap: 1px; font-size: 27px; color: #a07c5c; position: relative; }
-nav span { font-size: 14px; line-height: 1.2; }
-nav .ativo { background: var(--laranja); color: #fff; }
-nav .chama::after { content: ''; position: absolute; top: 7px; right: 22%; width: 13px; height: 13px; border-radius: 50%; background: #f0364f; border: 2px solid #fff; }
+.acao.verde { background: var(--verde); }
+nav { display: flex; justify-content: center; padding: 0 6px calc(env(safe-area-inset-bottom) + 8px); background: linear-gradient(#e2a35f 0 9px, var(--tinta) 9px 11px, var(--madeira) 11px 100%); border-top: var(--traco); margin-top: 24px; box-shadow: -50vw 0 0 var(--madeira), 50vw 0 0 var(--madeira); }
+nav button { flex: 1; min-width: 0; height: 64px; display: grid; align-content: end; justify-items: center; position: relative; }
+nav img { width: 66px; height: 66px; margin: -30px 0 -7px; transition: transform .2s cubic-bezier(.2,1.6,.4,1); transform-origin: 50% 90%; }
+nav span { font: 400 16px/1.2 'Lilita One'; }
+nav .ativo span { color: #ffd23f; } nav .ativo img { transform: translateY(-7px) scale(1.24); }
+nav .chama::after { content: '!'; position: absolute; top: -26px; right: 10%; width: 25px; height: 25px; border-radius: 50%; display: grid; place-content: center; background: #f0364f; border: var(--traco); color: #fff; font: 400 17px/1 'Lilita One'; animation: chama .6s infinite; }
 
 #noite { position: fixed; inset: 0; opacity: 0; background: radial-gradient(circle at 50% 48%, #1a1c5a33, #10103fbb); z-index: -1; }
 #noite b { position: absolute; top: 33%; color: #fff; font: 400 40px 'Lilita One'; animation: zz 2.6s linear forwards; }
@@ -74,36 +92,36 @@ nav .chama::after { content: ''; position: absolute; top: 7px; right: 22%; width
 .bateu #tela { animation: treme .3s; }
 @keyframes treme { 25% { transform: translateX(-9px) } 60% { transform: translateX(8px) } }
 
-#janela { position: fixed; inset: 0; display: none; place-items: center; padding: 18px; background: #3a1f1085; z-index: 5; pointer-events: auto; }
+#janela { position: fixed; inset: 0; display: none; place-items: center; padding: 18px; background: #2a1408a8; z-index: 5; pointer-events: auto; }
 #janela.on { display: grid; }
 #janela.inicio { background: none; place-items: end center; padding-bottom: calc(env(safe-area-inset-bottom) + 24px); }
-.cartao { position: relative; width: min(100%, 390px); max-height: 100%; overflow: auto; background: var(--creme); border-radius: 32px; padding: 22px 20px 24px; text-align: center; }
-.cartao h1, .cartao h2 { font: 400 32px/1.1 'Lilita One'; } .cartao p { font-size: 19px; line-height: 1.35; margin: 8px 0 16px; }
-.cartao input { width: 100%; height: 60px; margin-bottom: 16px; border-radius: 20px; background: #fff; text-align: center; font-size: 24px; border: 3px solid #ead2ab; user-select: text; -webkit-user-select: text; }
+.cartao { position: relative; width: min(100%, 390px); max-height: 100%; overflow: auto; background: var(--creme); border: 4px solid var(--tinta); border-radius: 22px; padding: 0 18px 22px; text-align: center; box-shadow: 0 7px 0 var(--tinta); }
+.cartao h1, .cartao h2 { font: 400 30px/1.1 'Lilita One'; }
+.cartao > h2, .cartao > form > h2 { margin: 0 -18px 16px !important; padding: 15px 56px 25px; color: #fff; -webkit-text-stroke: 6px var(--tinta); paint-order: stroke fill; background: radial-gradient(circle at 50% 0, #ff8a2b 13px, var(--tinta) 13.5px 16px, #0000 16.5px) 50% 100% / 32px 17px repeat-x, linear-gradient(#ff8a2b, #ff8a2b) 0 0 / 100% calc(100% - 16px) no-repeat; } .cartao p { font-size: 19px; line-height: 1.35; margin: 8px 0 16px; }
+.cartao input { width: 100%; height: 60px; margin-bottom: 16px; border-radius: 14px; background: #fff; text-align: center; font-size: 24px; border: var(--traco); user-select: text; -webkit-user-select: text; }
 .cartao input::placeholder { color: #a58a6e; } .cartao .acao { width: 100%; }
-.cartao .fechar { position: absolute; top: 14px; right: 14px; background: #f3e2c4; }
+.cartao .fechar { position: absolute; top: 9px; right: 9px; z-index: 2; width: 44px; height: 42px; background: #f0463b; color: #fff; }
 .saldo { display: inline-flex; align-items: center; gap: 6px; font: 400 22px 'Lilita One'; margin: 6px 0 14px; } .saldo svg { font-size: 26px; }
 .grade { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.grade button { background: #fff; border-radius: 24px; padding: 10px 6px 12px; border: 3px solid transparent; display: grid; justify-items: center; }
-.grade .usa { border-color: var(--laranja); } .grade img { width: 84px; height: 84px; } .grade strong { font-size: 16px; line-height: 1.2; }
-.grade span { display: inline-flex; gap: 5px; align-items: center; margin-top: 7px; padding: 3px 17px; border-radius: 15px; background: var(--verde); color: #fff; font: 400 17px 'Lilita One'; } .grade .caro span { background: #b7a48d; }
+.grade button { background: #fff; border-radius: 16px; padding: 8px 6px 11px; border: var(--traco); display: grid; justify-items: center; }
+.grade .usa { background: #ffe9a8; } .grade img { width: 84px; height: 84px; } .grade strong { font-size: 16px; line-height: 1.2; }
+.grade span { display: inline-flex; gap: 5px; align-items: center; margin-top: 7px; padding: 3px 17px; border: 2px solid var(--tinta); border-radius: 9px; background: var(--verde); color: #fff; font: 400 17px 'Lilita One'; } .grade .caro span { background: #b7a48d; }
 .total { display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 8px; font: 400 62px/1 'Lilita One'; } .total img { width: 76px; }
 .texto { margin-top: 14px; min-height: 44px; padding: 0 24px; font-size: 19px; text-decoration: underline; }
-@media (max-height: 640px) { .item { width: 72px } .item img { width: 46px; height: 46px } .item.grande img { width: 52px; height: 52px } nav button { min-height: 52px; font-size: 22px } .acao { min-height: 54px } #fala { top: calc(env(safe-area-inset-top) + 108px) } }
+@media (max-height: 640px) { .item { width: 66px } .item img { width: 62px; height: 62px; padding: 7px } .item.grande img { width: 70px; height: 70px } nav button { height: 52px } nav img { width: 52px; height: 52px; margin-top: -24px } .acao { min-height: 54px } #fala { top: calc(env(safe-area-inset-top) + 108px) } }
 @media (prefers-reduced-motion: reduce) { .medida.baixa, .bateu #tela { animation: none } }
 body:has(#janela.on) #aviso { bottom: calc(env(safe-area-inset-bottom) + 18px); }
 #fala { white-space: normal; width: max-content; max-width: 330px; text-align: center; line-height: 1.2; translate: -50% -100%; top: calc(env(safe-area-inset-top) + 178px); }
-#fala::before { content: ''; position: absolute; inset: 0; background: #fff; border-radius: 22px; z-index: -1; }
 #fala.ovelha, #fala.leao { transform-origin: 20% 120%; } #fala.ovelha::after, #fala.leao::after { left: 22%; } #fala.coelho::after, #fala.jumento::after { left: 78%; }
 .quarto { gap: 12px; } .quarto .acao { padding: 6px 24px; }
-.acao.ouro { background: #ffd35c; color: #5a3608 !important; box-shadow: 0 5px 0 #d49b1c; }
+.acao.ouro { background: #ffb52e; }
 .orando #bandeja, .orando nav { pointer-events: none; opacity: .4; } .orando #ui button { pointer-events: none; }
 .jogando #fala { top: calc(env(safe-area-inset-top) + 160px); }
-.abas { display: flex; gap: 6px; background: #f3e2c4; border-radius: 20px; padding: 5px; margin-bottom: 12px; }
-.abas button { flex: 1; min-height: 44px; border-radius: 16px; font-size: 17px; } .abas .ativo { background: var(--laranja); color: #fff; }
+.abas { display: flex; gap: 5px; margin-bottom: 12px; border-bottom: var(--traco); }
+.abas button { flex: 1; min-height: 44px; border: var(--traco); border-bottom: 0; border-radius: 12px 12px 0 0; background: #ecd3a8; font: 400 17px 'Lilita One'; } .abas .ativo { background: #ffb52e; }
 .grade .preso img { filter: grayscale(1) opacity(.45); } .grade .preso span { background: #8d7b9f; }
 .cartao .menor { font-size: 16px; margin: 4px 0 10px; } .cartao .amigo { width: 170px; height: 170px; margin-top: -12px; }
-.chegou { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-bottom: 16px; } .chegou div { width: 98px; background: #fff; border-radius: 18px; padding: 6px; font-size: 13px; line-height: 1.15; } .chegou img { width: 62px; height: 62px; display: block; margin: auto; }
+.chegou { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-bottom: 16px; } .chegou div { width: 98px; background: #fff; border: 2px solid var(--tinta); border-radius: 12px; padding: 6px; font-size: 13px; line-height: 1.15; } .chegou img { width: 62px; height: 62px; display: block; margin: auto; }
 .versiculo blockquote { font: 400 25px/1.28 'Lilita One'; margin: 16px 0 8px; } .versiculo cite { display: block; font-style: normal; font-size: 18px; margin-bottom: 16px; color: #8a5a22; }
 .cartao .amigo { border-radius: 50%; margin: 0 0 10px; }
 
@@ -112,19 +130,20 @@ body:has(#janela.on) #aviso { bottom: calc(env(safe-area-inset-bottom) + 18px); 
 #janela.titulo { align-content: end; justify-items: center; padding-top: calc(env(safe-area-inset-top) + 64px); padding-bottom: calc(env(safe-area-inset-bottom) + 56px); }
 @media (max-height: 480px) { #janela.titulo { padding-bottom: 14px !important; } .titulo .acao { min-height: 60px !important; } }
 #clarao[hidden] { display: none; } #clarao { position: fixed; inset: 0; opacity: 0; pointer-events: none; z-index: 4; }
-#cortina { position: fixed; inset: 0; overflow: hidden; pointer-events: none; z-index: 9; } #cortina i { position: absolute; left: 50%; top: 50%; translate: -50% -50%; border-radius: 50%; box-shadow: 0 0 0 150vmax #ff9d3c; }
-.pular { position: absolute; top: calc(env(safe-area-inset-top) + 16px); right: 16px; min-height: 48px; padding: 0 20px; border-radius: 24px; background: #fff6e6e0; color: var(--tinta); font: 400 19px 'Lilita One'; }
+#cortina { position: fixed; inset: 0; overflow: hidden; pointer-events: none; z-index: 9; } #cortina img { position: absolute; left: 50%; top: 50%; width: 118px; translate: -50% -50%; animation: gingado .3s ease-in-out infinite alternate, some .23s; } @keyframes some { from { opacity: 0; scale: .4 } }
+#cortina i { z-index: -1; position: absolute; left: 50%; top: 50%; translate: -50% -50%; border-radius: 50%; box-shadow: 0 0 0 150vmax #ff9d3c; }
+.pular { border: var(--traco); position: absolute; top: calc(env(safe-area-inset-top) + 16px); right: 16px; min-height: 48px; padding: 0 20px; border-radius: 14px; background: #fff6e6; color: var(--tinta); font: 400 19px 'Lilita One'; }
 .oculto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-.titulo .acao { min-width: 230px; min-height: 76px; border-radius: 38px; font-size: 34px !important; animation: pulsa 1.6s ease-in-out 1s infinite; }
+.titulo .acao { min-width: 230px; min-height: 78px; font-size: 38px !important; animation: pulsa 1.6s ease-in-out 1s infinite; }
 @keyframes pulsa { 50% { transform: scale(1.06) } }
 .perfis { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; max-height: 42vh; overflow: auto; }
-.perfis button { background: #fff; border-radius: 24px; padding: 12px 6px; display: grid; justify-items: center; line-height: 1.2; } .perfis strong { font-size: 19px; margin-top: 5px; } .perfis span { font-size: 14px; color: #8a5a22; }
+.perfis button { background: #fff; border: var(--traco); border-radius: 16px; padding: 12px 6px; display: grid; justify-items: center; line-height: 1.2; } .perfis strong { font-size: 19px; margin-top: 5px; } .perfis span { font-size: 14px; color: #8a5a22; }
 .perfis i { width: 58px; height: 58px; border-radius: 50%; display: grid; place-content: center; font: 400 29px 'Lilita One'; color: #fff; text-shadow: 0 0 5px #0006; } .perfis .mais { background: var(--verde); font-size: 38px; }
 .inicio .cartao h2 { margin-bottom: 14px; font-size: 28px; }
 .dois { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 16px; }
-.dois button { min-height: 72px; border-radius: 24px; font: 400 25px 'Lilita One'; border: 5px solid transparent; color: #fff; } .dois .menina { background: #f0608f; } .dois .menino { background: #3b8fe0; }
+.dois button { min-height: 72px; border-radius: 16px; font: 400 25px 'Lilita One'; border: var(--traco); color: #fff; -webkit-text-stroke: 5px var(--tinta); paint-order: stroke fill; opacity: .55; } .dois .ativo { opacity: 1; box-shadow: 0 5px 0 var(--tinta); } .dois .menina { background: #f0608f; } .dois .menino { background: #3b8fe0; }
 .dois .ativo, .cores .ativo { border-color: var(--tinta); }
-.cores { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; } .cores button { background: #fff; border-radius: 20px; padding: 8px 4px 6px; display: grid; justify-items: center; font-size: 15px; border: 4px solid transparent; }
+.cores { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; } .cores button { background: #fff; border-radius: 14px; padding: 8px 4px 6px; display: grid; justify-items: center; font-size: 15px; border: 4px solid transparent; }
 .cores i { width: 40px; height: 40px; border-radius: 50%; box-shadow: inset 0 0 0 2px #0002; }
 .passos { display: flex; align-items: center; gap: 6px; } .passos .texto { margin: 0; padding: 0 14px; } .passos .acao { flex: 1; }
 /* mãozinha que ensina */
@@ -136,34 +155,33 @@ body:has(#janela.on) #aviso { bottom: calc(env(safe-area-inset-bottom) + 18px); 
 #janela.on .cartao { animation: abre .34s cubic-bezier(.2,1.5,.4,1); } #janela.inicio .cartao { animation-name: sobe; }
 @keyframes abre { from { transform: scale(.7); opacity: 0 } } @keyframes sobe { from { transform: translateY(70px); opacity: 0 } }
 #bandeja > * { animation: sobe .3s cubic-bezier(.2,1.4,.4,1) backwards; } #bandeja > :nth-child(2) { animation-delay: 50ms } #bandeja > :nth-child(3) { animation-delay: 100ms } #bandeja > :nth-child(4) { animation-delay: 150ms } #bandeja > :nth-child(n+5) { animation-delay: 190ms }
-button { transition: transform .12s; } nav .ativo svg { animation: pulsa .4s; }
+button { transition: transform .12s; } 
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; } #mao.arrasta, #mao.toca { opacity: 1; } }
 .comecando #fala { top: calc(env(safe-area-inset-top) + 92px); }
 
 /* rua */
-nav { gap: 3px; } nav span { font-size: 13px; }
 #placas { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .25s; } #placas.on { opacity: 1; }
-#placas button { position: absolute; left: 0; top: 0; min-height: 44px; padding: 4px 16px; border-radius: 22px; background: var(--creme); font: 400 19px 'Lilita One'; box-shadow: 0 3px 0 #0003; white-space: nowrap; } #placas.on button { pointer-events: auto; }
+#placas button { position: absolute; left: 0; top: 0; min-height: 44px; padding: 2px 13px; border: var(--traco); border-radius: 9px; background: #ffd98a; font: 400 19px 'Lilita One'; box-shadow: 0 4px 0 var(--tinta); white-space: nowrap; } #placas.on button { pointer-events: auto; }
 #bandeja.vila .acao, #bandeja.igreja .acao, #bandeja.escola .acao, #bandeja.mercado .acao { padding: 6px 22px; pointer-events: auto; }
 #bandeja.igreja .acao { padding: 6px 16px; font-size: 21px !important; }
-.acao.azul { background: #3b8fe0; box-shadow: 0 5px 0 #2767a8; }
+.acao.azul { background: #3b9be8; }
 .item .tem { color: #2f8842; }
-.modelos { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; } .modelos button { background: #fff; border-radius: 18px; padding: 4px 2px; border: 4px solid transparent; display: grid; justify-items: center; font-size: 14px; } .modelos img { width: 100%; max-width: 74px; }
+.modelos { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; } .modelos button { background: #fff; border-radius: 12px; padding: 4px 2px; border: 4px solid transparent; display: grid; justify-items: center; font-size: 14px; } .modelos img { width: 100%; max-width: 74px; }
 .obra .cartao h3 { font: 400 18px 'Lilita One'; margin: 10px 0 5px; text-align: left; } .obra .acao { margin-top: 12px; } #janela.on .cartao.parado { animation: none; }
 .tintas { display: flex; justify-content: space-between; } .tintas button { width: 44px; height: 44px; border-radius: 50%; border: 4px solid transparent; padding: 0; } .tintas i { display: block; width: 100%; height: 100%; border-radius: 50%; box-shadow: inset 0 0 0 2px #0002; }
 .modelos .ativo, .tintas .ativo { border-color: var(--tinta); }
-.historias { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .historias button { background: #fff; border-radius: 20px; padding: 8px 6px; display: grid; justify-items: center; font-size: 16px; line-height: 1.15; } .historias img { width: 74px; height: 74px; border-radius: 50%; margin-bottom: 4px; }
+.historias { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .historias button { background: #fff; border: var(--traco); border-radius: 14px; padding: 8px 6px; display: grid; justify-items: center; font-size: 16px; line-height: 1.15; } .historias img { width: 74px; height: 74px; border-radius: 50%; margin-bottom: 4px; }
 .conto { display: flex; align-items: center; gap: 12px; text-align: left; min-height: 118px; padding-right: 30px; } .conto img { width: 88px; height: 88px; border-radius: 50%; } .conto p { font-size: 21px; line-height: 1.25; margin: 0; }
 .bolinhas { display: flex; justify-content: center; gap: 8px; margin: 10px 0 14px; } .bolinhas i { width: 14px; height: 14px; border-radius: 50%; background: #ead9b8; } .bolinhas .foi { background: var(--verde); } .cartao small { display: block; margin-top: 10px; color: #8a5a22; }
 .barra { height: 12px; border-radius: 6px; background: #ead9b8; overflow: hidden; margin-bottom: 14px; } .barra i { display: block; height: 100%; width: 0; background: var(--verde); transition: width .2s; }
-.sinos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; } .sinos button { height: 84px; border-radius: 24px; background: #fff; color: var(--c); font-size: 54px; display: grid; place-content: center; border: 5px solid transparent; touch-action: manipulation; }
+.sinos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; } .sinos button { height: 84px; border-radius: 16px; background: #fff; color: var(--c); font-size: 54px; display: grid; place-content: center; border: 5px solid transparent; touch-action: manipulation; }
 .sinos .brilha { border-color: var(--c); background: #fff3b8; animation: pulsa .7s ease-in-out infinite; } .sinos .toque svg { animation: badala .35s; } @keyframes badala { 25% { transform: rotate(-20deg) } 70% { transform: rotate(16deg) } }
 .conta { display: flex; flex-wrap: wrap; justify-content: center; align-content: center; gap: 2px; min-height: 132px; } .np img { width: 92px; } .nm img { width: 70px; } .ng img { width: 62px; }
 .letra { display: grid; justify-items: center; min-height: 132px; } .letra img { width: 96px; } .letra b { font: 400 34px 'Lilita One'; } .letra u { color: var(--laranja); text-decoration: none; }
-.opcoes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 8px; } .opcoes button { height: 78px; border-radius: 24px; background: #3b8fe0; color: #fff; font: 400 42px 'Lilita One'; box-shadow: 0 5px 0 #2767a8; } .opcoes .acertou { background: var(--verde); box-shadow: 0 5px 0 #2f8842; animation: pulsa .4s; } .opcoes .errou { opacity: .35; animation: treme .3s; }
+.opcoes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 8px; } .opcoes button { height: 78px; border: var(--traco); border-radius: 16px; background: #3b9be8; font: 400 42px 'Lilita One'; box-shadow: 0 5px 0 var(--tinta); } .opcoes .acertou { background: var(--verde); animation: pulsa .4s; } .opcoes .errou { opacity: .35; animation: treme .3s; }
 @keyframes treme { 25% { transform: translateX(-7px) } 75% { transform: translateX(7px) } }
-.lista { display: flex; justify-content: center; gap: 8px; margin-bottom: 12px; } .lista div { background: #fff; border-radius: 18px; padding: 4px 12px; display: grid; justify-items: center; } .lista img { width: 52px; } .lista b { font: 400 18px 'Lilita One'; } .lista .ok { background: #cdeeb6; }
-.prateleira { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; } .prateleira button { background: #fff; border-radius: 18px; padding: 5px 2px; display: grid; justify-items: center; font-size: 15px; } .prateleira img { width: 56px; } .prateleira .pegou img { animation: pulsa .3s; } .prateleira .errou { animation: treme .3s; }
+.lista { display: flex; justify-content: center; gap: 8px; margin-bottom: 12px; } .lista div { background: #fff; border: var(--traco); border-radius: 12px; padding: 4px 12px; display: grid; justify-items: center; } .lista img { width: 52px; } .lista b { font: 400 18px 'Lilita One'; } .lista .ok { background: #cdeeb6; }
+.prateleira { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; } .prateleira button { background: #fff; border: 2px solid var(--tinta); border-radius: 12px; padding: 5px 2px; display: grid; justify-items: center; font-size: 15px; } .prateleira img { width: 56px; } .prateleira .pegou img { animation: pulsa .3s; } .prateleira .errou { animation: treme .3s; }
 .simbolo { font: 400 64px 'Lilita One'; color: var(--laranja); line-height: 1.2; }
 .compras #fala, .aula #fala { display: none; }
 .pata { font-size: 62px; height: 84px; display: grid; place-content: center; }
@@ -174,8 +192,8 @@ body:has(#janela.on.inicio) footer { visibility: hidden; }
 .prateleira { grid-template-columns: repeat(5, 1fr); gap: 5px; } .prateleira button { font-size: 12.5px; padding: 3px 0 5px; border-radius: 15px; } .prateleira img { width: 48px; } .compras .cartao { padding-inline: 12px; }
 
 /* configurações */
-.canal { display: grid; grid-template-columns: 44px 1fr 74px; align-items: center; gap: 0 10px; background: #fff; border-radius: 22px; padding: 10px 14px 6px; margin-bottom: 10px; text-align: left; }
-.ajustes .cartao h2 { margin: 4px 50px 16px; font-size: 29px; } .ajustes .cartao h3 { font: 400 19px 'Lilita One'; text-align: left; margin: 12px 4px 6px; }
+.canal { display: grid; grid-template-columns: 44px 1fr 74px; align-items: center; gap: 0 10px; background: #fff; border: var(--traco); border-radius: 14px; padding: 10px 12px 6px; margin-bottom: 10px; text-align: left; }
+ .ajustes .cartao h3 { font: 400 19px 'Lilita One'; text-align: left; margin: 12px 4px 6px; }
 .canal .ic { width: 44px; height: 44px; border-radius: 50%; background: var(--laranja); color: #fff; display: grid; place-content: center; font-size: 25px; } .canal[data-canal=efeitos] .ic { background: #3b8fe0; } .canal[data-canal=voz] .ic { background: #8a5cc9; }
 .canal label { font: 400 23px 'Lilita One'; }
 .chave { width: 74px; height: 44px; border-radius: 22px; background: #cdbfa8; padding: 4px; } .chave i { display: block; width: 36px; height: 36px; border-radius: 50%; background: #fff; box-shadow: 0 2px 3px #0003; transition: transform .16s; } .chave[aria-checked=true] { background: var(--verde); } .chave[aria-checked=true] i { transform: translateX(30px); }
@@ -185,7 +203,17 @@ body:has(#janela.on.inicio) footer { visibility: hidden; }
 .canal input::-webkit-slider-thumb { -webkit-appearance: none; width: 34px; height: 34px; margin-top: -10px; border-radius: 50%; background: #fff; border: 5px solid var(--verde); } .canal input::-moz-range-thumb { width: 26px; height: 26px; border-radius: 50%; background: #fff; border: 5px solid var(--verde); }
 .canal.desligado input { opacity: .4; } .canal.desligado .ic { background: #b9a88f !important; }
 .jogadores { list-style: none; margin: 0 0 14px; padding: 0; } .jogadores li { display: flex; align-items: center; justify-content: space-between; background: #fff; border-radius: 16px; padding: 4px 6px 4px 16px; margin-bottom: 6px; font-size: 19px; } .jogadores button { min-height: 44px; padding: 0 14px; font-size: 17px; color: #b3261e; text-decoration: underline; }
-.acao.perigo { background: #d8392f; box-shadow: 0 5px 0 #9c231b; }
+.acao.perigo { background: #e0463b; }
 .leitura { text-align: left; user-select: text; -webkit-user-select: text; } .leitura h1 { font-size: 27px; margin-right: 48px; } .leitura h2 { font: 400 20px 'Lilita One'; margin: 16px 0 4px; } .leitura p, .leitura li { font-size: 17px; line-height: 1.4; margin: 0 0 8px; } .leitura ul { padding-left: 20px; margin: 0; }
 .ajustes .leitura { max-height: calc(100dvh - 150px); overflow: auto; margin-top: 40px; } .ajustes .leitura h2 { margin: 16px 0 4px; font-size: 20px; line-height: 1.2; } .leitura h1 { margin-right: 0 !important; margin-bottom: 8px; }
-@media (max-width: 340px) { .linha { gap: 5px; } .nivel { gap: 5px; } .nivel > b { width: 38px; height: 38px; font-size: 19px; } .nivel span { padding: 3px 8px 7px; } #fala { font-size: 17px; padding: 8px 14px; } }
+@media (max-width: 370px) { .linha { gap: 5px; } .nivel > b { width: 48px; height: 48px; } .nivel em { display: none; } .nivel i { width: 74px; } .redondo { width: 42px; height: 42px; } nav span { font-size: 14px; } #fala { font-size: 17px; padding: 8px 14px; } }
+
+/* crescimento */
+.antes { display: flex; justify-content: center; align-items: end; gap: 10px; } .antes img { width: 118px; border: var(--traco); border-radius: 14px; } .antes img:first-child { width: 88px; filter: saturate(.7); }
+.idades { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; } .idades div { display: grid; justify-items: center; line-height: 1.2; font-size: 14px; } .idades img { width: 100%; border: var(--traco); border-radius: 14px; } .idades strong { font: 400 18px 'Lilita One'; margin-top: 4px; }
+.idades .agora img { background: #ffd23f; box-shadow: 0 5px 0 var(--tinta); translate: 0 -3px; } .idades .falta img { filter: brightness(.25) saturate(0) opacity(.5); }
+.cresce p { font-size: 17px; margin: 12px 0; }
+.balanca { position: relative; height: 24px; border: var(--traco); border-radius: 12px; background: linear-gradient(90deg, #6fc3ee 0 30%, #6cc355 30% 70%, #ff9a4d 70%); } .balanca i { position: absolute; top: -9px; width: 16px; height: 36px; margin-left: -8px; border: var(--traco); border-radius: 8px; background: #fff; transition: left .4s; }
+.pesos { display: flex; justify-content: space-between; font: 400 15px 'Lilita One'; margin-top: 9px; }
+.cores button:not(.ativo), .modelos button:not(.ativo) { border: 2px solid #d9b98c; }
+.cores .ativo, .modelos .ativo { background: #ffe9a8; }
