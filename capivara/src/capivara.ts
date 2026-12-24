@@ -166,6 +166,11 @@ export class Capivara {
       this.camadas.push(m);
       if (i === 0) this.corpo = m;
     }
+    // fecha a sola: a malha é aberta embaixo e aparecia vazada quando ela deita
+    const sola = new THREE.Mesh(new THREE.CircleGeometry(0.44, 28), new THREE.MeshStandardMaterial({ color: this.especie === 'capi' ? 0x5a3520 : this.tr.corNariz, roughness: 1 }));
+    sola.rotation.x = Math.PI / 2;
+    sola.position.set(0, 0.03, 0.02);
+    this.ossos[0].add(sola);
     this.rosto(frente);
   }
 

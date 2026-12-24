@@ -241,3 +241,10 @@ body:has(#janela.on.inicio) footer { visibility: hidden; }
 #janela.batismo { place-items: start center; padding-top: calc(env(safe-area-inset-top) + 9vh); overflow: hidden; } .batismo h1 { display: flex; font: 400 min(19vw, 92px)/1 'Lilita One'; color: #fff; -webkit-text-stroke: 12px var(--tinta); paint-order: stroke fill; }
 .batismo h1 b { font-weight: 400; animation: caiu .55s cubic-bezier(.3,1.7,.5,1) both, pula 1.1s ease-in-out infinite; } .batismo h1 b:nth-child(3n+1) { color: #ffd23f; } .batismo h1 b:nth-child(3n+2) { color: #ff8fb4; } .batismo h1 b:nth-child(3n) { color: #7fd0ff; }
 @keyframes caiu { from { transform: translateY(-46vh) rotate(-40deg) scale(.3); opacity: 0 } } .papel { position: absolute; inset: 0; pointer-events: none; } .papel i { position: absolute; top: -30px; width: 10px; height: 16px; border-radius: 2px; animation: papel 2s linear infinite; } @keyframes papel { to { transform: translateY(110vh) rotate(720deg) rotateX(900deg) } }
+
+/* enjoou da comida repetida: as outras se oferecem */
+.item.quer img { animation: quer .5s ease-in-out 3; } @keyframes quer { 50% { transform: translateY(-9px) scale(1.09) } }
+
+/* escovando os dentes: some a bandeja e aparece a barrinha de limpeza */
+#dentes { position: absolute; left: 50%; translate: -50% 0; bottom: calc(env(safe-area-inset-bottom) + 26px); display: none; gap: 12px; justify-items: center; width: min(320px, 84vw); } .escovando #dentes { display: grid; } .escovando footer { visibility: hidden; }
+#dentes > span { display: block; width: 100%; height: 22px; background: #fff; border: var(--traco); border-radius: 12px; overflow: hidden; } #dentes > span i { display: block; height: 100%; width: 0; background: #59c8ec; border-radius: 8px; transition: width .15s; }

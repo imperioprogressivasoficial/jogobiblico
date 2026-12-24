@@ -12,6 +12,8 @@ import FALAS from './falas.json';
 import { aoBaixar } from './baixa';
 import { Estudio } from './estudio';
 import { Filme } from './filme';
+import { Mexe, type Palco } from './mexe';
+import { Rotina, escova } from './rotina';
 import { ACABA, DENTADAS, Mordida, polpa } from './mordida';
 import { I } from './icones';
 import { passagem, type Tema } from './passagem';
@@ -63,6 +65,9 @@ sol.shadow.normalBias = 0.03;
 cena.add(ceu, sol, sol.target);
 
 let cenarios: ReturnType<typeof montar>;
+/** O fundo vivo: cada coisa do cômodo responde ao toque. */
+let mexe: Mexe;
+let rotina: Rotina;
 let lugar: Lugar = 'cozinha';
 let dormindo = false;
 let escuro = 0;
@@ -176,6 +181,7 @@ $('#ui').innerHTML = `
   <div id="placas"></div>
   <div id="fala"></div>
   <div id="aviso"></div>
+  <div id="dentes"><span><i></i></span><button class="acao verde" id="b-escovou"><span>Pronto</span></button></div>
   <div id="placar"><span id="vidas"></span><b id="pontos">0</b><button class="redondo" id="b-sair" aria-label="Parar de jogar">${I.fechar}</button></div>
   <footer>
     <div id="bandeja"></div>
@@ -228,6 +234,7 @@ function fotografa(): void {
   tira('p_carrinho', modelo('shoppingcart'), 0.2, -0.7);
   tira('p_estrela', new THREE.Mesh(geoE, mats.brilho), 0, -0.3);
   tira('esponja', esponja());
+  tira('escova', escova());
   tira('i_cozinha', modelo('kitchenstove'), 0.25, -0.5);
   tira('i_banho', modelo('bathtub'), 0.42, -0.6);
   tira('i_quarto', modelo('bedsingle'), 0.42, -0.7);
@@ -476,7 +483,8 @@ function bandeja(): void {
   if (lugar === 'cozinha') {
     b.innerHTML = COMIDAS.map((f) => `<button class="item" data-comida="${f.id}" aria-label="${f.nome}"><img src="${fotos[f.id]}" alt="" draggable="false"><span class="${e.despensa[f.id] ? 'tem' : ''}">${e.despensa[f.id] ? `Tem ${e.despensa[f.id]}` : f.preco ? `${I.moeda}${f.preco}` : 'Grátis'}</span></button>`).join('');
   } else if (lugar === 'banho') {
-    b.innerHTML = `<button class="item grande" data-ferramenta="esponja"><img src="${fotos.esponja}" alt="" draggable="false"><span>Esfregar</span></button><button class="item grande" data-ferramenta="ducha"><img src="${fotos.ducha}" alt="" draggable="false"><span>Enxaguar</span></button>`;
+    b.innerHTML = `<button class="item grande" data-ferramenta="esponja"><img src="${fotos.esponja}" alt="" draggable="false"><span>Esfregar</span></button><button class="item grande" data-ferramenta="ducha"><img src="${fotos.ducha}" alt="" draggable="false"><span>Enxaguar</span></button><button class="item grande" id="b-escovar"><img src="${fotos.escova}" alt="" draggable="false"><span>Escovar</span></button>`;
+    $('#b-escovar').onclick = () => palcoEscova();
   } else if (lugar === 'quarto') {
     b.innerHTML = `${dormindo ? '' : `<button class="acao ouro" id="b-orar">${I.orar}<span>Orar</span></button>`}<button class="acao" id="b-dormir">${I.sono}<span>${dormindo ? 'Acordar' : 'Dormir'}</span></button>`;
     if (!dormindo) $('#b-orar').onclick = ora;
@@ -499,6 +507,9 @@ function vai(l: Lugar): void {
   if (dormindo) acorda();
   larga();
   lugar = l;
+  giro.alvo = giro.k = 0;
+  mexe.chega(l);
+  rotina.larga();
   document.body.dataset.lugar = l;
   semEspuma();
   for (const x of LUGARES) cenarios[x].grupo.visible = x === l;
@@ -534,17 +545,22 @@ function vai(l: Lugar): void {
 
 function dorme(): void {
   if (e.sono > 97) { void fala('semsono'); capi.negar(); som.nao(); return; }
+  if (mexe.ocupado) return;
   void fala('boanoite');
-  dormindo = true;
-  document.body.classList.add('dormindo');
-  bandeja();
+  $('#bandeja').innerHTML = '';
+  void rotina.deita(() => {
+    dormindo = true;
+    document.body.classList.add('dormindo');
+    bandeja();
+  });
 }
 function acorda(): void {
   if (!dormindo) return;
   dormindo = false;
+  e.repete = { id: '', n: 0 }; // dormiu, passou o enjoo
   document.body.classList.remove('dormindo');
   if (lugar === 'quarto') bandeja();
-  capi.agir('espreguica');
+  if (rotina.naCama) void rotina.levanta(); else capi.agir('espreguica');
   som.cuic();
   void fala('bomdia');
   if (e.sono > 80) premio(5, 3);
@@ -931,24 +947,38 @@ function come(): void {
   if (!guardada && e.moedas < c.preco) { som.nao(); capi.negar(); aviso(`Faltam ${c.preco - e.moedas} moedas`); void fala('moedas'); return; }
   const cheia = e.fome > 90;
   if (cheia && e.peso >= 0.98) { som.nao(); capi.negar(); void fala('cheia'); return; }
+  // a mesma comida toda hora enjoa: na terceira ela reclama, na quarta pede outra (se tiver outra para dar)
+  const vezes = e.repete.id === c.id ? e.repete.n + 1 : 1;
+  const temOutra = COMIDAS.some((o) => o.id !== c.id && ((e.despensa[o.id] ?? 0) > 0 || e.moedas >= o.preco));
+  if (vezes > 3 && temOutra) {
+    som.nao();
+    capi.negar();
+    capi.balanca(0.8);
+    void fala('enjoei');
+    document.querySelectorAll<HTMLElement>('.item[data-comida]').forEach((b) => { if (b.dataset.comida !== c.id) { b.classList.remove('quer'); void b.offsetWidth; b.classList.add('quer'); } });
+    return;
+  }
+  e.repete = { id: c.id, n: vezes };
   if (guardada) { e.despensa[c.id]--; bandeja(); }
   else e.moedas -= c.preco;
   engorda(e, c);
   sobe('fome', c.fome);
   ganha('fome', c.fome);
-  ganha('alegria', c.alegria);
+  ganha('alegria', vezes > 2 ? c.alegria / 2 : c.alegria);
   e.banho = Math.max(0, e.banho - 2);
   capi.comer();
   cena.add(prato);
   prato.position.copy(capi.pontoBoca(v3())).add(new THREE.Vector3(0, -0.13, 0.17));
   mordidas.push({ m: new Mordida(prato, c.id), tipo: c.som, mastigou: 0 });
   setTimeout(() => {
-    if (cheia) { som.arroto(); capi.balanca(1.1); void fala('comidemais'); } else { void fala(um('comeu1', 'comeu2', 'comeu3')); coracoes(3); }
+    if (cheia) { som.arroto(); capi.balanca(1.1); void fala('comidemais'); } else if (vezes > 2 && temOutra) void fala('denovo');
+    else { void fala(um('comeu1', 'comeu2', 'comeu3')); coracoes(3); }
   }, 1950);
   if (cheia) pinta(); else premio(3);
   ensina('comeu');
 }
 
+let noFundo = false;
 addEventListener('pointerdown', (ev) => {
   if (!pronto) return;
   som.destravar();
@@ -956,9 +986,11 @@ addEventListener('pointerdown', (ev) => {
   apertado = true;
   inicioToque = { x: ev.clientX, y: ev.clientY, t: performance.now() };
   ultimo = { x: ev.clientX, y: ev.clientY };
-  if (jogo || $('#janela').classList.contains('on')) return;
+  if (jogo || $('#janela').classList.contains('on') || mexe.ocupado) return;
   const b = (ev.target as HTMLElement).closest<HTMLElement>('.item');
-  if (b) pega(b);
+  if (b) { giro.alvo = 0; pega(b); }
+  noFundo = !b && podeGirar() && (ev.target as HTMLElement).id === 'tela' && !encosta();
+  giro.de = giro.alvo;
 });
 addEventListener('pointermove', (ev) => {
   if (!pronto) return;
@@ -970,6 +1002,11 @@ addEventListener('pointermove', (ev) => {
     const dx = Math.abs(ev.clientX - inicioToque.x);
     const dy = inicioToque.y - ev.clientY;
     if (dx > 12 && dy < 10 && performance.now() - inicioToque.t < 260) larga();
+  }
+  if (noFundo && apertado) {
+    const dx = ev.clientX - inicioToque.x;
+    if (Math.abs(dx) > 10) giro.alvo = THREE.MathUtils.clamp(giro.de - (dx / medida.l) * 1.9, -1, 1);
+    return;
   }
   if (jogo || lugar === 'vila' || segurando || !apertado || dormindo || (ev.target as HTMLElement).id !== 'tela') return;
   if (encosta()) {
@@ -989,6 +1026,17 @@ function tocaPredio(): void {
   }).sort((a, b) => PREDIOS[b][1] - PREDIOS[a][1])[0];
   if (perto) rua?.segue(perto);
 }
+const palcoEscova = () => { if (lugar === 'banho' && !entrando && !mexe.ocupado) { larga(); semEspuma(); void rotina.escovar(piso('banho')); } };
+let toques: number[] = [];
+const naCasa = (l: Lugar) => MENU.includes(l) && l !== 'vila' && l !== 'banho';
+/** Coisas que rendem uma vez por dia. */
+function umaVez(motivo: string): boolean {
+  const dia = new Date().toLocaleDateString('pt-BR');
+  if (e.hoje.dia !== dia) e.hoje = { dia, feitos: [] };
+  if (e.hoje.feitos.includes(motivo)) return false;
+  e.hoje.feitos.push(motivo);
+  return true;
+}
 function solto(ev: PointerEvent): void {
   if (!apertado) return;
   apertado = false;
@@ -1007,8 +1055,14 @@ function solto(ev: PointerEvent): void {
   }
   if (!toque || jogo || dormindo || (ev.target as HTMLElement).id !== 'tela') return;
   if (lugar === 'vila') { tocaPredio(); return; }
-  if (!encosta()) tocaAmigo();
+  if (mexe.ocupado) return;
+  if (!encosta()) { if (!tocaAmigo()) mexe.toca(raio.ray); }
   else {
+    giro.alvo = 0;
+    // muitos toques seguidos: ela fica tontinha, com estrelinhas, e dá risada
+    const agora = performance.now();
+    toques = [...toques.filter((x) => agora - x < 2400), agora];
+    if (toques.length >= 6 && naCasa(lugar)) { toques = []; void mexe.tonteia(); return; }
     if (!capi.ocupada) void fala(um('papo1', 'papo2', 'papo3', 'papo4', 'carinho1', 'carinho3'));
     capi.pular();
     som.cuic();
@@ -1086,6 +1140,7 @@ function comeca(): void {
   document.body.classList.add('jogando');
   som.toca('jogo');
   for (const a of amigos) a.raiz.visible = false;
+  mexe.lago.grupo.visible = false;
   void fala(e.peso > 0.35 ? 'pesada' : 'jogo');
   placar();
   enquadra();
@@ -1097,6 +1152,7 @@ function termina(): void {
   for (const i of jogo.itens) cena.remove(i.o);
   jogo = null;
   document.body.classList.remove('jogando');
+  mexe.lago.grupo.visible = true;
   som.toca('quintal');
   capi.raiz.position.set(0, 0, 0);
   capi.raiz.rotation.y = 0;
@@ -1185,22 +1241,29 @@ function mede(): boolean {
 /** A vista da câmera. Com `seg` ela desliza até lá em vez de pular. */
 const vista = { p: v3(), a: v3(0, 1.1, 0), dp: v3(), da: v3(), k: 1, seg: 0 };
 function olhaDe(p: THREE.Vector3, a: THREE.Vector3, seg = 0): void {
-  vista.dp.copy(cam.position);
-  vista.da.copy(vista.a);
-  if (vista.k < 1) vista.da.lerpVectors(vista.da, vista.a, suave(vista.k));
+  if (vista.k < 1) { const s = suave(vista.k); vista.dp.lerp(vista.p, s); vista.da.lerp(vista.a, s); } else { vista.dp.copy(vista.p); vista.da.copy(vista.a); }
   vista.p.copy(p);
   vista.a.copy(a);
   vista.seg = seg;
   vista.k = seg ? 0 : 1;
-  if (!seg) { cam.position.copy(p); cam.lookAt(a); }
+  if (!seg) { giro.k = 0; cam.position.copy(p); cam.lookAt(a); }
 }
 const suave = (x: number) => x * x * x * (x * (x * 6 - 15) + 10);
+/** Arrastar o fundo vira a câmera para os lados do cômodo: -1 é a parede da esquerda, 1 a da direita. */
+const giro = { alvo: 0, k: 0, de: 0 };
+const podeGirar = () => !jogo && !inicio && !filme && !dormindo && !mexe.ocupado && lugar !== 'vila';
 function desliza(dt: number): void {
-  if (vista.k >= 1) return;
-  vista.k = Math.min(1, vista.k + dt / vista.seg);
+  const alvo = podeGirar() ? giro.alvo : 0;
+  const parado = Math.abs(alvo - giro.k) < 0.0005;
+  if (vista.k >= 1 && parado) return;
+  vista.k = Math.min(1, vista.k + dt / (vista.seg || 1));
+  giro.k = parado ? alvo : giro.k + (alvo - giro.k) * (1 - Math.exp(-dt * 7));
   const s = suave(vista.k);
-  cam.position.lerpVectors(vista.dp, vista.p, s);
-  cam.lookAt(v3().lerpVectors(vista.da, vista.a, s));
+  const p = v3().lerpVectors(vista.dp, vista.p, s);
+  const a = v3().lerpVectors(vista.da, vista.a, s);
+  const q = Math.abs(giro.k);
+  cam.position.set(p.x - giro.k * 0.75, p.y + q * 0.1, p.z - q * 1.7);
+  cam.lookAt(a.x + giro.k * 2.0, a.y + q * 0.25, a.z - q * 1.2);
 }
 function enquadra(seg = 0): void {
   mede();
@@ -1259,10 +1322,11 @@ let zz = 0;
 function passo(dt: number): void {
   if (filme) { filme.passo(dt); return; }
   desliza(dt);
+  if (!inicio && !jogo) { mexe.passo(dt); rotina.esfrega(raio.ray, dt, apertado); rotina.respira(performance.now() / 1000); }
   if (estudio.grupo.visible) estudio.passo(dt);
   const agora = performance.now();
   if (!jogo && !inicio && e.aprendeu) gastar(e, dt, dormindo);
-  const andando = jogo ? jogando(dt) : entrando && lugar !== 'banho' ? THREE.MathUtils.smoothstep(entrando, 0.14, 0.4) : (rua?.anda(dt) ?? 0);
+  const andando = jogo ? jogando(dt) : entrando && lugar !== 'banho' ? THREE.MathUtils.smoothstep(entrando, 0.14, 0.4) : Math.max(mexe.andando, rua?.anda(dt) ?? 0);
 
   if (segurando && !voando) segurando.position.lerp(naMao, 1 - Math.exp(-dt * 28));
   if (comida && segurando) {
@@ -1346,6 +1410,7 @@ function passo(dt: number): void {
     if (g.vida <= 0) { cena.remove(g.m); gotas.splice(i, 1); }
   }
 
+  mexe.noite = dormindo;
   escuro += ((dormindo ? 1 : 0) - escuro) * (1 - Math.exp(-dt * 3));
   sol.intensity = 2.5 - escuro * 2.2;
   ceu.intensity = 0.75 - escuro * 0.45;
@@ -1369,7 +1434,7 @@ function passo(dt: number): void {
   cenarios[lugar].anima?.(agora / 1000);
   if (falaFim && agora > falaFim) { $('#fala').classList.remove('on'); falaFim = 0; }
   pede -= dt;
-  if (pede <= 0 && e.aprendeu && !dormindo && !jogo && !segurando && !$('#janela').classList.contains('on')) {
+  if (pede <= 0 && e.aprendeu && !mexe.ocupado && !dormindo && !jogo && !segurando && !$('#janela').classList.contains('on')) {
     pede = 11;
     const m = MEDIDAS.reduce((a, b) => (e[a] < e[b] ? a : b));
     if (m === 'fome' && e.fome < 45) { som.ronco(); capi.balanca(); }
@@ -1380,7 +1445,7 @@ function passo(dt: number): void {
     else { capi.acenar(); const a = comAmigos(lugar) ? amigos[Math.floor(Math.random() * amigos.length)] : null; if (a && a.especie !== 'capi' && Math.random() < 0.6) { a.pular(); void fala(um('a', 'b'), a.especie); } else void fala(um('papo1', 'papo2', 'papo3', 'papo4', 'carinho3')); }
   }
   atoEm -= dt;
-  if (atoEm <= 0 && lugar !== 'vila' && !dormindo && !jogo && !segurando && !entrando && !capi.agindo && !capi.ocupada) {
+  if (atoEm <= 0 && !mexe.ocupado && lugar !== 'vila' && !dormindo && !jogo && !segurando && !entrando && !capi.agindo && !capi.ocupada) {
     atoEm = 5 + Math.random() * 6;
     const lista: Ato[] = e.sono < 40 ? ['boceja', 'espreguica'] : media > 65 ? ['danca', 'olha', 'palmas', 'coca', 'espreguica'] : ['olha', 'coca', 'espreguica'];
     capi.agir(um(...lista) as Ato);
@@ -1431,6 +1496,7 @@ $('#b-ajustes').onclick = () => {
   return false;
 };
 $('#b-sair').onclick = termina;
+$('#b-escovou').onclick = () => { som.toque(); rotina.pronto(); };
 document.querySelectorAll<HTMLElement>('nav button').forEach((b) => { b.onclick = () => { const l = b.dataset.lugar as Lugar; if (l === lugar && !dormindo) return; som.toque(); cortina(() => vai(l), 0, l); }; });
 
 async function inicia(): Promise<void> {
@@ -1440,6 +1506,17 @@ async function inicia(): Promise<void> {
   aoBaixar((q) => { cheia = Math.max(cheia, q); barra?.style.setProperty('--q', String(cheia)); if (conta) conta.textContent = `${Math.round(cheia * 100)}%`; });
   await Promise.all([carregarModelos(), capi.carregar('./modelos/capivara.bin'), document.fonts.load('40px "Lilita One"'), ...AMIGOS.map(async (a) => turma.set(a.id, await trazAmigo(a.id)))]);
   cenarios = montar();
+  const palco: Palco = {
+    capi, som, cena, solta, aviso, menino: () => e.sexo === 'menino',
+    fala: (id) => fala(id),
+    alegra: (q) => { ganha('alegria', q); pinta(); },
+    ganhaComida: (id, motivo) => { if (!umaVez(motivo)) return false; e.despensa[id] = (e.despensa[id] ?? 0) + 1; if (lugar === 'cozinha') bandeja(); return true; },
+    premia: (motivo) => { if (umaVez(motivo)) premio(4, 2); },
+    olha: olhaDe, enquadra, dorme: () => dorme(),
+    escova: () => palcoEscova(),
+  };
+  mexe = new Mexe(cenarios, palco);
+  rotina = new Rotina(mexe, palco, cenarios.quarto.grupo);
   for (const l of LUGARES) cena.add(cenarios[l].grupo);
   fotografa();
   for (const m of MEDIDAS) $<HTMLImageElement>(`#m-${m} img`).src = fotos[{ fome: 'maca', banho: 'i_gota', alegria: 'i_alegria', sono: 'i_sono' }[m]];
@@ -1494,4 +1571,4 @@ function retrato(id: string, tom = 0xffefcf, lado = 420, alto = 1.3, longe = 6.6
   enquadra();
   return url;
 }
-if (import.meta.env.DEV || new URLSearchParams(location.search).has('teste')) Object.assign(window, { __capi: { fotos, cortina, comeJa: (id: string) => { comida = COMIDAS.find((c) => c.id === id)!; segurando = modelo(`c_${id}`, 0.42); segurando.rotation.set(0.25, -0.4, 0); cena.add(segurando); come(); }, som, e, capi, cam, passo, vai, amigos, agir: (a: Ato) => capi.agir(a), fala, veste, chamaAmigos, premio, rua: () => rua, desenha: (v: boolean) => { semDesenho = !v; }, retrato, jogo: () => jogo, filme: () => filme, rend, cena } });
+if (import.meta.env.DEV || new URLSearchParams(location.search).has('teste')) Object.assign(window, { __capi: { fotos, cortina, get mexe() { return mexe; }, giro, comeJa: (id: string) => { comida = COMIDAS.find((c) => c.id === id)!; segurando = modelo(`c_${id}`, 0.42); segurando.rotation.set(0.25, -0.4, 0); cena.add(segurando); come(); }, som, e, capi, cam, passo, vai, amigos, agir: (a: Ato) => capi.agir(a), fala, veste, chamaAmigos, premio, rua: () => rua, desenha: (v: boolean) => { semDesenho = !v; }, retrato, jogo: () => jogo, filme: () => filme, rend, cena } });
