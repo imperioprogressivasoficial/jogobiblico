@@ -3,7 +3,7 @@ import { baixa } from './baixa';
 import { DURA, Movimento, SALTO, type Ato, type Fazendo } from './movimento';
 export type { Ato } from './movimento';
 
-export type Especie = 'capi' | 'ovelha' | 'coelho' | 'leao' | 'jumento';
+export type Especie = 'capi' | 'ovelha' | 'coelho' | 'leao' | 'jumento' | 'tartaruga';
 interface Traco { camadas: number; pelo: number; fio: number; nariz: 'capi' | 'bolinha' | 'fendas'; corNariz: number; orelha: [number, number, number]; olho: [number, number] }
 const TRACOS: Record<Especie, Traco> = {
   capi: { camadas: 15, pelo: 0.05, fio: 78, nariz: 'capi', corNariz: 0x2b1712, orelha: [0.32, 1.72, -0.08], olho: [0.285, 1.475] },
@@ -11,6 +11,7 @@ const TRACOS: Record<Especie, Traco> = {
   coelho: { camadas: 10, pelo: 0.05, fio: 74, nariz: 'bolinha', corNariz: 0xf27f97, orelha: [0.18, 1.8, -0.08], olho: [0.25, 1.47] },
   leao: { camadas: 10, pelo: 0.06, fio: 62, nariz: 'bolinha', corNariz: 0x6b3420, orelha: [0.36, 1.72, 0.02], olho: [0.25, 1.48] },
   jumento: { camadas: 10, pelo: 0.042, fio: 80, nariz: 'fendas', corNariz: 0x4a3735, orelha: [0.28, 1.76, -0.1], olho: [0.27, 1.5] },
+  tartaruga: { camadas: 1, pelo: 0, fio: 80, nariz: 'fendas', corNariz: 0x4d6b35, orelha: [0.3, 1.7, -0.1], olho: [0.265, 1.485] },
 };
 /** Estampas das camisetas (0 = sem roupa). */
 export const ESTAMPAS: Record<string, { n: number; a: number; b: number }> = {
@@ -156,7 +157,7 @@ export class Capivara {
     };
 
     for (let i = 0; i < this.tr.camadas; i++) {
-      const m = new THREE.SkinnedMesh(g, this.material(i / (this.tr.camadas - 1)));
+      const m = new THREE.SkinnedMesh(g, Capivara.pelo(i / Math.max(1, this.tr.camadas - 1), this.uni));
       m.bind(esq, new THREE.Matrix4());
       m.frustumCulled = false;
       m.castShadow = i === 0;
@@ -165,6 +166,7 @@ export class Capivara {
       this.raiz.add(m);
       this.camadas.push(m);
       if (i === 0) this.corpo = m;
+      if (this.especie === 'tartaruga') (m.material as THREE.MeshStandardMaterial).roughness = 0.62;
     }
     this.rosto(frente);
   }
@@ -194,10 +196,11 @@ export class Capivara {
   agir(nome: Ato): void { if (this.orando <= 0 && (!this.ato || nome === 'gira')) this.ato = { nome, t: 0 }; }
   get agindo(): boolean { return this.ato !== null; }
 
-  private material(u: number): THREE.Material {
+  /** Uma camada do pelo (0 = pele). O filhotinho usa a mesma. */
+  static pelo(u: number, uni: Record<string, { value: number }>): THREE.Material {
     const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, metalness: 0, alphaToCoverage: true });
     m.onBeforeCompile = (s) => {
-      Object.assign(s.uniforms, this.uni, { uL: { value: u } });
+      Object.assign(s.uniforms, uni, { uL: { value: u } });
       s.vertexShader = s.vertexShader
         .replace('#include <common>', '#include <common>\nattribute float aPelo; attribute vec3 aZona; uniform float uL, uMolhado, uPelo, uVeste, uPeso; varying vec3 vRep; varying float vPelo;' + PANO + CORPO)
         .replace(
