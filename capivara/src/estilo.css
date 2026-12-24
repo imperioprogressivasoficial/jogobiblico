@@ -73,12 +73,15 @@ footer { position: absolute; inset: auto 0 0; padding: 0; }
 .acao { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 62px; padding: 4px 26px 6px; border: var(--traco); border-radius: 18px; background: #7d69e0; font: 400 25px 'Lilita One' !important; box-shadow: inset 0 -7px 0 #0002, 0 5px 0 var(--tinta) !important; }
 .acao svg { font-size: 28px; } .acao img { width: 46px; height: 46px; margin-left: -12px; }
 .acao.verde { background: var(--verde); }
-nav { display: flex; justify-content: center; padding: 0 6px calc(env(safe-area-inset-bottom) + 8px); background: linear-gradient(#e2a35f 0 9px, var(--tinta) 9px 11px, var(--madeira) 11px 100%); border-top: var(--traco); margin-top: 24px; box-shadow: -50vw 0 0 var(--madeira), 50vw 0 0 var(--madeira); }
-nav button { flex: 1; min-width: 0; height: 64px; display: grid; align-content: end; justify-items: center; position: relative; }
-nav img { width: 66px; height: 66px; margin: -30px 0 -7px; transition: transform .2s cubic-bezier(.2,1.6,.4,1); transform-origin: 50% 90%; }
-nav span { font: 400 16px/1.2 'Lilita One'; }
-nav .ativo span { color: #ffd23f; } nav .ativo img { transform: translateY(-7px) scale(1.24); }
-nav .chama::after { content: '!'; position: absolute; top: -26px; right: 10%; width: 25px; height: 25px; border-radius: 50%; display: grid; place-content: center; background: #f0364f; border: var(--traco); color: #fff; font: 400 17px/1 'Lilita One'; animation: chama .6s infinite; }
+nav { display: flex; justify-content: center; padding: 0 6px calc(env(safe-area-inset-bottom) + 8px); background: linear-gradient(#e2a35f 0 9px, var(--tinta) 9px 11px, var(--madeira) 11px 100%); border-top: var(--traco); margin-top: 34px; box-shadow: -50vw 0 0 var(--madeira), 50vw 0 0 var(--madeira); }
+nav button { flex: 1; min-width: 0; height: 66px; display: grid; align-content: end; justify-items: center; position: relative; }
+nav i { --cor: #ffd9a0; width: 62px; height: 62px; margin: -32px 0 0; border-radius: 50%; border: var(--traco); background: radial-gradient(circle at 50% 26%, #fffdf6 0 18%, var(--cor) 74%); box-shadow: inset 0 0 0 3px #fff8ea, 0 4px 0 var(--tinta); display: grid; place-items: center; transition: transform .28s cubic-bezier(.2,1.6,.4,1), box-shadow .2s; transform-origin: 50% 100%; }
+nav img { width: 50px; height: 50px; display: block; transition: transform .28s cubic-bezier(.2,1.6,.4,1); }
+nav [data-lugar=banho] i { --cor: #a6dce6; } nav [data-lugar=quarto] i { --cor: #cbc3f0; } nav [data-lugar=quintal] i { --cor: #bfdf9f; } nav [data-lugar=vila] i { --cor: #a8d2ee; }
+nav span { font: 400 16px/1.2 'Lilita One'; margin-top: 3px; }
+nav button:active i { transform: translateY(3px) scale(.95); box-shadow: inset 0 0 0 3px #fff8ea, 0 1px 0 var(--tinta); }
+nav .ativo span { color: #ffd23f; } nav .ativo i { transform: translateY(-5px) scale(1.2); box-shadow: inset 0 0 0 4px #ffc93a, 0 4px 0 var(--tinta); } nav .ativo img { transform: scale(1.08); }
+nav .chama::after { content: '!'; position: absolute; z-index: 1; top: -32px; right: calc(50% - 40px); width: 25px; height: 25px; border-radius: 50%; display: grid; place-content: center; background: #f0364f; border: var(--traco); color: #fff; font: 400 17px/1 'Lilita One'; animation: chama .6s infinite; }
 
 #noite { position: fixed; inset: 0; opacity: 0; background: radial-gradient(circle at 50% 48%, #1a1c5a33, #10103fbb); z-index: -1; }
 b.soneca { position: fixed; top: 46%; translate: -28vw 0; z-index: 3; color: #fff; -webkit-text-stroke: 5px var(--tinta); paint-order: stroke fill; font: 400 38px 'Lilita One'; animation: zz 2.2s linear forwards; pointer-events: none; }
@@ -109,7 +112,7 @@ b.soneca { position: fixed; top: 46%; translate: -28vw 0; z-index: 3; color: #ff
 .grade span { display: inline-flex; gap: 5px; align-items: center; margin-top: 7px; padding: 3px 17px; border: 2px solid var(--tinta); border-radius: 9px; background: var(--verde); color: #fff; font: 400 17px 'Lilita One'; } .grade .caro span { background: #b7a48d; }
 .total { display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 8px; font: 400 62px/1 'Lilita One'; } .total img { width: 76px; }
 .texto { margin-top: 14px; min-height: 44px; padding: 0 24px; font-size: 19px; text-decoration: underline; }
-@media (max-height: 640px) { .item { width: 66px } .item img { width: 62px; height: 62px; padding: 7px } .item.grande img { width: 70px; height: 70px } nav button { height: 52px } nav img { width: 52px; height: 52px; margin-top: -24px } .acao { min-height: 54px } #fala { top: calc(env(safe-area-inset-top) + 108px) } }
+@media (max-height: 640px) { .item { width: 66px } .item img { width: 62px; height: 62px; padding: 7px } .item.grande img { width: 70px; height: 70px } nav button { height: 54px } nav i { width: 50px; height: 50px; margin-top: -26px } nav img { width: 40px; height: 40px } .acao { min-height: 54px } #fala { top: calc(env(safe-area-inset-top) + 108px) } }
 @media (prefers-reduced-motion: reduce) { .medida.baixa, .bateu #tela { animation: none } }
 body:has(#janela.on) #aviso { bottom: calc(env(safe-area-inset-bottom) + 18px); }
 #fala { white-space: normal; width: max-content; max-width: 330px; text-align: center; line-height: 1.2; translate: -50% -100%; top: calc(env(safe-area-inset-top) + 178px); }
@@ -224,7 +227,7 @@ body:has(#janela.on.inicio) footer { visibility: hidden; }
 .acao.perigo { background: #e0463b; }
 .leitura { text-align: left; user-select: text; -webkit-user-select: text; } .leitura h1 { font-size: 27px; margin-right: 48px; } .leitura h2 { font: 400 20px 'Lilita One'; margin: 16px 0 4px; } .leitura p, .leitura li { font-size: 17px; line-height: 1.4; margin: 0 0 8px; } .leitura ul { padding-left: 20px; margin: 0; }
 .ajustes .leitura { max-height: calc(100dvh - 150px); overflow: auto; margin-top: 40px; } .ajustes .leitura h2 { margin: 16px 0 4px; font-size: 20px; line-height: 1.2; } .leitura h1 { margin-right: 0 !important; margin-bottom: 8px; }
-@media (max-width: 370px) { .linha { gap: 5px; } .nivel > b { width: 48px; height: 48px; } .nivel em { display: none; } .nivel i { width: 74px; } .redondo { width: 42px; height: 42px; } nav span { font-size: 14px; } #fala { font-size: 17px; padding: 8px 14px; } }
+@media (max-width: 370px) { .linha { gap: 5px; } .nivel > b { width: 48px; height: 48px; } .nivel em { display: none; } .nivel i { width: 74px; } .redondo { width: 42px; height: 42px; } nav i { width: 52px; height: 52px; } nav img { width: 42px; height: 42px; } nav span { font-size: 14px; } #fala { font-size: 17px; padding: 8px 14px; } }
 
 /* crescimento */
 .antes { display: flex; justify-content: center; align-items: end; gap: 10px; } .antes img { width: 118px; border: var(--traco); border-radius: 14px; } .antes img:first-child { width: 88px; filter: saturate(.7); }

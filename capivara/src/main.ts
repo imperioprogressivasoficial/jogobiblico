@@ -185,7 +185,7 @@ $('#ui').innerHTML = `
   <div id="placar"><span id="vidas"></span><b id="pontos">0</b><button class="redondo" id="b-sair" aria-label="Parar de jogar">${I.fechar}</button></div>
   <footer>
     <div id="bandeja"></div>
-    <nav>${MENU.map((l) => `<button data-lugar="${l}"><img alt=""><span>${NOMES[l]}</span></button>`).join('')}</nav>
+    <nav>${MENU.map((l) => `<button data-lugar="${l}"><i><img alt=""></i><span>${NOMES[l]}</span></button>`).join('')}</nav>
   </footer>
   <div id="mao">${I.mao}</div>
   <div id="noite"></div>
