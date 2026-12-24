@@ -43,6 +43,10 @@ export class Capivara {
   readonly assento = new THREE.Vector3();
   /** De joelhos, para orar no pé da cama. */
   joelhos = false;
+  /** O sentimento que aparece no corpo e no rosto. */
+  sente: '' | 'medo' | 'raiva' | 'tristeza' = '';
+  /** Enche o peito de ar (0 a 1), no exercício de respirar. */
+  respiro = 0;
   readonly topo = new THREE.Group();
   readonly olhosAcessorio = new THREE.Group();
   humor: Humor = 'normal';
@@ -71,6 +75,7 @@ export class Capivara {
   private olhos: THREE.Group[] = [];
   private fechados: THREE.Mesh[] = [];
   private sorriso!: THREE.Mesh;
+  private bico!: THREE.Mesh;
   private boca!: THREE.Group;
   private sobrancelhas: THREE.Group[] = [];
   private readonly laco = laco(0xff4f8a, 0xd92b62);
@@ -83,7 +88,7 @@ export class Capivara {
   private abrindo = 0;
   private salto = -1;
   private mov = new Movimento();
-  private fazendo: Fazendo = { olharX: 0, olharY: 0, andando: 0, triste: 0, dorme: 0, feliz: 0, reza: 0, joelho: 0, carinho: 0, aceno: 0, recusa: 0, fala: 0, mastiga: 0, pede: 0, sentada: 0, ato: null, salto: -1, tam: 1 };
+  private fazendo: Fazendo = { olharX: 0, olharY: 0, andando: 0, triste: 0, dorme: 0, feliz: 0, reza: 0, joelho: 0, medo: 0, raiva: 0, carinho: 0, aceno: 0, recusa: 0, fala: 0, mastiga: 0, pede: 0, sentada: 0, ato: null, salto: -1, tam: 1 };
   private pula = false;
   private antes = new THREE.Vector2();
   private pes = { peE: new THREE.Vector3(), peD: new THREE.Vector3() };
@@ -353,6 +358,11 @@ export class Capivara {
       pts.push(new THREE.Vector3(x, y - PIVOS[1][1], frente(x, y) + 0.016 - PIVOS[1][2]));
     }
     this.sorriso = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 40, 0.017, 8), linha);
+    // boquinha virada para baixo, para medo, raiva e tristeza
+    const baixo = pts.map((_, i) => { const x = ((i - 12) / 12) * 0.115; const y = 1.185 - Math.abs(x) * 0.42 + 0.022; return new THREE.Vector3(x, y - PIVOS[1][1], frente(x, y) + 0.016 - PIVOS[1][2]); });
+    this.bico = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(baixo.filter((_, i) => i % 4 === 0)), 40, 0.017, 8), linha);
+    this.bico.visible = false;
+    cab.add(this.bico);
     const risco = [1.2, 1.24, 1.29].map((y) => new THREE.Vector3(0, y - PIVOS[1][1], frente(0, y) + 0.016 - PIVOS[1][2]));
     cab.add(this.sorriso, new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(risco), 10, 0.014, 8), linha));
 
@@ -413,6 +423,8 @@ export class Capivara {
   acariciar(): void { this.carinho = 0.9; }
   get noCarinho(): boolean { return this.carinho > 0.2; }
 
+  /** Deixa a pose e o rosto prontos na hora (para retratos). */
+  assenta(): void { for (let i = 0; i < 14; i++) this.atualizar(0.05); }
   atualizar(dt: number, andando = 0): void {
     this.t += dt;
     const t = this.t;
@@ -436,14 +448,14 @@ export class Capivara {
     const [tam, cab, olho, membro] = this.medidas();
     const w = this.pesoVisto;
     const dorme = this.humor === 'dormindo';
-    const triste = this.humor === 'triste';
+    const triste = this.humor === 'triste' || this.sente === 'tristeza';
 
     // cada jeito entra e sai aos poucos
     const f = this.fazendo;
-    const vai = (c: 'olharX' | 'olharY' | 'andando' | 'triste' | 'dorme' | 'feliz' | 'reza' | 'joelho' | 'carinho' | 'aceno' | 'recusa' | 'fala' | 'mastiga' | 'pede' | 'sentada', alvo: number, v: number) => { f[c] += (alvo - f[c]) * (this.pula ? 1 : k(v)); };
+    const vai = (c: 'olharX' | 'olharY' | 'andando' | 'triste' | 'dorme' | 'feliz' | 'reza' | 'joelho' | 'medo' | 'raiva' | 'carinho' | 'aceno' | 'recusa' | 'fala' | 'mastiga' | 'pede' | 'sentada', alvo: number, v: number) => { f[c] += (alvo - f[c]) * (this.pula ? 1 : k(v)); };
     vai('olharX', this.olhar.x, 7); vai('olharY', this.olhar.y, 7);
     vai('andando', Math.min(1, andando), 9); vai('triste', +triste, 3); vai('dorme', +dorme, 3); vai('feliz', +(this.humor === 'feliz'), 3);
-    vai('reza', +(this.orando > 0.2), 5); vai('joelho', +this.joelhos, 7); vai('carinho', +(this.carinho > 0), 7); vai('aceno', +(this.aceno > 0.25), 10); vai('recusa', Math.min(1, this.recusa * 2.5), 16);
+    vai('reza', +(this.orando > 0.2), 5); vai('joelho', +this.joelhos, 7); vai('medo', +(this.sente === 'medo'), 9); vai('raiva', +(this.sente === 'raiva'), 8); vai('carinho', +(this.carinho > 0), 7); vai('aceno', +(this.aceno > 0.25), 10); vai('recusa', Math.min(1, this.recusa * 2.5), 16);
     vai('fala', +(this.falando > 0.15), 6); vai('mastiga', +(this.mastigando > 0.2), 9); vai('pede', this.abrindo, 9); vai('sentada', +(this.assento.y > 0), 12);
     f.salto = this.salto;
     f.tam = tam;
@@ -473,7 +485,7 @@ export class Capivara {
     corpo.position.z = this.assento.z;
     cabeca.scale.setScalar(cab);
     // a barriga respira, e balança quando ela anda, pula ou ronca de fome
-    this.uni.uPeso.value = w + m.ar + Math.sin(t * 26) * Math.min(1, this.treme * 3) * 0.16 + Math.max(0, w) * (Math.sin(t * 19) * f.andando * 0.12 + Math.sin(t * 25) * Math.min(1, m.altura * 4) * 0.2);
+    this.uni.uPeso.value = w + m.ar + this.respiro * 0.32 + Math.sin(t * 26) * Math.min(1, this.treme * 3) * 0.16 + Math.max(0, w) * (Math.sin(t * 19) * f.andando * 0.12 + Math.sin(t * 25) * Math.min(1, m.altura * 4) * 0.2);
     [brE, brD].forEach((b, i) => { b.scale.setScalar(membro * (1 + w * 0.1)); b.position.x = (i ? -1 : 1) * (this.pivos[4][0] + w * 0.07); });
     [peE, peD].forEach((b) => b.scale.setScalar(1 + w * 0.08));
     const arco = m.altura / 0.55;
@@ -483,7 +495,7 @@ export class Capivara {
     this.olhoFechado += (fecha - this.olhoFechado) * k(32);
     const aberto = 1 - this.olhoFechado;
     this.olhos.forEach((o) => {
-      o.scale.set(olho, Math.max(0.04, aberto * (triste ? 0.82 : 1) * olho), 1);
+      o.scale.set(olho, Math.max(0.04, aberto * (triste ? 0.82 : this.sente === 'raiva' ? 0.78 : this.sente === 'medo' ? 1.12 : 1) * olho), 1);
       o.visible = aberto > 0.12;
     });
     this.fechados.forEach((a) => {
@@ -491,11 +503,13 @@ export class Capivara {
       a.scale.y = dorme ? -0.7 : 0.75;
       a.position.y = this.tr.olho[1] - PIVOS[1][1] + (dorme ? 0.03 : -0.035);
     });
-    const alegre = f.feliz > 0.4 || bocao > 0.3;
+    const alegre = !this.sente && (f.feliz > 0.4 || bocao > 0.3);
+    const bravo = this.sente === 'raiva';
+    const susto = this.sente === 'medo';
     this.sobrancelhas.forEach((s, i) => {
       const l = i ? -1 : 1;
-      const sobe = triste ? 0.012 : alegre ? 0.03 : f.recusa > 0.4 ? -0.02 : this.falando > 0 ? 0.014 * Math.sin(t * 5) : 0;
-      const gira = (triste ? -0.32 : f.recusa > 0.4 ? 0.3 : alegre ? -0.06 : 0) * l;
+      const sobe = bravo ? -0.035 : susto ? 0.045 : triste ? 0.012 : alegre ? 0.03 : f.recusa > 0.4 ? -0.02 : this.falando > 0 ? 0.014 * Math.sin(t * 5) : 0;
+      const gira = (bravo ? 0.5 : susto ? -0.26 : triste ? -0.32 : f.recusa > 0.4 ? 0.3 : alegre ? -0.06 : 0) * l;
       s.position.y += (s.userData.y + sobe - s.position.y) * k(12);
       s.rotation.z += (gira - s.rotation.z) * k(12);
     });
@@ -505,6 +519,9 @@ export class Capivara {
     this.boca.visible = this.bocaAberta > 0.05;
     this.boca.scale.set(0.75 + this.bocaAberta * 0.35, Math.max(0.05, this.bocaAberta), 1);
     this.sorriso.scale.y = 1;
+    // com medo, brava ou triste, a boquinha vira para baixo
+    this.sorriso.visible = !this.sente;
+    this.bico.visible = !!this.sente && this.boca.scale.y < 0.12;
   }
 }
 

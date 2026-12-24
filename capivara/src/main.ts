@@ -7,13 +7,17 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import { Capivara, ESTAMPAS, type Ato } from './capivara';
 import { LUGARES, MENU, carregarModelos, pintaCozinha, modelo, montar, roupa, type Lugar } from './cenarios';
 import { AMIGOS, CASAS, COMIDAS, CORES, VEICULOS, MEDIDAS, ROUPAS, VERSICULOS, entrar, espiar, faltaNivel, gastar, gravar, ler, nivel, novoPerfil, perfis, type Medida, type Parte, FASES, engorda, faixa, fase } from './dados';
-import { lerAjustes, telaAjustes } from './ajustes';
+import { lerAjustes, porAdulto, telaAjustes } from './ajustes';
 import FALAS from './falas.json';
 import { aoBaixar } from './baixa';
 import { Estudio } from './estudio';
 import { Filme } from './filme';
 import { Mexe, type Palco } from './mexe';
 import { Rotina, escova } from './rotina';
+import { EMOCOES, Emocoes, type Emocao } from './emocoes';
+import { telaPainel } from './painel';
+import { contaTempo, opcoes, treme, zeraTempo } from './opcoes';
+import './sentir.css';
 import { ACABA, DENTADAS, Mordida, polpa } from './mordida';
 import { I } from './icones';
 import { passagem, type Tema } from './passagem';
@@ -68,6 +72,10 @@ let cenarios: ReturnType<typeof montar>;
 /** O fundo vivo: cada coisa do cômodo responde ao toque. */
 let mexe: Mexe;
 let rotina: Rotina;
+let emocoes: Emocoes;
+/** Cômodos da casa, onde os sentimentos aparecem. */
+const CASA: Lugar[] = ['cozinha', 'banho', 'quarto', 'quintal'];
+const teste = new URLSearchParams(location.search).has('teste');
 let lugar: Lugar = 'cozinha';
 let dormindo = false;
 let escuro = 0;
@@ -458,21 +466,27 @@ function retratoFase(i: number): string {
   capi.atualizar(0);
   return url;
 }
-/** Quadro "Como eu estou": as três idades e a balança. */
+/** O rostinho dela em cada sentimento, já com a pose assentada. */
+function retratoEmocao(q: Emocao): string {
+  const { humor, sente, respiro } = capi;
+  capi.humor = q === 'alegria' ? 'feliz' : q === 'calma' ? 'dormindo' : 'normal';
+  capi.sente = q === 'medo' || q === 'raiva' || q === 'tristeza' ? q : '';
+  capi.respiro = q === 'calma' ? 0.5 : 0;
+  capi.assenta();
+  const url = retrato('capi', EMOCOES.find((x) => x.id === q)!.cor, 260, 1.32, 3.3);
+  Object.assign(capi, { humor, sente, respiro });
+  capi.assenta();
+  return url;
+}
+/** Quadro "Como eu estou": o que precisa, o que sente e como cresce. */
 function crescimento(): void {
   if (jogo || inicio || dormindo) return;
   som.toque();
-  const f = fase(e.xp);
-  const q = faixa(e.peso);
-  const prox = FASES[f + 1];
-  const j = $('#janela');
-  j.className = 'on';
-  j.innerHTML = `<div class="cartao cresce"><button class="redondo fechar" aria-label="Fechar">${I.fechar}</button><h2>Como eu estou</h2>
-    <div class="idades">${FASES.map((_, i) => `<div class="${i === f ? 'agora' : i > f ? 'falta' : ''}"><img src="${retratoFase(i)}" alt=""><strong>${nomeFase(i)}</strong><span>${i > f ? `Nível ${FASES[i].nivel}` : i === f ? 'Agora' : 'Já fui'}</span></div>`).join('')}</div>
-    <p>${prox ? `Falta chegar no nível ${prox.nivel} para eu crescer de novo.` : 'Já cresci tudo! Obrigad' + (e.sexo === 'menino' ? 'o' : 'a') + ' por cuidar de mim.'}</p>
-    <div class="balanca"><i style="left:${50 + e.peso * 44}%"></i></div><div class="pesos"><span>Magrinh${e.sexo === 'menino' ? 'o' : 'a'}</span><span>No ponto</span><span>Gordinh${e.sexo === 'menino' ? 'o' : 'a'}</span></div>
-    <p>${q > 0 ? 'Comi demais. Pega laranjas comigo no quintal para gastar!' : q < 0 ? 'Comi de menos. Me dá comidinha na cozinha!' : 'Meu peso está ótimo. Me dá comida só quando eu tiver fome!'}</p></div>`;
-  j.querySelector<HTMLElement>('.fechar')!.onclick = fechaJanela;
+  telaPainel({
+    e, retratoFase, retratoEmocao, nomeFase, vai, fecha: fechaJanela, nivel: () => nivel(e.xp), toque: () => som.toque(),
+    foto: (m) => fotos[{ fome: 'maca', banho: 'i_gota', alegria: 'i_alegria', sono: 'i_sono' }[m]!],
+    sente: (q) => { if (!CASA.includes(lugar)) vai('cozinha'); giro.alvo = 0; setTimeout(() => void emocoes.sente(q), 350); },
+  });
 }
 
 let ferramenta: 'esponja' | 'ducha' | null = null;
@@ -510,6 +524,7 @@ function vai(l: Lugar): void {
   giro.alvo = giro.k = 0;
   mexe.chega(l);
   rotina.larga();
+  emocoes.larga();
   document.body.dataset.lugar = l;
   semEspuma();
   for (const x of LUGARES) cenarios[x].grupo.visible = x === l;
@@ -545,7 +560,7 @@ function vai(l: Lugar): void {
 
 function dorme(): void {
   if (e.sono > 97) { void fala('semsono'); capi.negar(); som.nao(); return; }
-  if (mexe.ocupado) return;
+  if (mexe.ocupado) { if (rotina.erguendo) rotina.depois = dorme; return; }
   void fala('boanoite');
   $('#bandeja').innerHTML = '';
   void rotina.deita(() => {
@@ -1322,11 +1337,20 @@ let salva = 0;
 let pede = 7;
 let atoEm = 5;
 let lentos = 0;
+/** Os pais marcaram um tempo de brincar: ela se despede e só um adulto continua. */
+function descansa(): void {
+  if (jogo || mexe.ocupado || $('#janela').className) return;
+  zeraTempo();
+  void fala('boanoite');
+  capi.agir('boceja');
+  gravar(e);
+  porAdulto(som, 'Hora de descansar!', 'Já brincamos bastante. Volte mais tarde!', fechaJanela);
+}
 let zz = 0;
 function passo(dt: number): void {
   if (filme) { filme.passo(dt); return; }
   desliza(dt);
-  if (!inicio && !jogo) { mexe.passo(dt); rotina.esfrega(raio.ray, dt, apertado); rotina.respira(performance.now() / 1000); }
+  if (!inicio && !jogo) { if (contaTempo(dt)) descansa(); mexe.passo(dt); emocoes.passo(dt); rotina.esfrega(raio.ray, dt, apertado); rotina.respira(performance.now() / 1000); }
   if (estudio.grupo.visible) estudio.passo(dt);
   const agora = performance.now();
   if (!jogo && !inicio && e.aprendeu) gastar(e, dt, dormindo);
@@ -1420,7 +1444,7 @@ function passo(dt: number): void {
   ceu.intensity = 0.75 - escuro * 0.45;
   cena.environmentIntensity = 0.3 - escuro * 0.2;
   ceu.color.setRGB(1 - escuro * 0.45, 1 - escuro * 0.35, 1);
-  $('#noite').style.opacity = String(escuro);
+  $('#noite').style.opacity = String(Math.max(escuro, emocoes.sombra));
   if (lugar === 'quarto') ((cenarios.quarto.grupo.getObjectByName('vidro') as THREE.Mesh).material as THREE.MeshBasicMaterial).color.setRGB(1 - escuro * 0.85, 1 - escuro * 0.8, 1 - escuro * 0.55);
   if (dormindo || mexe.cochila) {
     zz -= dt;
@@ -1463,6 +1487,7 @@ function laco(): void {
   const bruto = delta();
   passo(Math.min(bruto, 0.05));
   if (!semDesenho) rend.render(cena, filme?.cam ?? cam);
+  if (opcoes.leve && nitidez > 1) { nitidez = 1; rend.setPixelRatio(1); enquadra(); }
   // celular mais simples: baixa a nitidez até ficar fluido
   if (++quadro > 60 && bruto > 0.03 && bruto < 0.5) lentos++; else lentos = Math.max(0, lentos - 0.5);
   if (lentos > 40 && !leve) { leve = true; capi.aliviar(); new Set([...amigos, ...turma.values()]).forEach((a) => a.aliviar()); lentos = 0; }
@@ -1474,6 +1499,7 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden) { gravar(e); som.pausa(true); }
   else { if (!inicio) Object.assign(e, ler()); delta(); som.pausa(false); pinta(); }
 });
+document.addEventListener('click', (ev) => { if ((ev.target as HTMLElement).closest('button')) treme(); });
 $('#b-loja').onclick = abreLoja;
 $('#b-fase').onclick = crescimento;
 $('#b-ajustes').onclick = () => {
@@ -1521,6 +1547,12 @@ async function inicia(): Promise<void> {
   };
   mexe = new Mexe(cenarios, palco);
   rotina = new Rotina(mexe, palco, cenarios.quarto.grupo);
+  emocoes = new Emocoes(mexe, palco, {
+    foto: (id) => `./arte/i/${id}.webp`,
+    livre: () => !teste && e.aprendeu && !jogo && !inicio && !dormindo && !entrando && !mexe.ocupado && !apertado && !capi.ocupada && CASA.includes(lugar) && !$('#janela').className && capi.humor !== 'triste',
+    quintal: () => vai('quintal'),
+    sentiu: (q) => { e.sentiu[q] = (e.sentiu[q] ?? 0) + 1; ganha('alegria', 0); gravar(e); },
+  });
   for (const l of LUGARES) cena.add(cenarios[l].grupo);
   fotografa();
   for (const m of MEDIDAS) $<HTMLImageElement>(`#m-${m} img`).src = fotos[{ fome: 'maca', banho: 'i_gota', alegria: 'i_alegria', sono: 'i_sono' }[m]];
@@ -1575,4 +1607,4 @@ function retrato(id: string, tom = 0xffefcf, lado = 420, alto = 1.3, longe = 6.6
   enquadra();
   return url;
 }
-if (import.meta.env.DEV || new URLSearchParams(location.search).has('teste')) Object.assign(window, { __capi: { fotos, cortina, get mexe() { return mexe; }, giro, comeJa: (id: string) => { comida = COMIDAS.find((c) => c.id === id)!; segurando = modelo(`c_${id}`, 0.42); segurando.rotation.set(0.25, -0.4, 0); cena.add(segurando); come(); }, som, e, capi, cam, passo, vai, amigos, agir: (a: Ato) => capi.agir(a), fala, veste, chamaAmigos, premio, rua: () => rua, desenha: (v: boolean) => { semDesenho = !v; }, retrato, jogo: () => jogo, filme: () => filme, rend, cena } });
+if (import.meta.env.DEV || new URLSearchParams(location.search).has('teste')) Object.assign(window, { __capi: { fotos, cortina, get mexe() { return mexe; }, get emocoes() { return emocoes; }, giro, comeJa: (id: string) => { comida = COMIDAS.find((c) => c.id === id)!; segurando = modelo(`c_${id}`, 0.42); segurando.rotation.set(0.25, -0.4, 0); cena.add(segurando); come(); }, som, e, capi, cam, passo, vai, amigos, agir: (a: Ato) => capi.agir(a), fala, veste, chamaAmigos, premio, rua: () => rua, desenha: (v: boolean) => { semDesenho = !v; }, retrato, jogo: () => jogo, filme: () => filme, rend, cena } });

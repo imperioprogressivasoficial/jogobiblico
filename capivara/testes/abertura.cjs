@@ -16,7 +16,7 @@ else{const folga=[];const faladas=[];await p.evaluate(()=>{window.falas=[];const
  await p.waitForSelector('#b-jogar-ja',{timeout:9000});const s=(Date.now()-ini)/1000;ok('dura uns 15 segundos',s>14&&s<16.5,s.toFixed(1));
  const f=await p.evaluate(()=>falas);ok('as três falas na hora',f.length===3&&f[0][0]==='capi_bomdia'&&f[2][0]==='capi_titulo',JSON.stringify(f));ok('a música segue',await p.evaluate(()=>__capi.som.tocando?.faixa)==='casa');
  await p.waitForTimeout(3500);ok('a turma continua viva',await t()>17)}
-await p.click('#b-jogar-ja',{force:true});await p.waitForSelector('.cartao',{timeout:8000});await p.waitForFunction(()=>!document.querySelector('#cortina'),{timeout:15000});await p.waitForTimeout(300);
+await p.click('#b-jogar-ja',{force:true});await p.waitForSelector('.cartao',{timeout:8000});await p.waitForFunction(()=>!document.querySelector('#cortina'),null,{timeout:15000});await p.waitForTimeout(300);
 const d=await p.evaluate(()=>({lugar:document.body.dataset.lugar,filme:__capi.filme(),cortina:!!document.querySelector('#cortina'),clarao:document.querySelector('#clarao').style.opacity,visivel:__capi.capi.raiz.visible,fundo:!!__capi.cena.background}));
 ok('entra no jogo',d.lugar==='cozinha'&&d.filme===null&&!d.cortina&&d.clarao==='0'&&d.visivel&&d.fundo,JSON.stringify(d));
 await abre();await p.waitForTimeout(600);ok('não repete ao trocar de jogador',await tem('#b-jogar-ja')===1&&await tem('#b-comecar')===0&&await tem('#b-pular')===0);

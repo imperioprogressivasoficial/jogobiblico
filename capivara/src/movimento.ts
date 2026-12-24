@@ -8,7 +8,7 @@ export const SALTO = { agacha: 0.13, ar: 0.44 };
 
 /** O que ela está fazendo agora (0 a 1), para montar a pose. */
 export interface Fazendo {
-  olharX: number; olharY: number; andando: number; triste: number; dorme: number; feliz: number; reza: number; joelho: number; carinho: number; aceno: number; recusa: number;
+  olharX: number; olharY: number; andando: number; triste: number; dorme: number; feliz: number; reza: number; joelho: number; medo: number; raiva: number; carinho: number; aceno: number; recusa: number;
   fala: number; mastiga: number; pede: number; sentada: number; ato: { nome: Ato; t: number } | null; salto: number; tam: number;
 }
 
@@ -201,6 +201,24 @@ export class Movimento {
       this.gira(a, 'peE', 1.25 * w, 0, 0); this.gira(a, 'peD', 1.25 * w, 0, 0);
       a[E.passoEy] += 0.15 * w; a[E.passoDy] += 0.15 * w; a[E.passoEz] -= 0.3 * w; a[E.passoDz] -= 0.3 * w;
       this.gira(a, 'corpo', 0.07 * w, 0, 0);
+    }
+
+    /* medo: encolhe, leva as mãos à boca, treme e olha para os lados */
+    if (f.medo > 0.01) {
+      const w = f.medo;
+      a[E.qy] -= 0.1 * w;
+      this.gira(a, 'cabeca', 0.1 * w, Math.sin(t * 1.7) * 0.32 * w, 0); this.gira(a, 'peito', 0.1 * w, 0, 0);
+      for (const l of [1, -1] as const) { this.braco(a, l, -0.05 * w, 1.0 * w, 0.95 * w); this.mao(a, l, 0.1 * w, 0.32 * w); }
+      this.gira(r, 'peito', 0, 0, Math.sin(t * 38) * 0.018 * w); this.gira(r, 'cabeca', 0, Math.sin(t * 43) * 0.02 * w, 0);
+    }
+    /* raiva: bate o pé, braços duros para baixo e cabeça baixa */
+    if (f.raiva > 0.01) {
+      const w = f.raiva;
+      const s = Math.sin(t * 9);
+      r[E.passoEy] += Math.max(0, s) * 0.13 * w; r[E.passoDy] += Math.max(0, -s) * 0.13 * w;
+      this.gira(r, 'corpo', 0, 0, s * 0.035 * w);
+      this.gira(a, 'peito', 0.12 * w, 0, 0); this.gira(a, 'cabeca', 0.12 * w, 0, 0); this.gira(r, 'cabeca', 0, Math.sin(t * 4.5) * 0.1 * w, 0);
+      for (const l of [1, -1] as const) { this.braco(a, l, 0.42 * w, -0.25 * w); this.mao(a, l, -0.35 * w, 0.1 * w); }
     }
 
     /* carinho: encosta na mão e o pezinho bate sozinho */

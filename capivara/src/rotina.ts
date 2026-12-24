@@ -28,8 +28,8 @@ export class Rotina {
 
   /** Trocou de cômodo no meio: tudo volta ao normal na hora. */
   larga(): void {
-    this.escovando = false;
-    this.acabou = null;
+    this.escovando = this.erguendo = false;
+    this.acabou = this.depois = null;
     this.deitada = false;
     this.escova.removeFromParent();
     this.espumas.forEach((e) => e.removeFromParent());
@@ -58,10 +58,14 @@ export class Rotina {
     await this.m.faz(0.6, (k) => { r.position.y = -0.17 * s * mola(k); });
     som.fx('mole1', 0.22, 0.8);
   }
+  /** O que a criança pediu enquanto ela ainda se levantava. */
+  depois: (() => void) | null = null;
+  erguendo = false;
   /** Amém: levanta e volta para o meio do quarto. */
   async ergue(): Promise<void> {
     const { capi } = this.p;
     if (!capi.joelhos) return;
+    this.erguendo = true;
     const r = capi.raiz;
     capi.orar(0);
     capi.joelhos = false;
@@ -73,6 +77,10 @@ export class Rotina {
     r.rotation.set(0, 0, 0);
     this.m.andando = 0;
     this.m.ocupado = false;
+    this.erguendo = false;
+    const d = this.depois;
+    this.depois = null;
+    d?.();
   }
 
   /* ---------- dormir ---------- */
