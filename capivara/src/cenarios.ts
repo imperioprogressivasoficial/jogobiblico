@@ -3,8 +3,13 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 
-export type Lugar = 'cozinha' | 'banho' | 'quintal' | 'quarto';
-export const LUGARES: Lugar[] = ['cozinha', 'banho', 'quintal', 'quarto'];
+import { casaPadrao, PAREDES } from './dados';
+import * as Vila from './vila';
+
+export type Lugar = 'cozinha' | 'banho' | 'quarto' | 'quintal' | 'vila' | 'igreja' | 'escola' | 'mercado';
+export const LUGARES: Lugar[] = ['cozinha', 'banho', 'quarto', 'quintal', 'vila', 'igreja', 'escola', 'mercado'];
+/** Os botões de baixo; igreja, escola e mercado ficam na rua. */
+export const MENU: Lugar[] = ['cozinha', 'banho', 'quarto', 'quintal', 'vila'];
 
 /** As cores do pacote de comidas são apagadas; estas são as do jogo. */
 const CORES: Record<string, number> = { Orange: 0xff8a14, Green: 0x3fae3a, DarkGreen: 0x23803a, PaleGreen: 0x8fdc4e, Yellow: 0xffd52e, DarkRed: 0xe22b2b, DarkBrown: 0x6b3d1e, Light: 0xf2d29b, PalePink: 0xff7fae, LightYellow: 0xf6c56a, Pink: 0xff6fa3, Red: 0xf23b3b, Blue: 0x3f9df0, DarkGreen2: 0x2f9a4a, LightOrange: 0xff9b3d };
@@ -16,9 +21,9 @@ const moldes = new Map<string, THREE.Object3D>();
 
 export async function carregarModelos(): Promise<void> {
   const l = new GLTFLoader();
-  const [m, c, n, k] = await Promise.all(['moveis', 'comidas', 'natureza', 'coroa'].map((x) => l.loadAsync(`./modelos/${x}.glb`)));
+  const [m, c, n, k, w] = await Promise.all(['moveis', 'comidas', 'natureza', 'coroa', 'mundo'].map((x) => l.loadAsync(`./modelos/${x}.glb`)));
   const guarda = (g: THREE.Object3D, pre: string) => g.children.slice().forEach((o) => moldes.set(pre + o.name, o));
-  for (const g of [m.scene, c.scene, n.scene, k.scene]) {
+  for (const g of [m.scene, c.scene, n.scene, k.scene, w.scene]) {
     g.traverse((o) => {
       if (!(o instanceof THREE.Mesh)) return;
       o.castShadow = o.receiveShadow = true;
@@ -27,7 +32,7 @@ export async function carregarModelos(): Promise<void> {
         s.metalness = Math.min(s.metalness ?? 0, 0.1);
         s.roughness = 0.7;
         const cor = MOVEIS[s.name.split('.')[0]];
-        if (g === m.scene && cor) s.color.set(cor);
+        if ((g === m.scene || g === w.scene) && cor) s.color.set(cor);
         if (g === c.scene) { s.opacity = 1; s.alphaTest = 0; s.transparent = false; s.roughness = 0.45; const cor = CORES[s.name.split('.')[0]]; if (cor) s.color.set(cor); } // o pacote veio com transparência errada
         if (/glass/i.test(s.name)) { s.transparent = true; s.opacity = 0.45; }
         if (/^lamp/i.test(s.name)) { s.emissive = new THREE.Color(0xffd68a); s.emissiveIntensity = 0.6; }
@@ -42,8 +47,10 @@ export async function carregarModelos(): Promise<void> {
     o.geometry.computeVertexNormals();
   });
   guarda(m.scene, '');
+  guarda(w.scene, '');
   guarda(c.scene, 'c_');
   guarda(n.scene, 'n_');
+  moldes.set('c_melancia', melancia());
   const cx = new THREE.Box3().setFromObject(k.scene);
   const t = cx.getSize(new THREE.Vector3());
   const base = new THREE.Group();
@@ -51,6 +58,24 @@ export async function carregarModelos(): Promise<void> {
   k.scene.position.sub(cx.getCenter(new THREE.Vector3()).setY(cx.min.y)).multiplyScalar(1 / Math.max(t.x, t.z));
   base.add(k.scene);
   moldes.set('coroa', base);
+}
+
+/** Uma fatia de melancia (o pacote só tinha a planta). */
+function melancia(): THREE.Object3D {
+  const g = new THREE.Group();
+  const meia = (r: number, d: number, cor: number, y: number) => {
+    const f = new THREE.Shape();
+    f.absarc(0, 0, r, Math.PI, Math.PI * 2, false);
+    f.closePath();
+    const m = new THREE.Mesh(new THREE.ExtrudeGeometry(f, { depth: d, bevelSize: 0.012, bevelThickness: 0.012, bevelSegments: 2, curveSegments: 28 }), new THREE.MeshStandardMaterial({ color: cor, roughness: 0.55 }));
+    m.position.set(0, y, -d / 2);
+    g.add(m);
+  };
+  meia(0.49, 0.16, 0x2f9a45, 0.5); meia(0.445, 0.168, 0xeaf7cf, 0.503); meia(0.41, 0.176, 0xf4434f, 0.506);
+  const s = new THREE.MeshStandardMaterial({ color: 0x33211c, roughness: 0.4 });
+  for (const [x, y] of [[-0.24, 0.4], [0, 0.38], [0.24, 0.4], [-0.12, 0.26], [0.13, 0.25]]) for (const z of [0.1, -0.1]) { const b = new THREE.Mesh(new THREE.SphereGeometry(0.026, 10, 8), s); b.scale.set(0.75, 1.3, 0.5); b.position.set(x, y, z); g.add(b); }
+  g.traverse((o) => { o.castShadow = o.receiveShadow = true; });
+  return g;
 }
 
 export function modelo(nome: string, tam = 1, x = 0, y = 0, z = 0, giro = 0): THREE.Object3D {
@@ -144,7 +169,7 @@ export function roupa(id: string): THREE.Object3D {
   return g;
 }
 
-function desenho(w: number, h: number, rx: number, ry: number, pinta: (c: CanvasRenderingContext2D) => void): THREE.Texture {
+export function desenho(w: number, h: number, rx: number, ry: number, pinta: (c: CanvasRenderingContext2D) => void): THREE.Texture {
   const cv = document.createElement('canvas');
   cv.width = w;
   cv.height = h;
@@ -157,18 +182,19 @@ function desenho(w: number, h: number, rx: number, ry: number, pinta: (c: Canvas
   return t;
 }
 
-const listras = (a: string, b: string) => desenho(128, 8, 9, 1, (c) => { c.fillStyle = a; c.fillRect(0, 0, 128, 8); c.fillStyle = b; c.fillRect(0, 0, 64, 8); });
-const azulejo = (a: string, r: string, n: number, m: number) => desenho(128, 128, n, m, (c) => { c.fillStyle = r; c.fillRect(0, 0, 128, 128); c.fillStyle = a; c.beginPath(); c.roundRect(3, 3, 122, 122, 10); c.fill(); c.fillStyle = 'rgba(255,255,255,.22)'; c.fillRect(10, 9, 108, 12); });
-const tacos = (a: string, b: string) => desenho(256, 256, 4, 4, (c) => { for (let i = 0; i < 4; i++) for (let j = -1; j < 2; j++) { c.fillStyle = (i + j) % 2 ? a : b; c.fillRect(i * 64, j * 200 + (i % 2) * 100, 63, 199); } });
+export const listras = (a: string, b: string) => desenho(128, 8, 9, 1, (c) => { c.fillStyle = a; c.fillRect(0, 0, 128, 8); c.fillStyle = b; c.fillRect(0, 0, 64, 8); });
+export const azulejo = (a: string, r: string, n: number, m: number) => desenho(128, 128, n, m, (c) => { c.fillStyle = r; c.fillRect(0, 0, 128, 128); c.fillStyle = a; c.beginPath(); c.roundRect(3, 3, 122, 122, 10); c.fill(); c.fillStyle = 'rgba(255,255,255,.22)'; c.fillRect(10, 9, 108, 12); });
+export const tacos = (a: string, b: string) => desenho(256, 256, 4, 4, (c) => { for (let i = 0; i < 4; i++) for (let j = -1; j < 2; j++) { c.fillStyle = (i + j) % 2 ? a : b; c.fillRect(i * 64, j * 200 + (i % 2) * 100, 63, 199); } });
 const estrelas = (f: string, e: string) => desenho(128, 128, 7, 4, (c) => { c.fillStyle = f; c.fillRect(0, 0, 128, 128); c.fillStyle = e; for (const [x, y, r] of [[30, 34, 9], [94, 92, 7]]) { c.beginPath(); for (let i = 0; i < 10; i++) { const q = (i * Math.PI) / 5 - Math.PI / 2; const s = i % 2 ? r * 0.45 : r; c.lineTo(x + Math.cos(q) * s, y + Math.sin(q) * s); } c.fill(); } });
 
-function sala(parede: THREE.Texture, chao: THREE.Texture, rodape: number): THREE.Group {
+export function sala(parede: THREE.Texture, chao: THREE.Texture, rodape: number): THREE.Group {
   const g = new THREE.Group();
   const p = new THREE.Mesh(new THREE.PlaneGeometry(14, 8), new THREE.MeshStandardMaterial({ map: parede, roughness: 1 }));
   p.position.set(0, 4, -2.7);
-  const f = new THREE.Mesh(new THREE.PlaneGeometry(14, 9), new THREE.MeshStandardMaterial({ map: chao, roughness: 0.85 }));
+  chao.repeat.y *= 15 / 9;
+  const f = new THREE.Mesh(new THREE.PlaneGeometry(14, 15), new THREE.MeshStandardMaterial({ map: chao, roughness: 0.85 }));
   f.rotation.x = -Math.PI / 2;
-  f.position.z = 1.8;
+  f.position.z = 4.8;
   const r = new THREE.Mesh(new THREE.BoxGeometry(14, 0.24, 0.08), new THREE.MeshStandardMaterial({ color: rodape, roughness: 0.8 }));
   r.position.set(0, 0.12, -2.66);
   for (const m of [p, f, r]) m.receiveShadow = true;
@@ -178,7 +204,16 @@ function sala(parede: THREE.Texture, chao: THREE.Texture, rodape: number): THREE
 
 export interface Cenario { grupo: THREE.Group; ceu: number; anima?: (t: number) => void }
 
-export function montar(): Record<Lugar, Cenario> {
+/** A parede da cozinha acompanha a cor da casa. */
+export function pintaCozinha(c: Cenario, parede: string): void {
+  const tom = new THREE.Color(PAREDES.find((p) => p.id === parede)?.tom ?? PAREDES[0].tom);
+  const m = (c.grupo.children[0] as THREE.Mesh).material as THREE.MeshStandardMaterial;
+  m.map?.dispose();
+  m.map = listras(`#${tom.getHexString()}`, `#${tom.clone().multiplyScalar(0.92).getHexString()}`);
+  c.ceu = tom.getHex();
+}
+
+export function montar(): Record<Lugar, Cenario> & { vila: ReturnType<typeof Vila.vila> } {
   const coz = sala(listras('#f7bd55', '#f2b045'), azulejo('#e9bd7d', '#c48f4e', 11, 7), 0xffffff);
   coz.add(
     modelo('kitchenfridge', 3.3, -1.95, 0, -2.0), modelo('kitchencabinetdrawer', 1.45, -0.72, 0, -1.9), modelo('kitchensink', 1.5, 0.62, 0, -1.9), modelo('kitchenstove', 1.45, 1.98, 0, -1.9), modelo('kitchencabinet', 1.45, 3.35, 0, -1.9),
@@ -236,10 +271,14 @@ export function montar(): Record<Lugar, Cenario> {
     banho: { grupo: ban, ceu: 0x48b7c2, anima: (t) => boia.forEach((o, i) => { o.position.y = 0.68 + Math.sin(t * 1.6 + i * 2) * 0.03; o.rotation.z = Math.sin(t * 1.1 + i) * 0.2; }) },
     quintal: { grupo: qui, ceu: 0x5bbcf2 },
     quarto: { grupo: qua, ceu: 0x6276d6 },
+    vila: Vila.vila(casaPadrao()),
+    igreja: Vila.igreja(),
+    escola: Vila.escola(),
+    mercado: Vila.mercado(),
   };
 }
 
-function janela(g: THREE.Group, x: number, y: number, w: number, h: number, cor: number): void {
+export function janela(g: THREE.Group, x: number, y: number, w: number, h: number, cor: number): void {
   const branco = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.6 });
   const v = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: desenho(256, 200, 1, 1, (c) => {
     const d = c.createLinearGradient(0, 0, 0, 200);

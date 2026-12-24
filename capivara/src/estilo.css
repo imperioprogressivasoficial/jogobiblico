@@ -138,3 +138,34 @@ body:has(#janela.on) #aviso { bottom: calc(env(safe-area-inset-bottom) + 18px); 
 button { transition: transform .12s; } nav .ativo svg { animation: pulsa .4s; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; } #mao.arrasta, #mao.toca { opacity: 1; } }
 .comecando #fala { top: calc(env(safe-area-inset-top) + 92px); }
+
+/* rua */
+nav { gap: 3px; } nav span { font-size: 13px; }
+#placas { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .25s; } #placas.on { opacity: 1; }
+#placas button { position: absolute; left: 0; top: 0; min-height: 44px; padding: 4px 16px; border-radius: 22px; background: var(--creme); font: 400 19px 'Lilita One'; box-shadow: 0 3px 0 #0003; white-space: nowrap; } #placas.on button { pointer-events: auto; }
+#bandeja.vila .acao, #bandeja.igreja .acao, #bandeja.escola .acao, #bandeja.mercado .acao { padding: 6px 22px; pointer-events: auto; }
+#bandeja.igreja .acao { padding: 6px 16px; font-size: 21px !important; }
+.acao.azul { background: #3b8fe0; box-shadow: 0 5px 0 #2767a8; }
+.item .tem { color: #2f8842; }
+.modelos { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; } .modelos button { background: #fff; border-radius: 18px; padding: 4px 2px; border: 4px solid transparent; display: grid; justify-items: center; font-size: 14px; } .modelos img { width: 100%; max-width: 74px; }
+.obra .cartao h3 { font: 400 18px 'Lilita One'; margin: 10px 0 5px; text-align: left; } .obra .acao { margin-top: 12px; } #janela.on .cartao.parado { animation: none; }
+.tintas { display: flex; justify-content: space-between; } .tintas button { width: 44px; height: 44px; border-radius: 50%; border: 4px solid transparent; padding: 0; } .tintas i { display: block; width: 100%; height: 100%; border-radius: 50%; box-shadow: inset 0 0 0 2px #0002; }
+.modelos .ativo, .tintas .ativo { border-color: var(--tinta); }
+.historias { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .historias button { background: #fff; border-radius: 20px; padding: 8px 6px; display: grid; justify-items: center; font-size: 16px; line-height: 1.15; } .historias img { width: 74px; height: 74px; border-radius: 50%; margin-bottom: 4px; }
+.conto { display: flex; align-items: center; gap: 12px; text-align: left; min-height: 118px; padding-right: 30px; } .conto img { width: 88px; height: 88px; border-radius: 50%; } .conto p { font-size: 21px; line-height: 1.25; margin: 0; }
+.bolinhas { display: flex; justify-content: center; gap: 8px; margin: 10px 0 14px; } .bolinhas i { width: 14px; height: 14px; border-radius: 50%; background: #ead9b8; } .bolinhas .foi { background: var(--verde); } .cartao small { display: block; margin-top: 10px; color: #8a5a22; }
+.barra { height: 12px; border-radius: 6px; background: #ead9b8; overflow: hidden; margin-bottom: 14px; } .barra i { display: block; height: 100%; width: 0; background: var(--verde); transition: width .2s; }
+.sinos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; } .sinos button { height: 84px; border-radius: 24px; background: #fff; color: var(--c); font-size: 54px; display: grid; place-content: center; border: 5px solid transparent; touch-action: manipulation; }
+.sinos .brilha { border-color: var(--c); background: #fff3b8; animation: pulsa .7s ease-in-out infinite; } .sinos .toque svg { animation: badala .35s; } @keyframes badala { 25% { transform: rotate(-20deg) } 70% { transform: rotate(16deg) } }
+.conta { display: flex; flex-wrap: wrap; justify-content: center; align-content: center; gap: 2px; min-height: 132px; } .np img { width: 92px; } .nm img { width: 70px; } .ng img { width: 62px; }
+.letra { display: grid; justify-items: center; min-height: 132px; } .letra img { width: 96px; } .letra b { font: 400 34px 'Lilita One'; } .letra u { color: var(--laranja); text-decoration: none; }
+.opcoes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 8px; } .opcoes button { height: 78px; border-radius: 24px; background: #3b8fe0; color: #fff; font: 400 42px 'Lilita One'; box-shadow: 0 5px 0 #2767a8; } .opcoes .acertou { background: var(--verde); box-shadow: 0 5px 0 #2f8842; animation: pulsa .4s; } .opcoes .errou { opacity: .35; animation: treme .3s; }
+@keyframes treme { 25% { transform: translateX(-7px) } 75% { transform: translateX(7px) } }
+.lista { display: flex; justify-content: center; gap: 8px; margin-bottom: 12px; } .lista div { background: #fff; border-radius: 18px; padding: 4px 12px; display: grid; justify-items: center; } .lista img { width: 52px; } .lista b { font: 400 18px 'Lilita One'; } .lista .ok { background: #cdeeb6; }
+.prateleira { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; } .prateleira button { background: #fff; border-radius: 18px; padding: 5px 2px; display: grid; justify-items: center; font-size: 15px; } .prateleira img { width: 56px; } .prateleira .pegou img { animation: pulsa .3s; } .prateleira .errou { animation: treme .3s; }
+.simbolo { font: 400 64px 'Lilita One'; color: var(--laranja); line-height: 1.2; }
+.compras #fala, .aula #fala { display: none; }
+.pata { font-size: 62px; height: 84px; display: grid; place-content: center; }
+[data-lugar=vila] #fala { top: calc(env(safe-area-inset-top) + 149px); }
+body:has(#janela.on.inicio) footer { visibility: hidden; }
+.prateleira { grid-template-columns: repeat(5, 1fr); gap: 5px; } .prateleira button { font-size: 12.5px; padding: 3px 0 5px; border-radius: 15px; } .prateleira img { width: 48px; } .compras .cartao { padding-inline: 12px; }

@@ -5,14 +5,19 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { Capivara, ESTAMPAS, type Ato } from './capivara';
-import { LUGARES, carregarModelos, modelo, montar, roupa, type Cenario, type Lugar } from './cenarios';
-import { AMIGOS, COMIDAS, CORES, MEDIDAS, ROUPAS, VERSICULOS, entrar, espiar, faltaNivel, gastar, gravar, ler, nivel, novoPerfil, perfis, type Medida, type Parte } from './dados';
+import { LUGARES, MENU, carregarModelos, pintaCozinha, modelo, montar, roupa, type Lugar } from './cenarios';
+import { AMIGOS, CASAS, COMIDAS, CORES, VEICULOS, MEDIDAS, ROUPAS, VERSICULOS, entrar, espiar, faltaNivel, gastar, gravar, ler, nivel, novoPerfil, perfis, type Medida, type Parte } from './dados';
 import FALAS from './falas.json';
 import { I } from './icones';
+import { passeio } from './passeio';
 import { Som } from './som';
+import { PREDIOS, casa, veiculo, type Predio } from './vila';
 
-const NOMES: Record<Lugar, string> = { cozinha: 'Cozinha', banho: 'Banho', quintal: 'Quintal', quarto: 'Quarto' };
-const MEDE: Record<Lugar, Medida> = { cozinha: 'fome', banho: 'banho', quintal: 'alegria', quarto: 'sono' };
+const NOMES: Record<Lugar, string> = { cozinha: 'Cozinha', banho: 'Banho', quintal: 'Quintal', quarto: 'Quarto', vila: 'Passear', igreja: 'Igreja', escola: 'Escola', mercado: 'Mercado' };
+/** Onde os amigos aparecem. */
+const comAmigos = (l: Lugar) => l === 'quintal' || l === 'igreja' || l === 'escola';
+const naRua = (l: Lugar) => MENU.indexOf(l) < 0 || l === 'vila';
+const MEDE: Partial<Record<Lugar, Medida>> = { cozinha: 'fome', banho: 'banho', quintal: 'alegria', quarto: 'sono' };
 const $ = <T extends HTMLElement>(q: string) => document.querySelector<T>(q)!;
 
 const e = ler();
@@ -47,7 +52,7 @@ sol.shadow.bias = -0.0006;
 sol.shadow.normalBias = 0.03;
 cena.add(ceu, sol, sol.target);
 
-let cenarios: Record<Lugar, Cenario>;
+let cenarios: ReturnType<typeof montar>;
 let lugar: Lugar = 'cozinha';
 let dormindo = false;
 let escuro = 0;
@@ -97,7 +102,8 @@ function solta(tipo: keyof typeof mats, p: THREE.Vector3, tam: number, v: THREE.
 }
 const sorte = (a: number) => (Math.random() - 0.5) * a;
 function coracoes(n: number): void {
-  for (let i = 0; i < n; i++) solta('coracao', capi.raiz.position.clone().add(new THREE.Vector3(sorte(1.3), 1.6 + sorte(0.5), 0.75)), 0.065 + Math.random() * 0.04, new THREE.Vector3(sorte(0.5), 0.8 + Math.random() * 0.5, 0), 1.2);
+  const s = capi.raiz.scale.y;
+  for (let i = 0; i < n; i++) solta('coracao', capi.raiz.position.clone().add(new THREE.Vector3(sorte(1.3), 1.6 + sorte(0.5), 0.75).multiplyScalar(s)), 0.065 + Math.random() * 0.04, new THREE.Vector3(sorte(0.5), 0.8 + Math.random() * 0.5, 0), 1.2);
 }
 
 /* espuma presa no corpo */
@@ -125,12 +131,13 @@ $('#ui').innerHTML = `
     </div>
     <div class="medidas">${MEDIDAS.map((m) => `<div class="medida ${m}" id="m-${m}">${I[m]}<i><u></u></i></div>`).join('')}</div>
   </header>
+  <div id="placas"></div>
   <div id="fala"></div>
   <div id="aviso"></div>
   <div id="placar"><span id="vidas"></span><b id="pontos">0</b><button class="redondo" id="b-sair" aria-label="Parar de jogar">${I.fechar}</button></div>
   <footer>
     <div id="bandeja"></div>
-    <nav>${LUGARES.map((l) => `<button data-lugar="${l}">${I[l === 'quintal' ? 'quintal' : MEDE[l]]}<span>${NOMES[l]}</span></button>`).join('')}</nav>
+    <nav>${MENU.map((l) => `<button data-lugar="${l}">${l === 'vila' ? I.rua : l === 'quintal' ? I.quintal : I[MEDE[l]!]}<span>${NOMES[l]}</span></button>`).join('')}</nav>
   </footer>
   <div id="mao">${I.mao}</div>
   <div id="noite"></div>
@@ -166,6 +173,8 @@ function fotografa(): void {
   };
   for (const f of COMIDAS) tira(f.id, modelo(`c_${f.id}`));
   for (const f of ROUPAS) tira(`r_${f.id}`, ESTAMPAS[f.id] ? capi.molde(f.id) : roupa(f.id), f.parte === 'cabeca' ? 0.22 : 0.04, f.parte === 'corpo' ? -0.2 : -0.35, f.parte === 'corpo' ? new THREE.Box3(new THREE.Vector3(-0.72, 0.3, -0.5), new THREE.Vector3(0.72, 1.06, 0.6)) : undefined);
+  for (const f of VEICULOS) tira(`v_${f.id}`, veiculo(f.id).obj, 0.3, -0.75);
+  for (const f of CASAS) tira(`casa_${f.id}`, casa({ ...e.casa, modelo: f.id }), 0.12, -0.4);
   tira('esponja', esponja());
   tira('ducha', ducha(), 0.1, -0.6);
   pg.dispose();
@@ -208,8 +217,9 @@ function pinta(): void {
   }
   document.querySelectorAll<HTMLElement>('nav button').forEach((b) => {
     const l = b.dataset.lugar as Lugar;
-    b.classList.toggle('ativo', l === lugar);
-    b.classList.toggle('chama', l !== lugar && e[MEDE[l]] < 30);
+    b.classList.toggle('ativo', l === lugar || (l === 'vila' && naRua(lugar)));
+    const m = MEDE[l];
+    b.classList.toggle('chama', l !== lugar && !!m && e[m] < 30);
   });
 }
 
@@ -217,11 +227,11 @@ let falaFim = 0;
 type Quem = keyof typeof FALAS;
 const um = (...ids: string[]) => ids[Math.floor(Math.random() * ids.length)];
 /** Mostra o balão, fala com voz e mexe a boquinha. */
-function fala(id: string, quem: Quem = 'capi'): Promise<number> {
+function fala(id: string, quem: Quem = 'capi', semBalao = false): Promise<number> {
   const t = (quem === 'capi' && e.sexo === 'menino' && (FALAS.capim as Record<string, string>)[id]) || (FALAS[quem] as Record<string, string>)[id];
   const b = $('#fala');
   b.textContent = t;
-  b.className = `on ${quem}`;
+  b.className = semBalao ? '' : `on ${quem}`;
   const lido = 1.3 + t.length * 0.062;
   const boca = quem === 'capi' ? capi : amigos.find((a) => a.especie === quem);
   capi.falar(0);
@@ -251,7 +261,7 @@ async function chamaAmigos(): Promise<void> {
       b.raiz.scale.setScalar(s);
       b.raiz.rotation.y = -x * 0.22;
       b.humor = 'feliz';
-      b.raiz.visible = lugar === 'quintal' && !jogo;
+      b.raiz.visible = comAmigos(lugar) && !jogo;
       cena.add(b.raiz);
       amigos.push(b);
       enquadra();
@@ -260,7 +270,7 @@ async function chamaAmigos(): Promise<void> {
   }
 }
 function tocaAmigo(): boolean {
-  if (lugar !== 'quintal' || jogo) return false;
+  if (!comAmigos(lugar) || jogo) return false;
   const caixa = new THREE.Box3();
   const perto = amigos.filter((a) => raio.ray.intersectsBox(caixa.setFromCenterAndSize(a.raiz.position.clone().setY(a.raiz.scale.y), new THREE.Vector3(1.15, 2.1, 1).multiplyScalar(a.raiz.scale.y))))
     .sort((a, b) => b.raiz.position.z - a.raiz.position.z)[0];
@@ -319,8 +329,9 @@ let ferramenta: 'esponja' | 'ducha' | null = null;
 function bandeja(): void {
   const b = $('#bandeja');
   b.className = lugar;
+  if (rua?.botoes(lugar)) return;
   if (lugar === 'cozinha') {
-    b.innerHTML = COMIDAS.map((f) => `<button class="item" data-comida="${f.id}" aria-label="${f.nome}"><img src="${fotos[f.id]}" alt="" draggable="false"><span>${f.preco ? `${I.moeda}${f.preco}` : 'Grátis'}</span></button>`).join('');
+    b.innerHTML = COMIDAS.map((f) => `<button class="item" data-comida="${f.id}" aria-label="${f.nome}"><img src="${fotos[f.id]}" alt="" draggable="false"><span class="${e.despensa[f.id] ? 'tem' : ''}">${e.despensa[f.id] ? `Tem ${e.despensa[f.id]}` : f.preco ? `${I.moeda}${f.preco}` : 'Grátis'}</span></button>`).join('');
   } else if (lugar === 'banho') {
     b.innerHTML = `<button class="item grande" data-ferramenta="esponja"><img src="${fotos.esponja}" alt="" draggable="false"><span>Esfregar</span></button><button class="item grande" data-ferramenta="ducha"><img src="${fotos.ducha}" alt="" draggable="false"><span>Enxaguar</span></button>`;
   } else if (lugar === 'quarto') {
@@ -333,6 +344,7 @@ function bandeja(): void {
   }
 }
 
+let rua: ReturnType<typeof passeio> | null = null;
 let entrando = 0;
 let lado = 1;
 function vai(l: Lugar): void {
@@ -341,19 +353,28 @@ function vai(l: Lugar): void {
   if (dormindo) acorda();
   larga();
   lugar = l;
+  document.body.dataset.lugar = l;
   semEspuma();
   for (const x of LUGARES) cenarios[x].grupo.visible = x === l;
-  for (const a of amigos) a.raiz.visible = l === 'quintal';
+  for (const a of amigos) a.raiz.visible = comAmigos(l);
   cena.background = new THREE.Color(cenarios[l].ceu);
-  cena.fog = l === 'quintal' ? new THREE.Fog(cenarios[l].ceu, 17, 46) : null;
+  cena.fog = l === 'quintal' ? new THREE.Fog(cenarios[l].ceu, 17, 46) : l === 'vila' ? new THREE.Fog(cenarios[l].ceu, 24, 60) : null;
   capi.raiz.position.set(0, l === 'banho' ? 0.1 : 0, 0);
   capi.raiz.rotation.set(0, 0, 0);
-  entrando = pronto && !inicio ? 1 : 0;
+  capi.raiz.scale.setScalar(l === 'vila' ? 0.44 : 1);
+  capi.assento.set(0, 0, 0);
+  entrando = pronto && !inicio && l !== 'vila' ? 1 : 0;
+  // na rua a sombra precisa cobrir a cidade toda
+  const k = l === 'vila' ? 2.1 : 1;
+  sol.position.set(-2.6 * k, 5.2 * k, 4.6 * k);
+  Object.assign(sol.shadow.camera, { left: -3.6 * k, right: 3.6 * k, top: 4 * k, bottom: -2.8 * k, far: 16 * k });
+  sol.shadow.camera.updateProjectionMatrix();
+  rua?.chega();
   if (l === 'banho' && entrando) capi.raiz.position.y = 2.6;
   capi.molhado = 0;
   veste();
   ensina(`foi_${l}`);
-  som.toca(l === 'quintal' ? 'quintal' : 'casa');
+  som.toca(l === 'quintal' || l === 'vila' ? 'quintal' : 'casa');
   bandeja();
   enquadra();
   pinta();
@@ -361,6 +382,7 @@ function vai(l: Lugar): void {
   if (l === 'cozinha') void fala(e.fome < 60 ? um('fome1', 'fome2', 'fome3') : 'cozinha');
   if (l === 'banho') void fala(e.banho < 60 ? um('banho1', 'banho2') : 'agua');
   if (l === 'quintal') void fala('quintal');
+  if (naRua(l)) void fala(l);
   if (l === 'quarto') void fala(e.sono < 60 ? um('sono1', 'sono2') : 'quarto');
 }
 
@@ -393,7 +415,7 @@ async function ora(): Promise<void> {
   capi.orar(d + 0.3);
   setTimeout(() => {
     document.body.classList.remove('orando');
-    if (lugar !== 'quarto' || jogo || dormindo) return;
+    if ((lugar !== 'quarto' && lugar !== 'igreja') || jogo || dormindo) return;
     const hoje = new Date().toLocaleDateString('pt-BR');
     const primeira = e.orou !== hoje;
     e.orou = hoje;
@@ -499,6 +521,10 @@ async function entra(id: string): Promise<void> {
   som.liga(e.som);
   capi.menina = e.sexo === 'menina';
   await capi.pintar(e.cor);
+  cenarios.vila.trocaCasa(e.casa);
+  pintaCozinha(cenarios.cozinha, e.casa.parede);
+  cena.background = new THREE.Color(cenarios.cozinha.ceu);
+  bandeja();
   pinta();
   if (!e.nome) { escolheSexo(); return; }
   comecaJogo();
@@ -664,9 +690,11 @@ function come(): void {
   const c = comida!;
   const prato = segurando!;
   larga();
-  if (e.moedas < c.preco) { som.nao(); capi.negar(); aviso(`Faltam ${c.preco - e.moedas} moedas`); void fala('moedas'); return; }
+  const guardada = (e.despensa[c.id] ?? 0) > 0; // veio do mercado
+  if (!guardada && e.moedas < c.preco) { som.nao(); capi.negar(); aviso(`Faltam ${c.preco - e.moedas} moedas`); void fala('moedas'); return; }
   if (e.fome > 96) { som.nao(); capi.negar(); void fala('cheia'); return; }
-  e.moedas -= c.preco;
+  if (guardada) { e.despensa[c.id]--; bandeja(); }
+  else e.moedas -= c.preco;
   ganha('fome', c.fome);
   ganha('alegria', c.alegria);
   e.banho = Math.max(0, e.banho - 2);
@@ -703,7 +731,7 @@ addEventListener('pointermove', (ev) => {
     const dy = inicioToque.y - ev.clientY;
     if (dx > 12 && dy < 10 && performance.now() - inicioToque.t < 260) larga();
   }
-  if (jogo || segurando || !apertado || dormindo || (ev.target as HTMLElement).id !== 'tela') return;
+  if (jogo || lugar === 'vila' || segurando || !apertado || dormindo || (ev.target as HTMLElement).id !== 'tela') return;
   if (encosta()) {
     mimo += andou;
     if (mimo > 60) {
@@ -714,6 +742,13 @@ addEventListener('pointermove', (ev) => {
     }
   }
 });
+function tocaPredio(): void {
+  const perto = (Object.keys(PREDIOS) as Predio[]).filter((k) => {
+    const [x, z, y] = PREDIOS[k];
+    return raio.ray.intersectsBox(new THREE.Box3(new THREE.Vector3(x - 1.2, 0, z - 1), new THREE.Vector3(x + 1.2, y, z + 1)));
+  }).sort((a, b) => PREDIOS[b][1] - PREDIOS[a][1])[0];
+  if (perto) rua?.segue(perto);
+}
 function solto(ev: PointerEvent): void {
   if (!apertado) return;
   apertado = false;
@@ -731,6 +766,7 @@ function solto(ev: PointerEvent): void {
     return;
   }
   if (!toque || jogo || dormindo || (ev.target as HTMLElement).id !== 'tela') return;
+  if (lugar === 'vila') { tocaPredio(); return; }
   if (!encosta()) tocaAmigo();
   else {
     if (!capi.ocupada) void fala(um('papo1', 'papo2', 'papo3', 'papo4', 'carinho1', 'carinho3'));
@@ -898,9 +934,24 @@ function enquadra(): void {
   const a = innerWidth / innerHeight;
   cam.aspect = a;
   rend.setSize(innerWidth, innerHeight, false);
-  const fora = lugar === 'quintal';
-  const alto = jogo ? 5.1 : inicio ? 4.9 : fora ? 4.5 : 3.95;
-  const largo = jogo ? 3.5 : inicio ? 2.9 : fora ? (amigos.length > 2 ? 4.25 : 3.4) : 2.5;
+  if (lugar === 'vila') {
+    // vista de cima: a cidade toda, ou só a casa na hora de arrumar
+    const perto = rua?.editando;
+    const t = Math.tan(THREE.MathUtils.degToRad(cam.fov / 2));
+    const d = perto ? Math.max(6.4, 3.5 / a) / 2 / t : Math.max(9.2, 6.5 / a) / 2 / t;
+    const alvo = perto ? new THREE.Vector3(-1.72, -0.55, 0.2) : new THREE.Vector3(0, 1.05, -0.7);
+    const inclina = perto ? 0.2 : 0.52;
+    cam.position.set(alvo.x, alvo.y + Math.sin(inclina) * d, alvo.z + Math.cos(inclina) * d);
+    cam.lookAt(alvo);
+    cam.updateProjectionMatrix();
+    cam.updateMatrixWorld();
+    rua?.placas();
+    return;
+  }
+  const fora = comAmigos(lugar);
+  const loja = lugar === 'mercado';
+  const alto = jogo ? 5.1 : loja ? 4.8 : inicio ? 4.9 : fora ? 4.5 : 3.95;
+  const largo = jogo ? 3.5 : loja ? 3.7 : inicio ? 2.9 : fora ? (amigos.length > 2 ? 4.25 : 3.4) : 2.5;
   const d = Math.max(alto, largo / a) / 2 / Math.tan(THREE.MathUtils.degToRad(cam.fov / 2));
   const baixo = inicio ? 0.62 : 0; // no começo ela fica mais em cima, para o cartão não tampar
   cam.position.set(0, (jogo ? 2.5 : 1.75) - baixo, d + 0.4);
@@ -921,7 +972,7 @@ let zz = 0;
 function passo(dt: number): void {
   const agora = performance.now();
   if (!jogo && !inicio && e.aprendeu) gastar(e, dt, dormindo);
-  const andando = jogo ? jogando(dt) : entrando && lugar !== 'banho' ? 1 : 0;
+  const andando = jogo ? jogando(dt) : entrando && lugar !== 'banho' ? 1 : (rua?.anda(dt) ?? 0);
 
   if (segurando && !voando) segurando.position.lerp(naMao, 1 - Math.exp(-dt * 28));
   if (comida && segurando) {
@@ -966,7 +1017,7 @@ function passo(dt: number): void {
   } else capi.olhar.set(Math.sin(agora / 2300) * 0.35, Math.sin(agora / 3100) * 0.15);
   if (jogo) capi.olhar.set(0, 0.5);
   capi.atualizar(dt, andando);
-  if (lugar === 'quintal' && !jogo) amigos.forEach((a, i) => { a.olhar.set(Math.sin(agora / 1900 + i * 2) * 0.5, 0.1); a.atualizar(dt); if (!a.ocupada && Math.random() < dt * 0.07) a.pular(); });
+  if (comAmigos(lugar) && !jogo) amigos.forEach((a, i) => { a.olhar.set(Math.sin(agora / 1900 + i * 2) * 0.5, 0.1); a.atualizar(dt); if (!a.ocupada && Math.random() < dt * 0.07) a.pular(); });
 
   for (let i = gotas.length - 1; i >= 0; i--) {
     const g = gotas[i];
@@ -1004,15 +1055,16 @@ function passo(dt: number): void {
     pede = 11;
     const m = MEDIDAS.reduce((a, b) => (e[a] < e[b] ? a : b));
     if (e[m] < 45) { void fala({ fome: um('fome1', 'fome1', 'fome2'), banho: um('banho1', 'banho2'), alegria: um('brincar1', 'brincar2'), sono: um('sono1', 'sono2') }[m]); }
-    else if (Math.random() < 0.3) { capi.agir('danca'); if (lugar === 'quintal') amigos.forEach((a) => a.agir('danca')); void fala('danca'); }
-    else { capi.acenar(); const a = lugar === 'quintal' ? amigos[Math.floor(Math.random() * amigos.length)] : null; if (a && a.especie !== 'capi' && Math.random() < 0.6) { a.pular(); void fala(um('a', 'b'), a.especie); } else void fala(um('papo1', 'papo2', 'papo3', 'papo4', 'carinho3')); }
+    else if (lugar === 'vila') { if (!rua?.andando) void fala(um('papo1', 'papo2', 'papo3', 'carinho3')); }
+    else if (Math.random() < 0.3) { capi.agir('danca'); if (comAmigos(lugar)) amigos.forEach((a) => a.agir('danca')); void fala('danca'); }
+    else { capi.acenar(); const a = comAmigos(lugar) ? amigos[Math.floor(Math.random() * amigos.length)] : null; if (a && a.especie !== 'capi' && Math.random() < 0.6) { a.pular(); void fala(um('a', 'b'), a.especie); } else void fala(um('papo1', 'papo2', 'papo3', 'papo4', 'carinho3')); }
   }
   atoEm -= dt;
-  if (atoEm <= 0 && !dormindo && !jogo && !segurando && !entrando && !capi.agindo && !capi.ocupada) {
+  if (atoEm <= 0 && lugar !== 'vila' && !dormindo && !jogo && !segurando && !entrando && !capi.agindo && !capi.ocupada) {
     atoEm = 5 + Math.random() * 6;
     const lista: Ato[] = e.sono < 40 ? ['boceja', 'espreguica'] : media > 65 ? ['danca', 'olha', 'palmas', 'coca', 'espreguica'] : ['olha', 'coca', 'espreguica'];
     capi.agir(um(...lista) as Ato);
-    if (lugar === 'quintal' && Math.random() < 0.6) amigos[Math.floor(Math.random() * amigos.length)]?.agir(um('danca', 'palmas', 'olha') as Ato);
+    if (comAmigos(lugar) && Math.random() < 0.6) amigos[Math.floor(Math.random() * amigos.length)]?.agir(um('danca', 'palmas', 'olha') as Ato);
   }
   salva += dt;
   if (salva > 3) { salva = 0; gravar(e); pinta(); }
@@ -1039,10 +1091,16 @@ $('#b-sair').onclick = termina;
 document.querySelectorAll<HTMLElement>('nav button').forEach((b) => { b.onclick = () => { som.toque(); vai(b.dataset.lugar as Lugar); }; });
 
 async function inicia(): Promise<void> {
-  await Promise.all([carregarModelos(), capi.carregar('./modelos/capivara.bin')]);
+  await Promise.all([carregarModelos(), capi.carregar('./modelos/capivara.bin'), document.fonts.load('40px "Lilita One"')]);
   cenarios = montar();
   for (const l of LUGARES) cena.add(cenarios[l].grupo);
   fotografa();
+  rua = passeio({
+    e, som, capi, cena, cam, amigos, fotos, premio, coracoes, aviso, vai, bandeja, pinta, fechaJanela, enquadra, ora, abreLoja,
+    fala: (id, quem, semBalao) => fala(id, quem as Quem, semBalao), alegra: (q) => ganha('alegria', q), onde: () => lugar, salva: () => gravar(e),
+    soCasa: (sim) => cenarios.vila.soCasa(sim),
+    trocaCasa: () => { cenarios.vila.trocaCasa(e.casa); pintaCozinha(cenarios.cozinha, e.casa.parede); },
+  });
   veste();
   inicio = true;
   vai('cozinha');
@@ -1079,4 +1137,4 @@ function retrato(id: string): string {
   enquadra();
   return url;
 }
-if (import.meta.env.DEV || new URLSearchParams(location.search).has('teste')) Object.assign(window, { __capi: { e, capi, cam, passo, vai, amigos, agir: (a: Ato) => capi.agir(a), fala, veste, chamaAmigos, premio, desenha: (v: boolean) => { semDesenho = !v; }, retrato, jogo: () => jogo } });
+if (import.meta.env.DEV || new URLSearchParams(location.search).has('teste')) Object.assign(window, { __capi: { e, capi, cam, passo, vai, amigos, agir: (a: Ato) => capi.agir(a), fala, veste, chamaAmigos, premio, rua: () => rua, desenha: (v: boolean) => { semDesenho = !v; }, retrato, jogo: () => jogo } });

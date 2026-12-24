@@ -111,6 +111,14 @@ export class Som {
     }
   }
 
+  pausaMusica(sim: boolean): void { if (sim) this.musica.pause(); else this.toca(this.faixa); }
+  sino(f: number): void { this.nota(f, f, 1.1, 0.16); this.nota(f * 2.01, f * 2.01, 0.6, 0.05); this.nota(f * 3.02, f * 3.02, 0.25, 0.025); }
+  /** Partida do carrinho, ou a campainha da bicicleta. */
+  motor(bici: boolean): void {
+    if (bici) { [0, 0.16].forEach((a) => this.nota(2100, 2050, 0.3, 0.06, 'sine', a)); return; }
+    [0, 0.13].forEach((a) => this.nota(440, 430, 0.1, 0.08, 'triangle', a));
+    this.nota(150, 330, 0.7, 0.05, 'triangle', 0.3);
+  }
   toque(): void { this.nota(620, 860, 0.08, 0.07); }
   /** O assobio curtinho da capivara. */
   cuic(): void { this.nota(980, 1650, 0.11, 0.08); this.nota(1500, 1050, 0.13, 0.06, 'sine', 0.1); }

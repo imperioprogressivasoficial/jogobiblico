@@ -64,10 +64,38 @@ export interface Estado {
   tem: string[];
   usa: Record<Parte, string>;
   orou: string;
+  casa: Casa;
+  garagem: string[];
+  veiculo: string;
+  /** Comidas trazidas do mercado, prontas para usar na cozinha. */
+  despensa: Record<string, number>;
+  /** O que já rendeu moedas hoje. */
+  hoje: { dia: string; feitos: string[] };
   recorde: number;
   som: boolean;
   quando: number;
 }
+
+export interface Casa { modelo: string; parede: string; telhado: string }
+export const casaPadrao = (): Casa => ({ modelo: 'casinha', parede: 'amarela', telhado: 'vermelho' });
+export const CASAS = [{ id: 'casinha', nome: 'Casinha' }, { id: 'sobrado', nome: 'Sobrado' }, { id: 'cogumelo', nome: 'Cogumelo' }, { id: 'castelo', nome: 'Castelo' }];
+export const PAREDES = [
+  { id: 'amarela', nome: 'Amarela', tom: '#f7bd55' }, { id: 'rosa', nome: 'Rosa', tom: '#f48fb1' }, { id: 'azul', nome: 'Azul', tom: '#62b4ec' }, { id: 'verde', nome: 'Verde', tom: '#86cf74' },
+  { id: 'lilas', nome: 'Lilás', tom: '#ab8fe2' }, { id: 'laranja', nome: 'Laranja', tom: '#ff9650' }, { id: 'branca', nome: 'Branca', tom: '#f8eedd' },
+];
+export const TELHADOS = [
+  { id: 'vermelho', nome: 'Vermelho', tom: '#d9483b' }, { id: 'azul', nome: 'Azul', tom: '#3c6fd1' }, { id: 'verde', nome: 'Verde', tom: '#3f9a52' }, { id: 'roxo', nome: 'Roxo', tom: '#7a4fc0' },
+  { id: 'marrom', nome: 'Marrom', tom: '#8a5230' }, { id: 'pink', nome: 'Pink', tom: '#ee5f95' }, { id: 'turquesa', nome: 'Turquesa', tom: '#22a7a0' },
+];
+export const VEICULOS = [
+  { id: 'bicicleta', nome: 'Bicicleta', preco: 30, nivel: 1 }, { id: 'moto', nome: 'Moto', preco: 60, nivel: 2 }, { id: 'carro', nome: 'Carro', preco: 100, nivel: 3 },
+  { id: 'van', nome: 'Van', preco: 130, nivel: 4 }, { id: 'carrao', nome: 'Carrão esportivo', preco: 200, nivel: 5 }, { id: 'corrida', nome: 'Carro de corrida', preco: 260, nivel: 6 },
+];
+/** Histórias da Bíblia; quem conta é um amigo (as frases h1 a h4 em falas.json). */
+export const HISTORIAS = [
+  { quem: 'ovelha', nome: 'A ovelhinha perdida', ref: 'Lucas 15' }, { quem: 'coelho', nome: 'Deus criou tudo', ref: 'Gênesis 1' },
+  { quem: 'leao', nome: 'Daniel e os leões', ref: 'Daniel 6' }, { quem: 'jumento', nome: 'O jumentinho de Jesus', ref: 'Lucas 19' },
+] as const;
 
 export const CORES = [
   { id: '', nome: 'Caramelo', tom: '#c08350' }, { id: 'chocolate', nome: 'Chocolate', tom: '#70442b' }, { id: 'mel', nome: 'Mel', tom: '#eda93f' },
@@ -104,7 +132,7 @@ export function espiar(id: string): Estado { const a = atual; atual = id; const 
 const QUEDA: Record<Medida, number> = { fome: 22, banho: 13, alegria: 18, sono: 12 };
 export const MEDIDAS: Medida[] = ['fome', 'banho', 'alegria', 'sono'];
 
-const novo = (): Estado => ({ nome: '', sexo: 'menina', cor: '', aprendeu: false, moedas: 40, xp: 0, fome: 45, banho: 40, alegria: 60, sono: 70, tem: ['laranja'], usa: { cabeca: '', corpo: '', rosto: '' }, orou: '', recorde: 0, som: true, quando: Date.now() });
+const novo = (): Estado => ({ nome: '', sexo: 'menina', cor: '', aprendeu: false, moedas: 40, xp: 0, fome: 45, banho: 40, alegria: 60, sono: 70, tem: ['laranja'], usa: { cabeca: '', corpo: '', rosto: '' }, orou: '', casa: casaPadrao(), garagem: [], veiculo: '', despensa: {}, hoje: { dia: '', feitos: [] }, recorde: 0, som: true, quando: Date.now() });
 
 export function ler(): Estado {
   try {
@@ -114,6 +142,10 @@ export function ler(): Estado {
     for (const m of MEDIDAS) e[m] = Number.isFinite(e[m]) ? e[m] : 50;
     if (!Array.isArray(e.tem)) e.tem = ['laranja'];
     if (!e.usa || typeof e.usa !== 'object') e.usa = novo().usa;
+    e.casa = { ...casaPadrao(), ...(s.casa ?? {}) };
+    if (!Array.isArray(e.garagem)) e.garagem = [];
+    if (!e.despensa || typeof e.despensa !== 'object') e.despensa = {};
+    if (!Array.isArray(e.hoje?.feitos)) e.hoje = { dia: '', feitos: [] };
     const horas = Math.min(24, Math.max(0, (Date.now() - e.quando) / 36e5));
     // ela nunca chega a zero sozinha: fica com saudade, não sofre
     for (const m of MEDIDAS) e[m] = Math.max(Math.min(e[m], 12), e[m] - QUEDA[m] * horas);

@@ -32,6 +32,8 @@ export type Humor = 'normal' | 'feliz' | 'triste' | 'dormindo';
 /** A capivara: corpo com pelo em camadas, olhos que piscam, boca que abre e movimentos feitos por ossos. */
 export class Capivara {
   readonly raiz = new THREE.Group();
+  /** Quanto ela sobe ou recua para sentar num veículo. */
+  readonly assento = new THREE.Vector3();
   readonly topo = new THREE.Group();
   readonly olhosAcessorio = new THREE.Group();
   humor: Humor = 'normal';
@@ -446,6 +448,9 @@ export class Capivara {
         cabeca.rotation.z += f * Math.sin(u * Math.PI * 4) * 0.07;
       }
     }
+
+    corpo.position.y += this.assento.y;
+    corpo.position.z = this.assento.z;
 
     const fecha = dorme || fechado || this.reza > 0.4 || this.carinho > 0 || (this.mastigando > 0 && this.mastigando < 1.2) || arco > 0.35 || this.piscar < 0 ? 1 : 0;
     this.olhoFechado += (fecha - this.olhoFechado) * k(32);
