@@ -12,9 +12,16 @@ Jogo de cuidar de uma capivara 3D (comida, banho, carinho, sono), com um joguinh
 - Cidade (`src/vila.ts` monta, `src/passeio.ts` faz funcionar): casa com formato e cores à escolha, igreja (4 histórias, música dos sininhos, oração), escola (123 e ABC), mercado (lista de compras) e garagem com 6 veículos.
 - Moedas de cada atividade: cheias na primeira vez do dia. O mercado paga sempre. O que se compra lá vai para a cozinha.
 - Modelos da rua (`public/modelos/mundo.glb`): Kenney Car Kit, Mini Shop e Furniture Kit (CC0), juntados com `ferramentas/junta.py`. Casas, igreja, escola, mercado, bicicleta e moto são feitos em código.
-- Testes automáticos: com `npx vite preview --port 4330` ligado, `node testes/cuidar.cjs inicio|comer|roupa|banho|jogo|nivel` e `node testes/cidade.cjs rua|igreja|escola|mercado` e `node testes/som.cjs musica|ajustes`.
+- Testes automáticos: com `npx vite preview --port 4330` ligado, `node testes/cuidar.cjs inicio|comer|roupa|banho|jogo|nivel` e `node testes/cidade.cjs rua|igreja|escola|mercado` e `node testes/som.cjs musica|ajustes` e `node testes/abertura.cjs filme|pular|nocelular`.
 - Configurações (`src/ajustes.ts`): música, sons e voz separados, trocar de jogador e área dos pais (apagar jogador, privacidade, créditos). Valem para o aparelho todo (`capivara.ajustes`).
 - App Android e Google Play: `android/`, `loja/` e o guia `LOJA.md`.
+
+## Filme de abertura
+- 15 segundos, 32 batidas da música da casa (130 por minuto): amanhece, ela acorda, sai de carro, os amigos chegam e o nome do jogo cai letra por letra.
+- `src/filme.ts` tem o roteiro (`roteiro()` são os sons e reações por batida; `quadro()` é a imagem) e `src/mundinho.ts` tem o cenário, o céu e as letras. O relógio é o da música, então imagem e som não se separam.
+- `src/letras.json` é o contorno da fonte Lilita One, feito por `ferramentas/letras.py`.
+- Passa uma vez cada vez que o jogo é aberto; tem botão Pular. No navegador começa depois de um toque (regra do som); no app começa sozinho. Quem pede menos movimento no celular vai direto para o fim.
+- Com `?teste` o filme não passa; use `?teste&filme`.
 
 ## Músicas
 

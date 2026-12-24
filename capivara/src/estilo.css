@@ -108,12 +108,12 @@ body:has(#janela.on) #aviso { bottom: calc(env(safe-area-inset-bottom) + 18px); 
 
 /* começo */
 .comecando header, .comecando footer { display: none; }
-#janela.titulo { align-content: space-between; justify-items: center; padding-top: calc(env(safe-area-inset-top) + 64px); padding-bottom: calc(env(safe-area-inset-bottom) + 56px); }
-.logo { display: flex; font: 400 66px/1 'Lilita One'; color: #fff; -webkit-text-stroke: 10px var(--tinta); paint-order: stroke fill; }
-.logo i { font-style: normal; animation: cai .55s cubic-bezier(.2,1.5,.4,1) backwards, balanca 2.4s ease-in-out infinite; animation-delay: calc(var(--i) * 70ms), calc(.7s + var(--i) * 110ms); }
-.logo i:nth-child(3n+1) { color: #ffd23f; } .logo i:nth-child(3n+2) { color: #ff9d3c; } .logo i:nth-child(3n) { color: #ffffff; }
-@keyframes cai { from { transform: translateY(-160px) rotate(-14deg); opacity: 0 } }
-@keyframes balanca { 50% { transform: translateY(-9px) } }
+#janela.titulo { align-content: end; justify-items: center; padding-top: calc(env(safe-area-inset-top) + 64px); padding-bottom: calc(env(safe-area-inset-bottom) + 56px); }
+@media (max-height: 480px) { #janela.titulo { padding-bottom: 14px !important; } .titulo .acao { min-height: 60px !important; } }
+#clarao { position: fixed; inset: 0; opacity: 0; pointer-events: none; z-index: 4; }
+#cortina { position: fixed; left: 50%; top: 50%; translate: -50% -50%; border-radius: 50%; box-shadow: 0 0 0 300vmax #ff9d3c; pointer-events: none; z-index: 9; }
+.pular { position: absolute; top: calc(env(safe-area-inset-top) + 16px); right: 16px; min-height: 48px; padding: 0 20px; border-radius: 24px; background: #fff6e6e0; color: var(--tinta); font: 400 19px 'Lilita One'; }
+.oculto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .titulo .acao { min-width: 230px; min-height: 76px; border-radius: 38px; font-size: 34px !important; animation: pulsa 1.6s ease-in-out 1s infinite; }
 @keyframes pulsa { 50% { transform: scale(1.06) } }
 .perfis { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; max-height: 42vh; overflow: auto; }

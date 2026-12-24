@@ -127,7 +127,7 @@ export function casa(c: Casa): THREE.Group {
 }
 
 /* ---------- os outros prédios ---------- */
-function igrejaFora(): THREE.Group {
+export function igrejaFora(): THREE.Group {
   const g = new THREE.Group();
   const branco = mat(0xfdf3e3), azul = mat(0x4a6fc4, 0.75);
   caixa(g, 1.7, 1.35, 1.9, 0, 0, -0.35, branco);
@@ -143,7 +143,7 @@ function igrejaFora(): THREE.Group {
   for (const l of [-1, 1]) { const v = new THREE.Mesh(new THREE.ShapeGeometry(arco(0.26, 0.6)), new THREE.MeshStandardMaterial({ color: 0x67b7e8, roughness: 0.3 })); v.position.set(0.63 * l, 0.42, 0.61); g.add(v); }
   return sombra(g);
 }
-function escolaFora(): THREE.Group {
+export function escolaFora(): THREE.Group {
   const g = new THREE.Group();
   const p = mat(0xf08a4b), t = mat(0x2f8f86, 0.75), az = mat(0x2f6fc0);
   caixa(g, 2.35, 1.35, 1.3, 0, 0, 0, p);
@@ -158,7 +158,7 @@ function escolaFora(): THREE.Group {
   for (const x of [-0.93, -0.62, 0.62, 0.93]) vidro(g, 0.22, 0.42, x, 0.5, 0.65);
   return sombra(g);
 }
-function mercadoFora(): THREE.Group {
+export function mercadoFora(): THREE.Group {
   const g = new THREE.Group();
   caixa(g, 2.2, 1.5, 1.4, 0, 0, 0, mat(0x57b36a));
   caixa(g, 2.32, 0.14, 1.52, 0, 1.46, 0, CREME, 0.04);

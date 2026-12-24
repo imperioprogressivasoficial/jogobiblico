@@ -9,6 +9,7 @@ import { LUGARES, MENU, carregarModelos, pintaCozinha, modelo, montar, roupa, ty
 import { AMIGOS, CASAS, COMIDAS, CORES, VEICULOS, MEDIDAS, ROUPAS, VERSICULOS, entrar, espiar, faltaNivel, gastar, gravar, ler, nivel, novoPerfil, perfis, type Medida, type Parte } from './dados';
 import { lerAjustes, telaAjustes } from './ajustes';
 import FALAS from './falas.json';
+import { Filme } from './filme';
 import { I } from './icones';
 import { passeio } from './passeio';
 import { Som } from './som';
@@ -62,6 +63,8 @@ let lugar: Lugar = 'cozinha';
 let dormindo = false;
 let escuro = 0;
 let pronto = false;
+/** Filme de abertura, enquanto estiver na tela. */
+let filme: Filme | null = null;
 let quadro = 1;
 
 /* corpo simplificado, só para saber onde o dedo encosta */
@@ -146,6 +149,7 @@ $('#ui').innerHTML = `
   </footer>
   <div id="mao">${I.mao}</div>
   <div id="noite"></div>
+  <div id="clarao"></div>
   <div id="janela"></div>`;
 
 const fotos: Record<string, string> = {};
@@ -251,15 +255,21 @@ function fala(id: string, quem: Quem = 'capi', semBalao = false): Promise<number
 
 /* ---------- amigos ---------- */
 const amigos: Capivara[] = [];
+/** Amigos que já vieram no filme de abertura. */
+const turma = new Map<string, Capivara>();
 const chamando = new Set<string>();
 const LUGAR_AMIGO: Record<string, [number, number, number]> = { ovelha: [-1.14, 0.1, 0.55], coelho: [1.12, 0.1, 0.52], leao: [-1.78, -1.0, 0.72], jumento: [1.76, -1.0, 0.74] };
+async function trazAmigo(id: (typeof AMIGOS)[number]['id']): Promise<Capivara> {
+  const b = new Capivara(id);
+  await b.carregar(`./modelos/${id}.bin`);
+  return b;
+}
 async function chamaAmigos(): Promise<void> {
   for (const a of AMIGOS) {
     if (nivel(e.xp) < a.nivel || chamando.has(a.id)) continue;
     chamando.add(a.id);
     try {
-      const b = new Capivara(a.id);
-      await b.carregar(`./modelos/${a.id}.bin`);
+      const b = turma.get(a.id) ?? await trazAmigo(a.id);
       const [x, z, s] = LUGAR_AMIGO[a.id];
       b.raiz.position.set(x, 0, z);
       b.raiz.scale.setScalar(s);
@@ -490,12 +500,52 @@ function cartaoBaixo(html: string): HTMLElement {
   j.innerHTML = `<div class="cartao">${html}</div>`;
   return j;
 }
+/** O filme de 15 segundos. No navegador, o som só sai depois de um toque; no app, começa sozinho. */
+async function comecaFilme(): Promise<void> {
+  foco(true);
+  const j = $('#janela');
+  const rodar = async () => {
+    j.innerHTML = '<button class="pular" id="b-pular">Pular</button>';
+    $('#b-pular').onclick = () => { som.toque(); filme?.pula(); };
+    await som.prepara('capi_bomdia', 'capi_carro', 'capi_titulo');
+    await som.abre('casa');
+    if (filme) filme.rodando = true;
+  };
+  j.className = 'on inicio titulo';
+  j.innerHTML = '';
+  if (await som.livre()) { void rodar(); return; }
+  j.innerHTML = '<span></span><button class="acao verde" id="b-comecar"><span>Começar</span></button>';
+  $('#b-comecar').onclick = () => { som.destravar(); void rodar(); };
+}
+/** Fecha e abre a tela num círculo, trocando a cena no meio. */
+function cortina(troca: () => void): void {
+  const c = document.createElement('div');
+  c.id = 'cortina';
+  document.body.append(c);
+  const [aberto, fechado] = [{ width: '260vmax', height: '260vmax' }, { width: '0', height: '0' }];
+  c.animate([aberto, fechado], { duration: 320, easing: 'ease-in', fill: 'forwards' }).finished.then(() => {
+    troca();
+    return c.animate([fechado, aberto], { duration: 420, delay: 80, easing: 'ease-out', fill: 'both' }).finished;
+  }).finally(() => c.remove());
+}
 function abertura(): void {
+  if (filme) { filme.rodando = true; try { sessionStorage.setItem('capivara.filme', '1'); } catch { /* sem memória da sessão */ } }
   foco(true);
   const j = $('#janela');
   j.className = 'on inicio titulo';
-  j.innerHTML = `<h1 class="logo">${[...'Capibara'].map((c, i) => `<i style="--i:${i}">${c}</i>`).join('')}</h1><button class="acao verde" id="b-jogar-ja"><span>Jogar</span></button>`;
-  $('#b-jogar-ja').onclick = () => { som.destravar(); som.toque(); if (perfis().length) quem(); else cadastro(); };
+  j.innerHTML = '<h1 class="oculto">Capibara</h1><button class="acao verde" id="b-jogar-ja"><span>Jogar</span></button>';
+  $('#b-jogar-ja').onclick = () => {
+    som.destravar();
+    som.toque();
+    j.innerHTML = '';
+    cortina(() => {
+      filme?.desmonta();
+      filme = null;
+      vai('cozinha');
+      capi.acenar();
+      if (perfis().length) quem(); else cadastro();
+    });
+  };
 }
 function quem(): void {
   const l = perfis();
@@ -939,6 +989,7 @@ function enquadra(): void {
   const a = innerWidth / innerHeight;
   cam.aspect = a;
   rend.setSize(innerWidth, innerHeight, false);
+  if (filme) { filme.mede(a); return; }
   if (lugar === 'vila') {
     // vista de cima: a cidade toda, ou só a casa na hora de arrumar
     const perto = rua?.editando;
@@ -975,6 +1026,7 @@ let atoEm = 5;
 let lentos = 0;
 let zz = 0;
 function passo(dt: number): void {
+  if (filme) { filme.passo(dt); return; }
   const agora = performance.now();
   if (!jogo && !inicio && e.aprendeu) gastar(e, dt, dormindo);
   const andando = jogo ? jogando(dt) : entrando && lugar !== 'banho' ? 1 : (rua?.anda(dt) ?? 0);
@@ -1078,10 +1130,10 @@ function laco(): void {
   requestAnimationFrame(laco);
   const bruto = delta();
   passo(Math.min(bruto, 0.05));
-  if (!semDesenho) rend.render(cena, cam);
+  if (!semDesenho) rend.render(cena, filme?.cam ?? cam);
   // celular mais simples: baixa a nitidez até ficar fluido
   if (++quadro > 60 && bruto > 0.03 && bruto < 0.5) lentos++; else lentos = Math.max(0, lentos - 0.5);
-  if (lentos > 40 && !leve) { leve = true; capi.aliviar(); amigos.forEach((a) => a.aliviar()); lentos = 0; }
+  if (lentos > 40 && !leve) { leve = true; capi.aliviar(); new Set([...amigos, ...turma.values()]).forEach((a) => a.aliviar()); lentos = 0; }
   else if (lentos > 40 && nitidez > 1) { nitidez = Math.max(1, nitidez - 0.35); rend.setPixelRatio(nitidez); enquadra(); lentos = 0; }
 }
 
@@ -1118,7 +1170,7 @@ $('#b-sair').onclick = termina;
 document.querySelectorAll<HTMLElement>('nav button').forEach((b) => { b.onclick = () => { som.toque(); vai(b.dataset.lugar as Lugar); }; });
 
 async function inicia(): Promise<void> {
-  await Promise.all([carregarModelos(), capi.carregar('./modelos/capivara.bin'), document.fonts.load('40px "Lilita One"')]);
+  await Promise.all([carregarModelos(), capi.carregar('./modelos/capivara.bin'), document.fonts.load('40px "Lilita One"'), ...AMIGOS.map(async (a) => turma.set(a.id, await trazAmigo(a.id)))]);
   cenarios = montar();
   for (const l of LUGARES) cena.add(cenarios[l].grupo);
   fotografa();
@@ -1134,8 +1186,13 @@ async function inicia(): Promise<void> {
   pronto = true;
   document.body.classList.add('pronto');
   capi.menina = true;
-  capi.acenar();
-  abertura();
+  for (const l of LUGARES) cenarios[l].grupo.visible = false;
+  filme = new Filme({ cena, capi, amigos: new Map(AMIGOS.map((a) => [a.id, turma.get(a.id)!])), quarto: cenarios.quarto.grupo, som, sol, ambiente: ceu, clarao: $('#clarao') }, abertura);
+  enquadra();
+  const url = new URLSearchParams(location.search);
+  let visto = matchMedia('(prefers-reduced-motion: reduce)').matches || (url.has('teste') && !url.has('filme'));
+  try { visto ||= sessionStorage.getItem('capivara.filme') === '1'; } catch { /* sem memória da sessão */ }
+  if (visto) filme.pula(); else void comecaFilme();
   laco();
 }
 inicia().catch((err) => { console.error(err); document.body.classList.add('erro'); });
@@ -1164,4 +1221,4 @@ function retrato(id: string, tom = 0xffefcf, lado = 420, alto = 1.3, longe = 6.6
   enquadra();
   return url;
 }
-if (import.meta.env.DEV || new URLSearchParams(location.search).has('teste')) Object.assign(window, { __capi: { som, e, capi, cam, passo, vai, amigos, agir: (a: Ato) => capi.agir(a), fala, veste, chamaAmigos, premio, rua: () => rua, desenha: (v: boolean) => { semDesenho = !v; }, retrato, jogo: () => jogo } });
+if (import.meta.env.DEV || new URLSearchParams(location.search).has('teste')) Object.assign(window, { __capi: { som, e, capi, cam, passo, vai, amigos, agir: (a: Ato) => capi.agir(a), fala, veste, chamaAmigos, premio, rua: () => rua, desenha: (v: boolean) => { semDesenho = !v; }, retrato, jogo: () => jogo, filme: () => filme, rend, cena } });

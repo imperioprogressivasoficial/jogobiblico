@@ -18,6 +18,8 @@ export class Som {
   private faixa = '';
   private tocando: { faixa: string; fonte: AudioBufferSourceNode; ganho: GainNode } | null = null;
   private pedido = 0;
+  /** Hora em que a música começou, para o filme de abertura seguir o compasso. */
+  private desde = -1;
   private calada = false;
   private parado = false;
   private vozes = new Map<string, Promise<AudioBuffer>>();
@@ -79,8 +81,33 @@ export class Som {
     ganho.gain.linearRampToValueAtTime(1, c.currentTime + 0.7);
     fonte.connect(ganho).connect(this.fundo);
     fonte.start(0, fonte.loopStart);
+    this.desde = c.currentTime;
     this.tocando = { faixa: quer, fonte, ganho };
   }
+
+  /** O aparelho já deixa tocar som sem ninguém ter encostado na tela? (no app sim, no navegador não) */
+  async livre(): Promise<boolean> {
+    this.destravar();
+    await Promise.race([this.ctx!.resume(), new Promise((r) => setTimeout(r, 250))]);
+    return this.ctx!.state === 'running';
+  }
+  /** Começa uma música e espera ela tocar (falso se a música estiver desligada). */
+  async abre(faixa: string): Promise<boolean> {
+    this.desde = -1;
+    // se ela já tocava, volta para o começo
+    this.tocando?.fonte.stop();
+    this.tocando = null;
+    this.faixa = faixa;
+    await Promise.race([this.troca(), new Promise((r) => setTimeout(r, 2500))]);
+    return this.relogio() >= 0;
+  }
+  /** Segundos desde o começo da música, já com o atraso do alto-falante (-1 sem música). */
+  relogio(): number {
+    const c = this.ctx;
+    return c && this.tocando && this.desde >= 0 ? Math.max(0, c.currentTime - this.desde - (c.outputLatency || 0)) : -1;
+  }
+  /** Deixa as falas prontas na memória, para saírem na hora certa. */
+  prepara(...ids: string[]): Promise<unknown> { return this.ctx ? Promise.allSettled(ids.map((i) => this.busca(i))) : Promise.resolve(); }
 
   /** App fora da tela: para tudo. */
   pausa(sim: boolean): void {
@@ -184,5 +211,9 @@ export class Som {
   nao(): void { this.nota(320, 210, 0.2, 0.08, 'triangle'); }
   pulo(): void { this.nota(330, 720, 0.18, 0.07); }
   festa(): void { [523, 659, 784, 1047].forEach((f, i) => this.nota(f, f, 0.2, 0.08, 'triangle', i * 0.1)); }
+  passarinho(): void { [[2500, 3300, 0], [3100, 2600, 0.13], [2700, 3500, 0.24]].forEach(([a, b, d]) => this.nota(a, b, 0.1, 0.022, 'sine', d)); }
+  /** Laranja batendo na cabeça. */
+  toing(): void { this.nota(880, 300, 0.16, 0.12, 'triangle'); this.nota(420, 700, 0.3, 0.06, 'sine', 0.1); }
+  vento(dur: number): void { this.chiado(dur, 1500, 0.1); this.chiado(dur * 0.6, 2600, 0.06, dur * 0.15); }
   ai(): void { this.nota(520, 180, 0.28, 0.1, 'triangle'); }
 }
