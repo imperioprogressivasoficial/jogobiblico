@@ -508,6 +508,7 @@ async function comecaFilme(): Promise<void> {
     j.innerHTML = '<button class="pular" id="b-pular">Pular</button>';
     $('#b-pular').onclick = () => { som.toque(); filme?.pula(); };
     await som.prepara('capi_bomdia', 'capi_carro', 'capi_titulo');
+    som.destaque(3.2);
     await som.abre('casa');
     if (filme) filme.rodando = true;
   };
@@ -537,6 +538,7 @@ function abertura(): void {
   $('#b-jogar-ja').onclick = () => {
     som.destravar();
     som.toque();
+    som.destaque(1);
     j.innerHTML = '';
     cortina(() => {
       filme?.desmonta();

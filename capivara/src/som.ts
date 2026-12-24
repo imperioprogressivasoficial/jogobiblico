@@ -20,6 +20,8 @@ export class Som {
   private pedido = 0;
   /** Hora em que a música começou, para o filme de abertura seguir o compasso. */
   private desde = -1;
+  /** Quanto a música fica mais forte que o normal (na abertura). */
+  private realce = 1;
   private calada = false;
   private parado = false;
   private vozes = new Map<string, Promise<AudioBuffer>>();
@@ -101,6 +103,10 @@ export class Som {
     await Promise.race([this.troca(), new Promise((r) => setTimeout(r, 2500))]);
     return this.relogio() >= 0;
   }
+  destaque(k: number): void {
+    this.realce = k;
+    if (this.ctx) this.fundo.gain.setTargetAtTime(this.falando ? 0.3 * k : k, this.ctx.currentTime, k > 1 ? 0.05 : 0.5);
+  }
   /** Segundos desde o começo da música, já com o atraso do alto-falante (-1 sem música). */
   relogio(): number {
     const c = this.ctx;
@@ -167,7 +173,7 @@ export class Som {
     const f = this.falando;
     this.falando = null;
     try { f?.stop(); } catch { /* já tinha acabado */ }
-    if (this.ctx) this.fundo.gain.setTargetAtTime(1, this.ctx.currentTime, 0.25);
+    if (this.ctx) this.fundo.gain.setTargetAtTime(this.realce, this.ctx.currentTime, 0.25);
   }
 
   /** Fala uma frase gravada. Devolve a duração em segundos (0 se estiver mudo). */
@@ -184,7 +190,7 @@ export class Som {
       s.connect(this.canais.voz);
       s.onended = () => { if (this.falando === s) this.cala(); };
       this.falando = s;
-      this.fundo.gain.setTargetAtTime(0.3, this.ctx.currentTime, 0.08);
+      this.fundo.gain.setTargetAtTime(0.3 * this.realce, this.ctx.currentTime, 0.08);
       s.start();
       return b.duration;
     } catch {
