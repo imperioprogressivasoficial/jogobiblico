@@ -14,6 +14,7 @@ import { Estudio } from './estudio';
 import { Filme } from './filme';
 import { ACABA, DENTADAS, Mordida, polpa } from './mordida';
 import { I } from './icones';
+import { contaMoedas, voaMoedas } from './moeda';
 import { passagem, type Tema } from './passagem';
 import { passeio } from './passeio';
 import { Som } from './som';
@@ -236,7 +237,7 @@ function fotografa(): void {
   tira('i_alegria', new THREE.Mesh(geoC, mats.coracao), 0, -0.35);
   tira('i_gota', new THREE.Mesh(new THREE.LatheGeometry(Array.from({ length: 25 }, (_, i) => { const a = (i / 24) * Math.PI; return new THREE.Vector2(Math.max(0, Math.sin(a) * Math.sin(a / 2) ** 1.5) * 0.92, -Math.cos(a) * -1.25); }), 40), new THREE.MeshPhysicalMaterial({ color: 0x35b4f2, roughness: 0.15, clearcoat: 1, side: THREE.DoubleSide })), 0.1, 0);
   tira('i_sono', new THREE.Mesh(geoL, mats.brilho), 0, -0.3);
-  tira('i_loja', capi.molde('listras'), 0.04, -0.2, new THREE.Box3(new THREE.Vector3(-0.72, 0.3, -0.5), new THREE.Vector3(0.72, 1.06, 0.6)));
+  fotos.i_loja = './arte/lojinha.webp';
   tira('ducha', ducha(), 0.1, -0.6);
   pg.dispose();
   r.dispose();
@@ -270,7 +271,7 @@ function pinta(): void {
   $('#nv').textContent = String(nivel(e.xp));
   $('#fase').textContent = nomeFase();
   $('#xp').style.width = `${faltaNivel(e.xp) * 100}%`;
-  $('#moedas').textContent = String(e.moedas);
+  contaMoedas(e.moedas);
   for (const m of MEDIDAS) {
     const d = $(`#m-${m}`);
     d.querySelector('u')!.style.width = `${Math.max(4, e[m])}%`;
@@ -375,16 +376,7 @@ function sobe(m: Medida, q: number): void {
 }
 /** Moedas voando até o contador. */
 function chovemMoedas(q: number): void {
-  const fim = $('.moedas').getBoundingClientRect();
-  if (calmo || !fim.width) return;
-  for (let i = 0; i < Math.min(8, Math.max(2, Math.ceil(q / 3))); i++) {
-    const m = document.createElement('i');
-    m.className = 'voa';
-    m.innerHTML = I.moeda;
-    document.body.append(m);
-    const [x, y] = [medida.l / 2 + sorte(150), medida.a * 0.5 + sorte(110)];
-    m.animate([{ transform: `translate(${x}px,${y}px) scale(0)` }, { transform: `translate(${x}px,${y - 34}px) scale(1.2)`, offset: 0.35 }, { transform: `translate(${fim.left + 20}px,${fim.top + 20}px) scale(.7)` }], { duration: 760, delay: i * 55, easing: 'ease-in', fill: 'both' }).onfinish = () => m.remove();
-  }
+  if (!calmo) voaMoedas(q, medida.l / 2, medida.a * 0.54, (i, fim) => { if (fim) som.brilho(); else if (!i) som.moeda(); });
 }
 /** Idade e peso dela aparecem no corpo e mudam as falas. */
 let faixaDita = 0;

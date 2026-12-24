@@ -1,3 +1,4 @@
+import { MOEDA } from './moeda';
 const s = (d: string, v = 24) => `<svg viewBox="0 0 ${v} ${v}" aria-hidden="true">${d}</svg>`;
 const l = 'fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"';
 export const I = {
@@ -19,6 +20,6 @@ export const I = {
   som: s(`<path fill="currentColor" d="M3 9v6h4l5 4.500v-15L7 9H3Z"/><path ${l} d="M16 8.500a5 5 0 0 1 0 7M18.800 5.800a9 9 0 0 1 0 12.400"/>`),
   mudo: s(`<path fill="currentColor" d="M3 9v6h4l5 4.500v-15L7 9H3Z"/><path ${l} d="m16.500 9.500 5 5m0-5-5 5"/>`),
   fechar: s(`<path ${l} d="m6 6 12 12M18 6 6 18"/>`),
-  moeda: s(`<circle cx="12" cy="12" r="10" fill="#f6b51e"/><circle cx="12" cy="12" r="7" fill="#ffd65a"/><path fill="#d98a06" d="M12 7.500c-1.700 0-3.700 1.900-3.700 4.700S10 16.500 12 16.500s3.700-1.500 3.700-4.300S13.700 7.500 12 7.500Z"/>`),
+  moeda: MOEDA,
   vida: s(`<path fill="#ff5a68" d="M12 21S3 15.300 3 9.200A4.900 4.900 0 0 1 12 6.500a4.900 4.900 0 0 1 9 2.700C21 15.300 12 21 12 21Z"/>`),
 };
