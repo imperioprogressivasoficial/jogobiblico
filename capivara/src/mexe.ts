@@ -57,6 +57,8 @@ export class Mexe {
   private acesa = false;
   /** Dormindo: o abajur fica de luzinha. */
   noite = false;
+  /** Cochilinho no chão, depois da tontura. */
+  cochila = false;
   private fogo: THREE.Mesh[] = [];
 
   constructor(private c: Record<Lugar, { grupo: THREE.Group }>, private p: Palco) {
@@ -155,7 +157,7 @@ export class Mexe {
   chega(l: Lugar): void {
     this.vez++;
     this.lugar = l;
-    this.ocupado = false;
+    this.ocupado = this.cochila = false;
     this.andando = 0;
     this.dica = 6;
     const ps = this.passos;
@@ -457,20 +459,28 @@ export class Mexe {
     void this.p.fala('tonta');
     let T = 0;
     await this.faz(1.7, (k, t) => { T = t; const q = Math.sin(k * Math.PI); r.rotation.z = Math.sin(t * 4.4) * 0.17 * q; r.rotation.y = Math.sin(t * 3.1) * 0.4 * q; r.position.x = Math.sin(t * 4.4) * 0.12 * q; roda(t, mola(k * 4)); });
-    // cai sentada, macio, com um quique
+    // cai de ladinho, macio, com um quique e uma poeirinha
+    const s = capi.tamanho;
+    const TOMBO = 1.38;
+    const cai = (q: number) => { r.rotation.z = TOMBO * q; r.position.set(0.98 * s * q, y0 + 0.47 * s * q, 0.1 * q); };
     let caiu = false;
-    await this.faz(0.75, (k, t) => { const q = k < 0.55 ? (k / 0.55) ** 2 : 1 - Math.sin(((k - 0.55) / 0.45) * Math.PI) * 0.13; r.rotation.x = -0.42 * q; capi.assento.set(0, 0.02, 0); r.position.y = y0 - 0.06 * q; roda(T + t, 1); if (k > 0.55 && !caiu) { caiu = true; som.toing(); this.solta('espuma', V(0, y0 + 0.1, 0.5), 7, 0.06, 0.4, 0.7, 0, 1.6); } });
-    T += 0.75;
-    capi.falar(1.2);
-    som.cuic();
-    await this.faz(1.5, (k, t) => { r.rotation.x = -0.42 + Math.sin(t * 9) * 0.03 * (1 - k); r.rotation.z = Math.sin(t * 5) * 0.05 * (1 - k); roda(T + t, 1 - suave((k - 0.6) / 0.4)); });
+    await this.faz(0.8, (k, t) => { r.rotation.y = 0; cai(k < 0.6 ? (k / 0.6) ** 2 : 1 - Math.sin(((k - 0.6) / 0.4) * Math.PI) * 0.1); roda(T + t, 1); if (k > 0.6 && !caiu) { caiu = true; som.toing(); som.fx('mole1', 0.4, 0.7); this.solta('espuma', V(0, y0 + 0.12, 0.55), 9, 0.07, 0.45, 0.7, 0, 2.2); } });
+    T += 0.8;
+    // dorme um pouquinho, com as estrelinhas sumindo
+    this.cochila = true;
+    await this.faz(3.0, (k, t) => { cai(1); r.rotation.z += Math.sin(t * 2.3) * 0.012; roda(T + t, 1 - suave(k * 2.5)); });
     r.remove(g);
-    capi.assento.set(0, 0, 0);
-    await this.faz(0.55, (k) => { const q = 1 - suave(k); r.rotation.x = -0.42 * q; r.position.y = y0 - 0.06 * q + Math.sin(k * Math.PI) * 0.22; });
+    // acorda rápido: abre os olhos e levanta num pulo
+    this.cochila = false;
+    som.sino(1568);
+    await this.faz(0.28, (k) => { r.rotation.z = TOMBO + Math.sin(k * Math.PI * 3) * 0.06; });
+    som.pulo();
+    await this.faz(0.5, (k) => { const q = 1 - suave(k); cai(q); r.position.y += Math.sin(k * Math.PI) * 0.6; });
     r.rotation.set(0, 0, 0);
     r.position.set(0, y0, 0);
     this.solta('coracao', V(0, 1.7, 0.7), 4, 0.08, 0.8, 1.3);
     capi.agir('comemora');
+    void this.p.fala('acordei');
     this.ocupado = false;
   }
 }

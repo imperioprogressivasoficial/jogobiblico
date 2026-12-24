@@ -569,11 +569,15 @@ function acorda(): void {
 /** Oração curtinha e um versículo. A primeira do dia vale moedas. */
 async function ora(): Promise<void> {
   if (capi.ocupada && document.body.classList.contains('orando')) return;
+  if (jogo || dormindo || mexe.ocupado) return;
   document.body.classList.add('orando');
+  const quarto = lugar === 'quarto';
+  if (quarto) { giro.alvo = 0; await rotina.ajoelha(); }
   capi.orar(9);
   const d = await fala('oracao');
   capi.orar(d + 0.3);
   setTimeout(() => {
+    if (quarto && lugar === 'quarto') void rotina.ergue();
     document.body.classList.remove('orando');
     if ((lugar !== 'quarto' && lugar !== 'igreja') || jogo || dormindo) return;
     const hoje = new Date().toLocaleDateString('pt-BR');
@@ -1386,7 +1390,7 @@ function passo(dt: number): void {
 
   const media = MEDIDAS.reduce((s, m) => s + e[m], 0) / 4;
   const pior = Math.min(...MEDIDAS.map((m) => e[m]));
-  capi.humor = dormindo ? 'dormindo' : pior < 14 ? 'triste' : media > 72 ? 'feliz' : 'normal';
+  capi.humor = dormindo || mexe.cochila ? 'dormindo' : pior < 14 ? 'triste' : media > 72 ? 'feliz' : 'normal';
   if (lugar !== 'banho' || !ferramenta) capi.sujeira = THREE.MathUtils.clamp((62 - e.banho) / 55, 0, 1);
   if (apertado || segurando) {
     const c = capi.raiz.position.clone().setY(1.4).project(cam);
@@ -1418,17 +1422,17 @@ function passo(dt: number): void {
   ceu.color.setRGB(1 - escuro * 0.45, 1 - escuro * 0.35, 1);
   $('#noite').style.opacity = String(escuro);
   if (lugar === 'quarto') ((cenarios.quarto.grupo.getObjectByName('vidro') as THREE.Mesh).material as THREE.MeshBasicMaterial).color.setRGB(1 - escuro * 0.85, 1 - escuro * 0.8, 1 - escuro * 0.55);
-  if (dormindo) {
+  if (dormindo || mexe.cochila) {
     zz -= dt;
     if (zz <= 0) {
-      zz = 1.1;
+      zz = dormindo ? 1.1 : 0.6;
       const z = document.createElement('b');
       z.textContent = 'z';
       z.style.left = `${54 + Math.random() * 8}%`;
-      $('#noite').append(z);
+      if (!dormindo) { z.className = 'soneca'; document.body.append(z); } else $('#noite').append(z);
       setTimeout(() => z.remove(), 2600);
     }
-    if (e.sono >= 100) acorda();
+    if (dormindo && e.sono >= 100) acorda();
   }
 
   cenarios[lugar].anima?.(agora / 1000);

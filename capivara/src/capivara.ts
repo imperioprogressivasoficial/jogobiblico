@@ -41,6 +41,8 @@ export class Capivara {
   readonly raiz = new THREE.Group();
   /** Quanto ela sobe ou recua para sentar num veículo. */
   readonly assento = new THREE.Vector3();
+  /** De joelhos, para orar no pé da cama. */
+  joelhos = false;
   readonly topo = new THREE.Group();
   readonly olhosAcessorio = new THREE.Group();
   humor: Humor = 'normal';
@@ -81,7 +83,7 @@ export class Capivara {
   private abrindo = 0;
   private salto = -1;
   private mov = new Movimento();
-  private fazendo: Fazendo = { olharX: 0, olharY: 0, andando: 0, triste: 0, dorme: 0, feliz: 0, reza: 0, carinho: 0, aceno: 0, recusa: 0, fala: 0, mastiga: 0, pede: 0, sentada: 0, ato: null, salto: -1, tam: 1 };
+  private fazendo: Fazendo = { olharX: 0, olharY: 0, andando: 0, triste: 0, dorme: 0, feliz: 0, reza: 0, joelho: 0, carinho: 0, aceno: 0, recusa: 0, fala: 0, mastiga: 0, pede: 0, sentada: 0, ato: null, salto: -1, tam: 1 };
   private pula = false;
   private antes = new THREE.Vector2();
   private pes = { peE: new THREE.Vector3(), peD: new THREE.Vector3() };
@@ -438,10 +440,10 @@ export class Capivara {
 
     // cada jeito entra e sai aos poucos
     const f = this.fazendo;
-    const vai = (c: 'olharX' | 'olharY' | 'andando' | 'triste' | 'dorme' | 'feliz' | 'reza' | 'carinho' | 'aceno' | 'recusa' | 'fala' | 'mastiga' | 'pede' | 'sentada', alvo: number, v: number) => { f[c] += (alvo - f[c]) * (this.pula ? 1 : k(v)); };
+    const vai = (c: 'olharX' | 'olharY' | 'andando' | 'triste' | 'dorme' | 'feliz' | 'reza' | 'joelho' | 'carinho' | 'aceno' | 'recusa' | 'fala' | 'mastiga' | 'pede' | 'sentada', alvo: number, v: number) => { f[c] += (alvo - f[c]) * (this.pula ? 1 : k(v)); };
     vai('olharX', this.olhar.x, 7); vai('olharY', this.olhar.y, 7);
     vai('andando', Math.min(1, andando), 9); vai('triste', +triste, 3); vai('dorme', +dorme, 3); vai('feliz', +(this.humor === 'feliz'), 3);
-    vai('reza', +(this.orando > 0.2), 5); vai('carinho', +(this.carinho > 0), 7); vai('aceno', +(this.aceno > 0.25), 10); vai('recusa', Math.min(1, this.recusa * 2.5), 16);
+    vai('reza', +(this.orando > 0.2), 5); vai('joelho', +this.joelhos, 7); vai('carinho', +(this.carinho > 0), 7); vai('aceno', +(this.aceno > 0.25), 10); vai('recusa', Math.min(1, this.recusa * 2.5), 16);
     vai('fala', +(this.falando > 0.15), 6); vai('mastiga', +(this.mastigando > 0.2), 9); vai('pede', this.abrindo, 9); vai('sentada', +(this.assento.y > 0), 12);
     f.salto = this.salto;
     f.tam = tam;

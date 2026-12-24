@@ -8,7 +8,7 @@ export const SALTO = { agacha: 0.13, ar: 0.44 };
 
 /** O que ela está fazendo agora (0 a 1), para montar a pose. */
 export interface Fazendo {
-  olharX: number; olharY: number; andando: number; triste: number; dorme: number; feliz: number; reza: number; carinho: number; aceno: number; recusa: number;
+  olharX: number; olharY: number; andando: number; triste: number; dorme: number; feliz: number; reza: number; joelho: number; carinho: number; aceno: number; recusa: number;
   fala: number; mastiga: number; pede: number; sentada: number; ato: { nome: Ato; t: number } | null; salto: number; tam: number;
 }
 
@@ -193,6 +193,14 @@ export class Movimento {
       const w = f.reza;
       for (const l of [1, -1] as const) { this.braco(a, l, 0.4 * w, 0.42 * w, 1.6 * w); this.mao(a, l, 0.2 * w, 0.32 * w); }
       this.gira(a, 'cabeca', 0.27 * w, 0, 0); this.gira(a, 'peito', 0.07 * w + Math.sin(t * 1.3) * 0.02 * w, 0, 0);
+    }
+
+    /* de joelhos: os pés dobram para trás e o corpo inclina para a cama */
+    if (f.joelho > 0.01) {
+      const w = f.joelho;
+      this.gira(a, 'peE', 1.25 * w, 0, 0); this.gira(a, 'peD', 1.25 * w, 0, 0);
+      a[E.passoEy] += 0.15 * w; a[E.passoDy] += 0.15 * w; a[E.passoEz] -= 0.3 * w; a[E.passoDz] -= 0.3 * w;
+      this.gira(a, 'corpo', 0.07 * w, 0, 0);
     }
 
     /* carinho: encosta na mão e o pezinho bate sozinho */

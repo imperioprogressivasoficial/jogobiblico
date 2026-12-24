@@ -37,7 +37,42 @@ export class Rotina {
     this.coberta.visible = false;
     document.body.classList.remove('escovando');
     this.p.capi.raiz.rotation.order = 'XYZ';
+    this.p.capi.joelhos = false;
+    document.body.classList.remove('orando');
     this.p.capi.abrirBoca(0);
+  }
+
+  /* ---------- orar ---------- */
+  /** Vai até o pé da cama e se ajoelha, com as patinhas apoiadas no colchão. */
+  async ajoelha(): Promise<void> {
+    if (this.m.ocupado) return;
+    this.m.ocupado = true;
+    const { capi, som } = this.p;
+    const [r, s] = [capi.raiz, capi.tamanho];
+    const [de, la] = [r.position.clone(), V(0.7 - 0.62 * s, 0, 0.25)];
+    this.p.olha(V(2.0 + 0.5 * s, 1.1 + 0.75 * s, 3.4 + 2.9 * s), V(0.5, 0.25 + 0.62 * s, 0.1), 1.2);
+    await this.m.faz(0.8, (k, t) => { r.position.lerpVectors(de, la, suave(k)); r.rotation.y = 1.2 * suave(k * 1.6); this.m.andando = Math.min(1, t * 6, (1 - k) * 6); });
+    this.m.andando = 0;
+    capi.joelhos = true;
+    capi.orar(20);
+    await this.m.faz(0.6, (k) => { r.position.y = -0.17 * s * mola(k); });
+    som.fx('mole1', 0.22, 0.8);
+  }
+  /** Amém: levanta e volta para o meio do quarto. */
+  async ergue(): Promise<void> {
+    const { capi } = this.p;
+    if (!capi.joelhos) return;
+    const r = capi.raiz;
+    capi.orar(0);
+    capi.joelhos = false;
+    const de = r.position.clone();
+    await this.m.faz(0.45, (k) => { r.position.y = de.y * (1 - suave(k)); });
+    this.p.enquadra(1.0);
+    await this.m.faz(0.75, (k, t) => { const q = suave(k); r.position.set(de.x * (1 - q), 0, de.z * (1 - q)); r.rotation.y = 1.2 * (1 - q); this.m.andando = Math.min(1, t * 6, (1 - k) * 6); });
+    r.position.set(0, 0, 0);
+    r.rotation.set(0, 0, 0);
+    this.m.andando = 0;
+    this.m.ocupado = false;
   }
 
   /* ---------- dormir ---------- */
@@ -50,7 +85,7 @@ export class Rotina {
     const r = capi.raiz;
     const s = capi.tamanho;
     r.rotation.order = 'YXZ';
-    this.p.olha(V(0.25, 5.0, 4.7), V(1.42, 0.95, -0.95), 1.4);
+    this.p.olha(V(0.3, 5.0, 4.7), V(1.46, 0.95, -1.25), 1.4);
     capi.agir('boceja');
     await this.m.faz(0.9);
     // caminha até a beirada
