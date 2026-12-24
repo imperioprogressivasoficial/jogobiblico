@@ -1,7 +1,6 @@
 import * as THREE from 'three';
 import { baixa } from './baixa';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 
 import { casaPadrao, PAREDES } from './dados';
@@ -12,13 +11,32 @@ export const LUGARES: Lugar[] = ['cozinha', 'banho', 'quarto', 'quintal', 'vila'
 /** Os botões de baixo; igreja, escola e mercado ficam na rua. */
 export const MENU: Lugar[] = ['cozinha', 'banho', 'quarto', 'quintal', 'vila'];
 
-/** As cores do pacote de comidas são apagadas; estas são as do jogo. */
-const CORES: Record<string, number> = { Orange: 0xff8a14, Green: 0x3fae3a, DarkGreen: 0x23803a, PaleGreen: 0x8fdc4e, Yellow: 0xffd52e, DarkRed: 0xe22b2b, DarkBrown: 0x6b3d1e, Light: 0xf2d29b, PalePink: 0xff7fae, LightYellow: 0xf6c56a, Pink: 0xff6fa3, Red: 0xf23b3b, Blue: 0x3f9df0, DarkGreen2: 0x2f9a4a, LightOrange: 0xff9b3d };
-
 /** Madeira e metais com cor de verdade (o pacote vem quase branco). */
 const MOVEIS: Record<string, number> = { wood: 0xc98a4b, woodDark: 0x8d5527, metal: 0xc3ccd3, metalLight: 0xdfe6ea, metalMedium: 0x9fabb4, metalDark: 0x59646d, carpet: 0xe0607a, carpetDarker: 0xb8405c, carpetBlue: 0x4b8be0, carpetWhite: 0xf4ead9, plant: 0x3f9b46, fur: 0xa8683a };
 
 const moldes = new Map<string, THREE.Object3D>();
+
+const RUIDO = `
+float acaso(vec3 p) { return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }
+float ruido(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
+  return mix(mix(mix(acaso(i), acaso(i + vec3(1,0,0)), f.x), mix(acaso(i + vec3(0,1,0)), acaso(i + vec3(1,1,0)), f.x), f.y),
+    mix(mix(acaso(i + vec3(0,0,1)), acaso(i + vec3(1,0,1)), f.x), mix(acaso(i + vec3(0,1,1)), acaso(i + vec3(1,1,1)), f.x), f.y), f.z); }`;
+/** Pinta sombra de canto e veio de madeira ou trama de tecido por cima da cor lisa do pacote. */
+const TIPOS = {
+  liso: 'float s = mix(.68, 1., smoothstep(0., .17, vP.y)); diffuseColor.rgb *= s;',
+  madeira: 'float v = ruido(vec3(vP.x * 46., vP.y * 3.6, vP.z * 46.)); float o = ruido(vP * vec3(9., 1.6, 9.) + 7.); float s = mix(.66, 1., smoothstep(0., .17, vP.y)); diffuseColor.rgb *= s * (.80 + .22 * v + .16 * o); diffuseColor.rgb *= mix(vec3(1.), vec3(.86, .74, .62), smoothstep(.62, .8, v * .6 + o * .4) * .5);',
+  tecido: 'float v = ruido(vP * vec3(170., 40., 170.)); float o = ruido(vP * 11.); diffuseColor.rgb *= .80 + .24 * v + .12 * o;',
+  parede: 'diffuseColor.rgb *= mix(.66, 1., smoothstep(.0, 1.3, vP.y)) * (1. - .22 * smoothstep(1.2, 4.2, abs(vP.x))) * (1. - .2 * smoothstep(3.4, 6., vP.y));',
+  chao: 'float f = vP.z + 2.7; diffuseColor.rgb *= mix(.58, 1., smoothstep(0., 1.7, f)) * (1. - .2 * smoothstep(1.4, 4.4, abs(vP.x))) * (.95 + .08 * ruido(vP * vec3(26., 1., 7.)));',
+};
+export function sombreia<M extends THREE.Material>(m: M, tipo: keyof typeof TIPOS, mundo = false): M {
+  m.customProgramCacheKey = () => `sombra-${tipo}-${mundo}`;
+  m.onBeforeCompile = (s) => {
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vP;').replace('#include <project_vertex>', `#include <project_vertex>\nvP = ${mundo ? '(modelMatrix * vec4(transformed, 1.)).xyz' : 'transformed'};`);
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vP;${RUIDO}`).replace('#include <color_fragment>', `#include <color_fragment>\n{ ${TIPOS[tipo]} }`);
+  };
+  return m;
+}
 
 export async function carregarModelos(): Promise<void> {
   const l = new GLTFLoader();
@@ -30,28 +48,21 @@ export async function carregarModelos(): Promise<void> {
       o.castShadow = o.receiveShadow = true;
       for (const mt of ([] as THREE.Material[]).concat(o.material)) {
         const s = mt as THREE.MeshStandardMaterial;
+        if (g === c.scene) { s.metalness = 0; s.envMapIntensity = 1; if (s.map) s.map.anisotropy = 4; continue; } // comida já vem com textura e brilho certos
         s.metalness = Math.min(s.metalness ?? 0, 0.1);
         s.roughness = 0.7;
         const cor = MOVEIS[s.name.split('.')[0]];
         if ((g === m.scene || g === w.scene) && cor) s.color.set(cor);
-        if (g === c.scene) { s.opacity = 1; s.alphaTest = 0; s.transparent = false; s.roughness = 0.45; const cor = CORES[s.name.split('.')[0]]; if (cor) s.color.set(cor); } // o pacote veio com transparência errada
+        if (g === m.scene || g === w.scene) { const nm = s.name.split('.')[0]; if (!/glass|lamp|colormap/i.test(nm)) sombreia(s, /^wood/.test(nm) ? 'madeira' : /^(carpet|fur)/.test(nm) ? 'tecido' : 'liso'); }
         if (/glass/i.test(s.name)) { s.transparent = true; s.opacity = 0.45; }
         if (/^lamp/i.test(s.name)) { s.emissive = new THREE.Color(0xffd68a); s.emissiveIntensity = 0.6; }
       }
     });
   }
-  for (const n of ['laranja', 'maca', 'banana']) c.scene.getObjectByName(n)?.traverse((o) => {
-    if (!(o instanceof THREE.Mesh)) return;
-    const g = o.geometry as THREE.BufferGeometry;
-    for (const a of Object.keys(g.attributes)) if (a !== 'position') g.deleteAttribute(a);
-    o.geometry = mergeVertices(g, 1e-3);
-    o.geometry.computeVertexNormals();
-  });
   guarda(m.scene, '');
   guarda(w.scene, '');
   guarda(c.scene, 'c_');
   guarda(n.scene, 'n_');
-  moldes.set('c_melancia', melancia());
   const cx = new THREE.Box3().setFromObject(k.scene);
   const t = cx.getSize(new THREE.Vector3());
   const base = new THREE.Group();
@@ -59,24 +70,6 @@ export async function carregarModelos(): Promise<void> {
   k.scene.position.sub(cx.getCenter(new THREE.Vector3()).setY(cx.min.y)).multiplyScalar(1 / Math.max(t.x, t.z));
   base.add(k.scene);
   moldes.set('coroa', base);
-}
-
-/** Uma fatia de melancia (o pacote só tinha a planta). */
-function melancia(): THREE.Object3D {
-  const g = new THREE.Group();
-  const meia = (r: number, d: number, cor: number, y: number) => {
-    const f = new THREE.Shape();
-    f.absarc(0, 0, r, Math.PI, Math.PI * 2, false);
-    f.closePath();
-    const m = new THREE.Mesh(new THREE.ExtrudeGeometry(f, { depth: d, bevelSize: 0.012, bevelThickness: 0.012, bevelSegments: 2, curveSegments: 28 }), new THREE.MeshStandardMaterial({ color: cor, roughness: 0.55 }));
-    m.position.set(0, y, -d / 2);
-    g.add(m);
-  };
-  meia(0.49, 0.16, 0x2f9a45, 0.5); meia(0.445, 0.168, 0xeaf7cf, 0.503); meia(0.41, 0.176, 0xf4434f, 0.506);
-  const s = new THREE.MeshStandardMaterial({ color: 0x33211c, roughness: 0.4 });
-  for (const [x, y] of [[-0.24, 0.4], [0, 0.38], [0.24, 0.4], [-0.12, 0.26], [0.13, 0.25]]) for (const z of [0.1, -0.1]) { const b = new THREE.Mesh(new THREE.SphereGeometry(0.026, 10, 8), s); b.scale.set(0.75, 1.3, 0.5); b.position.set(x, y, z); g.add(b); }
-  g.traverse((o) => { o.castShadow = o.receiveShadow = true; });
-  return g;
 }
 
 export function modelo(nome: string, tam = 1, x = 0, y = 0, z = 0, giro = 0): THREE.Object3D {
@@ -190,10 +183,10 @@ const estrelas = (f: string, e: string) => desenho(128, 128, 7, 4, (c) => { c.fi
 
 export function sala(parede: THREE.Texture, chao: THREE.Texture, rodape: number): THREE.Group {
   const g = new THREE.Group();
-  const p = new THREE.Mesh(new THREE.PlaneGeometry(14, 8), new THREE.MeshStandardMaterial({ map: parede, roughness: 1 }));
+  const p = new THREE.Mesh(new THREE.PlaneGeometry(14, 8), sombreia(new THREE.MeshStandardMaterial({ map: parede, roughness: 1 }), 'parede', true));
   p.position.set(0, 4, -2.7);
   chao.repeat.y *= 15 / 9;
-  const f = new THREE.Mesh(new THREE.PlaneGeometry(14, 15), new THREE.MeshStandardMaterial({ map: chao, roughness: 0.85 }));
+  const f = new THREE.Mesh(new THREE.PlaneGeometry(14, 15), sombreia(new THREE.MeshStandardMaterial({ map: chao, roughness: 0.85 }), 'chao', true));
   f.rotation.x = -Math.PI / 2;
   f.position.z = 4.8;
   const r = new THREE.Mesh(new THREE.BoxGeometry(14, 0.24, 0.08), new THREE.MeshStandardMaterial({ color: rodape, roughness: 0.8 }));

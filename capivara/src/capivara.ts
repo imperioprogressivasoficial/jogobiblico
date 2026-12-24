@@ -359,7 +359,7 @@ export class Capivara {
   falar(seg: number): void { this.falando = seg; }
   orar(seg: number): void { this.orando = seg; this.ato = null; }
   get ocupada(): boolean { return this.falando > 0 || this.orando > 0; }
-  comer(): void { this.mastigando = 1.5; }
+  comer(): void { this.mastigando = 2.2; }
   abrirBoca(q: number): void { this.abrindo = q; }
   /** Parou de andar, caiu na tina: o corpo balança e assenta. */
   freia(q = 1.3): void { this.mov.tranco(q); }
@@ -435,7 +435,7 @@ export class Capivara {
     const arco = m.altura / 0.55;
     const mast = this.mastigando > 0 ? Math.abs(Math.sin(t * 11)) : 0;
 
-    const fecha = dorme || fechado || f.reza > 0.4 || this.carinho > 0 || (this.mastigando > 0 && this.mastigando < 1.2) || arco > 0.45 || this.piscar < 0 ? 1 : 0;
+    const fecha = dorme || fechado || f.reza > 0.4 || this.carinho > 0 || (this.mastigando > 0 && this.mastigando < 1.95) || arco > 0.45 || this.piscar < 0 ? 1 : 0;
     this.olhoFechado += (fecha - this.olhoFechado) * k(32);
     const aberto = 1 - this.olhoFechado;
     this.olhos.forEach((o) => {

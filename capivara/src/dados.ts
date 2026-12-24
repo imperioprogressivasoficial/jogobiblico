@@ -1,13 +1,13 @@
 export const COMIDAS = [
-  { id: 'alface', nome: 'Alface', preco: 0, fome: 10, alegria: 0 },
-  { id: 'laranja', nome: 'Laranja', preco: 3, fome: 14, alegria: 4 },
-  { id: 'cenoura', nome: 'Cenoura', preco: 3, fome: 16, alegria: 1 },
-  { id: 'maca', nome: 'Maçã', preco: 4, fome: 16, alegria: 3 },
-  { id: 'banana', nome: 'Banana', preco: 4, fome: 18, alegria: 3 },
-  { id: 'melancia', nome: 'Melancia', preco: 8, fome: 30, alegria: 8 },
-  { id: 'picole', nome: 'Picolé', preco: 8, fome: 8, alegria: 16 },
-  { id: 'rosquinha', nome: 'Rosquinha', preco: 10, fome: 14, alegria: 18 },
-  { id: 'bolinho', nome: 'Bolinho', preco: 12, fome: 18, alegria: 22 },
+  { id: 'alface', nome: 'Alface', preco: 0, fome: 10, alegria: 0, som: 'folha' },
+  { id: 'laranja', nome: 'Laranja', preco: 3, fome: 14, alegria: 4, som: 'suco' },
+  { id: 'cenoura', nome: 'Cenoura', preco: 3, fome: 16, alegria: 1, som: 'croc' },
+  { id: 'maca', nome: 'Maçã', preco: 4, fome: 16, alegria: 3, som: 'croc' },
+  { id: 'banana', nome: 'Banana', preco: 4, fome: 18, alegria: 3, som: 'mole' },
+  { id: 'melancia', nome: 'Melancia', preco: 8, fome: 30, alegria: 8, som: 'suco' },
+  { id: 'picole', nome: 'Picolé', preco: 8, fome: 8, alegria: 16, som: 'gelo' },
+  { id: 'rosquinha', nome: 'Rosquinha', preco: 10, fome: 14, alegria: 18, som: 'mole' },
+  { id: 'bolinho', nome: 'Bolinho', preco: 12, fome: 18, alegria: 22, som: 'mole' },
 ] as const;
 
 export type Parte = 'cabeca' | 'corpo' | 'rosto';

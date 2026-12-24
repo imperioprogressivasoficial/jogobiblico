@@ -7,7 +7,7 @@ const FAIXAS: Record<string, [number, number]> = {
   jogo: [0.2867, 45.62], igreja: [0.3, 56.9], quarto: [0.3, 76.3], banho: [0.3, 37.6551],
 };
 /** Música em 100% ainda fica abaixo da voz. */
-const TETO: Record<Canal, number> = { musica: 0.3, efeitos: 1.25, voz: 1 };
+const TETO: Record<Canal, number> = { musica: 0.3, efeitos: 1, voz: 1 };
 
 /** Efeitos feitos na hora, vozes gravadas e a música de cada lugar. */
 export class Som {
@@ -26,6 +26,7 @@ export class Som {
   private parado = false;
   private vozes = new Map<string, Promise<AudioBuffer>>();
   private falando: AudioBufferSourceNode | null = null;
+  private gravados = new Map<string, Promise<AudioBuffer>>();
 
   constructor(readonly ajustes: Ajustes) {}
 
@@ -33,9 +34,14 @@ export class Som {
     if (!this.ctx) {
       const c = (this.ctx = new AudioContext());
       const novo = (para: AudioNode) => { const g = c.createGain(); g.connect(para); return g; };
-      this.canais = { musica: novo(c.destination), efeitos: novo(c.destination), voz: novo(c.destination) };
+      // trava de segurança: mesmo com tudo tocando junto, o som não estoura
+      const trava = c.createDynamicsCompressor();
+      Object.entries({ threshold: -8, knee: 6, ratio: 12, attack: 0.003, release: 0.2 }).forEach(([k, v]) => { (trava[k as 'ratio'] as AudioParam).value = v; });
+      trava.connect(c.destination);
+      this.canais = { musica: novo(trava), efeitos: novo(trava), voz: novo(trava) };
       this.fundo = novo(this.canais.musica);
       this.regula();
+      setTimeout(() => this.aquece('croc1', 'croc2', 'croc3', 'folha1', 'folha2', 'mole1', 'mole2', 'suco', 'chupa', 'lambe', 'engole', 'ronca', 'arroto', 'cesta', 'agua1', 'agua2', 'agua3', 'chuveiro', 'esponja', 'bolhas', 'mato1', 'mato2', 'sopro', 'estrelas', 'carro', 'desce'), 1200);
     }
     if (this.ctx.state !== 'running') void this.ctx.resume();
     void this.troca();
@@ -141,6 +147,61 @@ export class Som {
     o.stop(t + dur + 0.02);
   }
 
+  private grava(n: string): Promise<AudioBuffer> {
+    let p = this.gravados.get(n);
+    if (!p) {
+      const c = this.ctx!;
+      p = fetch(`./som/fx/${n}.mp3`).then((r) => r.arrayBuffer()).then((b) => c.decodeAudioData(b));
+      p.catch(() => this.gravados.delete(n));
+      this.gravados.set(n, p);
+    }
+    return p;
+  }
+  /** Busca os efeitos gravados antes da hora. */
+  aquece(...n: string[]): void { if (this.ctx) for (const x of n) void this.grava(x).catch(() => 0); }
+  /** Toca um efeito gravado. Se ele demorar a chegar, fica para a próxima. */
+  fx(n: string, vol = 1, tom = 1, atraso = 0): void {
+    const c = this.pode();
+    if (!c) return;
+    const hora = c.currentTime + atraso;
+    void this.grava(n).then((b) => {
+      if (c.currentTime > hora + 0.3 || !this.pode()) return;
+      const s = c.createBufferSource();
+      const g = c.createGain();
+      s.buffer = b;
+      s.playbackRate.value = tom;
+      g.gain.value = vol;
+      s.connect(g).connect(this.canais.efeitos);
+      s.start(Math.max(hora, c.currentTime));
+    }).catch(() => 0);
+  }
+
+  private lacos = new Map<string, { s: AudioBufferSourceNode; g: GainNode }>();
+  /** Som contínuo (o chuveirinho): liga e desliga com suavidade. */
+  continuo(n: string, liga: boolean, vol = 0.7): void {
+    const c = this.pode();
+    const l = this.lacos.get(n);
+    if (!liga || !c) {
+      if (l?.s.buffer && this.ctx) { l.g.gain.setTargetAtTime(0, this.ctx.currentTime, 0.08); l.s.stop(this.ctx.currentTime + 0.5); }
+      this.lacos.delete(n);
+      return;
+    }
+    if (l) return;
+    const s = c.createBufferSource();
+    const g = c.createGain();
+    this.lacos.set(n, { s, g });
+    void this.grava(n).then((b) => {
+      if (this.lacos.get(n)?.s !== s) return;
+      s.buffer = b;
+      s.loop = true;
+      [s.loopStart, s.loopEnd] = [0.25, b.duration - 0.35];
+      g.gain.setValueAtTime(0, c.currentTime);
+      g.gain.linearRampToValueAtTime(vol, c.currentTime + 0.15);
+      s.connect(g).connect(this.canais.efeitos);
+      s.start(0, 0.25);
+    }).catch(() => this.lacos.delete(n));
+  }
+
   private chiado(dur: number, freq: number, vol: number, atraso = 0): void {
     const c = this.pode();
     if (!c) return;
@@ -207,19 +268,33 @@ export class Som {
   motor(bici: boolean): void {
     if (bici) { [0, 0.16].forEach((a) => this.nota(2100, 2050, 0.3, 0.06, 'sine', a)); return; }
     [0, 0.13].forEach((a) => this.nota(440, 430, 0.1, 0.08, 'triangle', a));
-    this.nota(150, 330, 0.7, 0.05, 'triangle', 0.3);
+    this.fx('carro', 0.7, 1, 0.25);
   }
   toque(): void { this.nota(620, 860, 0.08, 0.07); }
   /** O assobio curtinho da capivara. */
   cuic(): void { this.nota(980, 1650, 0.11, 0.08); this.nota(1500, 1050, 0.13, 0.06, 'sine', 0.1); }
   /** Barriguinha roncando de fome. */
-  ronco(): void { [0, 0.22, 0.5].forEach((a, i) => this.nota(150 + i * 25, 95, 0.26, 0.14, 'triangle', a)); }
+  ronco(): void { this.fx('ronca', 0.9); }
   /** Arrotinho de quem comeu demais. */
-  arroto(): void { this.nota(190, 120, 0.3, 0.14, 'sawtooth'); this.nota(130, 90, 0.16, 0.08, 'triangle', 0.24); }
+  arroto(): void { this.fx('arroto', 0.8); }
   brilho(): void { [1568, 2093, 2637].forEach((f, i) => this.nota(f, f, 0.22, 0.04, 'sine', i * 0.07)); }
-  mastiga(): void { for (let i = 0; i < 4; i++) this.chiado(0.07, 1900, 0.35, i * 0.28); }
+  /** Uma dentada, com o som da comida: crocante, folha, suculenta, macia ou gelada. */
+  morde(tipo: string, n: number): void {
+    const v = 0.96 + Math.random() * 0.1;
+    if (tipo === 'croc') this.fx(`croc${(n % 3) + 1}`, 0.95, v);
+    else if (tipo === 'folha') this.fx(n % 2 ? 'folha2' : 'folha1', 0.9, v);
+    else if (tipo === 'suco') { this.fx('suco', 0.8, v * 1.1); this.fx(n % 2 ? 'mole2' : 'folha2', 0.55, v); }
+    else if (tipo === 'gelo') { this.fx(n % 2 ? 'chupa' : 'lambe', 0.8, v); if (n === 1) this.fx('croc3', 0.4, 1.25, 0.05); }
+    else this.fx(n % 2 ? 'mole2' : 'mole1', 0.9, v);
+  }
+  /** Mastigadinhas de boca fechada, entre uma dentada e outra. */
+  mastiga(tipo: string, atraso = 0): void { this.fx(tipo === 'croc' || tipo === 'folha' ? 'folha2' : 'mole2', 0.38, 0.9 + Math.random() * 0.2, atraso); }
+  engole(): void { this.fx('engole', 0.8, 1.1); }
   bolha(): void { this.nota(380 + Math.random() * 300, 900 + Math.random() * 400, 0.09, 0.05); }
-  agua(): void { this.chiado(0.35, 2600, 0.12); }
+  agua(): void { this.fx(Math.random() < 0.5 ? 'agua1' : 'agua3', 0.45, 0.95 + Math.random() * 0.2); }
+  mergulho(): void { this.fx('agua2', 0.9); }
+  esfrega(): void { this.fx('esponja', 0.7, 0.95 + Math.random() * 0.15); }
+  mato(): void { this.fx('mato1', 0.7, 0.95 + Math.random() * 0.15); }
   moeda(): void { this.nota(990, 990, 0.07, 0.07, 'triangle'); this.nota(1320, 1320, 0.16, 0.07, 'triangle', 0.07); }
   nao(): void { this.nota(320, 210, 0.2, 0.08, 'triangle'); }
   pulo(): void { this.nota(330, 720, 0.18, 0.07); }
