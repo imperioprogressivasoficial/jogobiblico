@@ -11,6 +11,8 @@ import { lerAjustes, telaAjustes } from './ajustes';
 import FALAS from './falas.json';
 import { aoBaixar } from './baixa';
 import { Estudio } from './estudio';
+import { Festas } from './festas/festas';
+import { festaDoDia } from './festas/temas';
 import { Filme } from './filme';
 import { ACABA, DENTADAS, Mordida, polpa } from './mordida';
 import { I } from './icones';
@@ -63,6 +65,7 @@ sol.shadow.normalBias = 0.03;
 cena.add(ceu, sol, sol.target);
 
 let cenarios: ReturnType<typeof montar>;
+let festas: Festas | null = null;
 let lugar: Lugar = 'cozinha';
 let dormindo = false;
 let escuro = 0;
@@ -516,6 +519,7 @@ function vai(l: Lugar): void {
   Object.assign(sol.shadow.camera, { left: -3.6 * k, right: 3.6 * k, top: 4 * k, bottom: -2.8 * k, far: 16 * k });
   sol.shadow.camera.updateProjectionMatrix();
   rua?.chega();
+  festas?.chega(l);
   if (l === 'banho' && entrando) capi.raiz.position.y = 2.6;
   capi.molhado = 0;
   veste();
@@ -590,7 +594,7 @@ function abreLoja(): void {
   if (dormindo) acorda();
   const j = $('#janela');
   j.className = 'on';
-  j.innerHTML = `<div class="cartao"><button class="redondo fechar" aria-label="Fechar">${I.fechar}</button><h2>Roupinhas</h2><div class="saldo">${I.moeda}<b>${e.moedas}</b></div><div class="abas">${([['cabeca', 'Cabeça'], ['corpo', 'Camisetas'], ['rosto', 'Óculos']] as [Parte, string][]).map(([p, n]) => `<button data-aba="${p}" class="${p === aba ? 'ativo' : ''}">${n}</button>`).join('')}</div><div class="grade">${ROUPAS.filter((r) => r.parte === aba).map((r) => {
+  j.innerHTML = `<div class="cartao"><button class="redondo fechar" aria-label="Fechar">${I.fechar}</button><h2>Roupinhas</h2><div class="saldo">${I.moeda}<b>${e.moedas}</b></div><div class="abas">${([['cabeca', 'Cabeça'], ['corpo', 'Camisetas'], ['rosto', 'Óculos']] as [Parte, string][]).map(([p, n]) => `<button data-aba="${p}" class="${p === aba ? 'ativo' : ''}">${n}</button>`).join('')}</div><div class="grade">${ROUPAS.filter((r) => r.parte === aba && (!r.festa || e.tem.includes(r.id))).map((r) => {
     const preso = r.nivel > nivel(e.xp);
     const tem = e.tem.includes(r.id);
     const usa = e.usa[r.parte] === r.id;
@@ -733,7 +737,7 @@ async function entra(id: string): Promise<void> {
   pinta();
   if (!e.nome) { escolheSexo(); return; }
   comecaJogo();
-  void fala('saudade');
+  void fala((festas?.saudacao() ?? 'saudade') as never);
 }
 function escolheSexo(): void {
   const j = cartaoBaixo(`<h2>Menina ou menino?</h2><div class="dois"><button data-s="menina" class="menina">Menina</button><button data-s="menino" class="menino">Menino</button></div><button class="acao verde" id="b-seguir"><span>Continuar</span></button>`);
@@ -817,6 +821,7 @@ function comecaJogo(): void {
   foco(false);
   fechaJanela();
   veste();
+  festas?.chega(lugar);
   pinta();
   void chamaAmigos();
   if (e.aprendeu) return;
@@ -987,7 +992,7 @@ function tocaPredio(): void {
     const [x, z, y] = PREDIOS[k];
     return raio.ray.intersectsBox(new THREE.Box3(new THREE.Vector3(x - 1.2, 0, z - 1), new THREE.Vector3(x + 1.2, y, z + 1)));
   }).sort((a, b) => PREDIOS[b][1] - PREDIOS[a][1])[0];
-  if (perto) rua?.segue(perto);
+  if (perto) rua?.segue(perto); else festas?.toca(raio);
 }
 function solto(ev: PointerEvent): void {
   if (!apertado) return;
@@ -1007,7 +1012,7 @@ function solto(ev: PointerEvent): void {
   }
   if (!toque || jogo || dormindo || (ev.target as HTMLElement).id !== 'tela') return;
   if (lugar === 'vila') { tocaPredio(); return; }
-  if (!encosta()) tocaAmigo();
+  if (!encosta()) { if (!tocaAmigo()) festas?.toca(raio); }
   else {
     if (!capi.ocupada) void fala(um('papo1', 'papo2', 'papo3', 'papo4', 'carinho1', 'carinho3'));
     capi.pular();
@@ -1353,6 +1358,7 @@ function passo(dt: number): void {
   ceu.color.setRGB(1 - escuro * 0.45, 1 - escuro * 0.35, 1);
   $('#noite').style.opacity = String(escuro);
   if (lugar === 'quarto') ((cenarios.quarto.grupo.getObjectByName('vidro') as THREE.Mesh).material as THREE.MeshBasicMaterial).color.setRGB(1 - escuro * 0.85, 1 - escuro * 0.8, 1 - escuro * 0.55);
+  festas?.passo(dt);
   if (dormindo) {
     zz -= dt;
     if (zz <= 0) {
@@ -1415,6 +1421,7 @@ $('#b-ajustes').onclick = () => {
     prova: (c) => { if (c === 'voz') void fala('oi'); else if (c === 'efeitos') som.cuic(); },
     troca: () => { if (!recomeca) gravar(e); location.reload(); },
     apagou: (id) => { if (id === jogador) recomeca = true; },
+    temas: () => { if (recomeca) location.reload(); else festas?.painel(); },
   });
 };
 /** Botão "voltar" do Android. Devolve falso quando já é hora de sair do jogo. */
@@ -1446,6 +1453,10 @@ async function inicia(): Promise<void> {
   for (const l of MENU) $<HTMLImageElement>(`nav [data-lugar=${l}] img`).src = fotos[`i_${l}`];
   $<HTMLImageElement>('#b-loja img').src = fotos.i_loja;
   $<HTMLImageElement>('#b-fase img').src = fotos.laranja;
+  festas = new Festas({
+    cena, tela, cenarios, capi, e, som, sol, ceu, fotos, fala: (id) => fala(id as never), brilhos, veste, bandeja, salva: () => gravar(e), fecha: fechaJanela, leve: () => leve,
+    faisca: (p) => solta('brilho', p.clone(), 0.04 + Math.random() * 0.04, v3(sorte(1.6), 0.8 + Math.random(), 0.5), 1, 1.4), ocupado: () => !!jogo || inicio || dormindo,
+  });
   rua = passeio({
     e, som, capi, cena, cam, amigos, fotos, premio, coracoes, aviso, vai, passa: (f: () => unknown, l: Lugar) => cortina(f, 0, l), bandeja, pinta, fechaJanela, enquadra, ora, abreLoja,
     fala: (id, quem, semBalao) => fala(id, quem as Quem, semBalao), alegra: (q) => ganha('alegria', q), onde: () => lugar, salva: () => gravar(e),
@@ -1494,4 +1505,4 @@ function retrato(id: string, tom = 0xffefcf, lado = 420, alto = 1.3, longe = 6.6
   enquadra();
   return url;
 }
-if (import.meta.env.DEV || new URLSearchParams(location.search).has('teste')) Object.assign(window, { __capi: { fotos, cortina, comeJa: (id: string) => { comida = COMIDAS.find((c) => c.id === id)!; segurando = modelo(`c_${id}`, 0.42); segurando.rotation.set(0.25, -0.4, 0); cena.add(segurando); come(); }, som, e, capi, cam, passo, vai, amigos, agir: (a: Ato) => capi.agir(a), fala, veste, chamaAmigos, premio, rua: () => rua, desenha: (v: boolean) => { semDesenho = !v; }, retrato, jogo: () => jogo, filme: () => filme, rend, cena } });
+if (import.meta.env.DEV || new URLSearchParams(location.search).has('teste')) Object.assign(window, { __capi: { fotos, cortina, comeJa: (id: string) => { comida = COMIDAS.find((c) => c.id === id)!; segurando = modelo(`c_${id}`, 0.42); segurando.rotation.set(0.25, -0.4, 0); cena.add(segurando); come(); }, som, e, capi, cam, passo, vai, amigos, agir: (a: Ato) => capi.agir(a), fala, veste, chamaAmigos, premio, rua: () => rua, festas: () => festas, festaDoDia, desenha: (v: boolean) => { semDesenho = !v; }, retrato, jogo: () => jogo, filme: () => filme, rend, cena } });

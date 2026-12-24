@@ -21,7 +21,7 @@ export function lerAjustes(): Ajustes {
 }
 const guarda = (a: Ajustes) => { try { localStorage.setItem(CHAVE, JSON.stringify(a)); } catch { /* navegação privada */ } };
 
-export function telaAjustes(m: { som: Som; fecha(): void; prova(c: Canal): void; troca(): void; apagou(id: string): void }): void {
+export function telaAjustes(m: { som: Som; fecha(): void; prova(c: Canal): void; troca(): void; apagou(id: string): void; temas(): void }): void {
   const { som } = m;
   const j = document.querySelector<HTMLElement>('#janela')!;
   const cartao = (html: string, volta?: () => void) => {
@@ -32,7 +32,7 @@ export function telaAjustes(m: { som: Som; fecha(): void; prova(c: Canal): void;
   const clica = (q: string, f: () => void) => { j.querySelector<HTMLElement>(q)!.onclick = () => { som.toque(); f(); }; };
 
   function principal(): void {
-    cartao(`<h2>Configurações</h2>${CANAIS.map(([c, nome, icone]) => `<div class="canal" data-canal="${c}"><span class="ic">${icone}</span><label for="v-${c}">${nome}</label><button class="chave" role="switch" aria-label="${nome}"><i></i></button><input id="v-${c}" type="range" min="5" max="100" step="5" aria-label="Volume: ${nome}"></div>`).join('')}<button class="acao azul" id="b-trocar"><span>Trocar de jogador</span></button><button class="texto" id="b-pais">Área dos pais</button>`);
+    cartao(`<h2>Configurações</h2>${CANAIS.map(([c, nome, icone]) => `<div class="canal" data-canal="${c}"><span class="ic">${icone}</span><label for="v-${c}">${nome}</label><button class="chave" role="switch" aria-label="${nome}"><i></i></button><input id="v-${c}" type="range" min="5" max="100" step="5" aria-label="Volume: ${nome}"></div>`).join('')}<button class="acao ouro" id="b-temas"><span>Temas</span></button><button class="acao azul" id="b-trocar"><span>Trocar de jogador</span></button><button class="texto" id="b-pais">Área dos pais</button>`);
     for (const [c] of CANAIS) {
       const d = j.querySelector<HTMLElement>(`[data-canal=${c}]`)!;
       const chave = d.querySelector<HTMLElement>('.chave')!;
@@ -50,6 +50,7 @@ export function telaAjustes(m: { som: Som; fecha(): void; prova(c: Canal): void;
       barra.onchange = () => m.prova(c);
       pinta();
     }
+    clica('#b-temas', m.temas);
     clica('#b-trocar', m.troca);
     clica('#b-pais', porta);
   }

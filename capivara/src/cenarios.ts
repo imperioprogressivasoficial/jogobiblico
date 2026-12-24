@@ -4,6 +4,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 
 import { casaPadrao, PAREDES } from './dados';
+import { roupaFesta } from './festas/festas';
 import * as Vila from './vila';
 
 export type Lugar = 'cozinha' | 'banho' | 'quarto' | 'quintal' | 'vila' | 'igreja' | 'escola' | 'mercado';
@@ -87,6 +88,7 @@ export function modelo(nome: string, tam = 1, x = 0, y = 0, z = 0, giro = 0): TH
 export function roupa(id: string): THREE.Object3D {
   const g = new THREE.Group();
   const mat = (color: number, roughness = 0.8) => new THREE.MeshStandardMaterial({ color, roughness });
+  if (id.startsWith('festa_')) g.add(roupaFesta(id));
   if (id === 'coroa') g.add(modelo('coroa', 0.52, 0, -0.07, 0));
   if (id.startsWith('passadeira')) {
     const tipo = id.slice(11);
