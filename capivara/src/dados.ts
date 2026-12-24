@@ -13,7 +13,6 @@ export const COMIDAS = [
 export type Parte = 'cabeca' | 'corpo' | 'rosto';
 /** `nivel`: a partir de quando aparece para comprar. */
 export const ROUPAS: { id: string; parte: Parte; nome: string; preco: number; nivel: number }[] = [
-  { id: 'laranja', parte: 'cabeca', nome: 'Laranjinha', preco: 0, nivel: 1 },
   { id: 'passadeira_laco', parte: 'cabeca', nome: 'Passadeira de laço', preco: 25, nivel: 1 },
   { id: 'passadeira_flor', parte: 'cabeca', nome: 'Passadeira de flor', preco: 40, nivel: 2 },
   { id: 'toalha', parte: 'cabeca', nome: 'Toalhinha', preco: 30, nivel: 2 },
@@ -152,7 +151,7 @@ export const FASES = [{ nivel: 1, menina: 'Bebê', menino: 'Bebê' }, { nivel: 3
 export const fase = (xp: number) => (nivel(xp) >= FASES[2].nivel ? 2 : nivel(xp) >= FASES[1].nivel ? 1 : 0);
 export const MEDIDAS: Medida[] = ['fome', 'banho', 'alegria', 'sono'];
 
-const novo = (): Estado => ({ nome: '', sexo: 'menina', cor: '', aprendeu: false, moedas: 40, xp: 0, fome: 45, banho: 40, alegria: 60, sono: 70, peso: 0, tem: ['laranja'], usa: { cabeca: '', corpo: '', rosto: '' }, orou: '', casa: casaPadrao(), garagem: [], veiculo: '', despensa: {}, hoje: { dia: '', feitos: [] }, recorde: 0, quando: Date.now() });
+const novo = (): Estado => ({ nome: '', sexo: 'menina', cor: '', aprendeu: false, moedas: 40, xp: 0, fome: 45, banho: 40, alegria: 60, sono: 70, peso: 0, tem: [], usa: { cabeca: '', corpo: '', rosto: '' }, orou: '', casa: casaPadrao(), garagem: [], veiculo: '', despensa: {}, hoje: { dia: '', feitos: [] }, recorde: 0, quando: Date.now() });
 
 export function ler(): Estado {
   try {
@@ -161,8 +160,10 @@ export function ler(): Estado {
     const e = { ...novo(), ...s };
     for (const m of MEDIDAS) e[m] = Number.isFinite(e[m]) ? e[m] : 50;
     if (!Number.isFinite(e.peso)) e.peso = 0;
-    if (!Array.isArray(e.tem)) e.tem = ['laranja'];
+    if (!Array.isArray(e.tem)) e.tem = [];
     if (!e.usa || typeof e.usa !== 'object') e.usa = novo().usa;
+    e.tem = e.tem.filter((x) => x !== 'laranja');
+    if (e.usa.cabeca === 'laranja') e.usa.cabeca = ''; // a laranja saiu da cabeça de vez
     e.casa = { ...casaPadrao(), ...(s.casa ?? {}) };
     if (!Array.isArray(e.garagem)) e.garagem = [];
     if (!e.despensa || typeof e.despensa !== 'object') e.despensa = {};

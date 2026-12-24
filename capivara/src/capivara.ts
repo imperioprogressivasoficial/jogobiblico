@@ -70,6 +70,11 @@ export class Capivara {
   private fechados: THREE.Mesh[] = [];
   private sorriso!: THREE.Mesh;
   private boca!: THREE.Group;
+  private sobrancelhas: THREE.Group[] = [];
+  private readonly laco = laco(0xff4f8a, 0xd92b62);
+  private readonly gravata = laco(0x2f8fe8, 0x1d67b8);
+  private semChapeu = true;
+  private semCamisa = true;
   private t = 0;
   private piscar = 2;
   private mastigando = 0;
@@ -172,8 +177,19 @@ export class Capivara {
     this.geo.setAttribute('color', new THREE.BufferAttribute(Float32Array.from(b, (v) => (v / 255) ** 2), 3));
   }
 
-  /** Menina tem cílios. */
-  set menina(sim: boolean) { this.cilios.forEach((c) => { c.visible = sim; }); }
+  /** Menina: cílios, sobrancelha fininha e laço rosa. Menino: sobrancelha grossa, topete arrepiado e gravatinha azul. */
+  set menina(sim: boolean) {
+    this.cilios.forEach((c) => { c.visible = sim; });
+    this.sobrancelhas.forEach((s) => s.children.forEach((c, i) => { c.visible = (i === 0) === sim; }));
+    [this.laco, this.gravata].forEach((o, i) => { o.userData.dela = (i === 0) === sim; });
+    this.enfeita();
+  }
+  /** O laço sai quando ela põe chapéu, e a gravatinha sai com a camiseta. */
+  enfeita(chapeu = this.semChapeu, camisa = this.semCamisa): void {
+    [this.semChapeu, this.semCamisa] = [chapeu, camisa];
+    this.laco.visible = !!this.laco.userData.dela && chapeu;
+    this.gravata.visible = !!this.gravata.userData.dela && camisa;
+  }
 
   agir(nome: Ato): void { if (this.orando <= 0 && (!this.ato || nome === 'gira')) this.ato = { nome, t: 0 }; }
   get agindo(): boolean { return this.ato !== null; }
@@ -293,6 +309,18 @@ export class Capivara {
         this.cilios.push(c);
       }
       poe(olho, x, y, z + 0.022);
+      if (this.especie === 'capi') {
+        const s = new THREE.Group();
+        const risca = (r: number, larg: number, alto: number) => new THREE.Mesh(new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(new THREE.Vector3(-larg, -alto, -0.02), new THREE.Vector3(0, alto * 1.5, 0.02), new THREE.Vector3(larg, -alto, -0.02)), 18, r, 10), linha);
+        const [fina, grossa] = [risca(0.0125, 0.075, 0.02), risca(0.029, 0.082, 0.016)];
+        for (const l of [1, -1]) { const p = new THREE.Mesh(new THREE.SphereGeometry(0.029, 12, 10), linha); p.position.set(0.082 * l, -0.016, -0.02); grossa.add(p); }
+        s.add(fina, grossa);
+        s.rotation.order = 'YXZ';
+        s.rotation.y = 0.34 * lado;
+        poe(s, x, y + 0.2, frente(x, y + 0.2) + 0.028);
+        s.userData.y = s.position.y;
+        this.sobrancelhas.push(s);
+      }
       this.olhos.push(olho);
       const arco = new THREE.Mesh(new THREE.TorusGeometry(0.09, 0.019, 10, 24, Math.PI * 0.8), linha);
       arco.rotation.set(0, 0.34 * lado, Math.PI * 0.1);
@@ -337,6 +365,15 @@ export class Capivara {
     this.boca.add(dentro, lingua);
     poe(this.boca, 0, 1.115, frente(0, 1.115) - 0.012);
     this.boca.visible = false;
+    if (this.especie === 'capi') {
+      this.laco.scale.setScalar(0.92);
+      poe(this.laco, 0.3, 1.8, frente(0.3, 1.74) - 0.05);
+      this.laco.rotation.set(-0.25, 0.3, -0.5);
+      this.gravata.scale.setScalar(0.88);
+      this.gravata.position.set(0, 0.9 - PIVOS[8][1], frente(0, 0.9) + 0.05 - PIVOS[8][2]);
+      this.gravata.rotation.x = -0.12;
+      this.ossos[8].add(this.gravata);
+    }
     poe(this.topo, 0, 1.9, -0.02);
     poe(this.olhosAcessorio, 0, 1.475, frente(0.2, 1.475) + 0.09);
   }
@@ -447,6 +484,14 @@ export class Capivara {
       a.scale.y = dorme ? -0.7 : 0.75;
       a.position.y = this.tr.olho[1] - PIVOS[1][1] + (dorme ? 0.03 : -0.035);
     });
+    const alegre = f.feliz > 0.4 || bocao > 0.3;
+    this.sobrancelhas.forEach((s, i) => {
+      const l = i ? -1 : 1;
+      const sobe = triste ? 0.012 : alegre ? 0.03 : f.recusa > 0.4 ? -0.02 : this.falando > 0 ? 0.014 * Math.sin(t * 5) : 0;
+      const gira = (triste ? -0.32 : f.recusa > 0.4 ? 0.3 : alegre ? -0.06 : 0) * l;
+      s.position.y += (s.userData.y + sobe - s.position.y) * k(12);
+      s.rotation.z += (gira - s.rotation.z) * k(12);
+    });
     const conversa = this.falando > 0 ? 0.18 + 0.5 * Math.abs(Math.sin(t * 9.5) * Math.sin(t * 5.3 + 1)) : 0;
     const alvo = Math.max(conversa, bocao, this.abrindo, mast * 0.55, arco > 0.1 ? 0.8 : 0, this.carinho > 0 ? 0.3 : 0);
     this.bocaAberta += (alvo - this.bocaAberta) * k(20);
@@ -454,6 +499,23 @@ export class Capivara {
     this.boca.scale.set(0.75 + this.bocaAberta * 0.35, Math.max(0.05, this.bocaAberta), 1);
     this.sorriso.scale.y = 1;
   }
+}
+
+/** Lacinho: o da orelha dela e a gravatinha dele. */
+function laco(cor: number, escuro: number): THREE.Group {
+  const g = new THREE.Group();
+  const m = (color: number) => new THREE.MeshStandardMaterial({ color, roughness: 0.55 });
+  const [claro, dobra] = [m(cor), m(escuro)];
+  for (const l of [1, -1]) {
+    const a = new THREE.Mesh(new THREE.SphereGeometry(0.13, 22, 16), claro);
+    a.scale.set(1, 0.8, 0.5); a.position.x = 0.125 * l; a.rotation.z = 0.32 * l;
+    const b = new THREE.Mesh(new THREE.SphereGeometry(0.07, 16, 12), dobra);
+    b.scale.set(1, 0.55, 0.4); b.position.set(0.12 * l, 0, 0.052); b.rotation.z = 0.32 * l;
+    g.add(a, b);
+  }
+  g.add(new THREE.Mesh(new THREE.SphereGeometry(0.055, 18, 14), dobra));
+  g.traverse((o) => { o.castShadow = true; });
+  return g;
 }
 
 /** Dá coluna e cotovelo: divide o peso do corpo entre quadril e peito, e o do braço entre braço e antebraço. */

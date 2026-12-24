@@ -31,10 +31,10 @@ function espalha(pai: Element, fotos: string[], n: number, tam: number): { el: H
 }
 
 /** Coisas caindo de cima até cobrir, e depois caindo para fora. */
-function chuva(c: HTMLElement, som: Som, fundo: string, fotos: string[], n = 20): Partes {
+function chuva(c: HTMLElement, som: Som, fundo: string, fotos: string[], n = 22): Partes {
   const pano = caixa(c, `p-pano ${fundo}`);
   const h = innerHeight;
-  const g = espalha(c, fotos, n, Math.min(150, Math.max(innerWidth, 300) * 0.31));
+  const g = espalha(c, fotos, n, Math.min(210, Math.max(innerWidth, 300) * 0.43));
   return {
     entra: () => {
       som.fx('sopro', 0.8, 0.9);
@@ -120,13 +120,13 @@ function noite(c: HTMLElement, som: Som, lua: string, estrela: string): Partes {
 function folhas(c: HTMLElement, som: Som, arbustos: string[], flores: string[]): Partes {
   const lados = [-1, 1].map((lado) => {
     const p = caixa(c, `p-mata ${lado < 0 ? 'esq' : 'dir'}`);
-    const n = 9;
+    const n = 10;
     for (let i = 0; i < n * 2; i++) {
-      const t = acaso(36, 50);
+      const t = acaso(58, 72);
       const longe = i < n;
-      caixa(p, 'p-fig', { width: `${t}vmin`, height: `${t}vmin`, top: `${((i % n) / (n - 1)) * 100 - 12}%`, [lado < 0 ? 'right' : 'left']: longe ? `${acaso(-19, -13)}vmin` : `${acaso(6, 16)}vmin`, filter: longe ? 'brightness(.8)' : '' } as Partial<CSSStyleDeclaration>, `<img src="${arbustos[i % arbustos.length]}" alt="">`);
+      caixa(p, 'p-fig', { width: `${t}vmin`, height: `${t}vmin`, top: `${((i % n) / (n - 1)) * 104 - 16}%`, [lado < 0 ? 'right' : 'left']: longe ? `${acaso(-30, -24)}vmin` : `${acaso(0, 10)}vmin`, filter: `brightness(${longe ? 1.35 : 1.7}) saturate(1.1)` } as Partial<CSSStyleDeclaration>, `<img src="${arbustos[i % arbustos.length]}" alt="">`);
     }
-    for (let i = 0; i < 7; i++) { const t = acaso(13, 20); caixa(p, 'p-fig', { width: `${t}vmin`, height: `${t}vmin`, top: `${acaso(4, 88)}%`, [lado < 0 ? 'right' : 'left']: `${acaso(-4, 34)}vmin` } as Partial<CSSStyleDeclaration>, `<img src="${flores[i % flores.length]}" alt="">`); }
+    for (let i = 0; i < 9; i++) { const t = acaso(20, 30); caixa(p, 'p-fig', { width: `${t}vmin`, height: `${t}vmin`, top: `${acaso(4, 88)}%`, [lado < 0 ? 'right' : 'left']: `${acaso(-4, 34)}vmin` } as Partial<CSSStyleDeclaration>, `<img src="${flores[i % flores.length]}" alt="">`); }
     return { p, lado };
   });
   const voa = Array.from({ length: 24 }, (_, i) => caixa(c, 'p-folha', { top: `${acaso(-4, 92)}%`, left: '-12%', background: ['#8fd14f', '#4fa83d', '#ffc83d', '#ff9fc0', '#ffffff', '#c6e26b'][i % 6], width: `${acaso(14, 30)}px` }));

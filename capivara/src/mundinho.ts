@@ -243,15 +243,6 @@ export function arcoIris(perna = 1.2): THREE.Mesh<THREE.BufferGeometry, THREE.Sh
   }));
 }
 
-/** Laranja lisinha, com folha. Tem 1 de largura. */
-export function laranja(): THREE.Group {
-  const g = new THREE.Group();
-  const poe = (geo: THREE.BufferGeometry, cor: number, x: number, y: number, giro = 0) => { const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: cor, roughness: 0.5 })); m.position.set(x, y, 0); m.rotation.z = giro; m.castShadow = true; g.add(m); return m; };
-  poe(new THREE.SphereGeometry(0.5, 32, 24), 0xff8a1c, 0, 0).scale.y = 0.95;
-  poe(new THREE.CylinderGeometry(0.03, 0.045, 0.16, 8), 0x7a4a26, 0, 0.52);
-  poe(new THREE.SphereGeometry(0.2, 14, 10), 0x4fa045, 0.2, 0.57, 0.35).scale.set(1, 0.22, 0.55);
-  return g;
-}
 
 /* ---------- o nome do jogo ---------- */
 type Traco = [string, ...number[]];

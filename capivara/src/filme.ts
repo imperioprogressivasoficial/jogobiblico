@@ -2,7 +2,7 @@
  *  0 amanhece · 8 ela acorda · 12 pula no carro · 14 passeio, um amigo a cada duas batidas · 24 festa e o nome do jogo. */
 import * as THREE from 'three';
 import type { Capivara } from './capivara';
-import { CAMPO, RAIO, arcoIris, ceu, chao, clima, laranja, mundinho, nome, type Letra } from './mundinho';
+import { CAMPO, RAIO, arcoIris, ceu, chao, clima, mundinho, nome, type Letra } from './mundinho';
 import type { Som } from './som';
 import { veiculo } from './vila';
 
@@ -56,7 +56,6 @@ export class Filme {
   private readonly arco = arcoIris();
   private readonly nome: { grupo: THREE.Group; letras: Letra[] };
   private readonly carro = veiculo('corrida');
-  private readonly laranja: THREE.Object3D;
   private readonly tampa: THREE.Object3D;
   private readonly fumaca: THREE.Mesh[] = [];
   private readonly papel: THREE.InstancedMesh;
@@ -72,7 +71,6 @@ export class Filme {
     this.fora.add(this.mundo.giro, this.mundo.nuvens);
     this.mundo.giro.position.y = this.mundo.nuvens.position.y = -RAIO;
     this.fora.add(this.arco, this.nome.grupo, this.carro.obj);
-    this.laranja = laranja();
     // a laranja que voa até a câmera e troca a cena
     this.tampa = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 32), new THREE.MeshStandardMaterial({ color: 0xff9423, roughness: 0.5, emissive: 0xff8a14, emissiveIntensity: 0.35 }));
     this.cam.add(this.tampa);
@@ -84,7 +82,7 @@ export class Filme {
     this.brilhos = new THREE.InstancedMesh(new THREE.OctahedronGeometry(1), new THREE.MeshBasicMaterial({ color: 0xfff0a8 }), 72);
     this.papel.frustumCulled = this.brilhos.frustumCulled = false;
     this.fora.add(this.papel, this.brilhos);
-    this.tudo.add(this.ceu, this.fora, this.laranja, this.cam);
+    this.tudo.add(this.ceu, this.fora, this.cam);
     cena.add(this.tudo);
     cena.background = null;
     cena.fog = null;
@@ -99,7 +97,7 @@ export class Filme {
     const { som, capi, amigos } = this.m;
     const l: [number, () => void][] = [
       [0.8, () => som.passarinho()], [2.6, () => som.passarinho()], [4.6, () => som.vento(1.5)], [5.4, () => som.passarinho()],
-      [9.5, () => { som.toing(); capi.humor = 'feliz'; }],
+      [9.5, () => { som.brilho(); capi.humor = 'feliz'; capi.agir('espreguica'); }],
       [10, () => { capi.falar(3.2); void som.diz('capi_bomdia'); }],
       [10.6, () => { capi.pular(); som.cuic(); }],
       [12.1, () => { capi.pular(); som.pulo(); }], [13, () => { som.toque(); som.motor(false); }], [13.9, () => som.vento(0.8)],
@@ -108,7 +106,7 @@ export class Filme {
       [23.1, () => som.vento(0.7)],
       [24.4, () => { som.pulo(); capi.pular(); amigos.forEach((a) => a.pular()); }],
       [25.6, () => { capi.agir('danca'); amigos.forEach((a) => a.agir('danca')); }],
-      [30, () => som.toing()],
+      [30, () => som.brilho()],
       [30.5, () => { capi.falar(1.2); void som.diz('capi_titulo'); som.festa(); }],
       [30.6, () => { capi.agir('comemora'); amigos.forEach((a) => a.agir('comemora')); }],
       [FIM, () => { this.acabou(); }],
@@ -144,9 +142,11 @@ export class Filme {
 
   passo(dt: number): void {
     if (!this.rodando) { clima(this.ceu).t.value += dt; return; }
-    // o relógio é o da música: imagem e som nunca se separam
+    // o relógio é o da música, mas ele anda aos saltinhos no celular: a imagem segue lisa e vai se acertando com ele
     const r = this.t < FIM * BATIDA ? this.m.som.relogio() : -1;
-    const novo = r >= 0 && r > this.t - 0.3 ? Math.max(this.t, r) : this.t + Math.min(dt, 0.1);
+    const segue = this.t + Math.min(dt, 0.1);
+    const longe = r - segue;
+    const novo = r < 0 || longe < -0.3 ? segue : longe > 0.25 ? r : Math.max(this.t, segue + longe * Math.min(1, dt * 2.5));
     const d = novo - this.t;
     this.t = novo;
     const b = this.t / BATIDA;
@@ -160,11 +160,10 @@ export class Filme {
     if (this.cam.fov !== f) { this.cam.fov = f; this.cam.updateProjectionMatrix(); }
   }
 
-  private camera(c: number[], treme = 0): void {
-    const x = treme * Math.sin(this.t * 91), y = treme * Math.sin(this.t * 73 + 1);
-    this.cam.position.set(c[0] + x, c[1] + y, c[2]);
+  private camera(c: number[]): void {
+    this.cam.position.set(c[0], c[1], c[2]);
     this.cam.up.set(0, 1, 0);
-    this.cam.lookAt(c[3] + x, c[4] + y, c[5]);
+    this.cam.lookAt(c[3], c[4], c[5]);
   }
 
   private luz(forca: number, cor: number, x: number, y: number, z: number, alcance: number, ambiente: number): void {
@@ -199,7 +198,6 @@ export class Filme {
     this.fora.visible = !quartoAgora;
     this.ceu.visible = !quartoAgora;
     this.carro.obj.visible = b >= 12 && b < 24;
-    this.laranja.visible = false;
     this.nome.grupo.visible = this.arco.visible = b >= 24;
     this.papel.visible = b > 30 && b < 46;
     this.brilhos.visible = b >= 26 && b < 33;
@@ -220,25 +218,17 @@ export class Filme {
       this.luz(lerp(0.75, 1, dia), dia < 0.5 ? 0xffc890 : 0xfff1dc, lerp(5, -4, dia), lerp(4, 9, dia), lerp(-2, 8, dia), 8, lerp(0.62, 1, dia));
       this.camera(trilha(b, [[0, 0, 6.2, 27, 0, 3.6, 0], [2.6, 0.4, 5.2, 21, 0, 2.1, 0], [5.4, -0.3, 2.3, 8.8, -1.4, 0.95, 0], [8, -1.45, 0.72, 2.0, -1.62, 0.6, 0]]));
     } else if (b < 12) {
-      /* 2. dorme, a laranja cai na cabeça e ela acorda feliz */
+      /* 2. dorme, o sol entra pela janela e ela acorda feliz */
       this.lente(45);
       const acorda = suave(b, 9.5, 10.3);
       if (b < 9.5) capi.humor = 'dormindo';
       this.luz(lerp(0.34, 1, acorda), 0xfff0d8, lerp(3.4, -2.6, acorda), 5.2, 4.6, 4, lerp(0.5, 1, acorda));
       const q = (b - 9.5) * BATIDA;
-      const k = mola(q, 0.22);
+      const k = mola(q, 0.3) * -0.35;
       r.position.set(0, 0, 0);
       r.scale.set(1 + k * 0.5, 1 - k, 1 + k * 0.5);
-      if (b > 8.7) {
-        this.laranja.visible = true;
-        this.laranja.scale.setScalar(0.34);
-        const p = this.laranja.position;
-        if (q < 0) p.set(0.02, 2.15 + 9 * q * q, 0.1);
-        else p.set(0.02 + q * 1.5, 2.15 + q * 3.1 - 6 * q * q, 0.1 + q * 1.4);
-        this.laranja.rotation.set(q * 5, 0, -q * 7);
-      }
-      capi.olhar.set(q > 0 && q < 0.5 ? 0.5 : 0, q > 0 && q < 0.4 ? 0.9 : 0);
-      this.camera(trilha(b, [[8, 0.75, 1.62, 3.7, 0, 1.42, 0], [9.5, 0.5, 1.62, 3.3, 0, 1.5, 0], [10.4, 0.1, 1.6, 4.5, 0, 1.3, 0], [12, -0.25, 1.5, 4.9, 0, 1.25, 0]]), 0.05 * Math.max(0, mola(q, 1)));
+      if (q > 0 && q < 1) capi.olhar.set(0.35, 0.55); else capi.olhar.set(0, 0);
+      this.camera(trilha(b, [[8, 0.75, 1.62, 3.7, 0, 1.42, 0], [9.5, 0.5, 1.62, 3.3, 0, 1.5, 0], [10.4, 0.1, 1.6, 4.5, 0, 1.3, 0], [12, -0.25, 1.5, 4.9, 0, 1.25, 0]]));
     } else if (b < 24) {
       /* 3 e 4. pula no carro e sai pelo mundo; os amigos entram no ritmo */
       this.lente(50);
@@ -254,7 +244,7 @@ export class Filme {
       const z = 0.35;
       const pouso = (b - 13) * BATIDA;
       const k = mola(pouso, 0.3);
-      const sacode = v * Math.abs(Math.sin(this.t * 19)) * 0.025;
+      const sacode = v * (0.5 + 0.5 * Math.sin(this.t * 4.6)) * 0.02; // balanço macio, sem tremer
       const c = this.carro.obj;
       const empina = -0.3 * suave(b, 13.5, 14) * (1 - suave(b, 14.1, 14.8));
       c.position.set(x, chao(x, z) + 0.03 + sacode, z);
@@ -279,7 +269,7 @@ export class Filme {
       this.camera(trilha(b, [
         [12, 1.7, 1.15, 6.6, -0.75, 0.85, 0.2], [13, 1.5, 0.95, 5.6, -0.2, 0.75, 0.2], [14.2, 0.75, 0.62, 4.6, 0, 0.6, 0.2],
         [16, -0.9, 0.95, 5.6, 0, 0.72, 0.3], [18, 0.5, 1.2, 6.2, 0, 0.7, 0.2], [20, 1.6, 1.6, 6.4, 0, 0.62, 0], [22, 0.5, 1.8, 6.8, 0, 0.6, 0], [24, 0, 1.6, 6.4, 0, 0.65, 0],
-      ]), 0.012 * v);
+      ]));
       // poeirinha das rodas
       this.fumaca.forEach((f, i) => {
         const ida = ((b * 1.7 + i / this.fumaca.length * 4) % 4) / 4;
@@ -301,7 +291,7 @@ export class Filme {
       const f = this.final;
       const respira = Math.sin((b - 24) * 0.28) * 0.12 * suave(b, 30, 36);
       const nb = (b - 30) * BATIDA;
-      this.camera(trilha(b, [[24, 0, 0.35, f.d * 0.8, 0, 1.15, 0], [26, 0, 0.8, f.d * 0.92, 0, f.y * 0.95, 0], [30, 0, f.y + 0.12, f.d, 0, f.y, 0], [31, 0, f.y + 0.12, f.d, 0, f.y, 0]]).map((c, i) => c + (i === 0 ? respira : 0)), 0.03 * Math.max(0, mola(nb, 1)));
+      this.camera(trilha(b, [[24, 0, 0.35, f.d * 0.8, 0, 1.15, 0], [26, 0, 0.8, f.d * 0.92, 0, f.y * 0.95, 0], [30, 0, f.y + 0.12, f.d, 0, f.y, 0], [31, 0, f.y + 0.12, f.d, 0, f.y, 0]]).map((c, i) => c + (i === 0 ? respira : 0)));
       this.arco.material.uniforms.ate.value = suave(b, 24.4, 27);
       const pulo = (o: THREE.Object3D, [x, z, s]: [number, number, number], atraso: number, volta: number) => {
         const q = entre(b, 24.3 + atraso, 25.5 + atraso);
@@ -313,18 +303,9 @@ export class Filme {
       pulo(r, RODA.capi, 0, 1);
       const bate = mola(nb, 0.2);
       if (nb > 0) r.scale.set(0.78 * (1 + bate * 0.5), 0.78 * (1 - bate), 0.78 * (1 + bate * 0.5));
-      capi.olhar.set(0, b > 28.6 && b < 30 ? 0.9 : 0.05);
+      capi.olhar.set(0, 0.05);
       let i = 0;
       for (const [id, a] of amigos) { a.raiz.visible = true; a.assento.set(0, 0, 0); pulo(a.raiz, RODA[id], 0.12 + 0.12 * i++, 0); a.olhar.set(-Math.sign(RODA[id][0]) * 0.35, 0.05); }
-      // a laranja volta e pousa na cabeça, agora de vez
-      if (b > 28.4) {
-        const cabeca = capi.topo.getWorldPosition(new THREE.Vector3());
-        this.laranja.visible = true;
-        this.laranja.scale.setScalar(0.25);
-        const cai = Math.min(0, nb);
-        this.laranja.position.set(cabeca.x, cabeca.y + 0.07 + 6.5 * cai * cai, cabeca.z);
-        this.laranja.rotation.set(0, 0.4, cai * 5);
-      }
       this.nome.letras.forEach((l, n) => {
         const bl = 26 + n / 2;
         const q = (b - bl) * BATIDA;

@@ -87,7 +87,6 @@ export function modelo(nome: string, tam = 1, x = 0, y = 0, z = 0, giro = 0): TH
 export function roupa(id: string): THREE.Object3D {
   const g = new THREE.Group();
   const mat = (color: number, roughness = 0.8) => new THREE.MeshStandardMaterial({ color, roughness });
-  if (id === 'laranja') g.add(modelo('c_laranja', 0.3, 0, -0.01, 0));
   if (id === 'coroa') g.add(modelo('coroa', 0.52, 0, -0.07, 0));
   if (id.startsWith('passadeira')) {
     const tipo = id.slice(11);
