@@ -90,7 +90,7 @@ export class Filme {
     cena.fog = null;
     for (const a of m.amigos.values()) { cena.add(a.raiz); a.humor = 'feliz'; }
     this.fila = this.roteiro();
-    this.mede(innerWidth / innerHeight);
+    this.mede(0.5);
     this.quadro(0);
   }
 
@@ -374,6 +374,7 @@ export class Filme {
     this.ceu.position.copy(this.cam.position);
     const flash = b < 1.2 ? 1 - suave(b, 0, 1.2) : Math.max(suave(b, 7.3, 7.95) * (1 - suave(b, 8.05, 9)), suave(b, 11.75, 12) * (1 - suave(b, 12, 12.5)) * 0.9);
     clarao.style.opacity = this.rodando || b >= FIM ? String(flash) : '0';
+    clarao.hidden = clarao.style.opacity === '0'; // o iPhone pinta as barras da tela com a cor dele
     clarao.style.background = b < 2 ? '#1c1d4a' : '#fff4d6';
   }
 
@@ -439,6 +440,7 @@ export class Filme {
     sol.target.position.set(0, 0.8, 0);
     Object.assign(sol.shadow.camera, { near: 0.5, far: 16 });
     clarao.style.opacity = '0';
+    clarao.hidden = true;
   }
   /** Peças vindas dos pacotes são usadas em outros lugares do jogo. */
   private compartilhada(o: THREE.Object3D): boolean {

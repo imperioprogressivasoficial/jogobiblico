@@ -9,6 +9,7 @@ import { LUGARES, MENU, carregarModelos, pintaCozinha, modelo, montar, roupa, ty
 import { AMIGOS, CASAS, COMIDAS, CORES, VEICULOS, MEDIDAS, ROUPAS, VERSICULOS, entrar, espiar, faltaNivel, gastar, gravar, ler, nivel, novoPerfil, perfis, type Medida, type Parte } from './dados';
 import { lerAjustes, telaAjustes } from './ajustes';
 import FALAS from './falas.json';
+import { aoBaixar } from './baixa';
 import { Filme } from './filme';
 import { I } from './icones';
 import { passeio } from './passeio';
@@ -507,8 +508,8 @@ async function comecaFilme(): Promise<void> {
   const rodar = async () => {
     j.innerHTML = '<button class="pular" id="b-pular">Pular</button>';
     $('#b-pular').onclick = () => { som.toque(); filme?.pula(); };
-    await som.prepara('capi_bomdia', 'capi_carro', 'capi_titulo');
-    som.destaque(3.2);
+    await Promise.race([som.prepara('capi_bomdia', 'capi_carro', 'capi_titulo'), new Promise((r) => setTimeout(r, 1500))]);
+    som.destaque(1.5);
     await som.abre('casa');
     if (filme) filme.rodando = true;
   };
@@ -523,10 +524,12 @@ function cortina(troca: () => void): void {
   const c = document.createElement('div');
   c.id = 'cortina';
   document.body.append(c);
-  const [aberto, fechado] = [{ width: '260vmax', height: '260vmax' }, { width: '0', height: '0' }];
-  c.animate([aberto, fechado], { duration: 320, easing: 'ease-in', fill: 'forwards' }).finished.then(() => {
+  const bola = document.createElement('i');
+  c.append(bola);
+  const [aberto, fechado] = [{ width: '150vmax', height: '150vmax' }, { width: '0', height: '0' }];
+  bola.animate([aberto, fechado], { duration: 320, easing: 'ease-in', fill: 'forwards' }).finished.then(() => {
     troca();
-    return c.animate([fechado, aberto], { duration: 420, delay: 80, easing: 'ease-out', fill: 'both' }).finished;
+    return bola.animate([fechado, aberto], { duration: 420, delay: 80, easing: 'ease-out', fill: 'both' }).finished;
   }).finally(() => c.remove());
 }
 function abertura(): void {
@@ -688,7 +691,7 @@ function apontaMao(): void {
   mao.style.left = `${r.left - u.left + r.width / 2}px`;
   mao.style.top = `${r.top + r.height / 2}px`;
   mao.style.setProperty('--dx', `${u.width / 2 - (r.left - u.left + r.width / 2)}px`);
-  mao.style.setProperty('--dy', `${innerHeight * 0.48 - r.top - r.height / 2}px`);
+  mao.style.setProperty('--dy', `${medida.a * 0.48 - r.top - r.height / 2}px`);
   mao.className = l.arrasta ? 'arrasta' : 'toca';
 }
 
@@ -706,7 +709,7 @@ let mimo = 0;
 let ultimo = { x: 0, y: 0 };
 
 function mira(ev: PointerEvent): void {
-  dedo.set((ev.clientX / innerWidth) * 2 - 1, 1 - (ev.clientY / innerHeight) * 2);
+  dedo.set((ev.clientX / medida.l) * 2 - 1, 1 - (ev.clientY / medida.a) * 2);
   raio.setFromCamera(dedo, cam);
   raio.ray.intersectPlane(plano, naMao);
 }
@@ -987,10 +990,19 @@ function jogando(dt: number): number {
 }
 
 /* ---------- câmera e laço ---------- */
+/** Tamanho real do desenho na tela. innerWidth e innerHeight não servem: no iPhone eles encolhem com o teclado aberto e o desenho ficava esticado. */
+const medida = { l: 1, a: 1 };
+function mede(): boolean {
+  const [l, a] = [tela.clientWidth, tela.clientHeight];
+  if (!l || !a || (l === medida.l && a === medida.a)) return false;
+  [medida.l, medida.a] = [l, a];
+  return true;
+}
 function enquadra(): void {
-  const a = innerWidth / innerHeight;
+  mede();
+  const a = medida.l / medida.a;
   cam.aspect = a;
-  rend.setSize(innerWidth, innerHeight, false);
+  rend.setSize(medida.l, medida.a, false);
   if (filme) { filme.mede(a); return; }
   if (lugar === 'vila') {
     // vista de cima: a cidade toda, ou só a casa na hora de arrumar
@@ -1017,7 +1029,9 @@ function enquadra(): void {
   cam.updateProjectionMatrix();
   largura = Math.min(2.4, Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)) * a * d - 0.55);
 }
-addEventListener('resize', () => { enquadra(); if (licao >= 0 && $('#mao').className) apontaMao(); });
+new ResizeObserver(() => { if (!mede()) return; enquadra(); if (licao >= 0 && $('#mao').className) apontaMao(); }).observe(tela);
+// ao fechar o teclado, o iPhone às vezes deixa a página fora do lugar
+addEventListener('focusout', () => { setTimeout(() => scrollTo(0, 0), 60); });
 
 let antes = performance.now();
 const delta = () => { const a = performance.now(); const d = (a - antes) / 1000; antes = a; return d; };
@@ -1172,6 +1186,9 @@ $('#b-sair').onclick = termina;
 document.querySelectorAll<HTMLElement>('nav button').forEach((b) => { b.onclick = () => { som.toque(); vai(b.dataset.lugar as Lugar); }; });
 
 async function inicia(): Promise<void> {
+  const barra = document.querySelector<HTMLElement>('#abrindo i');
+  let cheia = 0;
+  aoBaixar((q) => { cheia = Math.max(cheia, q); if (barra) barra.style.width = `${Math.round(8 + cheia * 92)}%`; });
   await Promise.all([carregarModelos(), capi.carregar('./modelos/capivara.bin'), document.fonts.load('40px "Lilita One"'), ...AMIGOS.map(async (a) => turma.set(a.id, await trazAmigo(a.id)))]);
   cenarios = montar();
   for (const l of LUGARES) cena.add(cenarios[l].grupo);
@@ -1187,6 +1204,7 @@ async function inicia(): Promise<void> {
   vai('cozinha');
   pronto = true;
   document.body.classList.add('pronto');
+  document.querySelector('#abrindo')?.remove();
   capi.menina = true;
   for (const l of LUGARES) cenarios[l].grupo.visible = false;
   filme = new Filme({ cena, capi, amigos: new Map(AMIGOS.map((a) => [a.id, turma.get(a.id)!])), quarto: cenarios.quarto.grupo, som, sol, ambiente: ceu, clarao: $('#clarao') }, abertura);

@@ -17,7 +17,11 @@ android {
     }
     // o jogo pronto (npm run build) entra inteiro no app
     sourceSets.main.assets.srcDirs = ['../../dist']
-    androidResources { noCompress += ['mp3', 'glb', 'webp', 'woff2'] }
+    // as cópias apertadas (.z) são só para o link da internet
+    androidResources {
+        noCompress += ['mp3', 'glb', 'webp', 'woff2']
+        ignoreAssetsPattern = '!*.z:!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
+    }
     signingConfigs {
         if (arquivoChave) loja {
             storeFile file(new File(arquivoChave).parent + '/' + chave.arquivo)

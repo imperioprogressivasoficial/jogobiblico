@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { baixa } from './baixa';
 
 export type Especie = 'capi' | 'ovelha' | 'coelho' | 'leao' | 'jumento';
 interface Traco { camadas: number; pelo: number; fio: number; nariz: 'capi' | 'bolinha' | 'fendas'; corNariz: number; orelha: [number, number, number]; olho: [number, number] }
@@ -83,7 +84,7 @@ export class Capivara {
   }
 
   async carregar(url: string): Promise<void> {
-    const buf = await (await fetch(url)).arrayBuffer();
+    const buf = await baixa(url);
     const n = new DataView(buf).getUint32(0, true);
     const h = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n))) as Record<string, [number, number]>;
     const f = (k: string) => new Float32Array(buf.slice(4 + n + h[k][0], 4 + n + h[k][0] + h[k][1] * 4));
@@ -147,7 +148,7 @@ export class Capivara {
   /** Troca a cor do pelo ('' = caramelo). */
   async pintar(cor: string): Promise<void> {
     if (!cor) { this.geo.setAttribute('color', this.corNormal); return; }
-    const b = new Uint8Array(await (await fetch(`./modelos/cor_${cor}.bin`)).arrayBuffer());
+    const b = new Uint8Array(await baixa(`./modelos/cor_${cor}.bin`));
     if (b.length !== this.corNormal.count * 3) return;
     this.geo.setAttribute('color', new THREE.BufferAttribute(Float32Array.from(b, (v) => (v / 255) ** 2), 3));
   }

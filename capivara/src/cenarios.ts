@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { baixa } from './baixa';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
@@ -21,7 +22,7 @@ const moldes = new Map<string, THREE.Object3D>();
 
 export async function carregarModelos(): Promise<void> {
   const l = new GLTFLoader();
-  const [m, c, n, k, w] = await Promise.all(['moveis', 'comidas', 'natureza', 'coroa', 'mundo'].map((x) => l.loadAsync(`./modelos/${x}.glb`)));
+  const [m, c, n, k, w] = await Promise.all(['moveis', 'comidas', 'natureza', 'coroa', 'mundo'].map((x) => baixa(`./modelos/${x}.glb`).then((b) => l.parseAsync(b, './modelos/'))));
   const guarda = (g: THREE.Object3D, pre: string) => g.children.slice().forEach((o) => moldes.set(pre + o.name, o));
   for (const g of [m.scene, c.scene, n.scene, k.scene, w.scene]) {
     g.traverse((o) => {

@@ -116,12 +116,14 @@ export function passeio(m: Mesa) {
     return mexe;
   }
   const v = new THREE.Vector3();
+  const tela = $('#tela');
   function placas(): void {
+    const borda = $('#placas').getBoundingClientRect().left; // em tela larga os botões ficam numa coluna no meio
     for (const p of Object.keys(PREDIOS) as Predio[]) {
       const [x, z, y] = PREDIOS[p];
       v.set(x, y, z).project(m.cam);
       const b = $(`#placas [data-predio=${p}]`);
-      b.style.transform = `translate(${((v.x + 1) / 2) * innerWidth}px, ${((1 - v.y) / 2) * innerHeight}px) translate(-50%, -50%)`;
+      b.style.transform = `translate(${((v.x + 1) / 2) * tela.clientWidth - borda}px, ${((1 - v.y) / 2) * tela.clientHeight}px) translate(-50%, -50%)`;
     }
   }
 

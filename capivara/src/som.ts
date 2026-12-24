@@ -7,7 +7,7 @@ const FAIXAS: Record<string, [number, number]> = {
   jogo: [0.2867, 45.62], igreja: [0.3, 56.9], quarto: [0.3, 76.3], banho: [0.3, 37.6551],
 };
 /** Música em 100% ainda fica abaixo da voz. */
-const TETO: Record<Canal, number> = { musica: 0.5, efeitos: 1.25, voz: 1 };
+const TETO: Record<Canal, number> = { musica: 0.3, efeitos: 1.25, voz: 1 };
 
 /** Efeitos feitos na hora, vozes gravadas e a música de cada lugar. */
 export class Som {
