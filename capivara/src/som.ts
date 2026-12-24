@@ -1,62 +1,116 @@
-/** Efeitos feitos na hora e a música de fundo. */
+import type { Ajustes } from './ajustes';
+
+export type Canal = 'musica' | 'efeitos' | 'voz';
+/** Trecho que se repete em cada música, em segundos (medido na gravação). */
+const FAIXAS: Record<string, [number, number]> = {
+  casa: [0.3031, 59.383], vila: [0.3004, 64.3], quintal: [0.3122, 51.74], mercado: [0.3, 60.3], escola: [0.3, 32.3],
+  jogo: [0.2867, 45.62], igreja: [0.3, 56.9], quarto: [0.3, 76.3], banho: [0.3, 37.6551],
+};
+/** Música em 100% ainda fica abaixo da voz. */
+const TETO: Record<Canal, number> = { musica: 0.5, efeitos: 1.25, voz: 1 };
+
+/** Efeitos feitos na hora, vozes gravadas e a música de cada lugar. */
 export class Som {
-  ligado = true;
   private ctx: AudioContext | null = null;
-  private musica = new Audio();
+  private canais!: Record<Canal, GainNode>;
+  /** Abaixa a música enquanto alguém fala. */
+  private fundo!: GainNode;
   private faixa = '';
+  private tocando: { faixa: string; fonte: AudioBufferSourceNode; ganho: GainNode } | null = null;
+  private pedido = 0;
+  private calada = false;
+  private parado = false;
   private vozes = new Map<string, Promise<AudioBuffer>>();
   private falando: AudioBufferSourceNode | null = null;
 
-  constructor() {
-    this.musica.loop = true;
-    this.musica.volume = 0.28;
-  }
+  constructor(readonly ajustes: Ajustes) {}
 
   destravar(): void {
-    this.ctx ??= new AudioContext();
-    if (this.ctx.state === 'suspended') void this.ctx.resume();
-    this.toca(this.faixa);
-  }
-
-  toca(faixa: string): void {
-    if (faixa && faixa !== this.faixa) {
-      this.faixa = faixa;
-      this.musica.src = `./som/${faixa}.mp3`;
+    if (!this.ctx) {
+      const c = (this.ctx = new AudioContext());
+      const novo = (para: AudioNode) => { const g = c.createGain(); g.connect(para); return g; };
+      this.canais = { musica: novo(c.destination), efeitos: novo(c.destination), voz: novo(c.destination) };
+      this.fundo = novo(this.canais.musica);
+      this.regula();
     }
-    if (this.ligado && this.ctx && this.faixa) void this.musica.play().catch(() => undefined);
-    else this.musica.pause();
+    if (this.ctx.state !== 'running') void this.ctx.resume();
+    void this.troca();
   }
 
-  liga(v: boolean): void {
-    this.ligado = v;
-    if (!v) this.cala();
-    this.toca(this.faixa);
+  /** Aplica os volumes das configurações. */
+  regula(): void {
+    if (!this.ctx) return;
+    for (const c of ['musica', 'efeitos', 'voz'] as const) {
+      const a = this.ajustes[c];
+      // direto no valor: um canal em silêncio congela as mudanças graduais
+      this.canais[c].gain.value = a.ligado ? (a.volume / 100) ** 1.5 * TETO[c] : 0;
+    }
+    if (!this.ajustes.voz.ligado) this.cala();
+    void this.troca();
   }
 
+  toca(faixa: string): void { this.faixa = faixa; void this.troca(); }
+
+  /** Troca de música com uma passagem suave; a mesma música segue sem recomeçar. */
+  private async troca(): Promise<void> {
+    const c = this.ctx;
+    if (!c) return;
+    const quer = this.ajustes.musica.ligado && !this.calada ? this.faixa : '';
+    const vez = ++this.pedido;
+    if ((this.tocando?.faixa ?? '') === quer) return;
+    let b: AudioBuffer | null = null;
+    if (quer) {
+      try { b = await c.decodeAudioData(await (await fetch(`./som/${quer}.mp3`)).arrayBuffer()); } catch { return; }
+      if (vez !== this.pedido) return;
+    }
+    const velha = this.tocando;
+    this.tocando = null;
+    if (velha) {
+      velha.ganho.gain.setTargetAtTime(0, c.currentTime, 0.18);
+      velha.fonte.stop(c.currentTime + 1);
+    }
+    if (!b) return;
+    const fonte = c.createBufferSource();
+    const ganho = c.createGain();
+    fonte.buffer = b;
+    fonte.loop = true;
+    [fonte.loopStart, fonte.loopEnd] = FAIXAS[quer] ?? [0, b.duration];
+    ganho.gain.setValueAtTime(0, c.currentTime);
+    ganho.gain.linearRampToValueAtTime(1, c.currentTime + 0.7);
+    fonte.connect(ganho).connect(this.fundo);
+    fonte.start(0, fonte.loopStart);
+    this.tocando = { faixa: quer, fonte, ganho };
+  }
+
+  /** App fora da tela: para tudo. */
   pausa(sim: boolean): void {
-    if (sim) { this.musica.pause(); this.cala(); }
-    else this.toca(this.faixa);
+    this.parado = sim;
+    if (!this.ctx) return;
+    if (sim) { this.cala(); void this.ctx.suspend(); } else void this.ctx.resume();
   }
+
+  private pode(): AudioContext | null { return this.ctx && !this.parado && this.ajustes.efeitos.ligado ? this.ctx : null; }
 
   private nota(de: number, ate: number, dur: number, vol = 0.12, tipo: OscillatorType = 'sine', atraso = 0): void {
-    if (!this.ligado || !this.ctx) return;
-    const t = this.ctx.currentTime + atraso;
-    const o = this.ctx.createOscillator();
-    const g = this.ctx.createGain();
+    const c = this.pode();
+    if (!c) return;
+    const t = c.currentTime + atraso;
+    const o = c.createOscillator();
+    const g = c.createGain();
     o.type = tipo;
     o.frequency.setValueAtTime(de, t);
     o.frequency.exponentialRampToValueAtTime(ate, t + dur);
     g.gain.setValueAtTime(0.0001, t);
     g.gain.exponentialRampToValueAtTime(vol, t + 0.015);
     g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    o.connect(g).connect(this.ctx.destination);
+    o.connect(g).connect(this.canais.efeitos);
     o.start(t);
     o.stop(t + dur + 0.02);
   }
 
   private chiado(dur: number, freq: number, vol: number, atraso = 0): void {
-    if (!this.ligado || !this.ctx) return;
-    const c = this.ctx;
+    const c = this.pode();
+    if (!c) return;
     const b = c.createBuffer(1, Math.ceil(c.sampleRate * dur), c.sampleRate);
     const d = b.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length);
@@ -67,7 +121,7 @@ export class Som {
     f.frequency.value = freq;
     const g = c.createGain();
     g.gain.value = vol;
-    s.connect(f).connect(g).connect(c.destination);
+    s.connect(f).connect(g).connect(this.canais.efeitos);
     s.start(c.currentTime + atraso);
   }
 
@@ -86,7 +140,7 @@ export class Som {
     const f = this.falando;
     this.falando = null;
     try { f?.stop(); } catch { /* já tinha acabado */ }
-    this.musica.volume = 0.28;
+    if (this.ctx) this.fundo.gain.setTargetAtTime(1, this.ctx.currentTime, 0.25);
   }
 
   /** Fala uma frase gravada. Devolve a duração em segundos (0 se estiver mudo). */
@@ -94,16 +148,16 @@ export class Som {
   async diz(id: string): Promise<number> {
     const vez = ++this.vez;
     this.cala();
-    if (!this.ligado || !this.ctx || this.ctx.state !== 'running') return 0;
+    if (!this.ajustes.voz.ligado || !this.ctx || this.ctx.state !== 'running') return 0;
     try {
       const b = await this.busca(id);
-      if (vez !== this.vez || !this.ligado) return 0;
+      if (vez !== this.vez || !this.ajustes.voz.ligado) return 0;
       const s = this.ctx.createBufferSource();
       s.buffer = b;
-      s.connect(this.ctx.destination);
+      s.connect(this.canais.voz);
       s.onended = () => { if (this.falando === s) this.cala(); };
       this.falando = s;
-      this.musica.volume = 0.08;
+      this.fundo.gain.setTargetAtTime(0.3, this.ctx.currentTime, 0.08);
       s.start();
       return b.duration;
     } catch {
@@ -111,7 +165,8 @@ export class Som {
     }
   }
 
-  pausaMusica(sim: boolean): void { if (sim) this.musica.pause(); else this.toca(this.faixa); }
+  /** Silencia só a música (na hora dos sininhos). */
+  pausaMusica(sim: boolean): void { this.calada = sim; void this.troca(); }
   sino(f: number): void { this.nota(f, f, 1.1, 0.16); this.nota(f * 2.01, f * 2.01, 0.6, 0.05); this.nota(f * 3.02, f * 3.02, 0.25, 0.025); }
   /** Partida do carrinho, ou a campainha da bicicleta. */
   motor(bici: boolean): void {

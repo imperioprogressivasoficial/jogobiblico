@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nome">Capibara</string>
+    <string name="atualize">Para jogar, atualize o "Android System WebView" (ou o Chrome) na Play Store e abra o jogo de novo.</string>
+    <color name="fundo">#F7C98B</color>
+    <color name="tinta">#4A2C1A</color>
+    <style name="Jogo" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/fundo</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+    </style>
+</resources>

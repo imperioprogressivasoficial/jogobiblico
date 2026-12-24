@@ -1,0 +1,9 @@
+// espelho do Maven Central mantido pelo Google, para quando o principal não responde
+pluginManagement {
+    repositories { google(); maven { url = 'https://maven-central.storage-download.googleapis.com/maven2' }; mavenCentral(); gradlePluginPortal() }
+}
+dependencyResolutionManagement {
+    repositories { google(); maven { url = 'https://maven-central.storage-download.googleapis.com/maven2' }; mavenCentral() }
+}
+rootProject.name = 'Capibara'
+include ':app'

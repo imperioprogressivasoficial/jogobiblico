@@ -72,7 +72,6 @@ export interface Estado {
   /** O que já rendeu moedas hoje. */
   hoje: { dia: string; feitos: string[] };
   recorde: number;
-  som: boolean;
   quando: number;
 }
 
@@ -126,13 +125,20 @@ export function novoPerfil(jogador: string): Perfil {
   return p;
 }
 export function entrar(id: string): Estado { atual = id; return ler(); }
+export function apagarPerfil(id: string): void {
+  try {
+    localStorage.removeItem(`${ANTIGA}.${id}`);
+    localStorage.setItem(LISTA, JSON.stringify(perfis().filter((p) => p.id !== id)));
+  } catch { /* navegação privada */ }
+  if (atual === id) atual = '';
+}
 /** Lê só para mostrar no cartão do perfil. */
 export function espiar(id: string): Estado { const a = atual; atual = id; const e = ler(); atual = a; return e; }
 /** Quanto cada medida cai por hora (com o jogo aberto ou fechado). */
 const QUEDA: Record<Medida, number> = { fome: 22, banho: 13, alegria: 18, sono: 12 };
 export const MEDIDAS: Medida[] = ['fome', 'banho', 'alegria', 'sono'];
 
-const novo = (): Estado => ({ nome: '', sexo: 'menina', cor: '', aprendeu: false, moedas: 40, xp: 0, fome: 45, banho: 40, alegria: 60, sono: 70, tem: ['laranja'], usa: { cabeca: '', corpo: '', rosto: '' }, orou: '', casa: casaPadrao(), garagem: [], veiculo: '', despensa: {}, hoje: { dia: '', feitos: [] }, recorde: 0, som: true, quando: Date.now() });
+const novo = (): Estado => ({ nome: '', sexo: 'menina', cor: '', aprendeu: false, moedas: 40, xp: 0, fome: 45, banho: 40, alegria: 60, sono: 70, tem: ['laranja'], usa: { cabeca: '', corpo: '', rosto: '' }, orou: '', casa: casaPadrao(), garagem: [], veiculo: '', despensa: {}, hoje: { dia: '', feitos: [] }, recorde: 0, quando: Date.now() });
 
 export function ler(): Estado {
   try {

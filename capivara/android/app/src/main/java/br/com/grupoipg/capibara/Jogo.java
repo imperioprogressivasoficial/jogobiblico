@@ -1,0 +1,209 @@
+package br.com.grupoipg.capibara;
+
+import android.app.Activity;
+import android.content.pm.PackageInfo;
+import android.graphics.Insets;
+import android.os.Build;
+import android.os.Bundle;
+import android.view.Gravity;
+import android.view.View;
+import android.view.WindowInsets;
+import android.view.WindowInsetsController;
+import android.view.WindowManager;
+import android.webkit.RenderProcessGoneDetail;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+import android.widget.FrameLayout;
+import android.widget.TextView;
+
+import java.io.ByteArrayInputStream;
+import java.io.IOException;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.Map;
+
+/** Tela única: o jogo roda numa WebView e todos os arquivos saem de dentro do app. */
+public class Jogo extends Activity {
+    /** Endereço reservado pelo Android para arquivos do próprio app; nunca vai para a internet. */
+    private static final String CASA = "https://appassets.androidplatform.net/";
+    /** O jogo usa recursos do navegador a partir desta versão. */
+    private static final int WEBVIEW_MINIMA = 111;
+    private static final Map<String, String> TIPOS = new HashMap<>();
+    static {
+        TIPOS.put("html", "text/html");
+        TIPOS.put("js", "text/javascript");
+        TIPOS.put("css", "text/css");
+        TIPOS.put("json", "application/json");
+        TIPOS.put("mp3", "audio/mpeg");
+        TIPOS.put("webp", "image/webp");
+        TIPOS.put("png", "image/png");
+        TIPOS.put("svg", "image/svg+xml");
+        TIPOS.put("woff2", "font/woff2");
+        TIPOS.put("woff", "font/woff");
+        TIPOS.put("glb", "model/gltf-binary");
+    }
+    private FrameLayout raiz;
+    private WebView web;
+
+    @Override
+    protected void onCreate(Bundle estado) {
+        super.onCreate(estado);
+        raiz = new FrameLayout(this);
+        raiz.setBackgroundColor(getColor(R.color.fundo));
+        setContentView(raiz);
+        if (Build.VERSION.SDK_INT >= 28) {
+            WindowManager.LayoutParams p = getWindow().getAttributes();
+            p.layoutInDisplayCutoutMode = Build.VERSION.SDK_INT >= 30
+                    ? WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
+                    : WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+            getWindow().setAttributes(p);
+        }
+        if (Build.VERSION.SDK_INT >= 30) {
+            getWindow().setDecorFitsSystemWindows(false);
+            // o teclado empurra o jogo para cima, para o campo do nome não ficar escondido
+            raiz.setOnApplyWindowInsetsListener((v, i) -> {
+                Insets teclado = i.getInsets(WindowInsets.Type.ime());
+                v.setPadding(0, 0, 0, teclado.bottom);
+                return i;
+            });
+        }
+        telaCheia();
+        if (navegadorAntigo()) {
+            TextView t = new TextView(this);
+            t.setText(R.string.atualize);
+            t.setTextSize(22);
+            t.setTextColor(getColor(R.color.tinta));
+            t.setGravity(Gravity.CENTER);
+            t.setPadding(64, 64, 64, 64);
+            raiz.addView(t);
+            return;
+        }
+        abre();
+    }
+
+    private void abre() {
+        web = new WebView(this);
+        web.setBackgroundColor(getColor(R.color.fundo));
+        web.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        web.setLongClickable(false);
+        web.setHapticFeedbackEnabled(false);
+        WebSettings s = web.getSettings();
+        s.setJavaScriptEnabled(true);
+        s.setDomStorageEnabled(true);
+        s.setMediaPlaybackRequiresUserGesture(false);
+        s.setAllowFileAccess(false);
+        s.setAllowContentAccess(false);
+        s.setGeolocationEnabled(false);
+        s.setSupportZoom(false);
+        s.setTextZoom(100);
+        web.setWebViewClient(new WebViewClient() {
+            @Override
+            public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) {
+                return arquivo(r.getUrl().toString());
+            }
+
+            /** Nada abre fora do jogo. */
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
+                return !r.getUrl().toString().startsWith(CASA);
+            }
+
+            /** Se o Android fechar a WebView por falta de memória, o jogo reabre em vez de cair. */
+            @Override
+            public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) {
+                raiz.removeAllViews();
+                v.destroy();
+                web = null;
+                if (!isFinishing()) abre();
+                return true;
+            }
+        });
+        raiz.addView(web);
+        web.loadUrl(CASA + "index.html");
+    }
+
+    private WebResourceResponse arquivo(String url) {
+        if (url.startsWith("data:") || url.startsWith("blob:")) return null;
+        if (url.startsWith(CASA)) {
+            String nome = url.substring(CASA.length()).split("[?#]")[0];
+            String fim = nome.substring(nome.lastIndexOf('.') + 1);
+            String tipo = TIPOS.containsKey(fim) ? TIPOS.get(fim) : "application/octet-stream";
+            boolean texto = tipo.startsWith("text/") || tipo.endsWith("json");
+            try {
+                return new WebResourceResponse(tipo, texto ? "utf-8" : null, getAssets().open(nome));
+            } catch (IOException e) {
+                // cai no "não encontrado" abaixo
+            }
+        }
+        return new WebResourceResponse("text/plain", "utf-8", 404, "Not Found",
+                Collections.emptyMap(), new ByteArrayInputStream(new byte[0]));
+    }
+
+    private boolean navegadorAntigo() {
+        if (Build.VERSION.SDK_INT < 26) return false;
+        PackageInfo p = WebView.getCurrentWebViewPackage();
+        if (p == null || p.versionName == null) return true;
+        try {
+            return Integer.parseInt(p.versionName.split("\\.")[0]) < WEBVIEW_MINIMA;
+        } catch (NumberFormatException e) {
+            return false;
+        }
+    }
+
+    private void telaCheia() {
+        if (Build.VERSION.SDK_INT >= 30) {
+            WindowInsetsController c = getWindow().getInsetsController();
+            if (c == null) return;
+            c.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+            c.hide(WindowInsets.Type.systemBars());
+        } else {
+            getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+                    | View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                    | View.SYSTEM_UI_FLAG_LAYOUT_STABLE | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+                    | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
+        }
+    }
+
+    @Override
+    public void onWindowFocusChanged(boolean temFoco) {
+        super.onWindowFocusChanged(temFoco);
+        if (temFoco) telaCheia();
+    }
+
+    @Override
+    protected void onPause() {
+        if (web != null) web.onPause();
+        super.onPause();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (web != null) web.onResume();
+    }
+
+    /** Volta uma tela dentro do jogo; na primeira tela, sai. */
+    @Override
+    public void onBackPressed() {
+        if (web == null) {
+            finish();
+            return;
+        }
+        web.evaluateJavascript("!!(window.__voltar && window.__voltar())", r -> {
+            if (!"true".equals(r)) moveTaskToBack(true);
+        });
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (web != null) {
+            raiz.removeAllViews();
+            web.destroy();
+            web = null;
+        }
+        super.onDestroy();
+    }
+}

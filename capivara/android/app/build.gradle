@@ -1,0 +1,39 @@
+plugins { id 'com.android.application' }
+
+// A chave de assinatura fica FORA do repositório. Ver ../LOJA.md.
+def chave = new Properties()
+def arquivoChave = System.getenv('CAPIBARA_CHAVE')
+if (arquivoChave) file(arquivoChave).withInputStream { chave.load(it) }
+
+android {
+    namespace 'br.com.grupoipg.capibara'
+    compileSdk 36
+    defaultConfig {
+        applicationId 'br.com.grupoipg.capibara'
+        minSdk 24
+        targetSdk 36
+        versionCode 1
+        versionName '1.0.0'
+    }
+    // o jogo pronto (npm run build) entra inteiro no app
+    sourceSets.main.assets.srcDirs = ['../../dist']
+    androidResources { noCompress += ['mp3', 'glb', 'webp', 'woff2'] }
+    signingConfigs {
+        if (arquivoChave) loja {
+            storeFile file(new File(arquivoChave).parent + '/' + chave.arquivo)
+            storePassword chave.senha
+            keyAlias chave.nome
+            keyPassword chave.senha
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt')
+            if (arquivoChave) signingConfig signingConfigs.loja
+        }
+    }
+    bundle { language { enableSplit = false } }
+    dependenciesInfo { includeInApk = false }
+}

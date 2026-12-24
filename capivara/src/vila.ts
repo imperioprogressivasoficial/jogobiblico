@@ -216,7 +216,7 @@ export function veiculo(id: string): Veiculo {
 /* ---------- a rua ---------- */
 export type Predio = 'casa' | 'igreja' | 'escola' | 'mercado';
 /** Onde fica cada prédio [x, z, altura da plaquinha]. */
-export const PREDIOS: Record<Predio, [number, number, number]> = { casa: [-1.72, 0.2, 2.3], mercado: [1.72, 0.2, 2.0], igreja: [-1.72, -4.3, 4.0], escola: [1.72, -4.3, 2.55] };
+export const PREDIOS: Record<Predio, [number, number, number]> = { casa: [-1.72, 0.2, 2.3], mercado: [1.72, 0.2, 2.0], igreja: [-1.72, -4.3, 3.1], escola: [1.72, -4.3, 2.55] };
 
 export function vila(c: Casa): Cenario & { trocaCasa(c: Casa): void; soCasa(sim: boolean): void } {
   const g = new THREE.Group();
