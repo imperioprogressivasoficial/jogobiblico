@@ -38,6 +38,7 @@ export class Rotina {
     document.body.classList.remove('escovando');
     this.p.capi.raiz.rotation.order = 'XYZ';
     this.p.capi.joelhos = false;
+    this.p.capi.orar(0);
     document.body.classList.remove('orando');
     this.p.capi.abrirBoca(0);
   }
@@ -228,7 +229,7 @@ export class Rotina {
     this.espera -= dt;
     if (!apertado || !perto || andou < 0.004) return;
     this.limpeza += Math.min(andou, 0.09) * 21;
-    if (this.espera <= 0) { this.espera = 0.17; som.esfrega(); }
+    if (this.espera <= 0) { this.espera = 0.17; som.escova(); }
     this.conta();
     if (this.espumas.length < 26 && Math.random() < 0.35) {
       const e = new THREE.Mesh(BOLA, ESPUMA);

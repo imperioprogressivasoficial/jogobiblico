@@ -1,3 +1,6 @@
+import { arruma, entre, palavras, lerEscolhas } from './guarda';
+import { nomeLimpo } from './texto';
+import { lerEsperto, type Materia, type Saber } from './esperto';
 import type { FichaJogo } from './jogos/nucleo';
 import { lerCanil, type Canil } from './canil';
 import type { Roupa } from './catalogo';
@@ -34,6 +37,22 @@ export const VERSICULOS = [
   ['Lâmpada para os meus pés é tua palavra, e luz para o meu caminho.', 'Salmos 119:105'],
   ['Regozijai-vos, sempre, no Senhor.', 'Filipenses 4:4'],
   ['Deixai vir os pequeninos a mim.', 'Marcos 10:14'],
+  // daqui para baixo: Almeida, edição de 1911 (domínio público), conferidos palavra por palavra
+  ['E viu Deus tudo quanto tinha feito, e eis que era muito bom.', 'Gênesis 1:31'],
+  ['O Senhor teu Deus é contigo, por onde quer que andares.', 'Josué 1:9'],
+  ['O homem vê o que está diante dos olhos, porém o Senhor olha para o coração.', '1 Samuel 16:7'],
+  ['Em qualquer tempo que eu temer, me confiarei de ti.', 'Salmos 56:3'],
+  ['Servi ao Senhor com alegria.', 'Salmos 100:2'],
+  ['Louvai ao Senhor, porque ele é bom.', 'Salmos 136:1'],
+  ['Em todo o tempo ama o amigo.', 'Provérbios 17:17'],
+  ['Vós sois a luz do mundo.', 'Mateus 5:14'],
+  ['Eis que eu estou convosco todos os dias.', 'Mateus 28:20'],
+  ['Glória a Deus nas alturas, paz na terra, boa vontade para os homens.', 'Lucas 2:14'],
+  ['Que vos ameis uns aos outros, assim como eu vos amei.', 'João 15:12'],
+  ['Sede uns para com os outros benignos.', 'Efésios 4:32'],
+  ['Regozijai-vos sempre.', '1 Tessalonicenses 5:16'],
+  ['Em tudo dai graças.', '1 Tessalonicenses 5:18'],
+  ['Nós o amamos a ele porque ele nos amou primeiro.', '1 João 4:19'],
 ];
 
 /** Quanto cada bebida mata a sede. */
@@ -74,14 +93,28 @@ export interface Estado {
   /** Pintura do rosto (imagem pequena) e a cor do batom. */
   maquiagem: { folha: string; batom: string };
   /** O que já rendeu moedas hoje. */
-  hoje: { dia: string; feitos: string[]; /** Experiência já ganha hoje. */ xp?: number; /** Missões do dia e o que já aconteceu para elas. */ missoes?: string[]; viu?: string[]; /** Partidas de joguinho hoje. */ jogos?: number };
+  hoje: { dia: string; feitos: string[]; /** Experiência já ganha hoje. */ xp?: number; /** Missões do dia e o que já aconteceu para elas. */ missoes?: string[]; viu?: string[]; /** Partidas de joguinho hoje. */ jogos?: number; /** Conselhos já dados hoje. */ dicas?: Record<string, number> };
+  /** Conselhos da educação positiva: [boas escolhas, todas]. */
+  escolhas: Record<string, [number, number]>;
   /** Uma por missão cumprida; nunca diminui. */
   estrelas: number;
   /** Qual régua de níveis este salvo usa (a 2 é a da jornada longa). */
   regua: number;
   recorde: number;
+  /** Mais sobre Deus: histórias ouvidas, frutos da árvore (os de agora, os que ela ainda não viu e o dia de cada um), colheitas e agradecimentos. */
+  fe: { ouviu: string[]; frutos: string[]; novos: string[]; dias: Record<string, string>; sentidos: number; cestas: number; gratos: number };
+  /** Surpresas escondidas que a criança já achou. */
+  surpresas: string[];
   /** Estrelas e recordes dos joguinhos. */
   jogos: Record<string, FichaJogo>;
+  /** Faixa de idade: 0 até 5, 1 de 6 a 8, 2 de 9 a 12 (-1 ainda não perguntou). */
+  idade: number;
+  /** Figurinha do jogador na tela de entrada. */
+  foto: string;
+  /** O que já sabe em cada matéria da escola. */
+  escola: Partial<Record<Materia, Saber>>;
+  /** Segundos de jogo por dia, só para o adulto ver. */
+  uso: Record<string, number>;
   quando: number;
 }
 
@@ -119,12 +152,25 @@ export interface Perfil { id: string; jogador: string }
 const LISTA = 'capivara.perfis';
 const ANTIGA = 'capivara.v1';
 let atual = '';
+const ID = /^[\w-]{1,24}$/;
 const chave = () => `${ANTIGA}.${atual}`;
 export function perfis(): Perfil[] {
   try {
     const l = JSON.parse(localStorage.getItem(LISTA) ?? '[]') as Perfil[];
-    return Array.isArray(l) ? l.filter((p) => p && typeof p.id === 'string' && typeof p.jogador === 'string') : [];
-  } catch { return []; }
+    if (Array.isArray(l)) return l.filter((p) => p && typeof p.id === 'string' && ID.test(p.id) && typeof p.jogador === 'string').slice(0, 30).map((p) => ({ id: p.id, jogador: nomeLimpo(p.jogador, 14) || 'Jogador' }));
+  } catch { /* estragou: refaz logo abaixo */ }
+  return achaPerfis();
+}
+/** Se a lista de jogadores estragar, cada um volta pelo próprio salvo, com o nome da capivara dele. */
+function achaPerfis(): Perfil[] {
+  const l: Perfil[] = [];
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i)!;
+      if (k.startsWith(`${ANTIGA}.`)) { const id = k.slice(ANTIGA.length + 1); if (ID.test(id)) l.push({ id, jogador: espiar(id).nome || 'Jogador' }); }
+    }
+  } catch { /* navegação privada */ }
+  return l;
 }
 export function novoPerfil(jogador: string): Perfil {
   const p = { id: Date.now().toString(36), jogador };
@@ -137,10 +183,20 @@ export function novoPerfil(jogador: string): Perfil {
   } catch { /* navegação privada */ }
   return p;
 }
-export function entrar(id: string): Estado { atual = id; return ler(); }
+export function renomeia(id: string, jogador: string): void {
+  try { localStorage.setItem(LISTA, JSON.stringify(perfis().map((p) => (p.id === id ? { ...p, jogador } : p)))); } catch { /* navegação privada */ }
+}
+export function entrar(id: string): Estado {
+  atual = id;
+  const e = ler();
+  // uma cópia por entrada: se o celular desligar no meio de uma gravação, a capibara da criança não se perde
+  if (e.nome) try { localStorage.setItem(`${COPIA}.${id}`, JSON.stringify({ ...e, quando: Date.now() })); } catch { /* sem espaço: segue sem a cópia */ }
+  return e;
+}
 export function apagarPerfil(id: string): void {
   try {
     localStorage.removeItem(`${ANTIGA}.${id}`);
+    localStorage.removeItem(`${COPIA}.${id}`);
     localStorage.setItem(LISTA, JSON.stringify(perfis().filter((p) => p.id !== id)));
   } catch { /* navegação privada */ }
   if (atual === id) atual = '';
@@ -163,44 +219,76 @@ export const FASES = [{ nivel: 1, menina: 'Bebê', menino: 'Bebê' }, { nivel: 5
 export const fase = (xp: number) => (nivel(xp) >= FASES[2].nivel ? 2 : nivel(xp) >= FASES[1].nivel ? 1 : 0);
 export const MEDIDAS: Medida[] = ['fome', 'sede', 'banho', 'alegria', 'sono'];
 
-const novo = (): Estado => ({ nome: '', sexo: 'menina', cor: '', aprendeu: false, moedas: 40, xp: 0, regua: 2, estrelas: 0, fome: 45, sede: 55, banho: 40, alegria: 60, sono: 70, peso: 0, tem: [], repete: { id: '', n: 0 }, sentiu: {}, maquiagem: { folha: '', batom: '' }, usa: { cabeca: '', rosto: '', pescoco: '', corpo: '', maos: '', pes: '', costas: '' }, criadas: [], jogos: {}, orou: '', casa: casaPadrao(), garagem: [], veiculo: '', despensa: {}, ajudou: [], mascote: lerCanil(null), hoje: { dia: '', feitos: [] }, recorde: 0, quando: Date.now() });
+const feNova = (): Estado['fe'] => ({ ouviu: [], frutos: [], novos: [], dias: {}, sentidos: 0, cestas: 0, gratos: 0 });
+const novo = (): Estado => ({ fe: feNova(), surpresas: [], nome: '', sexo: 'menina', cor: '', aprendeu: false, moedas: 40, xp: 0, regua: 2, estrelas: 0, fome: 45, sede: 55, banho: 40, alegria: 60, sono: 70, peso: 0, tem: [], repete: { id: '', n: 0 }, sentiu: {}, escolhas: {}, maquiagem: { folha: '', batom: '' }, usa: { cabeca: '', rosto: '', pescoco: '', corpo: '', maos: '', pes: '', costas: '' }, criadas: [], jogos: {}, orou: '', casa: casaPadrao(), garagem: [], veiculo: '', despensa: {}, ajudou: [], mascote: lerCanil(null), hoje: { dia: '', feitos: [] }, recorde: 0, idade: -1, foto: '', escola: {}, uso: {}, quando: Date.now() });
 
+const COPIA = 'capivara.copia';
+/** O que está guardado; se o arquivo estragou, a cópia de quando ela entrou da última vez. */
+function salvo(): unknown {
+  for (const k of [chave(), `${COPIA}.${atual}`]) try { const s: unknown = JSON.parse(localStorage.getItem(k) ?? 'null'); if (s && typeof s === 'object' && !Array.isArray(s)) return s; } catch { /* estragado: tenta a cópia */ }
+  return null;
+}
+/* O tipo certo de cada pedacinho, para um campo estragado não travar o jogo. */
+const conta = (v: unknown): number => (typeof v === 'number' ? Math.floor(entre(v, 0, 1e6)) : 0);
+const texto = (v: unknown): string => (typeof v === 'string' ? v : '');
+const textos = (v: unknown): string[] => (Array.isArray(v) ? palavras(v) : []);
+const objeto = (v: unknown): Record<string, unknown> => (v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : {});
+const contas = (v: unknown): Record<string, number> => Object.fromEntries(Object.entries(objeto(v)).map(([k, n]) => [k, conta(n)]));
+const soTextos = (v: unknown): Record<string, string> => Object.fromEntries(Object.entries(objeto(v)).filter((x): x is [string, string] => typeof x[1] === 'string'));
+const daLista = (v: string, l: readonly { id: string }[], p: string): string => (l.some((x) => x.id === v) ? v : p);
+function lerCasa(v: unknown): Casa {
+  const o = objeto(v), c = { ...casaPadrao(), ...soTextos(o) } as Casa;
+  c.modelo = daLista(c.modelo, CASAS, 'casinha'); c.parede = daLista(c.parede, PAREDES, 'amarela'); c.telhado = daLista(c.telhado, TELHADOS, 'vermelho');
+  if (o.tenho) c.tenho = textos(o.tenho);
+  if (o.comodos) c.comodos = Object.fromEntries(Object.entries(objeto(o.comodos)).map(([k, x]) => [k, { ...soTextos(x), ...(objeto(x).cores ? { cores: soTextos(objeto(x).cores) } : {}) }]));
+  return c;
+}
 export function ler(): Estado {
   try {
-    const s = JSON.parse(localStorage.getItem(chave()) ?? 'null') as Partial<Estado> | null;
-    if (!s || typeof s !== 'object') return novo();
-    const e = { ...novo(), ...s };
-    for (const m of MEDIDAS) e[m] = Number.isFinite(e[m]) ? e[m] : 50;
-    if (!Number.isFinite(e.peso)) e.peso = 0;
-    if (!Number.isFinite(e.xp)) e.xp = 0;
-    if (!Number.isFinite(e.estrelas)) e.estrelas = 0;
+    const s = arruma(novo(), salvo());
+    const e = { ...novo(), ...s, ...lerEsperto(s) };
+    e.nome = nomeLimpo(e.nome, 12);
+    if (e.sexo !== 'menino') e.sexo = 'menina';
+    if (!CORES.some((c) => c.id === e.cor)) e.cor = '';
+    for (const m of MEDIDAS) e[m] = entre(e[m], 0, 100);
+    e.peso = entre(e.peso, -1, 1);
+    for (const [k, max] of [['moedas', 1e6], ['xp', 3e6], ['estrelas', 1e6], ['recorde', 1e6]] as const) e[k] = Math.floor(entre(e[k], 0, max));
+    e.quando = entre(e.quando, 0, Date.now());
     if (s.regua !== 2) { e.xp = paraRegua2(e.xp); e.regua = 2; }
-    if (!Array.isArray(e.tem)) e.tem = [];
-    e.usa = { ...novo().usa, ...(e.usa && typeof e.usa === 'object' ? e.usa : {}) }; // quem jogava antes ganha as partes novas
+    e.tem = palavras(e.tem); e.garagem = palavras(e.garagem).filter((x) => VEICULOS.some((v) => v.id === x)); e.ajudou = palavras(e.ajudou);
+    if (!e.garagem.includes(e.veiculo)) e.veiculo = '';
+    e.usa = { ...novo().usa, ...soTextos(e.usa) }; // quem jogava antes ganha as partes novas
     e.tem = e.tem.filter((x) => x !== 'laranja');
     if (e.usa.cabeca === 'laranja') e.usa.cabeca = ''; // a laranja saiu da cabeça de vez
-    e.criadas = Array.isArray(e.criadas) ? e.criadas.filter((r) => r && typeof r.id === 'string' && r.forma === 'criada' && !!r.extra) : [];
-    e.casa = { ...casaPadrao(), ...(s.casa ?? {}) };
-    if (!Array.isArray(e.garagem)) e.garagem = [];
-    if (!e.jogos || typeof e.jogos !== 'object') e.jogos = {};
-    if (!e.despensa || typeof e.despensa !== 'object') e.despensa = {};
-    if (!Array.isArray(e.ajudou)) e.ajudou = [];
+    e.criadas = e.criadas.filter((r) => r && typeof r.id === 'string' && r.forma === 'criada' && !!r.extra).slice(0, 40).map((r) => ({ ...r, nome: nomeLimpo(String(r.nome ?? ''), 16) || 'Minha roupa' }));
+    e.casa = lerCasa(e.casa);
+    e.jogos = Object.fromEntries(Object.entries(e.jogos).filter(([, f]) => Array.isArray(f?.e) && Array.isArray(f.r)).map(([id, f]) => [id, { e: [0, 1, 2].map((k) => (Array.isArray(f.e[k]) ? f.e[k] : []).slice(0, 12).map((q) => Math.floor(entre(Number(q) || 0, 0, 3)))), r: [0, 1, 2].map((k) => Math.floor(entre(Number(f.r[k]) || 0, 0, 1e6))), n: entre(Math.floor(Number(f.n) || 0), 0, 2) as 0 | 1 | 2, viu: !!f.viu, s: entre(Number(f.s) || 0, -9, 9) }]));
+    e.despensa = Object.fromEntries(Object.entries(e.despensa).filter(([, q]) => typeof q === 'number' && q > 0).map(([id, q]) => [id, Math.floor(Math.min(q, 999))]));
     e.mascote = lerCanil(e.mascote);
-    if (typeof e.repete?.n !== 'number') e.repete = { id: '', n: 0 };
-    if (typeof e.maquiagem?.folha !== 'string') e.maquiagem = { folha: '', batom: '' };
-    if (!e.sentiu || typeof e.sentiu !== 'object') e.sentiu = {};
-    if (!Array.isArray(e.hoje?.feitos)) e.hoje = { dia: '', feitos: [] };
-    const horas = Math.min(24, Math.max(0, (Date.now() - e.quando) / 36e5));
-    // com o jogo fechado: quem estava gordinha volta ao normal, e com fome vai emagrecendo
-    const comFome = Math.max(0, horas - Math.max(0, (e.fome - FAMINTA) / QUEDA.fome));
-    e.peso = Math.max(Math.min(0, e.peso), e.peso - (horas - comFome) * 0.1);
-    e.peso = Math.max(Math.min(e.peso, -0.75), e.peso - comFome * 0.12);
-    // ela nunca chega a zero sozinha: fica com saudade, não sofre
-    for (const m of MEDIDAS) e[m] = Math.max(Math.min(e[m], 12), e[m] - QUEDA[m] * horas);
+    const r = objeto(e.repete), m = objeto(e.maquiagem), h = objeto(e.hoje), ms = textos(h.missoes);
+    e.repete = { id: texto(r.id), n: conta(r.n) };
+    e.maquiagem = { folha: texto(m.folha), batom: texto(m.batom) };
+    e.sentiu = contas(e.sentiu);
+    e.hoje = { dia: texto(h.dia), feitos: textos(h.feitos), xp: conta(h.xp), jogos: conta(h.jogos), viu: textos(h.viu), dicas: contas(h.dicas), ...(ms.length === 3 ? { missoes: ms } : {}) };
+    const f = objeto(e.fe);
+    e.fe = { ouviu: textos(f.ouviu), frutos: textos(f.frutos), novos: textos(f.novos), dias: objeto(f.dias) as Estado['fe']['dias'], sentidos: conta(f.sentidos), cestas: conta(f.cestas), gratos: conta(f.gratos) };
+    e.surpresas = textos(e.surpresas);
+    e.escolhas = lerEscolhas(e.escolhas);
+    passou(e);
     return e;
   } catch {
     return novo();
   }
+}
+/** O tempo com o jogo fechado (ou escondido atrás de outro aplicativo). */
+export function passou(e: Estado): void {
+  const horas = Math.min(24, Math.max(0, (Date.now() - e.quando) / 36e5));
+  // com o jogo fechado: quem estava gordinha volta ao normal, e com fome vai emagrecendo
+  const comFome = Math.max(0, horas - Math.max(0, (e.fome - FAMINTA) / QUEDA.fome));
+  e.peso = Math.max(Math.min(0, e.peso), e.peso - (horas - comFome) * 0.1);
+  e.peso = Math.max(Math.min(e.peso, -0.75), e.peso - comFome * 0.12);
+  // ela nunca chega a zero sozinha: fica com saudade, não sofre
+  for (const m of MEDIDAS) e[m] = Math.max(Math.min(e[m], 12), e[m] - QUEDA[m] * horas);
 }
 
 export function gravar(e: Estado): void {

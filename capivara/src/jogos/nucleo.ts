@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import type { Capivara } from '../capivara';
 import type { Estado } from '../dados';
 import { maisUmaPartida, nivel as nivelDe, sobeCom } from '../dados';
+import { faixaDe } from '../esperto';
 import { viu } from '../jornada';
 import { I } from '../icones';
 import type { Som } from '../som';
@@ -38,7 +39,7 @@ export interface Partida {
 export interface Dedo { x: number; y: number; apertado: boolean; raio: THREE.Raycaster }
 /** Um joguinho na lista. Para criar outro: um arquivo em `src/jogos`, uma foto em `public/jogos/<id>.webp` e uma linha em `lista.ts`. */
 export interface Jogo { id: string; nome: string; /** Nível em que ele aparece aberto. */ abre: number; /** Altura do rosto na foto (0 a 100), para a capa não cortar. */ foco: number; /** Figura da barrinha: um nome de `fotos`... */ icone: string; /** ...ou um objeto 3D, fotografado com o nome `j_<id>`. */ objeto?(): THREE.Object3D; cria(p: Palco): Partida }
-export interface FichaJogo { e: number[][]; r: number[]; n: Nivel; viu: boolean }
+export interface FichaJogo { e: number[][]; r: number[]; n: Nivel; viu: boolean; /** Partidas perfeitas seguidas (ou difíceis demais, em negativo): é o que faz sugerir outra dificuldade. */ s?: number }
 
 const $ = <T extends HTMLElement>(q: string) => document.querySelector<T>(q)!;
 const NIVEIS = [{ nome: 'Fácil', de: 'ovelha' }, { nome: 'Médio', de: 'coelho' }, { nome: 'Difícil', de: 'leao' }] as const;
@@ -105,7 +106,7 @@ export function joguinhos(m: Mesa, lista: Jogo[]) {
   mao.innerHTML = I.mao;
   $('#ui').append(mao);
 
-  const ficha = (id: string): FichaJogo => (e.jogos[id] ??= { e: [[], [], []], r: [0, 0, 0], n: 0, viu: false });
+  const ficha = (id: string): FichaJogo => (e.jogos[id] ??= { e: [[], [], []], r: [0, 0, 0], n: faixaDe(e) === 2 ? 1 : 0, viu: false });
   const estrelas = (n: number, de = 3) => Array.from({ length: de }, (_, i) => `<img src="${m.arte('m_estrela')}" class="${i < n ? '' : 'falta'}" alt="">`).join('');
   /** Quem já ganhou estrela num joguinho continua com ele aberto. */
   const aberto = (j: Jogo) => nivelDe(e.xp) >= j.abre || !!e.jogos[j.id]?.e.flat().some((q) => q > 0);
@@ -232,6 +233,9 @@ export function joguinhos(m: Mesa, lista: Jogo[]) {
     f.e[n][fase] = Math.max(antes, quantas);
     f.r[n] = Math.max(f.r[n] ?? 0, pontos);
     f.viu = true;
+    f.s = quantas === 3 ? Math.max(0, f.s ?? 0) + 1 : quantas <= 1 ? Math.min(0, f.s ?? 0) - 1 : 0;
+    // está fácil demais, ou difícil demais: oferece outra dificuldade, sem obrigar
+    const outra: Nivel | null = f.s >= 3 && n < 2 ? ((n + 1) as Nivel) : f.s <= -2 && n > 0 ? ((n - 1) as Nivel) : null;
     if (x.id === 'laranjas') e.recorde = Math.max(e.recorde, pontos);
     viu(e, 'jogou'); // conta para a missão do dia
     gasta(1);
@@ -247,12 +251,17 @@ export function joguinhos(m: Mesa, lista: Jogo[]) {
       <div class="placa"><div><img src="${icone(x)}" alt=""><b>${pontos}</b></div><div>${I.moeda}<b>+${moedas}</b></div></div><p class="recorde"><img src="${m.arte('nivel')}" alt="">Recorde: ${f.r[n]}</p>
       ${subiu ? '<button class="acao verde" id="b-chega"><span>Continuar</span></button>' : `${prox ? `<button class="acao verde" id="b-prox"><img src="${m.arte('m_estrela')}" alt=""><span>${prox[1] ? 'Próxima fase' : `Agora no ${NIVEIS[prox[0]].nome.toLowerCase()}`}</span></button>` : ''}<div class="passos"><button class="acao ${prox ? 'ouro' : 'verde'}" id="b-denovo"><img src="${m.arte('alegria')}" alt=""><span>De novo</span></button><button class="acao azul" id="b-chega"><img src="${m.arte('quintal')}" alt=""><span>Voltar</span></button></div>`}</div>`;
     for (let i = 0; i < quantas; i++) setTimeout(() => { if (palco === p) { som.sino([659, 784, 1047][i]); } }, 380 + i * 330);
-    if (subiu) { $('#b-chega').onclick = () => m.cortina(() => { desmonta(); m.fechaJanela(); m.premio(xp, moedas); m.salva(); }); m.salva(); return; }
-    setTimeout(() => { if (recorde && antes && palco === p) som.fimDeJogo(true); m.premio(xp, moedas); }, 380 + quantas * 330);
+    // o prêmio cai logo, mesmo que a criança feche o jogo nesta tela; se subiu de nível, a festa vem depois do Continuar
+    setTimeout(() => { if (recorde && antes && palco === p) som.fimDeJogo(true); m.premio(xp, moedas); m.salva(); }, subiu ? 0 : 380 + quantas * 330);
     m.salva();
+    if (subiu) { $('#b-chega').onclick = () => { som.toque(); m.cortina(() => { desmonta(); m.fechaJanela(); }); }; return; }
     void m.fala(recorde && antes ? 'recorde' : 'fim');
     $('#b-denovo').onclick = () => comeca(x, n, fase);
     $('#b-chega').onclick = () => { som.toque(); m.cortina(() => { desmonta(); abre(); }); };
+    if (outra !== null) {
+      j.querySelector('.cartao')!.insertAdjacentHTML('beforeend', `<button class="texto" id="b-outra">${outra > n ? 'Está fácil? Vá para o' : 'Está difícil? Tente o'} ${NIVEIS[outra].nome.toLowerCase()}</button>`);
+      $('#b-outra').onclick = () => { som.toque(); f.n = outra; f.s = 0; m.salva(); m.cortina(() => { desmonta(); fases(x); }); };
+    }
     if (prox) $('#b-prox').onclick = () => { f.n = prox[0]; comeca(x, ...prox); };
   }
 

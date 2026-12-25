@@ -1,3 +1,4 @@
+import { seguro } from './texto';
 import * as THREE from 'three';
 import './loja.css';
 import type { Capivara } from './capivara';
@@ -13,7 +14,7 @@ import type { Som } from './som';
 interface Mundo {
   e: Estado; som: Som; capi: Capivara; cena: THREE.Scene; cam: THREE.PerspectiveCamera;
   olha(p: THREE.Vector3, a: THREE.Vector3, seg?: number): void; tela(): { l: number; a: number };
-  veste(usa?: Partial<Record<Parte, string>>): void; aviso(t: string): void; comprou(): void; salva(): void; pinta(): void; fechou(): void; edita?(r: Roupa): void;
+  veste(usa?: Partial<Record<Parte, string>>): void; aviso(t: string): void; /** Conversa antes de gastar tudo. */ aconselha?(segue: () => void): boolean; comprou(): void; salva(): void; pinta(): void; fechou(): void; edita?(r: Roupa): void;
 }
 /** Abas: a parte, o desenho (foto de uma peça), altura do foco e quanto do corpo aparece, e para que lado ela vira. */
 const ABAS: [Parte, string, string, number, number, number][] = [
@@ -141,7 +142,7 @@ export class Loja {
     j.querySelectorAll<HTMLElement>('[data-aba]').forEach((b) => b.classList.toggle('ativo', b.dataset.aba === this.aba));
     j.querySelectorAll<HTMLElement>('[data-filtro]').forEach((b) => b.classList.toggle('ativo', b.dataset.filtro === this.filtro));
     const v = j.querySelector<HTMLElement>('.vitrine')!; const l = this.lista(); const { e } = this.m; const n = nivel(e.xp);
-    v.innerHTML = l.length ? l.map((r) => `<button data-roupa="${r.id}" aria-label="${r.nome}"><img alt=""><span></span></button>`).join('') : '<p>Aqui ficam as roupinhas que eu já tenho.</p>';
+    v.innerHTML = l.length ? l.map((r) => `<button data-roupa="${r.id}" aria-label="${seguro(r.nome)}"><img alt=""><span></span></button>`).join('') : '<p>Aqui ficam as roupinhas que eu já tenho.</p>';
     v.scrollTop = 0;
     v.querySelectorAll<HTMLElement>('[data-roupa]').forEach((b, i) => { const r = l[i]; foto(b.querySelector('img')!, r); b.classList.toggle('preso', r.nivel > n && !this.tem(r)); b.onclick = () => this.toca(r); });
     this.marca();
@@ -168,19 +169,20 @@ export class Loja {
     if (this.usando(p) === r.id) { // tocar de novo tira
       this.escolhida = '';
       if (this.prova[p] === r.id) delete this.prova[p]; else e.usa[p] = '';
-      m.som.bolha();
+      m.som.faz('tira');
     } else {
       this.escolhida = r.id;
       if (this.tem(r)) { delete this.prova[p]; e.usa[p] = r.id; m.salva(); } else this.prova[p] = r.id;
-      m.som.brilho(); if (!m.capi.agindo) m.capi.pular();
+      m.som.faz('veste'); if (!m.capi.agindo) m.capi.pular();
     }
     m.veste({ ...e.usa, ...this.prova }); this.marca();
   }
-  private botao(): void {
+  private botao(certeza = false): void {
     const r = achaRoupa(this.escolhida); const { m } = this; const { e } = m; if (!r) return;
     if (this.tem(r)) { this.toca(r); return; }
     if (r.nivel > nivel(e.xp)) { m.som.nao(); m.aviso(`Libera no nível ${r.nivel}. Cuide de mim e brinque comigo!`); return; }
     if (e.moedas < r.preco) { m.som.nao(); m.aviso(`Faltam ${r.preco - e.moedas} moedas. Pegue laranjas no quintal!`); return; }
+    if (!certeza && r.preco > 9 && e.moedas - r.preco < 6 && m.aconselha?.(() => this.botao(true))) return;
     e.moedas -= r.preco; e.tem.push(r.id); e.usa[r.parte] = r.id; delete this.prova[r.parte];
     m.comprou(); m.veste({ ...e.usa, ...this.prova }); m.salva(); m.pinta(); this.marca();
   }

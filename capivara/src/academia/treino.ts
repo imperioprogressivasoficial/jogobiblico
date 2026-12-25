@@ -181,6 +181,7 @@ export class Esteira extends Treino {
     this.vai = (this.vai + ((2 * a * f) / apoio) * dt * w) % ESTEIRA.passo;
     this.lona.position.z = -this.vai;
     // passinho fofo em cada pisada
+    this.m.som.continuo('esteira', anda > 0.3 && this.ativo, 0.42, 0.85 + 0.3 * v, 0.4);
     if (Math.floor(this.f * 2) !== Math.floor(antes * 2) && this.ativo) { this.pisou++; this.m.som.fx(`pmad${1 + (this.pisou % 3)}`, 0.3 + 0.25 * v, 0.78 + (this.pisou % 2) * 0.05); }
 
     const c = p.c;
@@ -275,7 +276,7 @@ export class Bicicleta extends Treino {
     const w = p.senta;
     const giro = VOLTA * mix(0.55, 1.25, v) * suave(0.02, 0.16, v) * pronta;
     this.gira(this.g + giro * dt);
-    this.m.som.continuo('corrente', giro > 1.2 && this.ativo, 0.45, 1, 0.5);
+    this.m.som.continuo('corrente', giro > 1.2 && this.ativo, 0.45, 0.88 + 0.24 * v, 0.5);
     // roda mais que o pé, como numa bicicleta de verdade
     const anda = giro * 0.66 * dt;
     this.andou += anda * this.tam;
@@ -351,10 +352,11 @@ export class Pesinho extends Treino {
     this.toca(1);
     if (this.r < 0) this.levanta(); else if (this.r > 0.62) this.guarda = true; // tocou antes da hora: já emenda na próxima
   }
-  private levanta(): void { this.r = 0; this.contou = false; this.guarda = false; this.m.som.fx('sopro', 0.2, 1.1); }
+  private levanta(): void { this.r = 0; this.contou = false; this.guarda = false; this.m.som.faz('levanta'); }
   protected async sobe(p: Passageiro): Promise<void> {
     // abaixa, pega os dois e levanta
     p.monta = 1;
+    this.m.som.faz('halter');
     await this.m.faz(0.95, (k) => { const q = suave(0, 0.4, k); p.segura = [q, q]; this.pegou = k; });
     this.pegou = 1;
     p.segura = [1, 1];
@@ -370,7 +372,7 @@ export class Pesinho extends Treino {
     const DURA = 1.35;
     if (this.r >= 0) {
       this.r += dt;
-      if (this.r > 0.66 && !this.contou) { this.contou = true; this.m.som.pulo(); this.m.conta(); }
+      if (this.r > 0.66 && !this.contou) { this.contou = true; this.m.som.fx('halter2', 0.3, 1.2); this.m.conta(); }
       if (this.r >= DURA) { this.r = -1; if (this.guarda && this.ativo) this.levanta(); }
     }
     const r = this.r;
