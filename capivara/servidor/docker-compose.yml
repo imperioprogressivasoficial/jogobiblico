@@ -1,0 +1,32 @@
+# Servidor do jogo em dupla do Capibara: junta 2 celulares numa sala. Sem conversa, sem nomes, sem gravar nada.
+# Código em capivara/servidor/ no repositório; aqui ele é baixado do próprio site e só roda se a impressão digital conferir.
+services:
+  dupla:
+    image: node:22-alpine
+    restart: unless-stopped
+    user: node
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 128m
+    cpus: 0.5
+    pids_limit: 64
+    working_dir: /app
+    tmpfs: ["/app:uid=1000,gid=1000,size=1m"]
+    environment: [HOST=0.0.0.0, PROXY=1]
+    # dentro do servidor o nome do site aponta para ele mesmo: aqui ele aponta para a máquina
+    extra_hosts: ["srv1969277.hstgr.cloud:host-gateway"]
+    logging: { driver: json-file, options: { max-size: 1m, max-file: "1" } }
+    command:
+      - sh
+      - -c
+      - |
+        U=https://srv1969277.hstgr.cloud/david-runner/capibara-servidor
+        until wget -qO dupla.mjs $$U/dupla.mjs && wget -qO regras.mjs $$U/regras.mjs && printf '%s\n' 'ce52f65b31f675806353bf0d627148161dbfeda3dafcc116a57cde4244234a35  dupla.mjs' '27e486aa69a0167722a406c41ad640981144f491848490f4673c5b6acc6a5612  regras.mjs' | sha256sum -c; do echo 'esperando o programa certo'; sleep 10; done
+        exec node dupla.mjs
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.capibara-dupla.rule=Host(`srv1969277.hstgr.cloud`) && PathPrefix(`/capivara-dupla`)
+      - traefik.http.routers.capibara-dupla.entrypoints=websecure
+      - traefik.http.routers.capibara-dupla.tls.certresolver=letsencrypt
+      - traefik.http.services.capibara-dupla.loadbalancer.server.port=8790
