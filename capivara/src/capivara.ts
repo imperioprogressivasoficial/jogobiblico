@@ -71,7 +71,7 @@ export class Capivara {
   private esq!: THREE.Skeleton;
 
   private ossos: THREE.Bone[] = [];
-  private uni = { uSujo: { value: 0 }, uMolhado: { value: 0 }, uPelo: { value: 0.05 }, uFio: { value: 78 }, uVeste: { value: 0 }, uPeso: { value: 0 }, uMaq: { value: null as THREE.Texture | null }, uMaqL: { value: 0 } };
+  private uni = { uSujo: { value: 0 }, uMolhado: { value: 0 }, uPelo: { value: 0.05 }, uFio: { value: 78 }, uVeste: { value: 0 }, uPeso: { value: 0 }, uEnjoo: { value: 0 }, uMaq: { value: null as THREE.Texture | null }, uMaqL: { value: 0 } };
   private parada!: THREE.Mesh;
   private labios!: THREE.Mesh;
   private olhos: THREE.Group[] = [];
@@ -226,7 +226,7 @@ export class Capivara {
         .replace(
           '#include <common>',
           `#include <common>
-          uniform float uL, uSujo, uMolhado, uFio, uMaqL; uniform sampler2D uMaq; varying vec3 vRep; varying float vPelo;
+          uniform float uL, uSujo, uMolhado, uFio, uMaqL, uEnjoo; uniform sampler2D uMaq; varying vec3 vRep; varying float vPelo;
           float h1(vec3 p){ p = fract(p * vec3(.1031,.1030,.0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }
           float ru(vec3 p){ vec3 i = floor(p), f = fract(p); f = f*f*(3.-2.*f);
             return mix(mix(mix(h1(i),h1(i+vec3(1,0,0)),f.x),mix(h1(i+vec3(0,1,0)),h1(i+vec3(1,1,0)),f.x),f.y),mix(mix(h1(i+vec3(0,0,1)),h1(i+vec3(1,0,1)),f.x),mix(h1(i+vec3(0,1,1)),h1(i+vec3(1,1,1)),f.x),f.y),f.z); }`,
@@ -250,6 +250,8 @@ export class Capivara {
           }
           diffuseColor.rgb *= mix(mix(0.72, 1.0, 1.0 - min(1.0, vPelo * 1.4)), 1.14, uL) * (0.95 + 0.1 * tufo) * (0.93 + 0.14 * fio);
           diffuseColor.rgb *= mix(1.0, 0.66, uMolhado * vPelo);
+          // enjoada: as bochechas e o focinho ficam esverdeados
+          if (uEnjoo > 0.0) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.30, 0.42, 0.10) * (0.8 + 0.4 * fio), uEnjoo * 0.72 * smoothstep(0.1, 0.4, vRep.z) * smoothstep(0.92, 1.12, vRep.y) * (1.0 - smoothstep(1.42, 1.72, vRep.y)));
           // maquiagem: uma folha de pintura encostada na frente do rosto
           if (uMaqL > 0.5 && vRep.z > 0.02 && vRep.y > 0.95) {
             vec4 mq = texture2D(uMaq, vec2(vRep.x / 1.3 + 0.5, (vRep.y - 0.94) / 1.04));
@@ -289,10 +291,15 @@ export class Capivara {
     return new THREE.Mesh(this.geo, tecido(estampa));
   }
 
-  /** Celular mais simples: tira metade das camadas de pelo. */
-  aliviar(): void {
-    this.camadas.forEach((m, i) => { m.visible = i === 0 || i % 2 === 0; });
+  /** Quantas camadas de pelo desenhar: menos camadas em celular simples, bem espalhadas para o pelo continuar cheio. */
+  pelagem(q: number): void {
+    const n = this.camadas.length;
+    const quais = new Set(Array.from({ length: Math.min(q, n) }, (_, i) => Math.round((i * (n - 1)) / Math.max(1, Math.min(q, n) - 1))));
+    this.camadas.forEach((m, i) => { m.visible = quais.has(i); });
   }
+  /** De 0 a 1: rostinho verde de enjoo. */
+  set enjoo(v: number) { this.uni.uEnjoo.value = v; }
+  get enjoo(): number { return this.uni.uEnjoo.value; }
 
   private rosto(frente: (x: number, y: number) => number): void {
     const cab = this.ossos[1];
@@ -441,6 +448,11 @@ export class Capivara {
   pontoBoca(out: THREE.Vector3): THREE.Vector3 {
     return this.boca.getWorldPosition(out);
   }
+
+  /** A pele e os ossos, para prender espuma no corpo. */
+  get pele(): THREE.BufferGeometry { return this.geo; }
+  osso(i: number): THREE.Object3D { return this.ossos[i]; }
+  pivo(i: number): number[] { return this.pivos[i]; }
 
   /** Tamanho dela agora (1 = adulta). */
   get tamanho(): number { return this.medidas()[0]; }

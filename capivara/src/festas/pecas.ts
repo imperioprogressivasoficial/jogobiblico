@@ -1,7 +1,8 @@
 /** Peças que se repetem nas festas (flores, balões, bandeirinhas, bolos) e o jeito de arrumar cada lugar. */
 import * as THREE from 'three';
 import type { Lugar } from '../cenarios';
-import { Obra, coracao, cordao, laco, reparte } from './obra';
+import { presente } from './natal';
+import { Obra, coracao, cordao, reparte } from './obra';
 
 export type P3 = [number, number, number];
 export const FOLHA = [0x4d8f3c, 0x5fa148, 0x3f7f38];
@@ -71,14 +72,7 @@ export function bolo(o: Obra, massa: number, calda: number, enfeite: (o: Obra) =
 }
 export const coracaozinho = (o: Obra, x: number, y: number, z: number, t: number, cor: number, rx = 0, ry = 0, rz = 0) => o.cor(cor, 0.5, 'liso', 0.04).forma(coracao(), 0.34, x, y, z, rx, ry, rz, t, 0.2, 6);
 export const vela = (o: Obra, x: number, y: number, z: number, h: number, r = 0.05, cor = 0xfff1d6) => o.cor(cor, 0.5).tubo(r, r * 1.05, h, x, y, z).cor(0xffb23c, 0.4, 'liso', 1.4, 0.3).bola(r * 0.5, x, y + h + r * 0.85, z, 1, 1.9, 1, 0, 0, 0, 8).halo(x, y + h + r, z + 0.05, 0xffb14d, r * 11, 0.3, 0.5);
-export function presente(o: Obra, x: number, y: number, z: number, w: number, h: number, d: number, gira: number, cor: number, fita: number): void {
-  o.em(x, y, z, () => {
-    o.cor(cor, 0.62).cubo(w, h, d, 0, 0, 0, 0, 0, 0, 0.018).varia(0.05).cubo(w + 0.022, h * 0.24, d + 0.022, 0, h * 0.8, 0, 0, 0, 0, 0.016);
-    const q = Math.min(w, d) * 0.17;
-    o.cor(fita, 0.42).cubo(q, h * 1.045 + 0.004, d + 0.036, 0, 0, 0, 0, 0, 0, 0.006).cubo(w + 0.036, h * 1.045 + 0.004, q, 0, 0, 0, 0, 0, 0, 0.006);
-    laco(o, 0, h * 1.06 + w * 0.05, 0, w * 0.34, fita, -0.5, 0.3);
-  }, gira);
-}
+export { presente };
 
 /** O conjunto de uma festa: cada peça é feita na origem, no tamanho que cabe no seu lugar. */
 export interface Conjunto {
@@ -90,26 +84,31 @@ export interface Conjunto {
   /** no canto do quintal, uns 2,5 de altura */ canto(o: Obra): void;
   /** o monumento da praça da cidade */ praca(o: Obra): void;
   igreja?(o: Obra): void;
+  /** papel e fita dos presentes que abrem */ papel: [number, number][];
 }
+/** Presentes que a criança abre em cada lugar (na frente, longe dos amigos, para o dedo achar). */
+export const PACOTES = { cozinha: 2, quarto: 2, quintal: 2, vila: 2, escola: 2 };
 /** Põe o conjunto no espaço que o celular mostra em cada lugar. */
 export const arruma = (c: Conjunto) => (o: Obra, l: Lugar): void => {
   const la = (x: number, y: number, z: number, f: (o: Obra) => void, t = 1, ry = 0) => o.em(x, y, z, () => f(o), ry, t);
-  if (l === 'cozinha') { c.varal(o, [[-1.95, 3.25, -2.5], [-1.2, 2.98, -2.5], [0.5, 2.98, -2.5], [1.6, 3.2, -1.95]], 0.13, 17, 1); la(-1.34, 2.3, -1.4, c.parede, 0.2, 0.12); la(1.24, 1.43, -1.74, c.mesa, 0.95, -0.1); presente(o, 1.12, 0, -0.62, 0.42, 0.38, 0.38, -0.35, 0x4a90c9, 0xfff1d6); }
+  const da = (i: number, x: number, y: number, z: number, w: number, h: number, d: number, gira: number) => presente(o, x, y, z, w, h, d, gira, ...c.papel[i % c.papel.length]);
+  if (l === 'cozinha') { c.varal(o, [[-1.95, 3.25, -2.5], [-1.2, 2.98, -2.5], [0.5, 2.98, -2.5], [1.6, 3.2, -1.95]], 0.13, 17, 1); la(-1.34, 2.3, -1.4, c.parede, 0.2, 0.12); la(1.24, 1.43, -1.74, c.mesa, 0.95, -0.1); da(0, 1.12, 0, -0.62, 0.42, 0.38, 0.38, -0.35); da(1, 1.0, 0.41, -0.66, 0.28, 0.2, 0.26, 0.3); }
   if (l === 'banho') { c.varal(o, [[-1.9, 3.25, -2.5], [-1.08, 3.0, -2.5], [0.5, 3.0, -2.5], [1.9, 3.25, -2.5]], 0.14, 17, 1); la(1.14, 2.36, -2.46, c.parede, 0.28); la(-1.3, 2.1, -2.46, c.parede, 0.2); }
-  if (l === 'quarto') { c.varal(o, [[-0.55, 3.1, -2.5], [0.35, 3.0, -2.5], [1.2, 3.05, -2.5], [2.0, 3.25, -2.5]], 0.14, 14, 1); la(-1.06, 0, -1.2, c.chao, 1, 0.15); la(1.42, 2.2, -2.5, c.parede, 0.27); }
+  if (l === 'quarto') { c.varal(o, [[-0.55, 3.1, -2.5], [0.35, 3.0, -2.5], [1.2, 3.05, -2.5], [2.0, 3.25, -2.5]], 0.14, 14, 1); la(-1.06, 0, -1.2, c.chao, 1, 0.15); la(1.42, 2.2, -2.5, c.parede, 0.27); da(2, 1.1, 0, 0.12, 0.42, 0.34, 0.38, -0.3); da(0, -1.02, 0, -0.1, 0.4, 0.34, 0.36, 0.35); }
   if (l === 'quintal') {
     o.cor(0x3f8f2c, 1).bola(4.6, 0, -2.85, -8.4, 1.25, 1, 0.8, 0, 0, 0, 40);
+    da(0, -1.3, 0, 1.75, 0.46, 0.4, 0.42, 0.4); da(1, 1.3, 0, 1.75, 0.46, 0.36, 0.42, -0.35);
     la(0, 1.66, -6.5, c.cena, 1.05); la(1.95, 0, -2.6, c.canto, 1, -0.3);
     c.varal(o, [[-4.4, 3.7, -4.4], [-2.5, 2.9, -3.4], [-0.9, 3.8, -5.4]], 0.28, 13, 1.6);
     c.varal(o, [[0.9, 3.8, -5.4], [2.6, 3.1, -4], [4.6, 3.9, -4.4]], 0.28, 13, 1.6);
   }
   if (l === 'vila') {
     o.cor(0xd9cdbb, 0.95, 'pedra').tubo(0.94, 0.98, 0.07, 0, 0, -4.2, 0, 0, 0, 40).cor(0xb8a890, 0.95, 'pedra').tubo(0.78, 0.8, 0.1, 0, 0, -4.2, 0, 0, 0, 40);
-    la(0, 0.1, -4.3, c.praca);
+    la(0, 0.1, -4.3, c.praca); da(1, -0.62, 0.1, -3.62, 0.5, 0.42, 0.46, 0.3); da(2, 0.62, 0.1, -3.62, 0.5, 0.44, 0.46, -0.3);
     for (const [z, y, x] of [[1.15, 1.98, 1.0], [-1.0, 2.08, 1.05]]) c.varal(o, [[-x, y, z], [0, y - 0.08, z + 0.05], [x, y, z]], 0.2, 13, 1.25);
     la(-0.76, 0, 1.38, c.mesa, 0.8, 0.25);
   }
   if (l === 'igreja') { c.varal(o, [[-2.2, 3.5, -2.45], [-1.42, 3.92, -2.45], [-0.6, 3.2, -2.45]], 0.12, 9, 0.9); c.varal(o, [[0.6, 3.2, -2.45], [1.42, 3.92, -2.45], [2.2, 3.5, -2.45]], 0.12, 9, 0.9); (c.igreja ?? ((q: Obra) => { for (const x of [-0.92, 0.92]) q.em(x, 0, -2.2, () => { q.cor(0x8a5a2e, 0.85, 'madeira').tubo(0.17, 0.22, 1.2); q.em(0, 1.2, 0, () => vaso(q, 0xfff4dc, [0xffffff, 0xf6c944, 0xf7a8bd], 10, 0.75)); }); }))(o); }
-  if (l === 'escola') { c.varal(o, [[-2.2, 3.62, -2.45], [-0.8, 3.44, -2.45], [0.8, 3.44, -2.45], [2.2, 3.62, -2.45]], 0.14, 19, 1); la(-1.45, 0, -1.8, c.chao, 0.88, 0.3); }
+  if (l === 'escola') { c.varal(o, [[-2.2, 3.62, -2.45], [-0.8, 3.44, -2.45], [0.8, 3.44, -2.45], [2.2, 3.62, -2.45]], 0.14, 19, 1); la(-1.45, 0, -1.8, c.chao, 0.88, 0.3); da(2, -1.22, 0, 1.12, 0.42, 0.36, 0.38, 0.35); da(0, 1.28, 0, 1.08, 0.44, 0.38, 0.4, -0.35); }
   if (l === 'mercado') { c.varal(o, [[-2.2, 3.62, -2.45], [-0.8, 3.44, -2.45], [0.8, 3.44, -2.45], [2.2, 3.62, -2.45]], 0.14, 19, 1); la(0, 2.62, -2.0, c.parede, 0.26); }
 };

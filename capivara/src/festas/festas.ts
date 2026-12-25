@@ -10,17 +10,22 @@ import { ar, type Vao, type Voa } from './ar';
 import { Ceu, type Luz } from './ceu';
 import { LUZES, Nublado, arteClima, chuva, guardaChuva, paredeClima, vidroMolhado } from './clima';
 import { anoNovo, boina, chapeuFesta, chapeuPalha, coroaLirios, criancas, helice, maes, pais, pascoa, saoJoao, tiaraCoracoes } from './conjuntos';
-import { natal, pecaNatal, tiaraNatal } from './natal';
+import { natal, pecaNatal, PRESENTES_NATAL, tiaraNatal } from './natal';
 import { Obra, alegria, laco, medeHalo, solta3D, tempo } from './obra';
-import { arruma, type Conjunto } from './pecas';
+import { PACOTES, arruma, type Conjunto } from './pecas';
 import { painelTemas } from './painel';
+import { Presentes } from './presentes';
 import { CLIMAS, escolha, festaAtual, tema, type Clima, type Festa } from './temas';
 
 export interface Mundo {
   cena: THREE.Scene; tela: HTMLCanvasElement; cenarios: Record<Lugar, Cenario>; capi: Capivara; e: Estado; som: Som; sol: THREE.DirectionalLight; ceu: THREE.HemisphereLight; fotos: Record<string, string>;
   fala(id: string): Promise<number>; brilhos(n: number): void; faisca(p: THREE.Vector3): void; veste(): void; salva(): void; bandeja(): void; fecha(): void; leve(): boolean; ocupado(): boolean;
+  /** Presente aberto hoje? E marca o que abriu. */
+  feito(id: string): boolean; umaVez(id: string): boolean; ganhaMoedas(n: number): void; ganhaComida(id: string): void; surpresa(p: THREE.Vector3, foto: string, texto: string): void;
 }
-interface Kit { enfeita(o: Obra, l: Lugar): void; peca(o: Obra): void; roupa(o: Obra): void; voa: Voa; fora: Voa; ceu?: Voa; luz?: Luz; janela?: number; canta: number[][] }
+interface Kit { enfeita(o: Obra, l: Lugar): void; peca(o: Obra): void; roupa(o: Obra): void; voa: Voa; fora: Voa; ceu?: Voa; luz?: Luz; janela?: number; canta: number[][];
+  /** Quantos presentes que abrem há em cada lugar (sem isto, os do `arruma`). */
+  presentes?: Partial<Record<Lugar, number>> }
 
 const [G3, A3, B3, C4, D4, E4, F4] = [392, 440, 493.88, 523.25, 587.33, 659.25, 698.46];
 const NOITE: Luz = { topo: 0x18245c, base: 0x7a74b8, estrelas: 1, sol: 0xcfd2ff, forca: 0.66, ar: 0xb4b8ff, arForca: 1.25 };
@@ -46,7 +51,7 @@ const KITS: Record<Festa, Kit> = {
     // Brilha, brilha, estrelinha (tradicional)
     canta: oitava([[C4, C4, G3 * 2, G3 * 2], [A3 * 2, A3 * 2, G3 * 2], [F4, F4, E4, E4], [D4, D4, C4]]) },
   natal: {
-    enfeita: natal, peca: pecaNatal, roupa: tiaraNatal, voa: 'poeira', fora: 'poeira', luz: { topo: 0x16255f, base: 0x6f7fc4, estrelas: 1, sol: 0xc3cdff, forca: 0.62, ar: 0xa9b6ff, arForca: 1.25 }, janela: 0x5a6bc0,
+    enfeita: natal, presentes: PRESENTES_NATAL, peca: pecaNatal, roupa: tiaraNatal, voa: 'poeira', fora: 'poeira', luz: { topo: 0x16255f, base: 0x6f7fc4, estrelas: 1, sol: 0xc3cdff, forca: 0.62, ar: 0xa9b6ff, arForca: 1.25 }, janela: 0x5a6bc0,
     // Noite Feliz (Franz Gruber, 1818), um pedacinho a cada toque
     canta: [[G3, A3, G3, E4 / 2], [G3, A3, G3, E4 / 2], [D4, D4, B3], [C4, C4, G3], [A3, A3, C4, B3, A3], [G3, A3, G3, E4 / 2], [D4, D4, F4, D4, B3], [C4, E4]].map((l) => l.map((f) => f * 2)),
   },
@@ -94,7 +99,16 @@ export class Festas {
   private corVidro = new THREE.Color(0xffffff);
   private parado = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  constructor(private m: Mundo) { m.cena.add(this.ceu.malha); }
+  private presentes: Presentes;
+
+  constructor(private m: Mundo) {
+    m.cena.add(this.ceu.malha);
+    this.presentes = new Presentes({
+      aberto: (id) => m.feito(id), abre: (id) => m.umaVez(id), moedas: (n) => m.ganhaMoedas(n), comida: (id) => m.ganhaComida(id), faisca: (p) => m.faisca(p),
+      mostra: (p, o) => m.surpresa(p, o.foto, o.texto),
+      todos: () => setTimeout(() => { m.som.festa(); m.brilhos(22); m.capi.agir('comemora'); void m.fala(`f_${this.festa}`); }, 1500),
+    }, this.parado);
+  }
 
   private get kit(): Kit | undefined { return this.festa ? KITS[this.festa] : undefined; }
   private get clima(): Clima { return escolha.clima; }
@@ -109,6 +123,7 @@ export class Festas {
     this.lugar = l;
     this.monta(l);
     this.nubla(l);
+    this.presentes.chega(l);
     const { cena, sol, cenarios } = this.m;
     this.ceu.pinta(FORA(l) ? this.luz : null);
     this.sol.set(this.luz?.sol ?? 0xfff1dc);
@@ -158,9 +173,14 @@ export class Festas {
     const k = this.kit;
     if (!k || this.prontos.has(l)) return;
     const o = new Obra();
+    o.soltos = [];
     k.enfeita(o, l);
+    const soltos = o.soltos;
     const g = o.fecha();
     g.name = 'festa';
+    const n = Object.entries(k.presentes ?? PACOTES);
+    this.presentes.total = n.reduce((a, [, q]) => a + q, 0);
+    this.presentes.monta(this.festa, l, soltos, g, n.slice(0, n.findIndex(([x]) => x === l)).reduce((a, [, q]) => a + q, 0));
     if (!this.parado) g.add(ar(FORA(l) ? k.fora : k.voa, VAO(l), this.m.leve(), FORA(l) ? 1.7 : 1));
     if (!this.parado && k.ceu && (l === 'quintal' || (l === 'vila' && k.ceu !== 'fogos'))) g.add(ar(k.ceu, l === 'vila' ? [3, 0.6, 2.6, -5, 2] : k.ceu === 'fogos' ? [3.4, 4.6, 6.8, -13, -10] : [2.4, 0.9, 3.4, -5, 0.4], this.m.leve(), k.ceu === 'fogos' ? 0.95 : 1.4));
     this.m.cenarios[l].grupo.add(g);
@@ -181,6 +201,7 @@ export class Festas {
     this.limpaClima();
     for (const g of this.prontos.values()) solta3D(g);
     this.prontos.clear();
+    this.presentes.limpa();
     if (this.caixa) { solta3D(this.caixa.g); this.caixa = null; }
     this.nota = 0;
   }
@@ -197,6 +218,7 @@ export class Festas {
     const som = this.clima === 'chuva' && this.lugar !== 'banho' && !this.m.ocupado() ? (FORA(this.lugar) ? 'fora' : 'casa') : '';
     if (som !== this.chove) { this.m.som.continuo('chuveiro', false); this.chove = som; }
     if (som) this.m.som.continuo('chuveiro', true, som === 'fora' ? 0.2 : 0.08);
+    this.presentes.passo(dt, this.lugar);
     const c = this.caixa;
     if (c) {
       c.t += dt;
@@ -214,7 +236,7 @@ export class Festas {
     const t = tema(this.festa);
     if (this.caixa) { solta3D(this.caixa.g); this.caixa = null; }
     const { e, cena } = this.m;
-    if (!t || !e.nome || !e.aprendeu || e.tem.includes(t.roupa) || !['cozinha', 'quarto'].includes(this.lugar)) return;
+    if (!t || !e.nome || !e.aprendeu || e.tem.includes(t.roupa) || this.lugar !== 'cozinha') return;
     const g = new THREE.Group();
     const [a, b] = [new Obra(), new Obra()];
     a.cor(0xd0343c, 0.55).cubo(0.46, 0.36, 0.46, 0, 0, 0, 0, 0, 0, 0.03).cor(0xffd04a, 0.35).cubo(0.1, 0.37, 0.475, 0, 0, 0, 0, 0, 0, 0.01).cubo(0.475, 0.37, 0.1, 0, 0, 0, 0, 0, 0, 0.01);
@@ -229,9 +251,20 @@ export class Festas {
     this.caixa = { g, tampa, t: 0 };
   }
 
+  /** Toque num presente fechado: abre. */
+  tocaPresente(raio: THREE.Raycaster): boolean {
+    const c = this.presentes.acha(raio.ray, this.lugar);
+    if (!c) return false;
+    this.presentes.abre(c);
+    this.m.som.brilho();
+    this.kit?.canta[this.nota++ % this.kit.canta.length].slice(0, 4).forEach((f, i) => setTimeout(() => this.m.som.sino(f), 200 + i * 190));
+    if (!this.m.capi.ocupada) this.m.capi.agir('palmas');
+    return true;
+  }
   /** Toque no presente ou num enfeite. */
   toca(raio: THREE.Raycaster): boolean {
     if (this.caixa?.g.visible && raio.intersectObject(this.caixa.g, true).length) { this.abre(); return true; }
+    if (this.tocaPresente(raio)) return true;
     const g = this.prontos.get(this.lugar);
     const p = g && raio.intersectObject(g, true)[0]?.point;
     if (!p || !this.kit) return false;

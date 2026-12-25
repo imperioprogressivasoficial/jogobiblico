@@ -55,7 +55,13 @@ export type Materia = 'liso' | 'madeira' | 'pano' | 'pedra' | 'palha';
 const TIPO: Record<Materia, number> = { liso: 0, madeira: 1, pano: 2, pedra: 3, palha: 4 };
 interface Tinta { cor: THREE.Color; asp: number; luz: number; fase: number; bal: number; tipo: number }
 
+/** Um presente que fica fora da peça única, para poder abrir. */
+export interface Solto { m: THREE.Matrix4; w: number; h: number; d: number; cor: number; fita: number }
+
 export class Obra {
+  /** Quando existe, os presentes vêm para cá em vez de grudar no resto. */
+  soltos: Solto[] | null = null;
+  solta(x: number, y: number, z: number, gira: number, s: Omit<Solto, 'm'>): void { this.soltos?.push({ m: poeM(x, y, z, 0, gira, 0), ...s }); }
   private partes: THREE.BufferGeometry[] = [];
   private halos: { p: THREE.Vector3; c: THREE.Color; t: number; f: number; k: number }[] = [];
   private t: Tinta = { cor: new THREE.Color(), asp: 0.85, luz: 0, fase: 0, bal: 0, tipo: 0 };
@@ -73,12 +79,13 @@ export class Obra {
   varia(q = 0.12): this { this.t.cor.multiplyScalar(1 + this.s(-q, q)); return this; }
   /** Monta um pedaço em outro lugar, girado e em outro tamanho. Com `ao`, ganha sombra nos cantos de verdade. */
   em(x: number, y: number, z: number, f: (o: this) => void, ry = 0, tam = 1, rx = 0, rz = 0, ao = 0): this {
-    const [antes, h] = [this.partes, this.halos.length];
+    const [antes, h, n] = [this.partes, this.halos.length, this.soltos?.length ?? 0];
     this.partes = [];
     f(this);
     if (ao) escurece(this.partes, ao);
     const m = poeM(x, y, z, rx, ry, rz, tam);
     for (const g of this.partes) g.applyMatrix4(m);
+    for (const s of this.soltos?.slice(n) ?? []) s.m.premultiply(m);
     for (const a of this.halos.slice(h)) { a.p.applyMatrix4(m); a.t *= tam; }
     this.partes = antes.concat(this.partes);
     return this;
