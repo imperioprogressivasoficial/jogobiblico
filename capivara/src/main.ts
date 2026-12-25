@@ -28,6 +28,7 @@ import { aoBaixar } from './baixa';
 import { ligaDupla } from './dupla/ligar';
 import { Estudio } from './estudio';
 import { Casinha } from './casinha/casinha';
+import { FOTOS_OFICINA, giroFoto, pecaFoto } from './oficina/enfeita';
 import { Festas } from './festas/festas';
 import { ROUPAS_FESTA, festaDoDia } from './festas/temas';
 import { Povo } from './povo/povo';
@@ -294,6 +295,7 @@ function fotografa(lista?: [string, THREE.Object3D, number][], so?: string[]): v
   tira('cacto', modelo('c_cacto'));
   for (const j of JOGOS) if (j.objeto) tira(`j_${j.id}`, j.objeto());
   for (const f of VEICULOS) tira(`v_${f.id}`, veiculo(f.id).obj, 0.3, -0.75);
+  for (const id of FOTOS_OFICINA) if (!so || so.includes(id)) tira(id, pecaFoto(id), 0.2, giroFoto(id));
   for (const f of CASAS) tira(`casa_${f.id}`, casa({ ...e.casa, modelo: f.id }), 0.12, -0.4);
   tira('p_arbusto', modelo('n_bush_a'), 0.12, 0.2);
   tira('p_arbusto2', modelo('n_bush_b'), 0.12, -0.4);
@@ -704,7 +706,7 @@ function vai(l: Lugar): void {
   rotina.larga();
   emocoes.larga();
   if (camarim.aberto) camarim.fecha();
-  casinha?.fecha();
+  casinha?.fecha(); rua?.oficina.fecha();
   document.body.dataset.lugar = l;
   semEspuma();
   for (const x of LUGARES) cenarios[x].grupo.visible = x === l;
@@ -1340,7 +1342,7 @@ function tocaPredio(): void {
     const z = PREDIOS[k][1], y = PREDIOS[k][2], x = PREDIOS[k][0] - (rua?.longe ?? 0);
     return raio.ray.intersectsBox(new THREE.Box3(new THREE.Vector3(x - 1.2, 0, z - 1), new THREE.Vector3(x + 1.2, y, z + 1)));
   }).sort((a, b) => PREDIOS[b][1] - PREDIOS[a][1])[0];
-  if (festas?.tocaPresente(raio) || surpresas?.toca(raio.ray) || povo?.toca(raio.ray)) return;
+  if (festas?.tocaPresente(raio) || rua?.buzina(raio) || surpresas?.toca(raio.ray) || povo?.toca(raio.ray)) return;
   if (perto) rua?.segue(perto); else if (naBarraca(raio.ray, rua?.longe ?? 0)) rua?.segue('praia'); else festas?.toca(raio);
 }
 const palcoEscova = () => { if (lugar === 'banho' && !entrando && !mexe.ocupado) { larga(); semEspuma(); void rotina.escovar(piso('banho')); } };
@@ -1523,6 +1525,7 @@ function enquadra(seg = 0): void {
   if (lojinha.aberta || atelie.aberto) { (lojinha.aberta ? lojinha : atelie).foca(seg); cam.updateProjectionMatrix(); return; }
   if (dupla.enquadra(seg)) { cam.updateProjectionMatrix(); return; }
   if (casinha?.aberta) { casinha.enquadra(); return; }
+  if (rua?.oficina.aberta) { rua.oficina.enquadra(); return; }
   if (ajuda?.ativa) { ajuda.enquadra(); return; }
   if (historia?.ativa) { historia.enquadra(); return; }
   if (pet?.cuidando) { pet.enquadra(seg); return; }
@@ -1966,7 +1969,7 @@ async function inicia(): Promise<void> {
   });
   for (const l of LUGARES) cena.add(cenarios[l].grupo);
   usaCorpo(capi.base.geo);
-  const semFigura = [...COMIDAS.map((f) => f.id), ...JOGOS.map((j) => (j.objeto ? `j_${j.id}` : '')), ...VEICULOS.map((f) => `v_${f.id}`), ...CASAS.map((f) => `casa_${f.id}`), ...ROUPAS_FESTA.map((f) => `r_${f.id}`)].filter((id) => id && !fotos[id]);
+  const semFigura = [...COMIDAS.map((f) => f.id), ...JOGOS.map((j) => (j.objeto ? `j_${j.id}` : '')), ...VEICULOS.map((f) => `v_${f.id}`), ...CASAS.map((f) => `casa_${f.id}`), ...ROUPAS_FESTA.map((f) => `r_${f.id}`), ...FOTOS_OFICINA].filter((id) => id && !fotos[id]);
   if (semFigura.length) fotografa(undefined, semFigura);
   festas = new Festas({
     cena, tela, cenarios, capi, e, som, sol, ceu, fotos, fala: (id, quem) => fala(id, quem), camera: () => cam, brilhos, veste, bandeja, salva: () => gravar(e), fecha: fechaJanela, leve: () => forca === 0,
@@ -1980,6 +1983,7 @@ async function inicia(): Promise<void> {
     e, som, capi, cena, cam, amigos, fotos, premio, coracoes, aviso, vai, passa: (f: () => unknown, l: Lugar) => cortina(f, 0, l), bandeja, pinta, fechaJanela, enquadra, ora, abreLoja, criaRoupa: () => atelie.abre(), minhasRoupas: () => atelie.minhas(),
     fala: (id, quem, semBalao) => fala(id, quem as Quem, semBalao), alegra: (q) => ganha('alegria', q), protege, onde: () => lugar, salva: () => gravar(e),
     soCasa: (sim) => cenarios.vila.soCasa(sim), cidade: cenarios.vila.grupo,
+    sol, tela, olha: olhaDe, retrata: fotografa, faisca: (p) => solta('brilho', p.clone(), 0.02 + Math.random() * 0.025, v3(sorte(0.5), 0.4 + Math.random() * 0.4, 0.2), 0.8, 1),
     arruma: (fim) => casinha!.abre(fim), historias: () => historia!.prateleira(), contou: (quem) => historia!.depois(quem),
   });
   nasce.vila = () => {  povo = new Povo({
@@ -2075,7 +2079,16 @@ async function inicia(): Promise<void> {
   delta();
   laco();
 }
-inicia().catch((err) => { console.error(err); document.body.classList.add('erro'); });
+/* Se o começo falhar (3D ocupado, arquivo que não chegou), o jogo tenta de novo sozinho; a tela de erro só aparece quando a segunda tentativa também falha. */
+inicia().then(() => { try { sessionStorage.removeItem('capivara.denovo'); } catch { /* sem memória da sessão */ } }, (err) => {
+  console.error('não abriu:', err);
+  try {
+    const vez = Number(sessionStorage.getItem('capivara.denovo') ?? 0);
+    if (vez < 2) { sessionStorage.setItem('capivara.denovo', String(vez + 1)); setTimeout(() => location.reload(), 1200 * (vez + 1)); return; }
+    sessionStorage.removeItem('capivara.denovo');
+  } catch { /* sem memória da sessão: mostra o erro */ }
+  document.body.classList.add('erro');
+});
 /** Foto de um personagem (usada só ao gerar public/amigos e a arte da loja). */
 function retrato(id: string, tom = 0xffefcf, lado = 420, alto = 1.3, longe = 6.6): string {
   const a = id === 'capi' ? capi : amigos.find((x) => x.especie === id)!;

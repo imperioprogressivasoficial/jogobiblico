@@ -3,8 +3,9 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { modelo } from '../cenarios';
 import { economia, estrela, Obra, solta3D } from '../festas/obra';
+import { veiculoDela } from '../oficina/enfeita';
 import { some } from '../surge';
-import { igrejaFora, escolaFora, mercadoFora, placa, veiculo, type Veiculo } from '../vila';
+import { igrejaFora, escolaFora, mercadoFora, placa, type Veiculo } from '../vila';
 import { Ator, puxa, suave } from './ator';
 import type { Dedo, Jogo, Palco, Partida } from './nucleo';
 import { CEU, chao, mat, terreiro } from './terreiro';
@@ -94,7 +95,7 @@ export class Corrida implements Partida {
     for (const i of [this.riscos, this.guia]) { i.frustumCulled = false; i.receiveShadow = true; this.mundo.add(i); }
     this.beira();
 
-    this.carro = veiculo(m.e.veiculo || 'corrida');
+    this.carro = veiculoDela(m.e);
     this.carro.obj.scale.setScalar(CARRO);
     this.mundo.add(this.carro.obj);
     m.capi.raiz.scale.setScalar(DELA);
