@@ -2,7 +2,8 @@
 import * as THREE from 'three';
 import type { Capivara } from '../capivara';
 import { economia, estrela, Obra, solta3D } from '../festas/obra';
-import { placa, veiculo, type Veiculo } from '../vila';
+import { veiculoDela } from '../oficina/enfeita';
+import { placa, type Veiculo } from '../vila';
 import { Ator, puxa, suave } from './ator';
 import type { Dedo, Jogo, Palco, Partida } from './nucleo';
 import { dados, LUGARES, MEIA, Pista, soltaPlacas } from './pista';
@@ -22,7 +23,7 @@ const FAIXA = [-1.52, -0.76, 0, 0.76, 1.52];
 const BEIRA = MEIA - 0.46;
 const DELA = 0.44, CARRO = 0.92, SEGUE = 0.42;
 const AMIGOS = ['ovelha', 'coelho', 'leao', 'jumento'];
-/** Cada um com a sua cor; a dela é a laranja, quando ainda não tem veículo. */
+/** A cor de cada um, no carrinho e em volta da carinha. */
 const COR: Record<string, number> = { capi: 0xf08a3c, ovelha: 0xe88fb4, coelho: 0x4aa3dd, leao: 0xe9b93a, jumento: 0x6cb65c };
 /** Onde cada amigo costuma correr, medido de quem dá o passo da turma: dois na frente, dois atrás. */
 const LUGAR = [4.6, 2.3, -1.4, -3.8];
@@ -209,7 +210,7 @@ export class Kart implements Partida {
       return { id, c, carro, escala, tam, s, x, v: 0, alvo: x, vira: 0, tranco: 0, turbo: 0, seta: 0, escorrega: 0, salto: 0, chegou: 0, de: s, cano, lugar, onda: acaso(0, 6), pensa: acaso(0.4, 1.2), festeja: acaso(4, 9) };
     };
     const meu = (id: string) => { const v = carrinho(COR[id]); this.moldes.push(v.obj); return v; };
-    this.eu = m.e.veiculo ? monta('capi', m.capi, veiculo(m.e.veiculo), CARRO, 0, 0, 0) : monta('capi', m.capi, meu('capi'), 1, 0, 0, 0);
+    this.eu = monta('capi', m.capi, veiculoDela(m.e), CARRO, 0, 0, 0); // o dela, com a decoração que ela escolheu
     this.turma.push(this.eu);
     AMIGOS.forEach((_, i) => { const id = AMIGOS[(i + fase) % 4], c = m.turma.get(id); if (c) { const [s, x] = LARGADA[i]; this.turma.push(monta(id, c, meu(id), 1, s, x, LUGAR[i] * this.regra.abre)); c.jeito = null; } });
 
@@ -601,7 +602,8 @@ export class Kart implements Partida {
     document.body.classList.remove('com-kart', 'no-podio');
     removeEventListener('keydown', this.tecla);
     for (const t in this.filas) this.filas[t as Tipo].i.dispose();
-    for (const o of [...this.moldes, this.eu.carro.obj]) solta3D(o);
+    for (const o of this.moldes) solta3D(o);
+    this.eu.carro.obj.userData.solta();
     for (const i of [this.sombras, this.fogo, this.podio?.papel]) if (i) { i.dispose(); i.geometry.dispose(); const mt = i.material as THREE.MeshBasicMaterial; mt.map?.dispose(); mt.dispose(); i.removeFromParent(); }
     if (this.podio) { soltaPlacas(this.podio.g); solta3D(this.podio.g); }
     this.pista.solta();
