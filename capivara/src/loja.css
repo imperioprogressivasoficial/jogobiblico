@@ -1,15 +1,15 @@
 /* loja de roupas: a capibara prova em cima e a vitrine fica embaixo */
 .na-loja footer, .na-loja .medidas, .na-loja #placas, .na-loja #b-loja, .na-loja #b-ajustes { visibility: hidden; }
 #janela.lojinha { background: none; place-items: end center; padding: 0 8px calc(env(safe-area-inset-bottom) + 10px); touch-action: none; }
-.lojinha .balcao { display: flex; flex-direction: column; width: min(100%, 640px); height: 49vh; height: 49dvh; padding: 10px 10px 0; overflow: visible; border-radius: 22px; }
+.lojinha .balcao { display: flex; flex-direction: column; width: min(100%, 640px); min-width: 0; box-sizing: border-box; height: 49vh; height: 49dvh; padding: 10px 10px 0; overflow: visible; border-radius: 22px; }
 .lojinha .balcao::before { content: ''; position: absolute; left: -4px; right: -4px; top: -20px; height: 30px; border: 4px solid var(--tinta); border-bottom: 0; border-radius: 16px 16px 0 0; background: repeating-linear-gradient(90deg, #ef7f72 0 26px, #fff8ea 26px 52px); z-index: -1; }
 .lojinha .fechar { top: -34px; right: -2px; z-index: 3; }
-.tipos { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; }
-.tipos button { aspect-ratio: 1; max-height: 58px; width: 100%; padding: 2px; display: grid; place-items: center; background: #f3dcb4; border: 3px solid #0000; border-radius: 15px; transition: background .2s, scale .2s; }
+.tipos { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; }
+.tipos button { min-width: 0; aspect-ratio: 1; max-height: 58px; width: 100%; padding: 2px; display: grid; place-items: center; background: #f3dcb4; border: 3px solid #0000; border-radius: 15px; transition: background .2s, scale .2s; }
 .tipos img { width: 100%; height: 100%; object-fit: contain; }
 .tipos .ativo { background: #fff; border-color: var(--tinta); box-shadow: 0 3px 0 var(--tinta); scale: 1.06; }
-.filtros { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 9px 0 8px; }
-.filtros button { display: flex; align-items: center; justify-content: center; gap: 3px; min-height: 40px; padding: 0 4px; border-radius: 20px; border: 2.5px solid #d9bb8a; background: #fff3da; font: 400 15px 'Lilita One'; color: #7d5a34; }
+.filtros { display: grid; grid-template-columns: repeat(4, auto); gap: 6px; margin: 9px 0 8px; }
+.filtros button { min-width: 0; display: flex; align-items: center; justify-content: center; gap: 3px; min-height: 40px; padding: 0 4px; border-radius: 20px; border: 2.5px solid #d9bb8a; background: #fff3da; font: 400 15px 'Lilita One'; color: #7d5a34; }
 .filtros img { width: 28px; height: 28px; margin-left: -4px; } .filtros .ativo { background: #ffcf5c; border-color: var(--tinta); color: var(--tinta); }
 .lojinha .vitrine { flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; touch-action: pan-y; overscroll-behavior: contain; display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; align-content: start; margin: 0 -10px; padding: 4px 10px 16px; border-radius: 0 0 18px 18px; scrollbar-width: none; }
 .vitrine::-webkit-scrollbar { display: none; } .vitrine p { grid-column: 1 / -1; padding: 26px; font-size: 19px; }
@@ -26,5 +26,6 @@
 .prova.on { opacity: 1; translate: 0; } .prova.on button { pointer-events: auto; }
 .prova strong { font: 400 17px/1.15 'Lilita One'; color: #fff; -webkit-text-stroke: 4px var(--tinta); paint-order: stroke fill; max-width: 86%; text-align: center; }
 .prova .acao { min-height: 52px; padding: 2px 22px 5px; font-size: 23px !important; --m: 27px; } .prova .azul { background: #4c9be0; } .prova .espera { background: #a99a86; }
-@media (max-height: 640px) { .lojinha .balcao { height: 52vh; height: 52dvh; } .prova { bottom: calc(52vh + 34px); bottom: calc(52dvh + 34px); } .tipos button { max-height: 46px; } .filtros { margin: 6px 0; } .filtros button { min-height: 34px; font-size: 13px; } .filtros img { width: 22px; height: 22px; } .lojinha .vitrine { grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); } .prova .acao { min-height: 44px; font-size: 20px !important; } }
+@media (max-height: 640px) { .lojinha .balcao { height: 52vh; height: 52dvh; } .prova { bottom: calc(52vh + 34px); bottom: calc(52dvh + 34px); } .tipos button { max-height: 46px; } .filtros { margin: 6px 0; gap: 4px; } .filtros button { min-height: 34px; font-size: 13px; } .filtros img { width: 22px; height: 22px; } .lojinha .vitrine { grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); } .prova .acao { min-height: 44px; font-size: 20px !important; } }
 @media (min-width: 700px) { .lojinha .vitrine { grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); } }
+@media (max-width: 360px) { .lojinha .vitrine { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; } }

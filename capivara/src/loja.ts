@@ -110,7 +110,7 @@ export class Loja {
     if (!this.aberta) return;
     const { cam, capi } = this.m; const { l, a } = this.m.tela();
     const [, , , y, alto, lado] = ABAS.find((x) => x[0] === this.aba)!;
-    const painel = document.querySelector<HTMLElement>('.balcao')!.offsetTop; const topo = Math.min(76, a * 0.12); const livre = Math.max(110, painel - topo - (a > 640 ? 100 : 52)); // sobra lugar para o botão de comprar
+    const painel = document.querySelector<HTMLElement>('.balcao')!.offsetTop; const topo = Math.min(76, a * 0.12); const livre = Math.max(110, painel - topo - (a > 640 ? 100 : 78)); // sobra lugar para o botão de comprar
     const t = Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)); const k = 0.55 + 0.45 * capi.tamanho;
     const cabe = Math.max((alto * k * a) / livre, (1.75 * k * a) / l); const d = cabe / 2 / t;
     const yy = y * (this.aba === 'cabeca' || this.aba === 'rosto' ? 0.08 + 0.92 * capi.tamanho + (1 - capi.tamanho) * 0.35 : capi.tamanho);
