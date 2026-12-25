@@ -46,9 +46,10 @@ import { pergunta } from './escola/perguntas';
 import { brinquedos } from './brinquedos/brinquedos';
 import { DEGRAUS, FIGURAS, contaUso, saber } from './esperto';
 import { porta } from './pais';
-import { lembra, palpite, PERFIS, type Forca } from './forca';
+import { apertoLembrado, lembra, palpite, PERFIS, type Forca } from './forca';
 import { adianta, fotosProntas } from './leve/fotos';
 import { aquece, Faxina } from './leve/aos-poucos';
+import { Medidor } from './leve/medidor';
 import { sombraDoQueAparece } from './leve/fatias';
 import { economia } from './festas/obra';
 import { contaTempo, opcoes, treme, zeraTempo } from './opcoes';
@@ -430,7 +431,7 @@ function tocaAmigo(): boolean {
 }
 const visita: Record<string, number> = {};
 /** Na rua ela aparece pequena: menos camadas de pelo, e a cidade fica leve. */
-const daRua = (l: Lugar): number => Math.ceil(PERFIS[forca].ela * (l === 'vila' ? 0.6 : 1));
+const daRua = (l: Lugar): number => Math.ceil((aperto > 1 ? 3 : PERFIS[forca].ela) * (l === 'vila' ? 0.6 : 1));
 /** Troca a qualidade do desenho na hora. */
 function ajustaForca(f: Forca): void {
   forca = f;
@@ -446,15 +447,25 @@ function ajustaForca(f: Forca): void {
   povo?.forca(f);
   enquadra();
 }
-/** Quanto tempo este aparelho leva para desenhar a cena de agora, em milésimos. */
+/** Quem ainda engasga no desenho mais leve: menos pontos na tela e, em último caso, menos pelo e a sombra mais devagar. */
+let aperto = 0;
+function aperta(q: number): void {
+  aperto = q;
+  if (!q) return;
+  nitidez = Math.min(nitidez, 0.75);
+  rend.setPixelRatio(nitidez);
+  if (q > 1) { capi.pelagem(3); new Set([...amigos, ...turma.values()]).forEach((a) => a.pelagem(2)); }
+  enquadra();
+}
+/** Quanto tempo este aparelho leva para desenhar a cena de agora, em milésimos (o melhor de quatro: um tropeço não rebaixa ninguém). */
 function afere(): number {
   const g = rend.getContext();
   const px = new Uint8Array(4);
   const um1 = () => { rend.shadowMap.needsUpdate = true; rend.render(cena, cam); g.readPixels(0, 0, 1, 1, g.RGBA, g.UNSIGNED_BYTE, px); };
   um1();
-  const t = performance.now();
-  for (let i = 0; i < 4; i++) um1();
-  return (performance.now() - t) / 4;
+  let melhor = Infinity;
+  for (let i = 0; i < 4; i++) { const t = performance.now(); um1(); melhor = Math.min(melhor, performance.now() - t); }
+  return melhor;
 }
 let avisoT = 0;
 function aviso(t: string): void {
@@ -695,6 +706,7 @@ function vai(l: Lugar): void {
   for (const x of LUGARES) cenarios[x].grupo.visible = x === l;
   if (pronto) faxina?.chega(cenarios[l].grupo, !forca);
   voltas = 0;
+  medidor.respira();
   for (const a of amigos) a.raiz.visible = comAmigos(l);
   cena.background = new THREE.Color(cenarios[l].ceu);
   cena.fog = l === 'quintal' || l === 'parque' || l === 'academia' ? new THREE.Fog(cenarios[l].ceu, 17, 46) : l === 'vila' ? new THREE.Fog(cenarios[l].ceu, 24, 60) : l === 'praia' ? new THREE.Fog(cenarios[l].ceu, 26, 86) : null;
@@ -1563,7 +1575,7 @@ let salva = 0;
 let pede = 7;
 let pediu = { m: '', n: 0 };
 let atoEm = 5;
-let lentos = 0;
+const medidor = new Medidor();
 /** Os pais marcaram um tempo de brincar: ela se despede e só um adulto continua. */
 function descansa(): void {
   dupla.sai();
@@ -1753,14 +1765,15 @@ function laco(agora = 0): void {
   ultimoQuadro = agora;
   const bruto = delta();
   passo(Math.min(bruto, 0.05));
-  if (PERFIS[forca].cada > 1 && quadro % PERFIS[forca].cada === 0) rend.shadowMap.needsUpdate = true;
+  if (PERFIS[forca].cada > 1 && quadro % (aperto > 1 ? 6 : PERFIS[forca].cada) === 0) rend.shadowMap.needsUpdate = true;
   if (!semDesenho && !coberta) rend.render(cena, filme?.cam ?? cam);
   if (opcoes.leve && forca) ajustaForca(0);
   // se mesmo assim engasgar, baixa um degrau (30 quadros por segundo é normal com a bateria no modo de economia)
-  if (++quadro > 40 && bruto > (forca ? 0.037 : 0.05) && bruto < 0.5) lentos++; else lentos = Math.max(0, lentos - 0.5);
-  if (lentos > 24) {
-    lentos = quadro = 0;
-    if (forca) { ajustaForca((forca - 1) as Forca); lembra(forca); } else if (nitidez > 0.8) { nitidez = 0.75; rend.setPixelRatio(nitidez); enquadra(); }
+  quadro++;
+  const desce = coberta ? 0 : medidor.quadro(bruto, forca ? 0.037 : 0.05);
+  if (desce) {
+    if (forca) ajustaForca(Math.max(0, forca - desce) as Forca); else if (aperto < 2) aperta(aperto + 1);
+    lembra(forca, aperto);
   }
 }
 
@@ -1780,7 +1793,7 @@ tela.addEventListener('webglcontextlost', () => {
 document.addEventListener('visibilitychange', () => {
   if (!pronto) return;
   if (document.hidden) { gravar(e); som.pausa(true); }
-  else { if (!inicio) { passou(e); e.quando = Date.now(); e.mascote = { ...e.mascote }; } delta(); som.pausa(false); pinta(); } // só desconta o tempo fora: reler o salvo apagaria tudo na navegação privada
+  else { if (!inicio) { passou(e); e.quando = Date.now(); e.mascote = { ...e.mascote }; } delta(); medidor.respira(); som.pausa(false); pinta(); } // só desconta o tempo fora: reler o salvo apagaria tudo na navegação privada
 });
 document.addEventListener('click', (ev) => { if ((ev.target as HTMLElement).closest('button')) treme(); });
 $('#b-loja').onclick = () => { som.toque(); abreLoja(); };
@@ -1864,8 +1877,8 @@ async function prepara(anda: (q: number) => void, f: Filme, soFim: boolean): Pro
     // o quintal é o lugar mais pesado: se este aparelho demora nele, já começa com um desenho mais leve
     if (l === 'quintal' && mede1) {
       while (forca && afere() > 15) ajustaForca((forca - 1) as Forca);
-      if (!forca && afere() > 30) { nitidez = Math.min(nitidez, 0.85); rend.setPixelRatio(nitidez); enquadra(); }
-      lembra(forca);
+      if (!forca) { aperta(apertoLembrado()); if (!aperto && afere() > 30) { nitidez = Math.min(nitidez, 0.85); rend.setPixelRatio(nitidez); enquadra(); } }
+      lembra(forca, aperto);
     }
   }
   estudio.grupo.visible = false;
