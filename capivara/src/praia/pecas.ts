@@ -106,7 +106,7 @@ export function prancha(o: Obra, x: number, z: number, tam = 1, ry = 0, rz = 0.1
 export function pranchaLisa(o: Obra, c1 = T.creme, c2 = T.mostarda): Obra {
   const lente = (w: number, h: number) => { const s = new THREE.Shape(); s.moveTo(-w * 0.42, 0); s.bezierCurveTo(-w * 1.18, h * 0.35, -w * 0.92, h * 0.78, 0, h); s.bezierCurveTo(w * 0.92, h * 0.78, w * 1.18, h * 0.35, w * 0.42, 0); s.closePath(); return s; };
   o.cor(c1, 0.35).forma(lente(0.3, 2.15), 0.03, 0, 0, 0, 0, 0, 0, 1, 0.03, 16);
-  o.cor(c2, 0.35).forma(lente(0.115, 1.98), 0.03, 0, 0.07, 0.006, 0, 0, 0, 1, 0.031, 14).cor(T.turquesa, 0.4).cubo(0.545, 0.13, 0.02, 0, 0.66, 0.032, 0, 0, 0, 0.008).cubo(0.52, 0.05, 0.02, 0, 0.86, 0.032, 0, 0, 0, 0.008);
+  o.cor(c2, 0.35).forma(lente(0.115, 1.98), 0.03, 0, 0.07, 0.006, 0, 0, 0, 1, 0.031, 14).cor(T.turquesa, 0.4).cubo(0.545, 0.13, 0.02, 0, 0.66, 0.052, 0, 0, 0, 0.008).cubo(0.52, 0.05, 0.02, 0, 0.86, 0.052, 0, 0, 0, 0.008);
   return o;
 }
 /** Argola de boia, em pé, listrada: ela passa por dentro. O zero é o meio. */
@@ -260,6 +260,16 @@ export function retratosPraia(): [string, THREE.Object3D, number][] {
     ['p_pequena', faz((o) => ondinha(o)), -0.3],
     ['p_media', faz((o) => { ondinha(o); o.em(-0.62, 0, -0.75, () => ondinha(o), 0, 1.35); }), -0.3],
     ['p_grande', faz((o) => { ondinha(o); o.em(-0.62, 0, -0.75, () => ondinha(o), 0, 1.4).em(-1.35, 0, -1.7, () => ondinha(o), 0, 1.95); }), -0.3],
+    ['p_colete', faz((o) => {
+      for (const l of [-1, 1]) {
+        for (let i = 0; i < 5; i++) o.cor(0xf2c14e, 0.75, 'pano').capsula(0.115, 0.34 + 0.03 * i - (i > 3 ? 0.1 : 0), 0.25 * l, 0.1 + i * 0.19, 0, 0, 0, Math.PI / 2, 1, 1, 1.25);
+        o.fio([[0.36 * l, 0.84, 0.05], [0.34 * l, 1.08, 0], [0.33 * l, 0.98, -0.18]], 0.085, 14);
+        for (const y of [0.28, 0.68]) o.cor(0x2c4470, 0.8).cubo(0.4, 0.075, 0.05, 0.27 * l, y, 0.13, 0, 0.18 * l, 0, 0.02);
+      }
+      for (const y of [0.265, 0.665]) o.cor(T.coral, 0.45).cubo(0.15, 0.11, 0.06, 0, y, 0.16, 0, 0, 0, 0.025);
+    }), -0.25],
+    ['p_boias', faz((o) => { for (const [x, y, r] of [[-0.33, 0, 0.35], [0.36, 0.12, -0.3]]) o.em(x, y, 0, () => { o.cor(T.coral, 0.4).aro(0.2, 0.125, 0, 0.1, 0, Math.PI / 2).cor(T.creme, 0.4).aro(0.2, 0.115, 0, 0.29, 0, Math.PI / 2); }, 0, 1, 0.42, r); }), 0],
+    ['p_frasco', faz((o) => protetor(o, 0, 0, 0, 1.25)), -0.2],
     ['p_seta', faz((o) => { const s = new THREE.Shape(); s.moveTo(-0.95, 0.26); s.lineTo(0.12, 0.26); s.lineTo(0.12, 0.62); s.lineTo(1, 0); s.lineTo(0.12, -0.62); s.lineTo(0.12, -0.26); s.lineTo(-0.95, -0.26); s.closePath(); o.cor(T.mostarda, 0.5).forma(s, 0.2, 0, 0, 0, 0, 0, 0, 1, 0.07, 6); }), -0.12],
     ['p_concha', faz((o) => o.em(0, 0, 0, () => concha(o, 'vieira'), 0, 1, 0.9)), 0],
     ['p_estrelamar', faz((o) => o.em(0, 0, 0, () => concha(o, 'estrela'), 0, 1, 0.9)), 0],

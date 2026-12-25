@@ -51,7 +51,7 @@ export class Praia {
   private cam1: { p: THREE.Vector3; a: THREE.Vector3 } | null = null;
 
   constructor(private m: Mesa) {
-    const r: Regras = { conta: () => this.conta(), acaba: () => this.acaba(), botoes: () => m.bandeja() };
+    const r: Regras = { conta: () => this.conta(), acaba: () => this.acaba(), botoes: () => m.bandeja(), corta: () => { this.cam0 = null; this.luz(this.brincando!.vista().alvo.clone().setY(0.8), 1.2); m.bandeja(); m.enquadra(0); } };
     for (const j of JOGOS) m.cenario.grupo.add((this.jogos[j.id] = j.cria(m, r)).grupo);
     const naTela = (ev: PointerEvent) => this.brincando && !this.fim && (ev.target as HTMLElement).id === 'tela';
     addEventListener('pointerdown', (ev) => { if (naTela(ev)) { this.dedo = true; this.brincando!.toca({ x: ev.clientX, y: ev.clientY }); } });
@@ -140,7 +140,7 @@ export class Praia {
     const alvo = v.alvo.clone();
     // com as duas filas de botões, a turma sobe um pouco: ninguém fica com o pé escondido
     this.vista = this.fila();
-    alvo.y -= cabe * (0.105 + Math.max(0, 0.71 - this.vista));
+    alvo.y -= cabe * (0.105 + Math.max(0, 0.65 - this.vista));
     this.m.olha(new THREE.Vector3(alvo.x + Math.sin(v.vira) * Math.cos(v.inclina) * d, alvo.y + Math.sin(v.inclina) * d, alvo.z + Math.cos(v.vira) * Math.cos(v.inclina) * d), alvo, seg);
     cam.updateProjectionMatrix();
   }
@@ -211,6 +211,7 @@ export class Praia {
     this.m.passa(() => { if (this.m.onde() === 'praia' && !this.brincando) this.comeca(j); });
   }
   private comeca(j: Jogo): void {
+    const denovo = this.brincando === j;
     this.solta();
     this.arruma();
     this.brincando = j;
@@ -218,7 +219,7 @@ export class Praia {
     document.body.classList.add('no-mar');
     for (const a of this.turma) a.raiz.visible = false;
     j.grupo.visible = true;
-    j.comeca();
+    j.comeca(denovo);
     this.luz(j.vista().alvo.clone().setY(0.8), 1.2);
     this.m.bandeja();
     this.m.enquadra(0);

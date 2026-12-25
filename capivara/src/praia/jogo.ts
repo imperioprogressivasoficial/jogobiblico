@@ -21,6 +21,8 @@ export interface Regras {
   conta(): number;
   acaba(): void;
   botoes(): void;
+  /** Mudou de lugar: a câmera e a luz vão para lá de uma vez. */
+  corta(): void;
 }
 export interface Escolha { id: string; nome: string; foto: string }
 export type { Vista };
@@ -39,7 +41,7 @@ export abstract class Jogo {
   /** Muda a cada começo e a cada saída: o que ficou para trás não mexe mais em nada. */
   protected vez = 0;
   constructor(protected m: Mesa, protected r: Regras) { this.grupo.visible = false; }
-  abstract comeca(): void;
+  abstract comeca(denovo?: boolean): void;
   /** O que ela diz ao começar. */
   abre(): void { void this.m.fala(`praia_${this.id}`); }
   /** No lugar dos botões, um cartão com o texto (só na história). */

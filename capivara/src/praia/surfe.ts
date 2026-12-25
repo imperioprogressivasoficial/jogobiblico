@@ -1,10 +1,11 @@
-/** Surfe: ela rema deitada, a onda vem, a criança toca para ela ficar em pé e arrasta o dedo para os lados. Se cair, é só água e risada: volta para a prancha sem perder nada. */
+/** Surfe: antes do mar, protetor e colete (ou boia). Aí ela rema deitada, a onda vem, a criança toca para ela ficar em pé e arrasta o dedo para os lados. Se cair, é só água e risada: volta para a prancha sem perder nada. */
 import * as THREE from 'three';
 import { Mola, Passageiro, suave } from '../parque/pose';
-import { COLETE } from './colete';
+import { BOIAS, COLETE } from './colete';
 import { Jogo, type Escolha, type Mesa, type Regras, type Vista } from './jogo';
 import { mar } from './lugar';
 import { argola, concha, faz, pranchaLisa } from './pecas';
+import { PINGOS, pinga } from './protetor';
 
 /** Onde a prancha fica, e quanto a crista vem atrás dela. */
 const ONDE = -8.5, ATRAS = 1.7, LONGE = 3.7;
@@ -19,11 +20,11 @@ interface Jeito {
   ima: number; raio: number; longe: number;
 }
 const JEITOS: Record<string, Jeito> = {
-  pequena: { alto: 0.72, total: 6, vel: 1.6, cada: 1.9, volta: 1.7, rajada: 0.3, puxa: 0.34, tomba: 0, ima: 1.5, raio: 0.72, longe: 0.65 },
-  media: { alto: 1.25, total: 8, vel: 2, cada: 1.6, volta: 0.85, rajada: 1.15, puxa: 0.52, tomba: 0.6, ima: 0.5, raio: 0.55, longe: 1 },
-  grande: { alto: 1.85, total: 10, vel: 2.4, cada: 1.3, volta: 0.6, rajada: 1.5, puxa: 0.62, tomba: 1, ima: 0.15, raio: 0.48, longe: 1 },
+  pequena: { alto: 0.72, total: 6, vel: 1.6, cada: 1.9, volta: 1.7, rajada: 0.3, puxa: 0.25, tomba: 0, ima: 1.5, raio: 0.72, longe: 0.65 },
+  media: { alto: 1.25, total: 8, vel: 2, cada: 1.6, volta: 0.85, rajada: 1.15, puxa: 0.36, tomba: 0.6, ima: 0.5, raio: 0.55, longe: 1 },
+  grande: { alto: 1.85, total: 10, vel: 2.4, cada: 1.3, volta: 0.6, rajada: 1.45, puxa: 0.42, tomba: 1, ima: 0.15, raio: 0.48, longe: 1 },
 };
-type Fase = 'escolhe' | 'rema' | 'surfa' | 'cai' | 'fim';
+type Fase = 'areia' | 'escolhe' | 'rema' | 'surfa' | 'cai' | 'fim';
 /** e: 0 guardada, 1 vindo, 2 pega. */
 interface Coisa { o: THREE.Object3D; argola: boolean; e: 0 | 1 | 2; x: number; z: number; t: number; de: THREE.Vector3 }
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -41,7 +42,10 @@ export class Surfe extends Jogo {
   private coisas: Coisa[];
   private quem: Passageiro | null = null;
   private jeito = JEITOS.pequena;
-  private fase: Fase = 'escolhe';
+  private fase: Fase = 'areia';
+  private traje = COLETE;
+  private denovo = false;
+  private creme: THREE.Mesh[] = [];
   /** Segundos nesta fase. */
   private t = 0;
   private n = 0;
@@ -84,30 +88,80 @@ export class Surfe extends Jogo {
   private get beira(): number { return (0.7 + 0.4 * this.s) * this.jeito.longe; }
   private get altura(): number { return this.jeito.alto * (0.4 + 0.6 * this.s); }
 
-  comeca(): void {
-    const { capi, fotos, cenario } = this.m;
+  comeca(denovo = false): void {
     this.vez++;
-    Object.assign(this, { fase: 'escolhe', t: 0, n: 0, espera: 0, remada: 0, alvo: 0, pende: 0, quedas: 0, riso: 0, falta: 0.6, vieram: 0, toquinho: null, dica: '', toque: '', total: 6, jeito: JEITOS.pequena, onda: { z: -24, alto: 0, bico: 0 }, vento: { q: 0, t: 0, prox: 3 } });
+    this.denovo = denovo;
+    Object.assign(this, { fase: 'areia', t: 0, n: 0, espera: 0, remada: 0, alvo: 0, pende: 0, quedas: 0, riso: 0, falta: 0.6, vieram: 0, toquinho: null, dica: '', toque: '', total: 6, jeito: JEITOS.pequena, onda: { z: -24, alto: 0, bico: 0 }, vento: { q: 0, t: 0, prox: 3 } });
     for (const q of [this.x, this.mostra, this.pe, this.bate]) q.x = q.v = 0;
-    this.escolhas = ([['pequena', 'Pequena'], ['media', 'Média'], ['grande', 'Grande']] as const).map(([id, nome]): Escolha => ({ id, nome, foto: fotos[`q_p_${id}`] }));
     this.leva.set(0, 0, 0);
+    this.prancha.scale.set(1.3 * this.s, 1.2 * this.s, 1.24 * this.s);
+    for (const c of this.coisas) this.guarda(c);
+    addEventListener('keydown', this.setas);
+    if (denovo) this.entra(); else this.naAreia();
+  }
+  abre(): void { void this.m.fala(this.denovo ? 'praia_surfe2' : 'praia_surfe'); }
+
+  /* ---------- se cuidar antes do mar ---------- */
+  private naAreia(): void {
+    const { capi, fotos } = this.m, { s } = this;
+    capi.raiz.position.set(0.22 * s, 0, 0.7);
+    capi.raiz.rotation.set(0, -0.06, 0);
+    // a prancha espera em pé, espetada na areia
+    this.prancha.position.set(-0.95 * s, 1.2 * s, 0.15);
+    this.prancha.quaternion.setFromEuler(EU.set(-Math.PI / 2 - 0.08, Math.PI + 0.25, 0.09, 'YXZ'));
+    this.escolhas = [{ id: 'protetor', nome: 'Protetor', foto: fotos.q_p_frasco }];
+  }
+  private passaCreme(): void {
+    const { som, capi } = this.m;
+    this.escolhas = [];
+    this.r.botoes();
+    this.creme = pinga(capi, PINGOS.slice(0, 3));
+    this.creme.forEach((c, i) => { c.scale.setScalar(0.001); void this.anima(0.05 + i * 0.22).then((ok) => { if (!ok) return; som.fx('mole2', 0.35, 1.2 + i * 0.07); void this.anima(0.25, (k) => c.scale.setScalar(k + Math.sin(k * Math.PI) * 0.35)); }); });
+    void this.anima(0.95).then(async (ok) => {
+      if (!ok) return;
+      // espalha devagar até sumir no pelo
+      capi.acariciar();
+      som.fx('esponja', 0.22, 1.1);
+      if (!await this.anima(0.9, (k) => { for (const c of this.creme) { c.scale.set(1 + k * 0.9, 1 + k * 0.7, 1 - k * 0.6); (c.material as THREE.Material).opacity = 1 - k * k; } })) return;
+      this.semCreme();
+      const { fotos } = this.m;
+      this.escolhas = [{ id: 'colete', nome: 'Colete', foto: fotos.q_p_colete }, { id: 'boias', nome: 'Boias', foto: fotos.q_p_boias }];
+      this.r.botoes();
+      void this.m.fala('praia_colete');
+    });
+  }
+  private semCreme(): void { for (const c of this.creme) { c.removeFromParent(); (c.material as THREE.Material).dispose(); } this.creme = []; }
+  private poeTraje(id: string): void {
+    const { m } = this, v = this.vez;
+    this.traje = id === 'boias' ? BOIAS : COLETE;
+    m.traje(this.traje);
+    m.som.toing();
+    m.capi.agir('comemora');
+    this.escolhas = [];
+    this.r.botoes();
+    void this.anima(1.25).then((ok) => { if (ok) m.passa(() => { if (v !== this.vez) return; this.entra(); this.r.corta(); void m.fala('praia_escolhe'); }); });
+  }
+  /** Já no mar, deitada na prancha, escolhendo a onda. */
+  private entra(): void {
+    const { capi, fotos, cenario } = this.m;
+    this.fase = 'escolhe';
+    this.t = 0;
+    this.escolhas = ([['pequena', 'Pequena'], ['media', 'Média'], ['grande', 'Grande']] as const).map(([id, nome]): Escolha => ({ id, nome, foto: fotos[`q_p_${id}`] }));
     this.quem = new Passageiro(capi);
     this.quem.senta = 1;
     this.quem.noPeito = true;
-    this.m.traje(COLETE);
-    this.prancha.scale.set(1.3 * this.s, 1.2 * this.s, 1.24 * this.s);
-    for (const c of this.coisas) this.guarda(c);
+    this.m.traje(this.traje);
     for (const g of cenario.grupo.userData.mata as THREE.Object3D[]) g.visible = false;
     mar.surfa(true, -5.4, -13);
     mar.manda = [];
     mar.vaivem = { base: -1.4, sobe: 0.35, volta: 6 };
-    addEventListener('keydown', this.setas);
     this.passo(0, 0);
   }
   private guarda(c: Coisa): void { c.e = 0; c.o.visible = false; }
 
   /* ---------- o que a criança faz ---------- */
   escolhe(id: string): void {
+    if (this.fase === 'areia') { if (!this.escolhas.length) return; this.m.som.toque(); if (id === 'protetor') this.passaCreme(); else this.poeTraje(id); return; }
     if (this.fase === 'escolhe' && JEITOS[id]) {
       this.m.som.toque();
       this.jeito = JEITOS[id];
@@ -128,7 +182,7 @@ export class Surfe extends Jogo {
     this.r.botoes();
     this.m.enquadra();
   }
-  private anda(l: number): void { this.alvo = preso(preso(this.alvo, -this.beira, this.beira) + l * 0.62 * this.beira, -this.beira, this.beira); this.m.som.fx('agua3', 0.12, 1.3); }
+  private anda(l: number): void { this.pende += l * 0.16; this.alvo = preso(preso(this.alvo, -this.beira, this.beira) + l * 0.62 * this.beira, -this.beira, this.beira); this.m.som.fx('agua3', 0.12, 1.3); }
   toca(p?: { x: number; y: number }): void {
     if (this.fase === 'rema') { if (this.chegou) this.levanta(); else this.rema(); return; }
     if (this.fase === 'surfa' && p) { this.onX = p.x; this.toquinho = { x: p.x, t: 0.17 }; }
@@ -241,13 +295,13 @@ export class Surfe extends Jogo {
   }
 
   /* ---------- câmera e botões ---------- */
-  vista(): Vista { const { s } = this; return { alvo: V(0.42, 1.06 * s + 0.12, ONDE + 0.1), vira: FRENTE, inclina: 0.2, largo: 2.2 + 1.35 * s, alto: 2.75 * s + 0.5 }; }
-  camera(): THREE.Vector3 { return this.leva; }
+  vista(): Vista { const { s } = this; return this.fase === 'areia' ? { alvo: V(-0.12 * s, 1.18 * s, 0.7), vira: 0, inclina: 0.17, largo: 1.3 + 1.7 * s, alto: 2.4 * s + 0.35 } : { alvo: V(0.42, 1.06 * s + 0.12, ONDE + 0.1), vira: FRENTE, inclina: 0.2, largo: 2.2 + 1.35 * s, alto: 2.75 * s + 0.5 }; }
+  camera(): THREE.Vector3 | null { return this.fase === 'areia' ? null : this.leva; }
   hora(): number { return this.fase === 'rema' && this.chegou ? Math.min(1, this.espera * 2 + 0.6) : 0; }
   /** A setinha certa pisca: para se endireitar ou para pegar o que vem vindo. */
   private pisca(): void {
     let d = '';
-    if (this.fase === 'surfa') {
+    if (this.fase === 'areia') d = this.escolhas[0]?.id ?? ''; else if (this.fase === 'surfa') {
       const c = this.coisas.filter((q) => q.e === 1 && q.z > ONDE).sort((a, b) => a.z - b.z)[0], falta = c ? c.x - this.alvo : 0;
       if (Math.abs(this.pende) > 0.5) d = this.pende > 0 ? 'esq' : 'dir'; else if (Math.abs(falta) > 0.4) d = falta < 0 ? 'esq' : 'dir';
     }
@@ -259,7 +313,7 @@ export class Surfe extends Jogo {
   /* ---------- cada quadro ---------- */
   passo(dt: number, t: number): void {
     const q = this.quem;
-    if (!q) return;
+    if (!q) { this.pisca(); return; }
     this.t += dt;
     const { fase, jeito, s } = this;
     this.aOnda(dt);
@@ -269,8 +323,8 @@ export class Surfe extends Jogo {
     mar.u.uAnda.value.x += corre * 0.35 * dt;
     if (fase === 'surfa') this.equilibra(dt); else { this.pende *= Math.exp(-dt * 2.5); if (fase !== 'cai') this.alvo *= Math.exp(-dt * 0.8); }
     this.x.passo(preso(this.alvo, -this.beira, this.beira), dt);
-    this.leva.x += (this.x.x * 0.62 - this.leva.x) * (1 - Math.exp(-dt * 2.6));
-    this.leva.y += ((fase === 'surfa' || fase === 'fim' ? 0 : -0.12 * s) - this.leva.y) * (1 - Math.exp(-dt * 2));
+    this.leva.x += (this.x.x * 0.62 + (fase === 'cai' && this.t < 2.4 ? this.lado * 0.8 * s : 0) - this.leva.x) * (1 - Math.exp(-dt * 2.6));
+    this.leva.y += ((fase === 'surfa' || fase === 'fim' ? 0 : fase === 'cai' ? -0.35 * s : -0.12 * s) - this.leva.y) * (1 - Math.exp(-dt * 2));
     if (fase === 'surfa' && (this.falta -= dt) <= 0) this.solta();
     for (const c of this.coisas) this.move(c, dt, t);
     this.pisca();
@@ -371,11 +425,12 @@ export class Surfe extends Jogo {
   larga(): void {
     super.larga();
     removeEventListener('keydown', this.setas);
+    this.semCreme();
+    this.m.traje();
     if (!this.quem) return;
     this.quem.livra();
     this.quem = null;
     this.m.capi.molhado = 0;
-    this.m.traje();
     for (const g of this.m.cenario.grupo.userData.mata as THREE.Object3D[]) g.visible = true;
     mar.surfa(false);
     mar.manda = null;
