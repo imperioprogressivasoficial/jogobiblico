@@ -279,6 +279,7 @@ function coberta(): THREE.Mesh {
   m.onBeforeCompile = (s, r) => { antes.call(m, s, r); s.vertexShader = s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvec4 perto = projectionMatrix * vec4(mvPosition.xy, mvPosition.z + 0.34, 1.0); gl_Position.z = perto.z / perto.w * gl_Position.w;'); };
   m.customProgramCacheKey = () => 'coberta';
   const o = new THREE.Mesh(g, m);
+  o.name = m.name = 'coberta'; // a cor da colcha escolhida na casinha chega aqui
   o.castShadow = o.receiveShadow = true;
   return o;
 }

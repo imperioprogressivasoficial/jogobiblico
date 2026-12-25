@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import './festas.css';
 import type { Capivara } from '../capivara';
 import type { Cenario, Lugar } from '../cenarios';
+import { climaNaParede } from '../casinha/cores';
 import type { Estado, Parte } from '../dados';
 import type { Som } from '../som';
 import { ar, type Vao, type Voa } from './ar';
@@ -79,7 +80,6 @@ export class Festas {
   private festa: Festa | '' = festaAtual();
   private prontos = new Map<Lugar, THREE.Object3D>();
   private climas = new Map<Lugar, THREE.Object3D>();
-  private paredes = new Map<Lugar, THREE.Texture | null>();
   private nublados = new Map<Lugar, Nublado>();
   private nuvens: Nublado | null = null;
   private claro = { value: new THREE.Color(1, 1, 1) };
@@ -130,12 +130,12 @@ export class Festas {
     this.nuvens = this.nublados.get(l) ?? null;
     if (c === 'normal') return;
     if (!FORA(l)) {
-      const m = (grupo.children[0] as THREE.Mesh).material as THREE.MeshStandardMaterial;
       this.papel ??= paredeClima(c);
-      if (m.map !== this.papel) { this.paredes.set(l, m.map); m.map = this.papel; }
+      climaNaParede(grupo, { map: this.papel, tinta: c === 'chuva' ? 0xab93e6 : 0xe4f2ff });
     }
     if (this.climas.has(l)) return;
     const g = new THREE.Group();
+    g.name = 'clima';
     if (c === 'nuvens' || FORA(l)) { this.nuvens = new Nublado(l, c === 'chuva'); this.nublados.set(l, this.nuvens); g.add(this.nuvens.g); }
     if (c === 'chuva') {
       if (FORA(l)) { if (!this.parado) g.add(chuva(l, this.m.leve())); if (!this.kit) { const o = new Obra(); guardaChuva2(o, l); g.add(o.fecha()); } }
@@ -147,11 +147,10 @@ export class Festas {
   }
   private limpaClima(): void {
     for (const g of this.climas.values()) { g.removeFromParent(); g.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh && !(m as THREE.InstancedMesh).isInstancedMesh && m.parent !== null && m.geometry.type !== 'PlaneGeometry') m.geometry.dispose(); }); }
-    for (const [l, t] of this.paredes) { const m = (this.m.cenarios[l].grupo.children[0] as THREE.Mesh).material as THREE.MeshStandardMaterial; m.map = t; }
+    if (this.papel) for (const l of ['cozinha', 'banho', 'quarto', 'igreja', 'escola', 'mercado'] as Lugar[]) climaNaParede(this.m.cenarios[l].grupo);
     this.papel?.dispose();
     this.papel = null;
     this.climas.clear();
-    this.paredes.clear();
     this.nublados.clear();
     this.nuvens = null;
   }

@@ -70,6 +70,10 @@
   "comprou": "Compramos tudo! Que ajudante!",
   "casa": "Como vai ser a nossa casa?",
   "casa2": "Nossa casa ficou linda!",
+  "casa_dentro": "Olha a nossa casinha por dentro!",
+  "casa_comodo": "Escolhe as cores! Eu ajudo!",
+  "casa_amei": "Ficou lindo! Eu amei!",
+  "casa_obrigada": "Obrigada, Deus, pela nossa casinha!",
   "carro": "Uhul! Vamos passear!",
   "historia": "Qual história você quer ouvir?",
   "titulo": "Capibara!",
@@ -163,7 +167,8 @@
   "calma2": "Que paz gostosa! Agora eu tô calminho!",
   "conversa": "Às vezes eu fico assim. Obrigado por me ouvir!",
   "maquia2": "Uau! Olha como eu fiquei lindo!",
-  "f_anonovo2": "Obrigado, Deus, por mais um ano!"
+  "f_anonovo2": "Obrigado, Deus, por mais um ano!",
+  "casa_obrigada": "Obrigado, Deus, pela nossa casinha!"
  },
  "ovelha": {
   "oi": "Oi! Eu sou a Lãzinha!",
