@@ -1,4 +1,4 @@
-// defeitos achados usando o jogo do jeito torto que criança usa: node testes/inspecao.cjs salvo|abre|sobras|nivel|volta|aula|premio|rua|voltar|meio|dois|caixa  (TELA=360x640)
+// defeitos achados usando o jogo do jeito torto que criança usa: node testes/inspecao.cjs salvo|abre|sobras|nivel|volta|aula|premio|rua|voltar|meio|dois|caixa|toques  (TELA=360x640)
 const parte=process.argv[2]||'salvo';let ruim=0;const ok=(n,v,x='')=>{if(!v)ruim++;console.log(parte,v?'ok ':'FALHOU',n,x)};
 const fim=()=>{console.log(parte,ruim?'PROBLEMAS '+ruim:'TUDO OK');process.exit(ruim?1:0)};
 const bom=()=>({aprendeu:true,nome:'Pipoca',sexo:'menina',cor:'',regua:2,moedas:100,xp:60,estrelas:3,fome:80,sede:80,banho:80,alegria:80,sono:80,peso:0,tem:['lacao_c0'],usa:{cabeca:'lacao_c0'},garagem:['bicicleta'],veiculo:'bicicleta',despensa:{maca:2},ajudou:[],jogos:{laranjas:{e:[[3],[],[]],r:[10,0,0],n:0,viu:true}},hoje:{dia:new Date().toLocaleDateString('pt-BR'),feitos:['x'],xp:5,missoes:['agua','banho','orar'],viu:['bebeu'],dicas:{dentes:9,capacete:9,cinto:9}},recorde:10,quando:Date.now()});
@@ -37,6 +37,18 @@ const solta=()=>p.evaluate(()=>{const j=document.querySelector('#janela'),b=docu
 
 if(parte==='abre'){const e=await est();ok('com o salvo todo estragado o jogo abre',e.nome==='Pipoca'&&e.moedas===40&&e.xp===0&&!e.usa.cabeca&&e.casa.modelo==='casinha'&&!e.veiculo);
  await anda(1);for(const l of ['banho','quarto','quintal','cozinha'])await vai(l);await clica('#b-fase');ok('o quadro da medalha abre',await p.locator('.missoes > div').count()===3);await clica('#janela .fechar');await clica('#b-loja');ok('a loja abre',await p.locator('#janela [data-roupa]').count()>5);await clica('#janela .fechar');await vai('quintal');await clica('#b-jogar');ok('os joguinhos abrem',await p.locator('#janela [data-jogo]').count()>3)}
+
+if(parte==='toques'){// todo botão que aparece tem de receber o toque: nada invisível por cima
+ const tampados=()=>p.evaluate(()=>[...document.querySelectorAll('button')].filter(b=>{const r=b.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2;if(!r.width||x<0||y<0||x>innerWidth||y>innerHeight||!b.checkVisibility({visibilityProperty:true}))return false;
+  let o=1;for(let q=b;q;q=q.parentElement)o*=+getComputedStyle(q).opacity;if(o<.5)return false;for(let q=b.parentElement;q;q=q.parentElement)if(q.scrollWidth>q.clientWidth+2||q.scrollHeight>q.clientHeight+2){const s=q.getBoundingClientRect();if(getComputedStyle(q).overflow!=='visible'&&(x<s.left||x>s.right||y<s.top||y>s.bottom))return false}/* rolou para fora da lista */const e=document.elementFromPoint(x,y);return !(e&&(b===e||b.contains(e)))}).map(b=>{const r=b.getBoundingClientRect(),e=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);return `${b.id||b.textContent.trim().slice(0,14)||b.className} sob ${e?.id||e?.closest('[id]')?.id||e?.tagName}`}).join(', '));
+ const parado=()=>p.waitForFunction(()=>!document.querySelector('#cortina')&&!document.getAnimations().some(a=>a.effect?.getTiming().iterations!==Infinity&&a.playState==='running'),null,{timeout:8000}).catch(()=>0);
+ for(const [w,h] of [[360,640],[320,568],[428,926]]){await p.setViewportSize({width:w,height:h});await p.evaluate(()=>{__capi.e.xp=5200});
+  for(const l of ['cozinha','banho','quarto','quintal','igreja','escola','mercado','parque','academia','atelie','praia','shopping','vila']){await p.evaluate(l=>{__capi.vai(l)},l);await anda(2);await parado();const r=await tampados();ok(`${w}x${h} ${l}: nada por cima dos botões`,!r,r);await p.evaluate(()=>document.querySelector('#janela.on .fechar')?.click())}
+  // na rua, de ponta a ponta, com o dedo de verdade
+  const bairro=()=>p.evaluate(()=>[...document.querySelectorAll('#placas [data-predio]')].filter(b=>b.checkVisibility()).map(b=>b.dataset.predio).join());let volta=[];
+  while(await p.isVisible('#placas .rumo.esq')){await p.click('#placas .rumo.esq',{timeout:5000});await anda(8);await parado()}
+  volta.push(await bairro());for(const s of ['dir','dir','dir']){await p.click(`#placas .rumo.${s}`,{timeout:5000}).catch(e=>ok(`${w}x${h} seta ${s} recebe o toque`,false,(String(e).match(/from <[^>]*>/)||[''])[0]));await anda(8);await parado();const r=await tampados();ok(`${w}x${h} rua: nada por cima dos botões`,!r,r);volta.push(await bairro())}
+  ok(`${w}x${h} a seta leva aos 4 bairros`,new Set(volta).size===4,volta.join(' / '))}}
 
 if(parte==='sobras'){const conta=()=>p.evaluate(()=>[...['cozinha','quintal','quarto','banho'].map(l=>__capi.cenarios[l].grupo.children.length),__capi.capi.raiz.children.length].join());
  await anda(1.5);const antes=await conta();const meio=async(f,s,qual)=>p.evaluate(async([f,s,q])=>{const M=__capi.mexe;void M[f](...(q?[M.coisas.get('quintal').find(c=>new RegExp(q).test(c.o.children[0]?.name)).o]:[]));await anda(s)},[f,s,qual]);
