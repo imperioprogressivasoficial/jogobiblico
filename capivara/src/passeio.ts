@@ -121,7 +121,7 @@ export function passeio(m: Mesa) {
     const { left: borda, width: largura } = $('#placas').getBoundingClientRect(); // em tela larga os botões ficam numa coluna no meio
     for (const p of Object.keys(PREDIOS) as Predio[]) {
       const [x, z, y] = PREDIOS[p];
-      v.set(x, y, z).project(m.cam);
+      v.set(x, p === 'atelie' ? y - 0.75 : y, z).project(m.cam); // a do ateliê desce um pouco, para o balão não cobrir
       const b = $(`#placas [data-predio=${p}]`);
       // em tela estreita a placa encosta na beirada, mas não sai
       const meia = b.offsetWidth / 2 + 6;
