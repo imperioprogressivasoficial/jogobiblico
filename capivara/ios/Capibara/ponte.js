@@ -28,7 +28,7 @@
   const salvo = () => Object.fromEntries(Object.keys(localStorage).filter((k) => k.startsWith('capivara.')).map((k) => [k, localStorage.getItem(k)]));
   if (window.__copia && !Object.keys(salvo()).length) for (const [k, v] of Object.entries(window.__copia)) localStorage.setItem(k, v);
   delete window.__copia;
-  let antes = JSON.stringify(salvo());
+  let antes = '{}';
   const copia = () => {
     const agora = JSON.stringify(salvo());
     if (agora === antes) return;
