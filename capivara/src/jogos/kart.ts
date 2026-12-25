@@ -58,7 +58,7 @@ function carrinho(cor: number): Veiculo {
     o.cor(cor, 0.32).bola(0.27, 0, 0.21, 0.4, 0.95, 0.52, 1.25).cubo(0.4, 0.13, 0.4, 0, 0.13, 0.3, 0, 0, 0, 0.06);
     for (const l of [-1, 1]) o.capsula(0.105, 0.42, 0.335 * l, 0.2, -0.02, Math.PI / 2, 0, 0, 1, 1, 0.95);
     o.cubo(0.6, 0.17, 0.26, 0, 0.16, -0.47, 0, 0, 0, 0.07);
-    o.cor(claro, 0.4).bola(0.105, 0, 0.315, 0.44, 1, 0.42, 1, 0.3).cor(cor, 0.4).forma(estrela(5, 0.5), 0.02, 0, 0.365, 0.46, -1.24, 0, 0, 0.055, 0.004);
+    o.cor(claro, 0.4).bola(0.125, 0, 0.315, 0.45, 1, 0.36, 1, 0.16, 0, 0, 22).cor(cor, 0.4).forma(estrela(5, 0.5), 0.014, 0, 0.3645, 0.457, -1.41, 0, 0, 0.074, 0.003);
     o.cor(claro, 0.45).capsula(0.05, 0.5, 0, 0.14, 0.7, 0, 0, Math.PI / 2).capsula(0.045, 0.46, 0, 0.2, -0.64, 0, 0, Math.PI / 2);
     // banco alto, volante e escapamento
     o.cor(preto, 0.8, 'pano').cubo(0.46, 0.09, 0.4, 0, 0.17, -0.12, 0, 0, 0, 0.04).cubo(0.46, 0.4, 0.1, 0, 0.2, -0.33, -0.16, 0, 0, 0.05);
@@ -75,7 +75,7 @@ function carrinho(cor: number): Veiculo {
       q.cor(0xfff4e2, 0.4).tubo(r * 0.52, r * 0.52, 0.05, x * l + 0.08 * l + 0.025, 0, 0, 0, 0, Math.PI / 2, 16);
       for (let i = 0; i < 5; i++) q.cor(cor, 0.4).bola(0.02, x * l + 0.112 * l, Math.cos(i * 1.257) * r * 0.32, Math.sin(i * 1.257) * r * 0.32, 0.5, 1, 1, 0, 0, 0, 7);
     }
-    const e = q.fecha(); e.children[0].castShadow = false; e.position.set(0, r, z); g.add(e); rodas.push(e);
+    const e = q.fecha(); e.position.set(0, r, z); g.add(e); rodas.push(e);
   }
   return { obj: g, assento: 0.25, atras: -0.1, rodas, raioRoda: 0.17 };
 }
@@ -548,7 +548,7 @@ export class Kart implements Partida {
     p.grupo.add(g);
     const quem = ordem.map((c, i) => {
       const lv = this.leves.get(c.id)!;
-      lv.rosto(true); lv.sombra(c === eu && !economia.leve); lv.tosa(economia.leve ? (c === eu ? 2 : 1) : c === eu ? 4 : 2);
+      lv.rosto(true); lv.sombra(c === eu && !economia.leve); lv.tosa(economia.leve ? (c === eu ? 2 : 1) : c === eu ? 3 : 2);
       c.c.assento.set(0, 0, 0); c.c.raiz.visible = true;
       const a = new Ator(c.c, c.tam, c === eu);
       if (i < 3) { a.chao = alto[i] + 0.02; a.poe(onde[i], 0, 0); } else { const l = i === 3 ? -1 : 1; a.poe(l * 1.62, 0.62, -l * 0.35); }
