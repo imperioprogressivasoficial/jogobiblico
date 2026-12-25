@@ -42,7 +42,7 @@ import { Rotina, escova } from './rotina';
 import { EMOCOES, Emocoes, type Emocao } from './emocoes';
 import { telaPainel } from './painel';
 import * as dinheiro from './dinheiro';
-import { bauPronto, cansou, MISSAO, paga, presenteEstrela, presenteNivel } from './dinheiro';
+import { bauPronto, cansou, LANCHE, MISSAO, paga, presenteEstrela, presenteNivel } from './dinheiro';
 import { meta, porque, telaGanhar, type Rumo } from './ganhar';
 import { retratosDia } from './objetos-dia';
 import { Camarim, botaoMaquia } from './maquiagem';
@@ -560,7 +560,8 @@ function premio(xp: number, moedas = 0, motivo = ''): void {
 /** Depois do prêmio: se já dá para comprar o que ela queria, conta; se está só repetindo, convida para outra coisa. */
 let falaDepois = 0;
 function juntou(): void {
-  const s = meta({ e, fotos }), deu = !!s && e.moedas >= s.preco && nivel(e.xp) >= s.nivel && !doDia(e).viu?.includes(`juntou_${s.chave}`);
+  // só avisa quando sobra para a comidinha, senão ela chamaria para comprar e depois pediria para guardar
+  const s = meta({ e, fotos }), deu = !!s && e.moedas >= s.preco + LANCHE && nivel(e.xp) >= s.nivel && !doDia(e).viu?.includes(`juntou_${s.chave}`);
   if (!deu && !cansou(e)) return;
   if (deu) viu(e, `juntou_${s.chave}`);
   clearTimeout(falaDepois);
