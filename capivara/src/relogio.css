@@ -1,0 +1,16 @@
+/* O despertador do dia: figura 3D, ponteiro por cima e a hora embaixo */
+#b-relogio { display: none; position: absolute; top: calc(env(safe-area-inset-top) + 190px); right: 9px; width: 58px; height: 62px; padding: 0; background: none; border: 0; }
+body:is([data-lugar=cozinha], [data-lugar=banho], [data-lugar=quarto], [data-lugar=quintal], [data-lugar=vila], [data-lugar=escola]) #b-relogio { display: block; }
+body:is(.orando, .ajudando, .comecando, .aprendendo, .jogando, .dormindo, .na-loja, .no-atelie, .cuidando, .maquiando, .escovando, .sentindo, .em-dupla, .arrumando, .brincando, .mamando) #b-relogio { display: none; }
+#b-relogio span { position: absolute; inset: 0; transform-origin: 50% 82%; filter: drop-shadow(0 3px 0 #4a2c1a55); } #b-relogio img { position: absolute; left: 50%; top: 50%; width: 84px; height: 84px; translate: -50% -50%; }
+#b-relogio i { position: absolute; left: 50%; top: 52%; width: 5px; height: 17px; margin: -15px 0 0 -2.5px; border-radius: 4px; background: var(--tinta); transform-origin: 50% 15px; transition: rotate .4s; }
+#b-relogio i::after { content: ''; position: absolute; left: 50%; bottom: -2px; width: 9px; height: 9px; translate: -50% 0; border-radius: 50%; background: var(--tinta); }
+#b-relogio b { position: absolute; left: 50%; bottom: -13px; translate: -50% 0; padding: 0 7px; border: 2px solid var(--tinta); border-radius: 9px; background: var(--creme); font: 400 14px/17px 'Lilita One'; color: var(--tinta); }
+#b-relogio:active { scale: .94; }
+/* chamando: balança um pouco, descansa e balança de novo */
+#b-relogio.soa span { animation: relogio-soa 2.8s ease-in-out infinite; } #b-relogio.soa b { background: #ffd24a; }
+@keyframes relogio-soa { 0%, 46%, 100% { transform: none; } 5%, 15%, 25%, 35% { transform: rotate(-13deg) scale(1.1); } 10%, 20%, 30%, 40% { transform: rotate(13deg) scale(1.1); } }
+/* o álbum das surpresas desce para dar lugar */
+#b-surpresas { top: calc(env(safe-area-inset-top) + 272px); }
+@media (max-height: 640px) { #b-relogio { top: calc(env(safe-area-inset-top) + 172px); } #b-surpresas { top: calc(env(safe-area-inset-top) + 250px); } }
+@media (prefers-reduced-motion: reduce) { #b-relogio.soa span { animation: none; } }

@@ -6,7 +6,7 @@ import { NOME_MATERIA, type Materia } from './esperto';
 import * as THREE from 'three';
 import type { Capivara } from './capivara';
 import type { Lugar } from './cenarios';
-import { familia, paga } from './dinheiro';
+import { familia, LANCHE, paga } from './dinheiro';
 import { AMIGOS, COMIDAS, HISTORIAS, VEICULOS, nivel, type Estado } from './dados';
 import FALAS from './falas.json';
 import { I } from './icones';
@@ -16,8 +16,8 @@ import { BAIRROS, CENTRO, PREDIOS, bairroDe, veiculo, type Predio, type Veiculo 
 export interface Mesa {
   e: Estado; som: Som; capi: Capivara; cena: THREE.Scene; cam: THREE.PerspectiveCamera; amigos: Capivara[]; fotos: Record<string, string>;
   fala(id: string, quem?: never | string, semBalao?: boolean): Promise<number>;
-  premio(xp: number, moedas?: number, motivo?: string): void; alegra(q: number): void; /** Capacete ou cinto antes de sair: devolve se parou para pôr. */ protege(depois?: () => void): boolean; coracoes(n: number): void; aviso(t: string): void;
-  vai(l: Lugar): void; passa(troca: () => unknown, l: Lugar): void; onde(): Lugar; bandeja(): void; pinta(): void; salva(): void; fechaJanela(): void; enquadra(): void; soCasa(sim: boolean): void; cidade: THREE.Object3D; /** O painel da casinha, por fora e por dentro. */ arruma(fim: (dentro: boolean) => void): void; ora(): void; abreLoja(): void; criaRoupa(): void; minhasRoupas(): void;
+  premio(xp: number, moedas?: number, motivo?: string): void; alegra(q: number): void; /** Conversa antes de gastar quase tudo: devolve se parou para conversar. */ poupa(segue: () => void): boolean; /** Capacete ou cinto antes de sair: devolve se parou para pôr. */ protege(depois?: () => void): boolean; coracoes(n: number): void; aviso(t: string): void;
+  vai(l: Lugar): void; passa(troca: () => unknown, l: Lugar): void; onde(): Lugar; bandeja(): void; pinta(): void; salva(): void; fechaJanela(): void; enquadra(): void; soCasa(sim: boolean): void; cidade: THREE.Object3D; /** O painel da casinha, por fora e por dentro. */ arruma(fim: (dentro: boolean) => void): void; ora(): void; /** Terminou uma aula na hora da escola? */ formou(moedas: number, foto: string): boolean; abreLoja(): void; criaRoupa(): void; minhasRoupas(): void;
   /** A prateleira de histórias da igreja, e o que vem depois de uma das quatro antigas. */ historias(): void; contou(quem: string): void;
 }
 const $ = <T extends HTMLElement>(q: string) => document.querySelector<T>(q)!;
@@ -59,6 +59,7 @@ export function passeio(m: Mesa) {
   }
   const naTela = () => $('#janela').classList.contains('on');
   function fim(titulo: string, moedas: number, foto: string, denovo: () => void): void {
+    if (m.formou(moedas, foto)) return; // era a aula do dia: quem mostra o cartão é o relógio (dia.ts)
     // se subiu de nível, o cartão da festa aparece sozinho
     const j = $('#janela');
     j.className = 'on';
@@ -202,11 +203,12 @@ export function passeio(m: Mesa) {
     }).join('')}</div></div>`;
     j.querySelector<HTMLElement>('.fechar')!.onclick = m.fechaJanela;
     j.querySelectorAll<HTMLElement>('[data-v]').forEach((b) => {
-      b.onclick = () => {
+      const leva = (certeza = false) => {
         const r = itens.find((x) => x.id === b.dataset.v)!;
         if (r.id && !e.garagem.includes(r.id)) {
           if (r.nivel > nivel(e.xp)) { som.nao(); m.aviso(`Libera no nível ${r.nivel}. Cuide de mim e brinque comigo!`); return; }
           if (e.moedas < r.preco) { som.nao(); m.aviso(`Faltam ${r.preco - e.moedas} moedas. Toque na moeda e veja como ganhar!`); return; }
+          if (!certeza && e.moedas - r.preco < LANCHE && m.poupa(() => leva(true))) return;
           e.moedas -= r.preco;
           e.garagem.push(r.id);
           som.faz('compra');
@@ -219,6 +221,7 @@ export function passeio(m: Mesa) {
         if (m.protege(() => m.coracoes(4))) return;
         if (r.id) { som.motor(); void m.fala('carro'); m.coracoes(4); }
       };
+      b.onclick = () => leva();
     });
   }
 
@@ -297,7 +300,7 @@ export function passeio(m: Mesa) {
   const foto = (id: string) => `<img src="${m.fotos[id]}" alt="" draggable="false">`;
   const { aula } = escola({ e, som, capi, fotos: m.fotos, fala: m.fala, onde: m.onde, fechaJanela: () => m.fechaJanela(), salva: () => m.salva(), coracoes: (n) => m.coracoes(n), cartao, fim, ganhou });
   /** Cada idade vê as matérias dela; quem ainda não disse a idade responde antes da primeira aula. */
-  const estuda = (o: Materia) => () => { if (e.idade < 0) perguntaIdade(som, e, () => { m.salva(); m.pinta(); aula(o); }, () => m.fechaJanela()); else aula(o); };
+  const estuda = (o: Materia, certos?: number) => () => { if (e.idade < 0) perguntaIdade(som, e, () => { m.salva(); m.pinta(); aula(o, certos); }, () => m.fechaJanela()); else aula(o, certos); };
 
   /* ---------- mercado ---------- */
   function compras(): void {
@@ -354,5 +357,5 @@ export function passeio(m: Mesa) {
   $('#placas .rumo.esq').onclick = () => viaja(bairro - 1);
   $('#placas .rumo.dir').onclick = () => viaja(bairro + 1);
   document.querySelectorAll<HTMLElement>('#placas [data-predio]').forEach((b) => { b.onclick = () => segue(b.dataset.predio as Predio); });
-  return { anda, placas, chega, botoes, segue, ganhou, conta, /** Arrastou a rua para o lado. */ vira: (d: number) => viaja(bairro + d), get longe() { return longe; }, get bairro() { return bairro; }, some(sim: boolean) { if (carro) carro.obj.visible = !sim; }, get editando() { return editando; }, get andando() { return rota !== null; }, amigosDe: AMIGOS };
+  return { aula: (o: Materia, certos?: number) => estuda(o, certos)(), anda, placas, chega, botoes, segue, ganhou, conta, /** Arrastou a rua para o lado. */ vira: (d: number) => viaja(bairro + d), get longe() { return longe; }, get bairro() { return bairro; }, some(sim: boolean) { if (carro) carro.obj.visible = !sim; }, get editando() { return editando; }, get andando() { return rota !== null; }, amigosDe: AMIGOS };
 }

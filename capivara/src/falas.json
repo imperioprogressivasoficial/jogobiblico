@@ -328,7 +328,18 @@
     "g_meta": "Oba! Vamos juntar moedas pra isso!",
     "g_junta": "A gente conseguiu juntar! Já dá pra comprar!",
     "g_varia": "Foi muito legal! E se a gente fizer outra coisa agora?",
-    "g_convite": "Toca na moeda! Eu te mostro como ganhar mais."
+    "g_convite": "Toca na moeda! Eu te mostro como ganhar mais.",
+    "rel_escola": "Está na hora da escola! Vamos nos arrumar?",
+    "rel_passeio": "Hoje é sábado! Vamos passear?",
+    "rel_igreja": "Hoje é domingo! Vamos à igreja?",
+    "rel_noite": "Olha a lua! Vamos dormir?",
+    "ar_banho": "Primeiro, um banho bem gostoso!",
+    "ar_dentes": "Agora vamos escovar os dentes!",
+    "ar_cafe": "Hora do café da manhã!",
+    "ar_farda": "Me ajuda a vestir a farda?",
+    "ar_mochila": "Não posso esquecer a mochila!",
+    "ar_pronta": "Estou pronta! Vamos para a escola!",
+    "ar_voltei": "Hoje eu aprendi um montão de coisas!"
   },
   "capim": {
     "comeu3": "Obrigado, Papai do Céu, pela comidinha!",
@@ -376,7 +387,8 @@
     "fe_grato": "Obrigado, Papai do Céu, por tudo isso!",
     "fe_or1": "Bom dia, Papai do Céu! Obrigado por mais um dia. Amém!",
     "fe_or2": "Papai do Céu, obrigado por esta comidinha gostosa. Amém!",
-    "dupla_fruta": "Obrigado pela frutinha!"
+    "dupla_fruta": "Obrigado pela frutinha!",
+    "ar_pronta": "Estou pronto! Vamos para a escola!"
   },
   "ovelha": {
     "oi": "Oi! Eu sou a Lãzinha!",
@@ -587,6 +599,7 @@
     "luli_b": "Fiz um castelo de areia!",
     "luli_n": "Olha a lua no mar!",
     "luli_p": "Perdi minhas conchinhas! Me ajuda?",
-    "luli_f": "Você achou todas! Muito obrigada!"
+    "luli_f": "Você achou todas! Muito obrigada!",
+    "lili_aula": "Que bom que você veio! Vamos aprender?"
   }
 }

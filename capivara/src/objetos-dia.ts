@@ -52,5 +52,30 @@ export function bau(aberto: boolean): THREE.Group {
   o.cor(0x4a2512, 0.8).tubo(0.035, 0.035, 0.03, 0, aberto ? 0.4 : 0.53, d / 2 + 0.055, Math.PI / 2, 0, 0, 14).cubo(0.03, 0.09, 0.03, 0, aberto ? 0.3 : 0.43, d / 2 + 0.05, 0, 0, 0, 0.01);
   return o.fecha();
 }
-/** As figuras: nome, objeto e quanto ele vira de lado (testes/fotos.cjs grava). */
-export const retratosDia = (): [string, THREE.Object3D, number][] => [['d_cofre', cofrinho(), 0], ['d_bau', bau(false), -0.5], ['d_bau2', bau(true), -0.5], ['d_escola', escolaFora(), -0.35]];
+/** Fatia de um anel, do ângulo `a` ao `b` (0 é o alto, no sentido do relógio). */
+const fatia = (r: number, R: number, a: number, b: number): THREE.Shape => { const s = new THREE.Shape(), q = Math.PI / 2; s.absarc(0, 0, R, q - a, q - b, true); s.absarc(0, 0, r, q - b, q - a, false); s.closePath(); return s; };
+/** O despertador do dia da capibara: manhã amarela, escola azul, tarde laranja e noite roxa. O ponteiro vem por cima (relogio.ts). */
+export function despertador(): THREE.Group {
+  const o = new Obra(), VERMELHO = 0xe5483d, CREME = 0xfff6df, q = Math.PI / 2;
+  // caixa redonda, aro e pezinhos
+  o.cor(VERMELHO, 0.35).torno([[0, -0.15], [0.38, -0.15], [0.47, -0.1], [0.5, 0], [0.49, 0.09], [0.46, 0.13]], 0, 0, 0, 44, 1, q);
+  o.cor(VERMELHO, 0.32).aro(0.455, 0.05, 0, 0, 0.13, 0, 0, 0, Math.PI * 2, 48);
+  for (const l of [-1, 1]) {
+    o.cor(VERMELHO, 0.35).capsula(0.055, 0.13, l * 0.32, -0.45, 0.02, 0, 0, l * 0.55);
+    // campainhas
+    o.em(l * 0.3, 0.47, 0, (p) => { p.cor(OURO, 0.24).torno([[0, 0.17], [0.09, 0.155], [0.17, 0.09], [0.2, 0], [0.205, -0.02], [0.185, -0.02]], 0, 0, 0, 30); p.cor(0xffe07a, 0.3).bola(0.035, 0, 0.18, 0); }, 0, 1, 0, -l * 0.55);
+  }
+  o.cor(OURO, 0.3).aro(0.13, 0.025, 0, 0.6, 0, 0, 0, 0, Math.PI, 22).cor(0x7a4020, 0.5).capsula(0.03, 0.1, 0, 0.55, 0);
+  // mostrador
+  o.cor(CREME, 0.6).tubo(0.43, 0.43, 0.02, 0, 0, 0.12, q, 0, 0, 48);
+  [0xffcf3f, 0x3fa6e6, 0xff8a3d, 0x5a4fb0].forEach((c, i) => o.cor(c, 0.5).forma(fatia(0.16, 0.415, i * q + 0.03, (i + 1) * q - 0.03), 0.02, 0, 0, 0.145, 0, 0, 0, 1, 0.004));
+  // o desenho de cada parte: sol, livro, bola e lua
+  const em = (i: number, f: (p: Obra) => void) => { const a = (i + 0.5) * q; o.em(Math.sin(a) * 0.295, Math.cos(a) * 0.295, 0.162, f); };
+  em(0, (p) => p.cor(0xffffff, 0.5).forma(estrela(8, 0.62), 0.02, 0, 0, 0, 0, 0, 0, 0.1, 0.004).cor(0xffa21f, 0.4).tubo(0.045, 0.045, 0.02, 0, 0, 0.004, q, 0, 0, 20));
+  em(1, (p) => { for (const l of [-1, 1]) p.cor(0xffffff, 0.6).cubo(0.085, 0.115, 0.02, l * 0.045, -0.06, 0.005, 0, l * 0.25, 0, 0.008).cor(0x9fc4dd, 0.8).cubo(0.055, 0.012, 0.012, l * 0.045, 0.012, 0.014, 0, l * 0.25, 0, 0.002).cubo(0.055, 0.012, 0.012, l * 0.045, -0.02, 0.014, 0, l * 0.25, 0, 0.002); });
+  em(2, (p) => { p.cor(0xffffff, 0.4).bola(0.078, 0, 0, 0, 1, 1, 0.35, 0, 0, 0, 22); p.cor(0xe5483d, 0.4).forma(fatia(0.0001, 0.07, 0, 1.1), 0.012, 0, 0, 0.022, 0, 0, 0, 1, 0.002).forma(fatia(0.0001, 0.07, 3.14, 4.24), 0.012, 0, 0, 0.022, 0, 0, 0, 1, 0.002); });
+  em(3, (p) => { const s = new THREE.Shape(); s.absarc(0, 0, 0.09, 0.9, 5.4, false); s.absarc(0.05, 0.01, 0.075, 5.0, 1.35, true); s.closePath(); p.cor(0xfff0b0, 0.4).forma(s, 0.02, -0.01, 0, 0, 0, 0, 0, 1, 0.003).forma(estrela(5, 0.45), 0.018, 0.06, 0.035, 0, 0, 0, 0, 0.034, 0.002); });
+  return o.fecha();
+}
+/** As figuras: nome, objeto, quanto ele vira de lado e quanto olha de cima (testes/fotos.cjs grava). */
+export const retratosDia = (): [string, THREE.Object3D, number, number?][] => [['d_relogio', despertador(), 0, 0], ['d_cofre', cofrinho(), 0], ['d_bau', bau(false), -0.5], ['d_bau2', bau(true), -0.5], ['d_escola', escolaFora(), -0.35]];

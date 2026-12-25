@@ -12,7 +12,7 @@ const GOLAS = { redonda: [0.02, 0.3, 1], v: [0.24, 0.27, 0], canoa: [0.07, 0.42,
 /** Números que o pelo e o pano leem para saber o que está coberto. */
 export const numeros = (c: Corte): [THREE.Vector4, THREE.Vector3] => [new THREE.Vector4(c.manga, c.barra, c.abre ?? 0, 0), new THREE.Vector3(...GOLAS[c.gola])];
 
-export interface Malha extends Pano { corte: Corte; frente?: string; fofo?: number; gomos?: number; barrado?: string | number; peito?: string | number }
+export interface Malha extends Pano { corte: Corte; frente?: string; fofo?: number; gomos?: number; barrado?: string | number; peito?: string | number; /** Altura do cós: dali para baixo o pano é da cor `peito` (bermuda da farda), sem o peitilho da jardineira. */ calca?: number }
 /** Pano que veste a própria forma do corpo (a malha dela, um pouco para fora). */
 export function malha(o: Malha): THREE.MeshStandardMaterial {
   const m = pano({ ...o, lado: THREE.DoubleSide });
@@ -25,7 +25,7 @@ export function malha(o: Malha): THREE.MeshStandardMaterial {
   m.onBeforeCompile = (s) => {
     s.uniforms.uPeso = peso;
     tinge(s, cores, veludo);
-    Object.assign(s.uniforms, { uCorte: { value: corte }, uGola: { value: gola }, uFrente: { value: o.frente ? mascaraGrande(o.frente) : mascara('liso') }, uTem: { value: o.frente ? 1 : 0 }, uFofo: { value: o.fofo ?? 0 }, uGomos: { value: o.gomos ?? 0 }, uBarra: { value: new THREE.Color(cor(o.barrado ?? o.b ?? o.a)) }, uPeito: { value: new THREE.Color(cor(o.peito ?? o.a)) }, uMac: { value: o.peito === undefined ? 0 : 1 }, uRep: { value: (o.rep ?? 1) / (PANOS[o.est ?? 'liso']?.rep ?? 1) } });
+    Object.assign(s.uniforms, { uCorte: { value: corte }, uGola: { value: gola }, uFrente: { value: o.frente ? mascaraGrande(o.frente) : mascara('liso') }, uTem: { value: o.frente ? 1 : 0 }, uFofo: { value: o.fofo ?? 0 }, uGomos: { value: o.gomos ?? 0 }, uBarra: { value: new THREE.Color(cor(o.barrado ?? o.b ?? o.a)) }, uPeito: { value: new THREE.Color(cor(o.peito ?? o.a)) }, uMac: { value: o.peito === undefined ? 0 : 1 }, uCalca: { value: o.calca ?? 0 }, uRep: { value: (o.rep ?? 1) / (PANOS[o.est ?? 'liso']?.rep ?? 1) } });
     s.vertexShader = s.vertexShader
       .replace('#include <common>', '#include <common>\nattribute vec3 aZona; uniform float uPeso, uFofo, uGomos; varying vec3 vRep, vZona;' + CORPO_GLSL)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
@@ -33,7 +33,7 @@ export function malha(o: Malha): THREE.MeshStandardMaterial {
         float gomo = uGomos * sqrt(abs(sin((aZona.x > .4 ? dot(position, vec3(.79, -.496, .364)) : position.y) * 26.0)));
         transformed += gordo(position, aZona, uPeso) + normal * (0.034 + uFofo + gomo + 0.02 * max(uPeso, 0.0) + 0.006 * sin(position.y * 26.0 + position.x * 5.0) * smoothstep(0.7, 0.4, position.y));`);
     s.fragmentShader = s.fragmentShader
-      .replace('#include <common>', `#include <common>\nuniform sampler2D uFrente; uniform float uTem, uMac, uRep; uniform vec3 uBarra, uPeito; varying vec3 vRep, vZona;${PANO_GLSL}
+      .replace('#include <common>', `#include <common>\nuniform sampler2D uFrente; uniform float uTem, uMac, uCalca, uRep; uniform vec3 uBarra, uPeito; varying vec3 vRep, vZona;${PANO_GLSL}
         vec2 pele(vec3 p, vec3 z, out vec4 d){ // u, v do pano no tronco e na manga, sem risco nas costas
           vec3 q = p; float k = 1.9; if (z.x > .4) { vec3 b = vec3(abs(p.x), p.yz) - vec3(.5, .93, .12); q = vec3(dot(b, vec3(-.418, 0., .908)), dot(b, vec3(.789, -.495, .364)), dot(b, vec3(.45, .869, .207))); k = .5; }
           vec3 dx = dFdx(p), dy = dFdy(p); if (z.x > .4) { dx.x *= sign(p.x); dy.x *= sign(p.x); dx = vec3(dot(dx, vec3(-.418, 0., .908)), dot(dx, vec3(.789, -.495, .364)), dot(dx, vec3(.45, .869, .207))); dy = vec3(dot(dy, vec3(-.418, 0., .908)), dot(dy, vec3(.789, -.495, .364)), dot(dy, vec3(.45, .869, .207))); }
@@ -44,7 +44,7 @@ export function malha(o: Malha): THREE.MeshStandardMaterial {
         if (uMac > .5) msk = vec4(0.0);`)
       .replace('texture2D(bumpMap, vBumpMapUv).r);', `textureGrad(bumpMap, fuv * 5.0, gr.xy * 5.0, gr.zw * 5.0).r);
         if (uTem > .5 && vRep.z > .1 && vZona.x < .4) { vec2 fq = vec2(vRep.x, vRep.y - .665) / .37 + .5; if (fq.x > 0. && fq.x < 1. && fq.y > 0. && fq.y < 1.) { vec4 fm = texture2D(uFrente, fq); diffuseColor.rgb = mix(mix(diffuseColor.rgb, uB, fm.r), uC, fm.g); } }
-        if (uMac > .5) { float md = max(min(.60 - vRep.y, 1.), min(min(.27 - abs(vRep.x), .84 - vRep.y), vRep.z)); if (vZona.x < .3) diffuseColor.rgb = mix(diffuseColor.rgb, uPeito * mix(.82, 1.06, textureGrad(bumpMap, fuv * 5.0, gr.xy * 5.0, gr.zw * 5.0).r) * mix(1.25, 1., step(.012, abs(md - .03))), smoothstep(0., .006, md)); }
+        if (uMac > .5) { float md = uCalca > 0. ? uCalca - vRep.y : max(min(.60 - vRep.y, 1.), min(min(.27 - abs(vRep.x), .84 - vRep.y), vRep.z)); if (vZona.x < .3) diffuseColor.rgb = mix(diffuseColor.rgb, uPeito * mix(.82, 1.06, textureGrad(bumpMap, fuv * 5.0, gr.xy * 5.0, gr.zw * 5.0).r) * mix(1.25, 1., step(.012, abs(md - .03))), smoothstep(0., .006, md)); }
         diffuseColor.rgb = mix(uBarra, diffuseColor.rgb, smoothstep(.034, .040, dp));`);
     // a trama do pano não tem uv na malha dela: o relevo vem só da cor
     s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_maps>', '');
@@ -177,6 +177,27 @@ export const CORPO: Record<string, Faz> = {
     const f = flor(0.1, 6);
     return [M({ ...t, corte: { manga: 0, barra: 0.5, gola: 'canoa' }, tec: 'cetim' }), T(junta([tule[0], tule[2]]), Object.assign(pano({ a: t.a, lado: THREE.DoubleSide }), { transparent: true, opacity: 0.86 })), T(junta([tule[1], tule[3]]), Object.assign(pano({ a: t.b, lado: THREE.DoubleSide }), { transparent: true, opacity: 0.86 })), T(cinto(0.55, 0.06), pano({ a: t.b, tec: 'cetim' })), pregado(f.petalas, pano({ a: t.c }), -0.4, 0.56, 0.1), pregado(f.miolo, pano({ a: 'amarelo' }), -0.4, 0.56, 0.1)];
   },
+  /** Farda da escola: camisa polo com brasão; bermuda para ele, saia de prega para ela. */
+  farda: (t) => {
+    const saiote = t.est === 'saia', cos = 0.47;
+    const escudo = (r: number) => { const f = new THREE.Shape(); f.moveTo(-r, r * 0.9); f.quadraticCurveTo(0, r * 1.15, r, r * 0.9); f.lineTo(r, -r * 0.1); f.quadraticCurveTo(r * 0.95, -r * 0.8, 0, -r * 1.25); f.quadraticCurveTo(-r * 0.95, -r * 0.8, -r, -r * 0.1); f.closePath(); return f; };
+    const l = [
+      M({ a: t.a, b: t.b, c: t.c, est: 'liso', corte: { ...CURTA, barra: saiote ? 0.42 : 0.14 }, barrado: t.b, ...(saiote ? {} : { peito: t.b, calca: cos }) }),
+      B(punho(0.262, 0.157, 0.022, 0.045), pano({ a: t.b })), B(punho(0.222, 0.157, 0.008), pano({ a: t.c })), T(colarinho(0.16, 0.115, 0.064), pano({ a: t.b })),
+      T(fita([0.93, 0.87, 0.81, 0.75].map((y) => ({ p: tor(0, y, 0.045), n: torN(0, y) })), 0.085, 0.016), pano({ a: t.a })), ...botoes([0.8, 0.745], metal(t.c, 0.3), 0.017),
+      // o brasão: escudo de ouro, fundo azul e um coração
+      pregado(chapa(escudo(0.088), 0.03), metal(t.c, 0.32), 0.52, 0.72, 0.056), pregado(chapa(escudo(0.071), 0.02), pano({ a: t.b, tec: 'veludo' }), 0.52, 0.72, 0.07), pregado(chapa(F.coracao(0.036), 0.02), massa(t.a, { rug: 0.35 }), 0.52, 0.722, 0.083),
+    ];
+    if (saiote) {
+      const k = laco(0.1, { pontas: true });
+      l.push(T(saia({ y0: 0.5, y1: 0.225, abre: 0.125, ondas: 20, alto: 0.02, fora: 0.052, ru: 20 }), pano({ a: t.b, lado: THREE.DoubleSide })), T(saia({ y0: 0.292, y1: 0.262, abre: 0.022, ondas: 20, alto: 0.021, fora: 0.152, ru: 20 }), pano({ a: t.a, lado: THREE.DoubleSide })),
+        T(cinto(0.505, 0.06), pano({ a: t.b, tec: 'cetim' })), pregado(k.fita, pano({ a: 'vermelho', tec: 'cetim', lado: THREE.DoubleSide }), 0, 0.875, 0.105), pregado(k.no, pano({ a: 'vermelho', tec: 'cetim' }), 0, 0.875, 0.105));
+    } else {
+      l.push(T(barraRolo(0.145, 0.045, 0.022), pano({ a: t.b })), T(cinto(cos + 0.005, 0.055, 0.052, 0.022), pano({ a: 'marrom', tec: 'couro' })), pregado(chapa(F.caixa(0.085, 0.065, 0.02), 0.02), metal(t.c, 0.28), 0, cos + 0.005, 0.066), bolso(pano({ a: t.b }), 0.62, 0.34, 0.13, 0.11), bolso(pano({ a: t.b }), -0.62, 0.34, 0.13, 0.11),
+        pregado(chapa(escudo(0.052), 0.05), pano({ a: 'vermelho', tec: 'cetim' }), 0, 0.885, 0.096), T(sup(12, 14, (u, v) => { const w = v < 0.78 ? mistura(0.045, 0.1, v / 0.78) : 0.1 * (1 - (v - 0.78) / 0.22); return tor(((u - 0.5) * w) / 0.5, 0.86 - v * 0.2, 0.08 + 0.01 * (1 - (2 * u - 1) ** 2)); }, { vira: true }), pano({ a: 'vermelho', tec: 'cetim', lado: THREE.DoubleSide })));
+    }
+    return l;
+  },
   jardineira: (t) => {
     const fivela = (s: number) => pregado(torno([[0, 0.012], [0.03, 0.014], [0.036, 0], [0.03, -0.01]], { n: 20 }).rotateX(PI / 2), metal('ouro', 0.3), s * 0.42, 0.8, 0.085);
     return [M({ a: t.b, b: t.c, est: t.est, corte: { manga: 0.27, barra: 0.14, gola: 'redonda' }, peito: t.a, barrado: t.a, tec: 'jeans' }), B(punho(0.262), pano({ a: t.b })), T(junta([alca(1, 0.8), alca(-1, 0.8)]), pano({ a: t.a, tec: 'jeans' })), fivela(1), fivela(-1), bolso(pano({ a: t.a, tec: 'jeans' }), 0, 0.68, 0.24, 0.16), pregado(chapa(t.est === 'liso' ? F.estrela(0.05) : F.coracao(0.045), 0.02), pano({ a: t.c }), 0, 0.68, 0.07)];
@@ -244,7 +265,7 @@ export const PESCOCO: Record<string, Faz> = {
 
 /* ---------- costas ---------- */
 /** Alças de mochila: saem de trás, passam no ombro e voltam por baixo do braço. */
-const alcas = (m: THREE.Material, larg = 0.095): Pedaco => T(junta([1, -1].map((s) => fita(new THREE.CatmullRomCurve3([[158, 0.86], [138, 0.98], [108, 1.03], [78, 1.03], [54, 0.98], [41, 0.89], [40, 0.79], [47, 0.69], [62, 0.62], [84, 0.585], [112, 0.58], [140, 0.6]].map(([a, y]) => tor(s * a * G, y, a > 55 && y < 0.7 ? 0.05 : 0.064))).getPoints(60).map((p) => ({ p, n: v3(p.x, p.y > 0.97 ? 0.6 : 0, p.z).normalize() })), larg, 0.034, { rv: 9, ru: 0.7 }))), m);
+const alcas = (m: THREE.Material, larg = 0.095, fora = 0): Pedaco => T(junta([1, -1].map((s) => fita(new THREE.CatmullRomCurve3([[158, 0.86], [138, 0.98], [108, 1.03], [78, 1.03], [54, 0.98], [41, 0.89], [40, 0.79], [47, 0.69], [62, 0.62], [84, 0.585], [112, 0.58], [140, 0.6]].map(([a, y]) => tor(s * a * G, y, (a > 55 && y < 0.7 ? 0.05 : 0.064) + fora))).getPoints(60).map((p) => ({ p, n: v3(p.x, p.y > 0.97 ? 0.6 : 0, p.z).normalize() })), larg, 0.034, { rv: 9, ru: 0.7 }))), m);
 const ATRAS: P3 = [0, 0.62, -0.56];
 /** Põe nas costas o que foi feito de frente (a frente da peça olha para trás dela). */
 const C = (g: THREE.BufferGeometry, m: THREE.Material, y = 0.64, fundo = 0.6): Pedaco => T(poe(g, { g: [0.04, PI, 0], p: [0, y, -fundo] }), m, ATRAS);
@@ -252,6 +273,19 @@ const almofadado = (w: number, h: number, f: number, e = 0.45): THREE.BufferGeom
 const asaPena = (s: number, n: number, r: number) => junta(Array.from({ length: n }, (_, i) => { const u = i / (n - 1); const a = mistura(1.25, -0.55, u); const l = r * (0.62 + 0.42 * sin((0.25 + u * 0.75) * PI)); return poe(bola(1, { e: [l * 0.5, l * 0.17, 0.035], n: 18 }), { p: [l * 0.45, 0, 0] }).rotateZ(a * 0.95).translate(0.06, 0.02 - u * 0.1, 0.012 * i).applyMatrix4(new THREE.Matrix4().makeScale(s, 1, 1)); }).map((g) => { if (s < 0) { const i = g.getIndex()!; for (let k = 0; k < i.count; k += 3) { const x = i.getX(k); i.setX(k, i.getX(k + 1)); i.setX(k + 1, x); } } return g; }));
 const asas = (g: THREE.BufferGeometry, m: THREE.Material, y = 0.8): Pedaco => T(poe(g, { p: [0, y, -0.60] }), m, [0, 0.8, -0.5]);
 export const COSTAS: Record<string, Faz> = {
+  /** A mochila da escola: bolso com a carinha de capivara, garrafinha do lado e o lápis para fora. */
+  escolinha: (t) => {
+    const zip = metal('ouro', 0.3), rosto = pano({ a: 'caramelo', tec: 'veludo' }), escuro = massa('preto', { rug: 0.15 });
+    return [alcas(pano({ a: t.a }), 0.1, 0.026), C(almofadado(0.72, 0.78, 0.36), pano({ a: t.a })), C(almofadado(0.66, 0.3, 0.27, 0.6).translate(0, 0.245, 0.07), pano({ a: t.b })), C(almofadado(0.56, 0.38, 0.17).translate(0, -0.165, 0.17), pano({ a: t.c })),
+      C(tubo([[-0.27, 0.115, 0.17], [-0.12, 0.105, 0.205], [0.12, 0.105, 0.205], [0.27, 0.115, 0.17]], 0.012, { n: 26 }), zip), C(junta([poe(new THREE.CapsuleGeometry(0.017, 0.055, 4, 10), { p: [0.2, 0.065, 0.2] }), anel(0.02, 0.007, { p: [0.2, 0.108, 0.2], g: [PI / 2, 0, 0] })]), zip),
+      C(tubo([[-0.1, 0.36, 0], [-0.09, 0.46, 0], [0.09, 0.46, 0], [0.1, 0.36, 0]], 0.024, { n: 22 }), pano({ a: t.b })),
+      // a carinha no bolso
+      C(junta([bola(0.13, { e: [1.12, 0.9, 0.34], p: [0, -0.15, 0.25] }), ...[1, -1].map((s) => bola(0.036, { e: [1, 1, 0.6], p: [0.1 * s, -0.055, 0.25], n: 14 }))]), rosto), C(bola(0.075, { e: [1.2, 0.82, 0.42], p: [0, -0.185, 0.285] }), pano({ a: 'marrom', tec: 'veludo' })),
+      C(junta([...[1, -1].map((s) => bola(0.017, { p: [0.062 * s, -0.115, 0.29], n: 12 })), ...[1, -1].map((s) => bola(0.009, { p: [0.022 * s, -0.172, 0.318], n: 8 }))]), escuro),
+      // garrafinha de um lado, lápis do outro
+      C(torno([[0, -0.3], [0.066, -0.3], [0.07, -0.27], [0.07, -0.07], [0.045, -0.03]], { n: 26 }).translate(0.405, 0, 0.03), massa('ceu', { rug: 0.12, brilho: 2 })), C(torno([[0.05, -0.04], [0.052, 0.02], [0.03, 0.035], [0.018, 0.075], [0, 0.08]], { n: 22 }).translate(0.405, 0, 0.03), massa('vermelho', { rug: 0.3 })), C(almofadado(0.19, 0.18, 0.2).translate(0.395, -0.245, 0.03), pano({ a: t.b })),
+      C(poe(torno([[0, -0.2], [0.028, -0.2], [0.028, -0.2], [0.028, 0.02]], { n: 8 }), { g: [0, 0, 0.16], p: [-0.37, 0.02, 0.05] }), massa('amarelo', { rug: 0.4 })), C(poe(torno([[0.028, 0.02], [0.011, 0.07]], { n: 8 }), { g: [0, 0, 0.16], p: [-0.37, 0.02, 0.05] }), massa('creme', { rug: 0.7 })), C(poe(torno([[0.011, 0.07], [0, 0.092]], { n: 8 }), { g: [0, 0, 0.16], p: [-0.37, 0.02, 0.05] }), massa('azul', { rug: 0.5 })), C(almofadado(0.17, 0.2, 0.18).translate(-0.385, -0.22, 0.03), pano({ a: t.b }))];
+  },
   escolar: (t) => [alcas(pano({ a: t.b })), C(almofadado(0.66, 0.72, 0.34), pano({ ...t, rep: 0.8 })), C(almofadado(0.5, 0.34, 0.16).translate(0, -0.15, 0.17), pano({ a: t.b })), C(junta([tubo([[-0.28, 0.12, 0.12], [-0.22, 0.27, 0.13], [0, 0.31, 0.13], [0.22, 0.27, 0.13], [0.28, 0.12, 0.12]], 0.013, { n: 40 }), tubo([[-0.2, -0.02, 0.24], [0, -0.01, 0.262], [0.2, -0.02, 0.24]], 0.012, { n: 20 }), poe(new THREE.CapsuleGeometry(0.016, 0.05, 4, 10), { p: [0.18, -0.06, 0.255] })]), metal('ouro', 0.3)), C(tubo([[-0.09, 0.35, 0], [-0.08, 0.44, 0], [0.08, 0.44, 0], [0.09, 0.35, 0]], 0.022, { n: 20 }), pano({ a: t.b })), C(chapa((t.est === 'liso' ? F.estrela(0.08) : F.coracao(0.07)), 0.03).translate(0, -0.17, 0.262), pano({ a: t.c }))],
   bicho: (t) => {
     const olho = [1, -1].flatMap((s) => [bola(0.042, { p: [0.14 * s, 0.05, 0.2], e: [1, 1.1, 0.6], n: 16 })]);

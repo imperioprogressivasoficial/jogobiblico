@@ -4,6 +4,7 @@ import './loja.css';
 import type { Capivara } from './capivara';
 import { achaRoupa, daParte, type Roupa } from './catalogo';
 import { nivel, type Estado, type Parte } from './dados';
+import { LANCHE } from './dinheiro';
 import { pano } from './estampas';
 import { fechaEstudio, foto } from './foto';
 import { I } from './icones';
@@ -182,7 +183,7 @@ export class Loja {
     if (this.tem(r)) { this.toca(r); return; }
     if (r.nivel > nivel(e.xp)) { m.som.nao(); m.aviso(`Libera no nível ${r.nivel}. Cuide de mim e brinque comigo!`); return; }
     if (e.moedas < r.preco) { m.som.nao(); m.aviso(`Faltam ${r.preco - e.moedas} moedas. Pegue laranjas no quintal!`); return; }
-    if (!certeza && r.preco > 9 && e.moedas - r.preco < 6 && m.aconselha?.(() => this.botao(true))) return;
+    if (!certeza && r.preco > 9 && e.moedas - r.preco < LANCHE && m.aconselha?.(() => this.botao(true))) return;
     e.moedas -= r.preco; e.tem.push(r.id); e.usa[r.parte] = r.id; delete this.prova[r.parte];
     m.comprou(); m.veste({ ...e.usa, ...this.prova }); m.salva(); m.pinta(); this.marca();
   }

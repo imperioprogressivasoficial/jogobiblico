@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import type { Capivara } from '../capivara';
 import { azulejo, listras, sala } from '../cenarios';
 import { nivel, type Estado } from '../dados';
+import { LANCHE } from '../dinheiro';
 import { Obra, estrela } from '../festas/obra';
 import { I } from '../icones';
 import type { Som } from '../som';
@@ -101,7 +102,7 @@ export class LojaBrinquedos implements Sala {
     if (b.nivel > nivel(e.xp)) { nega(`Libera no nível ${b.nivel}. Cuide de mim e brinque comigo!`); return; }
     const falta = b.preco - e.moedas;
     if (falta > 0) { nega(`Falta${falta > 1 ? 'm' : ''} ${falta} moeda${falta > 1 ? 's' : ''}. Brinque e cuide de mim para ganhar!`); return; }
-    if (!certeza && falta > -6 && this.m.poupa(() => { if (this.g?.visible) this.compra(true); })) return;
+    if (!certeza && falta > -LANCHE && this.m.poupa(() => { if (this.g?.visible) this.compra(true); })) return;
     e.moedas -= b.preco;
     e.brinquedos.push(b.id);
     som.faz('compra');

@@ -1,0 +1,14 @@
+/* Arrumar para a escola: a faixa de passos fica no lugar das medidas */
+#arruma { display: none; } .arrumando #arruma { display: flex; align-items: center; gap: 6px; margin-top: 9px; } .arrumando .medidas { display: none; }
+#arruma button { position: relative; flex: 0 1 50px; min-width: 0; height: 50px; padding: 0; border: var(--traco); border-radius: 14px; background: #fff3d6; box-shadow: 0 3px 0 var(--tinta); display: grid; place-content: center; }
+#arruma img { width: 40px; height: 40px; object-fit: contain; } #arruma button:active { translate: 0 2px; }
+#arruma .vez { background: #ffd24a; } #arruma .vez img { animation: arruma-vez 1s ease-in-out infinite; } @keyframes arruma-vez { 50% { transform: scale(1.14) rotate(-4deg); } }
+#arruma .foi { background: #cdeeb4; } #arruma i { display: none; } #arruma .foi i { display: grid; place-content: center; position: absolute; right: -6px; bottom: -6px; width: 22px; height: 22px; border: 2px solid var(--tinta); border-radius: 50%; background: #45a83a; color: #fff; font-size: 14px; animation: arruma-foi .34s cubic-bezier(.3,1.7,.5,1); }
+@keyframes arruma-foi { from { transform: scale(0); } }
+#b-ir-escola { margin-left: auto; } #b-ir-escola img { width: 44px !important; height: 44px !important; }
+#arruma #b-arruma-sai { flex: 0 0 34px; height: 34px; border-radius: 50%; background: #fff; font-size: 16px; }
+.arrumando .item.quer img { animation-iteration-count: infinite; animation-duration: .8s; }
+.arrumando #lado, .arrumando #b-surpresas, .arrumando #chama { visibility: hidden; }
+.arrumando #fala { top: calc(env(safe-area-inset-top) + 190px); }
+.item[disabled] { opacity: .45; }
+@media (prefers-reduced-motion: reduce) { #arruma .vez img { animation: none; } }

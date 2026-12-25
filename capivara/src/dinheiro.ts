@@ -22,6 +22,8 @@ export const VALE: Record<string, [Grupo, number]> = {
   jogo: ['brincar', 5], brinquedo: ['brincar', 3], parque: ['brincar', 5], praia: ['brincar', 5], academia: ['brincar', 5], sorvete: ['brincar', 4], surpresa: ['brincar', 3],
   orou: ['fe', 6], historia: ['fe', 5], musica: ['fe', 6], gratidao: ['fe', 3], oracao: ['fe', 3], versos: ['fe', 5], colheita: ['fe', 5],
 };
+/** O que precisa sobrar depois de uma compra para a comidinha do dia: com menos que isso, ela conversa antes de gastar. */
+export const LANCHE = 20;
 /** As missões, os presentes e os baús. */
 export const MISSAO = 5;
 export const presenteEstrela = (t: number): number => 15 + t * 10;
@@ -74,7 +76,7 @@ export function abreBau(e: Pick<Estado, 'hoje'>): number {
 }
 /** Está repetindo demais: hora de sugerir outra coisa, com carinho (no máximo duas vezes no dia). */
 export function cansou(e: Pick<Estado, 'hoje'>): boolean {
-  const h = hoje(e), q = Object.entries(h.vezes ?? {}).find(([m, n]) => n >= 4 && !h.feitos.includes(`cansou_${m}`))?.[0];
+  const h = hoje(e), q = Object.entries(h.vezes ?? {}).find(([m, n]) => n >= 4 && !FIXO.has(m) && !h.feitos.includes(`cansou_${m}`))?.[0];
   if (!q || h.feitos.filter((x) => x.startsWith('cansou_')).length > 1) return false;
   h.feitos.push(`cansou_${q}`);
   return true;

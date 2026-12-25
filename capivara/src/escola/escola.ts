@@ -13,6 +13,7 @@ export interface Sala {
   cartao(html: string, classe?: string): HTMLElement; fim(titulo: string, moedas: number, foto: string, denovo: () => void): void; ganhou(o: string, xp: number, moedas: number): number;
 }
 const um = <T>(l: readonly T[]) => l[Math.floor(Math.random() * l.length)];
+/** Perguntas de uma aula; a escolinha do bebê é mais curta (dia.ts). */
 const ACERTOS = 5;
 
 export function escola(m: Sala) {
@@ -21,7 +22,7 @@ export function escola(m: Sala) {
 
   /** Qual aula está valendo: sair e abrir outra matéria depressa não pode trazer a pergunta da anterior. */
   let qual = 0;
-  function aula(tipo: Materia): void {
+  function aula(tipo: Materia, certos = ACERTOS): void {
     const eu = ++qual;
     /** Erradas esperando a vez de voltar: [pergunta, quantas faltam para ela]. */
     const volta: [Pergunta, number][] = [];
@@ -30,7 +31,7 @@ export function escola(m: Sala) {
     ajudante.nome = seguro(e.nome || 'A capibara');
 
     const proxima = (): void => {
-      if (feitas === ACERTOS) { acaba(); return; }
+      if (feitas === certos) { acaba(); return; }
       volta.forEach((v) => v[1]--);
       const k = volta.findIndex((v) => v[1] <= 0), repetida = k >= 0;
       const q = repetida ? volta.splice(k, 1)[0][0] : pergunta(tipo, saber(e, tipo).n, ajudante, ultima);
@@ -40,7 +41,7 @@ export function escola(m: Sala) {
 
     const mostra = (q: Pergunta, repetida: boolean): void => {
       const opcoes = repetida ? q.opcoes.map((v) => [Math.random(), v] as const).sort((a, b) => a[0] - b[0]).map((x) => x[1]) : q.opcoes;
-      const j = m.cartao(`<div class="bolinhas">${Array.from({ length: ACERTOS }, (_, i) => `<i class="${i < feitas ? 'foi' : ''}"></i>`).join('')}</div>${q.titulo ? `<p class="pede">${q.titulo}</p>` : ''}<div class="quadro-negro">${q.meio}</div><div class="ajudinha" hidden>${q.ajuda ?? ''}</div><div class="opcoes ${q.larga ? 'emfila' : ''}">${opcoes.map((o) => `<button data-o="${o}" class="${o.length > 3 ? 'comprida' : ''}">${o}</button>`).join('')}</div>`, 'aula');
+      const j = m.cartao(`<div class="bolinhas">${Array.from({ length: certos }, (_, i) => `<i class="${i < feitas ? 'foi' : ''}"></i>`).join('')}</div>${q.titulo ? `<p class="pede">${q.titulo}</p>` : ''}<div class="quadro-negro">${q.meio}</div><div class="ajudinha" hidden>${q.ajuda ?? ''}</div><div class="opcoes ${q.larga ? 'emfila' : ''}">${opcoes.map((o) => `<button data-o="${o}" class="${o.length > 3 ? 'comprida' : ''}">${o}</button>`).join('')}</div>`, 'aula');
       j.dataset.certo = q.certo;
       som.faz('giz');
       void m.fala(q.fala);
@@ -80,7 +81,7 @@ export function escola(m: Sala) {
       m.fechaJanela();
       capi.agir('comemora');
       m.coracoes(8);
-      const estrelas = dePrimeira >= ACERTOS ? 3 : dePrimeira >= 3 ? 2 : 1;
+      const estrelas = dePrimeira >= certos ? 3 : dePrimeira >= certos * 0.6 ? 2 : 1;
       m.fim(subiu ? 'Você avançou!' : 'Parabéns!', m.ganhou(tipo, 6, 2 + estrelas), `<div class="simbolo letras">${Array.from({ length: 3 }, (_, i) => `<img src="./arte/i/m_estrela.webp" alt="" class="${i < estrelas ? '' : 'falta'}">`).join('')}</div><p class="menor">${subiu ? `Agora vem: ${DEGRAUS[tipo][s.n]}.` : `Treinando: ${DEGRAUS[tipo][s.n]}.`}</p>`, () => aula(tipo));
       som.estrelinhas(estrelas);
       if (subiu) som.faz('avanca');

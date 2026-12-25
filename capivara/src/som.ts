@@ -628,6 +628,9 @@ export class Som {
     if (f < 1000) this.fx('kal', 0.4, f / 523.25); else this.fx('gloc', 0.22, f / 2093);
   }
 
+  /** O despertador chamando para a escola: dois trinados mansos. */
+  despertador(): void { for (let i = 0; i < 10; i++) this.fx('gloc', 0.26, i % 2 ? 1.12 : 1, i * 0.075 + (i > 4 ? 0.42 : 0)); this.fx('kal', 0.32, 1.5, 0.02); }
+
   /* ---------- ela e os amigos ---------- */
   /** O guinchinho curto da capivara. */
   cuic(): void { this.faz('cuic'); }

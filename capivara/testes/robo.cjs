@@ -35,7 +35,7 @@ function robo(R, minutos, semente = 1, jeito = 'crianca', dias = 30) {
         }
         seguidas = 0;
         const certo = R.hora(e); // o relógio chamou para a escola
-        if (certo && (esperto || sorte() < 0.85)) { for (const a of certo) faz(a); continue; }
+        if (certo && (esperto || certo.sempre || sorte() < 0.85)) { for (const a of certo) faz(a); certo.depois(); continue; }
         if (m.banho < 40) { faz(R.atos.limpou); continue; }
         if (m.sono < 25) { faz(R.atos.dormiu); continue; }
         // criança passeia, troca de roupa, olha a loja: parte do tempo não paga nada
@@ -51,10 +51,10 @@ function robo(R, minutos, semente = 1, jeito = 'crianca', dias = 30) {
       soma(R.extras(e, 1));
       // compras: o próximo veículo quando der; roupinha simples a cada dia ou dois
       const prox = R.veiculos.find((x) => !e.garagem.includes(x.id) && (!esperto || x.id === 'carro'));
-      if (prox && R.nivel(e.xp) >= prox.nivel && e.moedas >= prox.preco + 12) { e.moedas -= prox.preco; e.garagem.push(prox.id); log.chegou[prox.id] = d; }
+      if (prox && R.nivel(e.xp) >= prox.nivel && e.moedas >= prox.preco + R.guarda) { e.moedas -= prox.preco; e.garagem.push(prox.id); log.chegou[prox.id] = d; }
       if (!esperto && d > ultimaRoupa) {
         const r = R.roupas.filter((x) => x.nivel <= R.nivel(e.xp) && !e.tem.includes(x.id)).sort((a, b) => a.preco - b.preco)[Math.floor(sorte() * 4)];
-        if (r && e.moedas >= r.preco + 12 && (d - ultimaRoupa > 1 || sorte() < 0.35)) { e.moedas -= r.preco; e.tem.push(r.id); log.roupas.push([d, r.preco]); ultimaRoupa = d; }
+        if (r && e.moedas >= r.preco + R.guarda && (d - ultimaRoupa > 1 || sorte() < 0.35)) { e.moedas -= r.preco; e.tem.push(r.id); log.roupas.push([d, r.preco]); ultimaRoupa = d; }
       }
     }
     log.porDia.push(ganhoDia); log.menorGanho = Math.min(log.menorGanho, ganhoDia); log.gastoComida += comida; log.nivelDia.push(R.nivel(e.xp));
@@ -67,7 +67,7 @@ function mede(R, minutos, jeito = 'crianca', quantas = 15) {
   const l = Array.from({ length: quantas }, (_, i) => robo(R, minutos, i + 1, jeito));
   const meio = (q) => q.sort((a, b) => a - b)[Math.floor(q.length / 2)];
   const dia = (id) => l.map((x) => x.chegou[id] ?? 31);
-  const r = { minutos, jeito, porDia: meio(l.map((x) => Math.round(x.porDia.reduce((a, b) => a + b, 0) / x.porDia.length))), pouco: Math.min(...l.map((x) => x.menorGanho)), comida: meio(l.map((x) => Math.round(x.gastoComida / 30))), roupas: meio(l.map((x) => x.roupas.length)), primeiraRoupa: meio(l.map((x) => x.roupas[0]?.[0] ?? 31)), semMoeda: meio(l.map((x) => x.fomeSemMoeda)), nivel30: meio(l.map((x) => x.nivelDia[29])), veiculos: {}, cedo: {} };
+  const r = { minutos, jeito, porDia: meio(l.map((x) => Math.round(x.porDia.reduce((a, b) => a + b, 0) / x.porDia.length))), pouco: Math.min(...l.map((x) => x.menorGanho)), comida: meio(l.map((x) => Math.round(x.gastoComida / 30))), roupas: meio(l.map((x) => x.roupas.length)), primeiraRoupa: meio(l.map((x) => x.roupas[0]?.[0] ?? 31)), semMoeda: Math.max(...l.map((x) => x.fomeSemMoeda)), nivel30: meio(l.map((x) => x.nivelDia[29])), veiculos: {}, cedo: {} };
   for (const v of R.veiculos) { const d = dia(v.id); r.cedo[v.id] = Math.min(...d); r.veiculos[v.id] = meio(d); }
   return r;
 }
@@ -87,14 +87,22 @@ function regras(D) {
   const cheio = (e, a) => (a.id === 'jogo' ? 6 : a.id === 'brinquedo' ? 4 : undefined);
   const motivo = (e, a) => (a.id === 'amigo' ? (e.amigos < 4 ? 'amigonovo' : `ajuda_${vezes(e, 'ajuda') % 4}`) : a.id === 'aula' ? ['conta', 'letra', 'hora', 'troco'][vezes(e, 'aula') % 4] : JEITOS[a.id] ? `${a.id}_${vezes(e, a.id) % JEITOS[a.id]}` : a.id);
   return {
+    /** O jogo aconselha a guardar isto antes de comprar (para a comidinha). */ guarda: D.LANCHE,
     nivel: D.nivel, atos: A, presenteNivel: D.presenteNivel, veiculos: D.VEICULOS, roupas: D.ROUPAS.filter((r) => !r.festa),
-    comeca: () => ({ moedas: D.COMECO, xp: 6, garagem: [], tem: [], estrelas: 0, amigos: 0, surpresas: 0, hoje: { dia: '', feitos: [] } }),
+    comeca: () => ({ moedas: D.COMECO, xp: 6, garagem: [], tem: [], estrelas: 0, amigos: 0, surpresas: 0, hoje: { dia: '', feitos: [] }, rel: { d: 0, t: 0, foi: false, viu: [] } }),
     // um dia novo de verdade: o caderninho do dia zera sozinho, como no jogo
     novoDia: (e) => { e.hoje = { dia: '', feitos: [] }; D.hoje(e); e.missoes = 0; e.escolas = 0; },
-    // o relógio do jogo: cada visita começa de manhã, e o dia da capibara dura uns vinte minutos
-    chegou: (e) => { e.rel = 0; e.foi = false; e.diaDela = (e.diaDela ?? 0) + 1; },
-    passa: (e, seg) => { e.rel += seg; if (e.rel > 1200) { e.rel -= 1200; e.foi = false; e.diaDela++; } },
-    hora: (e) => { if (e.foi || e.rel < 60 || e.rel > 500 || e.diaDela % 7 === 6 || e.diaDela % 7 === 0) return null; e.foi = true; return [A.passo, A.passo, A.passo, A.passo, A.pronta, A.escola, A.aula]; },
+    // o relógio do jogo é o de verdade (relogio.ts): cada visita começa de manhã, a noite espera ela dormir
+    chegou: (e) => D.relogio.abriu(e, 8),
+    passa: (e, seg) => D.relogio.anda(e, seg),
+    hora: (e) => {
+      const r = D.relogio, q = r.chama(e);
+      if (!q) return null;
+      r.chamou(e, q);
+      if (q === 'dormir') return Object.assign([A.dormiu], { sempre: true, depois: () => r.amanhece(e) });
+      if (q !== 'escola') return null; // o passeio e a igreja já estão no sorteio das brincadeiras
+      return Object.assign([A.passo, A.passo, A.passo, A.passo, A.pronta, A.aula, A.escola], { depois: () => r.voltou(e) });
+    },
     viu: () => {}, rende: (e, xp) => D.rende(e, xp),
     comida: (e, sorte) => { const l = D.COMIDAS.filter((c) => c.preco > 0 && c.preco < 9 && c.fome > 12); return l[Math.floor(sorte() * l.length)]; },
     pode: (e, a) => (a.id === 'surpresa' ? e.surpresas < 18 : a.id === 'amigo' ? vezes(e, 'ajuda') + vezes(e, 'amigonovo') < 4 : !a.ate || vezes(e, a.id) < a.ate),

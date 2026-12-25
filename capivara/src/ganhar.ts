@@ -5,6 +5,7 @@ import { achaRoupa, daParte } from './catalogo';
 import { VEICULOS, nivel, type Estado, type Parte } from './dados';
 import { BAUS, GRUPOS, abreBau, bauPronto, familia, fez, gruposFeitos, quanto, type Grupo } from './dinheiro';
 import { I } from './icones';
+import { aberta, programa } from './relogio';
 import type { Lugar } from './cenarios';
 import { BRINQUEDOS } from './shopping/brinquedos';
 import type { Som } from './som';
@@ -24,6 +25,8 @@ const LISTA: Record<Grupo, Atividade[]> = {
     { id: 'maquiou', nome: 'Fazer pintura', foto: arte('m_borboleta'), lugar: 'quarto', toca: '#b-maquia', ja: true, uma: true },
   ],
   escola: [
+    // o caminho todo: arrumar, ir e estudar. Só aparece quando ainda dá para ir hoje (relogio.ts)
+    { id: 'escola', nome: 'Ir para a escola', foto: './fotos/d_escola.webp', uma: true, tem: (e) => programa(e) === 'escola' && (aberta(e) || e.rel.foi) },
     { id: 'conta', nome: 'Aula de números', foto: '123', lugar: 'escola', toca: '#b-conta', ja: true, uma: true },
     { id: 'letra', nome: 'Aula de letras', foto: 'ABC', lugar: 'escola', toca: '#b-letra', ja: true, uma: true },
     { id: 'hora', nome: 'Ver as horas', foto: 'hora', lugar: 'escola', toca: '#b-hora', ja: true, uma: true, tem: maior },
@@ -53,15 +56,15 @@ const LISTA: Record<Grupo, Atividade[]> = {
 };
 /** O que aparece no selinho da moeda para o que não tem cartão. */
 const OUTROS: Record<string, [string, string]> = {
-  missao: ['Missão', arte('m_estrela')], amigonovo: ['Amigo novo', arte('abraco')], emocao: ['Carinho', arte('alegria')], casa: ['Casinha', arte('vila')], leu: ['Leitura', './fe/biblia.webp'], conselho: ['Boa escolha', arte('m_estrela')],
+  missao: ['Missão', arte('m_estrela')], passo: ['Arrumando', './fotos/d_relogio.webp'], pronta: ['Toda arrumada', arte('m_brilho')], amigonovo: ['Amigo novo', arte('abraco')], emocao: ['Carinho', arte('alegria')], casa: ['Casinha', arte('vila')], leu: ['Leitura', './fe/biblia.webp'], conselho: ['Boa escolha', arte('m_estrela')],
   surpresa: ['Surpresa', arte('m_brilho')], oracao: ['Oração', arte('orar')], versos: ['Versículo', './fe/biblia.webp'], colheita: ['Colheita', './fe/arvore.webp'], festa: ['Presente', './fotos/r_festa_natal.webp'], bau: ['Baú do dia', './fotos/d_bau2.webp'],
 };
-const CURTO: Record<string, string> = { limpou: 'Banho', escovou: 'Dentes', pet: 'Filhotinho', dormiu: 'Soninho', maquiou: 'Pintura', atelie: 'Costura', amigo: 'Ajuda', mercado: 'Compras', povo: 'Conversa', dupla: 'Dupla', jogo: 'Joguinho', brinquedo: 'Brinquedo', parque: 'Parquinho', sorvete: 'Sorvete', orou: 'Oração', historia: 'História', musica: 'Canto', gratidao: 'Gratidão', aula: 'Aula' };
+const CURTO: Record<string, string> = { escola: 'Escola', limpou: 'Banho', escovou: 'Dentes', pet: 'Filhotinho', dormiu: 'Soninho', maquiou: 'Pintura', atelie: 'Costura', amigo: 'Ajuda', mercado: 'Compras', povo: 'Conversa', dupla: 'Dupla', jogo: 'Joguinho', brinquedo: 'Brinquedo', parque: 'Parquinho', sorvete: 'Sorvete', orou: 'Oração', historia: 'História', musica: 'Canto', gratidao: 'Gratidão', aula: 'Aula' };
 const ABA: Record<Grupo, string> = { cuidar: arte('alegria'), escola: './fotos/d_escola.webp', ajudar: arte('abraco'), brincar: arte('quintal'), fe: arte('orar') };
 
 export interface Banca {
   e: Estado; som: Som; fotos: Record<string, string>; relogio: string;
-  fala(id: string): void; aviso(t: string): void; fecha(): void; salva(): void; leva(r: Rumo): void; ganha(moedas: number): void; loja(parte: Parte): void;
+  fala(id: string): void; aviso(t: string): void; fecha(): void; salva(): void; leva(r: Rumo): void; ganha(moedas: number): void; loja(parte: Parte): void; /** Chama para se arrumar e ir. */ escola(): void;
 }
 
 /** O que dá para querer: carros, brinquedos do shopping e roupas. `meta` guarda "v:bicicleta", "b:bola" ou "r:camiseta_c0". */
@@ -113,7 +116,7 @@ export function telaGanhar(m: Banca, aba?: Grupo): void {
   const clica = (q: string, f: (b: HTMLElement) => void) => j.querySelectorAll<HTMLElement>(q).forEach((b) => { b.onclick = () => { m.som.toque(); f(b); }; });
   clica('.fechar', m.fecha);
   clica('[data-aba]', (b) => { const g = b.dataset.aba as Grupo; telaGanhar(m, g); m.fala(`g_${g}`); });
-  clica('[data-faz]', (b) => { const a = LISTA[grupo].find((x) => x.id === b.dataset.faz)!; m.fecha(); m.leva(a); });
+  clica('[data-faz]', (b) => { const a = LISTA[grupo].find((x) => x.id === b.dataset.faz)!; m.fecha(); if (a.id === 'escola') { if (!e.rel.foi) m.escola(); else m.leva({ lugar: 'escola' }); } else m.leva(a); });
   clica('#b-meta', () => escolhe(m, grupo));
   clica('#b-comprar', () => { m.fecha(); if (alvo!.parte) m.loja(alvo!.parte); else m.leva(alvo!.onde); });
   clica('#b-bau', () => {

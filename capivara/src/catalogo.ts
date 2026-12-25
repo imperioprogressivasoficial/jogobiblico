@@ -100,7 +100,10 @@ let criadas: () => Roupa[] = () => [];
 export function poeCriadas(f: () => Roupa[]): void { criadas = f; }
 /** Não se compra: aparece sozinho na cabeça quando ela anda de bicicleta ou de moto. */
 const CAPACETE = { id: 'capacete', nome: 'Capacete', parte: 'cabeca', forma: 'capacete', a: 'vermelho', b: 'azul', c: 'branco', est: 'liso', nivel: 1, preco: 0, para: 'todos' } as Roupa;
-export const achaRoupa = (id: string): Roupa | undefined => (id === 'capacete' ? CAPACETE : undefined) ?? POR_ID.get(id) ?? criadas().find((r) => r.id === id);
+/** Também não se compra: a farda e a mochila aparecem na hora da escola e saem na volta (arrumar.ts). */
+const DA_ESCOLA = [['farda_menina', 'Farda', 'corpo', 'farda', 'branco', 'marinho', 'ouro', 'saia'], ['farda_menino', 'Farda', 'corpo', 'farda', 'branco', 'marinho', 'ouro', 'bermuda'], ['mochila_escola', 'Mochila', 'costas', 'escolinha', 'vermelho', 'marinho', 'amarelo', 'liso']].map(([id, nome, parte, forma, a, b, c, est]) => ({ id, nome, parte, forma, a, b, c, est, nivel: 1, preco: 0, para: 'todos' }) as Roupa);
+const ESPECIAIS = new Map([CAPACETE, ...DA_ESCOLA].map((r) => [r.id, r]));
+export const achaRoupa = (id: string): Roupa | undefined => ESPECIAIS.get(id) ?? POR_ID.get(id) ?? criadas().find((r) => r.id === id);
 export const daParte = (p: Parte): Roupa[] => [...criadas().filter((r) => r.parte === p), ...ROUPAS.filter((r) => r.parte === p)].sort((a, b) => a.nivel - b.nivel || a.preco - b.preco);
 /** O que mostrar quando ela sobe de nível: três novidades, uma de cada tipo. */
 export const chegaram = (n: number, sexo: string): Roupa[] => { const visto = new Set<Parte>(); return ROUPAS.filter((r) => r.nivel === n && !r.festa && (r.para === 'todos' || r.para === sexo) && !visto.has(r.parte) && visto.add(r.parte)).sort((a, b) => b.preco - a.preco).slice(0, 3); };

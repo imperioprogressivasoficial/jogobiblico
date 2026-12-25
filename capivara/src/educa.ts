@@ -5,6 +5,8 @@ import type { Estado } from './dados';
 import { doDia } from './jornada';
 import type { Som } from './som';
 
+/** O que aparece no papinho. */
+export interface Papo { fala: string; porque: string; foto: string; certo: string; outro?: string }
 interface Conselho { fala: string; porque: string; certo: string; /** Figura do conselho. */ foto: string; /** Quem prefere seguir assim mesmo. Sem ele, só o jeito certo (segurança). */ outro?: string; /** Quantas vezes por dia. */ vezes: number; /** Para o resumo dos pais. */ nome: string; /** Já tem a sua própria resposta. */ calada?: boolean }
 export const CONSELHOS = {
   dentes: { fala: 'ed_dentes', porque: 'Assim a cárie não chega perto.', certo: 'Escovar os dentes', foto: 'escova', outro: 'Só deitar', vezes: 2, nome: 'Escovar os dentes antes de dormir', calada: true },
@@ -36,12 +38,25 @@ export class Educa {
     const c: Conselho = CONSELHOS[id], { p } = this;
     if (this.aberto || !p.e.aprendeu || (this.dicas[id] ?? 0) >= c.vezes) return this.aberto;
     this.dicas[id] = (this.dicas[id] ?? 0) + 1;
+    this.papo({ ...c, foto: p.foto(c.foto) }, (bom) => {
+      const [boas, todas] = p.e.escolhas[id] ?? [0, 0];
+      p.e.escolhas[id] = [boas + (bom ? 1 : 0), todas + 1];
+      if (bom) p.elogia();
+      p.salva();
+      if (bom) { certo(); if (!c.calada) setTimeout(() => { if (!this.aberto) p.fala(Math.random() < 0.5 ? 'ed_boa1' : 'ed_boa2'); }, 900); } else segue?.();
+    });
+    return true;
+  }
+  /** Um convite, que não é conselho (o relógio chamando para a escola): só os dois botões, sem contar escolha. */
+  convite(c: Papo, sim: () => void): void { if (!this.aberto) this.papo(c, (bom) => { if (bom) sim(); }); }
+  private papo(c: Papo, escolheu: (certo: boolean) => void): void {
+    const { p } = this;
     this.aberto = true;
     const d = document.createElement('div');
     d.id = 'conselho';
     d.setAttribute('role', 'dialog');
     d.setAttribute('aria-labelledby', 'ed-fala');
-    d.innerHTML = `<div class="papo"><img src="${p.foto(c.foto)}" alt=""><div><h2 id="ed-fala">${p.texto(c.fala)}</h2><p>${c.porque}</p></div><button class="acao verde" data-e="certo"><span>${c.certo}</span></button>${c.outro ? `<button class="texto" data-e="outro">${c.outro}</button>` : ''}</div>`;
+    d.innerHTML = `<div class="papo"><img src="${c.foto}" alt=""><div><h2 id="ed-fala">${p.texto(c.fala)}</h2><p>${c.porque}</p></div><button class="acao verde" data-e="certo"><span>${c.certo}</span></button>${c.outro ? `<button class="texto" data-e="outro">${c.outro}</button>` : ''}</div>`;
     document.body.append(d);
     document.body.classList.add('conversando');
     const fim = (bom: boolean) => {
@@ -49,19 +64,14 @@ export class Educa {
       this.aberto = false;
       document.body.classList.remove('conversando');
       d.remove();
-      const [boas, todas] = p.e.escolhas[id] ?? [0, 0];
-      p.e.escolhas[id] = [boas + (bom ? 1 : 0), todas + 1];
       p.som.toque();
-      if (bom) p.elogia();
-      p.salva();
-      if (bom) { certo(); if (!c.calada) setTimeout(() => { if (!this.aberto) p.fala(Math.random() < 0.5 ? 'ed_boa1' : 'ed_boa2'); }, 900); } else segue?.();
+      escolheu(bom);
     };
     d.querySelector<HTMLElement>('[data-e=certo]')!.onclick = () => fim(true);
     const outro = d.querySelector<HTMLElement>('[data-e=outro]');
     if (outro) outro.onclick = () => fim(false);
     p.som.faz('dica');
     p.fala(c.fala);
-    return true;
   }
   /** Doces de hoje. O terceiro já pede conversa. */
   doce(): number { return (this.dicas.n_doce = (this.dicas.n_doce ?? 0) + 1); }

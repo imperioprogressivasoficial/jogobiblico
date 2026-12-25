@@ -4,6 +4,7 @@ import { lerEsperto, type Materia, type Saber } from './esperto';
 import type { FichaJogo } from './jogos/nucleo';
 import { lerCanil, type Canil } from './canil';
 import type { Roupa } from './catalogo';
+import { lerRel } from './relogio';
 
 export const COMIDAS = [
   { id: 'agua', nome: 'Água', preco: 0, fome: 0, alegria: 1, som: 'bebe' },
@@ -97,6 +98,8 @@ export interface Estado {
   hoje: { dia: string; feitos: string[]; /** Experiência já ganha hoje. */ xp?: number; /** Missões do dia e o que já aconteceu para elas. */ missoes?: string[]; viu?: string[]; /** Partidas de joguinho hoje. */ jogos?: number; /** Quantas vezes cada atividade já foi feita e quanto cada grupo já pagou hoje (dinheiro.ts). */ vezes?: Record<string, number>; ganho?: Partial<Record<string, number>>; /** Conselhos já dados hoje. */ dicas?: Record<string, number> };
   /** Conselhos da educação positiva: [boas escolhas, todas]. */
   escolhas: Record<string, [number, number]>;
+  /** O dia do jogo (relogio.ts): qual dia é, os segundos já vividos nele, se já foi à escola e o que o relógio já chamou. */
+  rel: { d: number; t: number; foi: boolean; viu: string[] };
   /** O que ela está juntando moeda para comprar (ganhar.ts). */
   meta: string;
   /** Uma por missão cumprida; nunca diminui. */
@@ -224,7 +227,7 @@ export const fase = (xp: number) => (nivel(xp) >= FASES[2].nivel ? 2 : nivel(xp)
 export const MEDIDAS: Medida[] = ['fome', 'sede', 'banho', 'alegria', 'sono'];
 
 const feNova = (): Estado['fe'] => ({ ouviu: [], frutos: [], novos: [], dias: {}, sentidos: 0, cestas: 0, gratos: 0 });
-const novo = (): Estado => ({ fe: feNova(), surpresas: [], nome: '', sexo: 'menina', cor: '', aprendeu: false, moedas: 30, xp: 0, regua: 2, estrelas: 0, meta: '', fome: 45, sede: 55, banho: 40, alegria: 60, sono: 70, peso: 0, tem: [], repete: { id: '', n: 0 }, sentiu: {}, escolhas: {}, maquiagem: { folha: '', batom: '' }, usa: { cabeca: '', rosto: '', pescoco: '', corpo: '', maos: '', pes: '', costas: '' }, criadas: [], jogos: {}, orou: '', casa: casaPadrao(), brinquedos: [], garagem: [], veiculo: '', despensa: {}, ajudou: [], mascote: lerCanil(null), hoje: { dia: '', feitos: [] }, recorde: 0, idade: -1, foto: '', escola: {}, uso: {}, quando: Date.now() });
+const novo = (): Estado => ({ fe: feNova(), surpresas: [], nome: '', sexo: 'menina', cor: '', aprendeu: false, moedas: 30, xp: 0, regua: 2, estrelas: 0, meta: '', rel: { d: 0, t: 0, foi: false, viu: [] }, fome: 45, sede: 55, banho: 40, alegria: 60, sono: 70, peso: 0, tem: [], repete: { id: '', n: 0 }, sentiu: {}, escolhas: {}, maquiagem: { folha: '', batom: '' }, usa: { cabeca: '', rosto: '', pescoco: '', corpo: '', maos: '', pes: '', costas: '' }, criadas: [], jogos: {}, orou: '', casa: casaPadrao(), brinquedos: [], garagem: [], veiculo: '', despensa: {}, ajudou: [], mascote: lerCanil(null), hoje: { dia: '', feitos: [] }, recorde: 0, idade: -1, foto: '', escola: {}, uso: {}, quando: Date.now() });
 
 const COPIA = 'capivara.copia';
 /** O que está guardado; se o arquivo estragou, a cópia de quando ela entrou da última vez. */
@@ -277,7 +280,7 @@ export function ler(): Estado {
     const f = objeto(e.fe);
     e.fe = { ouviu: textos(f.ouviu), frutos: textos(f.frutos), novos: textos(f.novos), dias: soTextos(f.dias), sentidos: conta(f.sentidos), cestas: conta(f.cestas), gratos: conta(f.gratos) };
     e.surpresas = textos(e.surpresas);
-    e.escolhas = lerEscolhas(e.escolhas); e.meta = texto(e.meta).slice(0, 60);
+    e.escolhas = lerEscolhas(e.escolhas); e.meta = texto(e.meta).slice(0, 60); e.rel = lerRel(s);
     passou(e);
     return e;
   } catch {
