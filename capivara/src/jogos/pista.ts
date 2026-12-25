@@ -75,7 +75,8 @@ function piso(r: Rumo, u: Record<string, THREE.IUniform>, lugar: Lugar): THREE.M
   g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3));
   const t = TINTAS[lugar], c = (h: number) => { const q = new THREE.Color(h); return `vec3(${q.r.toFixed(4)}, ${q.g.toFixed(4)}, ${q.b.toFixed(4)})`; };
   const m = new THREE.MeshStandardMaterial({ roughness: 1 });
-  m.customProgramCacheKey = () => `pista-${lugar}`;
+  const { leve } = economia; // no aparelho fraco, sem o granulado miudinho de perto
+  m.customProgramCacheKey = () => `pista-${lugar}-${leve}`;
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, u, { uC: { value: r.c }, uM: { value: r.m }, uT: tempo });
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\n${CURVA_GLSL}`).replace('#include <begin_vertex>', `vec3 transformed; { float d = -position.z; vec4 e = entorta(d); vX = position.x; vS = uS + d;
@@ -89,14 +90,14 @@ function piso(r: Rumo, u: Record<string, THREE.IUniform>, lugar: Lugar): THREE.M
         vec2 q = vec2(vX, vS); float ax = abs(vX), fx = fwidth(vX) + .0005, fs = fwidth(vS) + .0005, perto = 1. - smoothstep(9., 24., vS - uS); brilhoP = 1.;
         float g = rp(q * .9 + 40.) * .6 + rp(q * 2.7 + 9.) * .4;
         vec3 fora = mix(${c(t.fora[0])}, ${c(t.fora[1])}, smoothstep(.2, .8, g));
-        fora *= 1. + (rp(q * vec2(${lugar === 'praia' ? '9., 26.' : '46., 15.'}) + rp(q * 3.) * 5.) - .5) * ${lugar === 'praia' ? '.13' : '.32'} * perto;
+        ${leve ? '' : `fora *= 1. + (rp(q * vec2(${lugar === 'praia' ? '9., 26.' : '46., 15.'}) + rp(q * 3.) * 5.) - .5) * ${lugar === 'praia' ? '.13' : '.32'} * perto;`}
         ${lugar === 'praia' ? `{ // o mar, à direita, com espuma na beirinha
           float b = 7.6 + .5 * sin(vS * .21) + .3 * sin(vS * .47 + 1.) + .28 * sin(uT * .8 + vS * .12), k = vX - b;
           fora = mix(fora, fora * vec3(.8, .74, .68), smoothstep(-1.1, -.1, k));
           vec3 mar = mix(${c(0x74cfc9)}, ${c(0x2f93b4)}, smoothstep(0., 9., k)); float o = rp(vec2(vX * .8 - uT * .55, vS * .35)) * .6 + rp(vec2(vX * 2.1 - uT * .8, vS * .9)) * .4;
           mar = mix(mar, vec3(1.), smoothstep(.64, .74, o) * .34); float a = smoothstep(-.05, .05, k); fora = mix(fora, mar, a);
           fora = mix(fora, vec3(1., .99, .95), .9 * smoothstep(.34 + .16 * rp(q * 3.), .1, abs(k - .12))); brilhoP = mix(1., .38, a); }` : ''}
-        float gr = rp(q * 34.) - .5;
+        float gr = ${leve ? '0.' : 'rp(q * 34.) - .5'};
         vec3 beira = ${c(t.beira)} * (.92 + .16 * rp(q * 5.)) * (1. + gr * .16 * perto);
         vec3 cor = mix(fora, beira, smoothstep(${(MEIA + 0.98).toFixed(2)}, ${(MEIA + 0.7).toFixed(2)}, ax + (rp(q * 2.2) - .5) * .34));
         // zebra: de longe as listras viram uma cor só, sem tremer

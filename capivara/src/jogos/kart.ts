@@ -296,12 +296,12 @@ export class Kart implements Partida {
     cam.fov = this.podio ? this.antes.fov : prop < 0.8 ? 52 : 40;
     if (this.podio) {
       // o pódio inteiro e ela sempre dentro da tela
-      q.alvo.set(0, prop < 0.8 ? 1.25 : 1.12, 0); q.l = 4.25; q.a = 3.6; q.de.set(0, 0.16, 1);
+      q.alvo.set(0, prop < 0.8 ? 1.25 : 1.42, 0); q.l = 4.25; q.a = 4.1; q.de.set(0, 0.16, 1);
       return q;
     }
     const k = this.abriu, a = suave(0, 1, k), volta = (1 - a) * 2.75, turbo = clamp(this.eu.turbo, 0, 1) * 0.3;
-    q.alvo.set(0, lerp(0.62, prop < 0.8 ? 1.5 : 1.15, a), lerp(-0.5, -1.7, a));
-    q.l = lerp(4.3, 4.35 + turbo, a); q.a = lerp(3.2, 4.3 + turbo, a);
+    q.alvo.set(0, lerp(0.62, prop < 0.8 ? 1.5 : 1.05, a), lerp(-0.5, -1.7, a));
+    q.l = lerp(4.3, 4.35 + turbo, a); q.a = lerp(3.6, 5 + turbo, a);
     q.de.set(Math.sin(volta), lerp(0.3, 0.33, a), Math.cos(volta));
     // quanto da pista cabe de cada lado, na altura do carro dela
     const t = Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)), d = Math.max(q.a, q.l / prop) / 2 / t, h = Math.hypot(1, 0.33);
@@ -432,12 +432,13 @@ export class Kart implements Partida {
     for (let i = 0; i < turma.length; i++) for (let k = i + 1; k < turma.length; k++) {
       const [a, b] = [turma[i], turma[k]], dx = b.x - a.x, ds = Math.abs(b.s - a.s), junto = 0.8 - Math.abs(dx);
       if (ds > 1.15 || junto <= 0) continue;
-      const l = (dx || (b.x > 0 ? -0.01 : 0.01)) > 0 ? 1 : -1, forca = junto * puxa(dt, 7) * suave(1.15, 0.7, ds);
+      const l = (dx || (b.x > 0 ? -0.01 : 0.01)) > 0 ? 1 : -1, forca = junto * puxa(dt, 12) * (1 - suave(0.75, 1.15, ds));
       const dela = a === eu ? 0.3 : 0.5;
-      a.x = clamp(a.x - l * forca * dela, -BEIRA, BEIRA); b.x = clamp(b.x + l * forca * (1 - dela), -BEIRA, BEIRA);
+      // quem está na beirada não tem para onde ir: o outro é que cede
+      const bx = clamp(b.x + l * forca * (1 - dela), -BEIRA, BEIRA), ax = clamp(a.x - l * (forca - Math.abs(bx - b.x)), -BEIRA, BEIRA);
+      b.x = clamp(ax + l * (Math.abs(dx) + forca), -BEIRA, BEIRA); a.x = ax;
       if (a !== eu) continue;
       b.alvo = clamp(b.x + l * 0.5, -BEIRA, BEIRA); b.pensa = 0.8;
-      if (Math.abs(b.alvo - b.x) < 0.1) b.alvo = b.x - l * 1.1; // está espremido na beirada: passa para o outro lado
       if (junto > 0.12 && !this.bateu && this.estado === 'corre') { this.bateu = 1.1; this.empurroes++; a.tranco = b.tranco = 1; p.m.som.faz('toing', 0.55); if (this.empurroes % 3 === 1) p.m.som.amigo(b.id, 0.45); }
     }
   }
@@ -539,7 +540,7 @@ export class Kart implements Partida {
     for (const i of [this.fogo, ...Object.values(this.filas).map((f) => f.i)]) i.visible = false;
     pista.poe(this.portal, -1, 0); this.portal.position.set(0, 0, -2.3); this.portal.rotation.set(0, 0, 0); this.portal.visible = true;
     // os carrinhos descansam atrás (no aparelho fraco, ficam na garagem)
-    this.turma.forEach((c, i) => { const o = c.carro.obj; o.visible = !economia.leve; o.position.set((i - 2) * 1.02, 0, -3.6 - (i % 2) * 0.5); o.rotation.set(0, (i - 2) * 0.12, 0); });
+    this.turma.forEach((c, i) => { const o = c.carro.obj; o.visible = !economia.leve; o.traverse((q) => { q.castShadow = false; }); o.position.set((i - 2) * 1.02, 0, -3.6 - (i % 2) * 0.5); o.rotation.set(0, (i - 2) * 0.12, 0); });
     const o = new Obra(), alto = [0.72, 0.5, 0.34], onde = [0, -0.98, 0.98], g = new THREE.Group();
     [0, 1, 2].forEach((i) => { o.cor([0xf3c14b, 0xcfd6e2, 0xd99a66][i], 0.45).cubo(0.94, alto[i], 0.86, onde[i], 0, 0, 0, 0, 0, 0.06).cor(0xfff6e6, 0.6).cubo(0.98, 0.07, 0.9, onde[i], alto[i] - 0.05, 0, 0, 0, 0, 0.03); });
     g.add(o.fecha());
@@ -547,7 +548,7 @@ export class Kart implements Partida {
     p.grupo.add(g);
     const quem = ordem.map((c, i) => {
       const lv = this.leves.get(c.id)!;
-      lv.rosto(true); lv.sombra(!economia.leve); lv.tosa(economia.leve ? (c === eu ? 2 : 1) : c === eu ? 5 : 3);
+      lv.rosto(true); lv.sombra(c === eu && !economia.leve); lv.tosa(economia.leve ? (c === eu ? 2 : 1) : c === eu ? 4 : 2);
       c.c.assento.set(0, 0, 0); c.c.raiz.visible = true;
       const a = new Ator(c.c, c.tam, c === eu);
       if (i < 3) { a.chao = alto[i] + 0.02; a.poe(onde[i], 0, 0); } else { const l = i === 3 ? -1 : 1; a.poe(l * 1.62, 0.62, -l * 0.35); }
