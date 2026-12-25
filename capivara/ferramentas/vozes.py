@@ -29,7 +29,7 @@ if modo == 'confere':
     import librosa, numpy as np
     from faster_whisper import WhisperModel
     m = WhisperModel('small', device='cpu', compute_type='int8', cpu_threads=2); B = sys.argv[2]
-    NUM = dict(zip('0 1 2 3 4 5 6 7 8 9 10'.split(), 'zero um dois três quatro cinco seis sete oito nove dez'.split()))  # quem ouve escreve o número em algarismo
+    NUM = dict(zip('0 1 2 3 4 5 6 7 8 9 10'.split(), 'zero um dois três quatro cinco seis sete oito nove dez'.split()), novi='nove', dezi='dez')  # quem ouve escreve o número em algarismo
     n = lambda s: ' '.join(NUM.get(x, x) for x in re.sub(r'[^\w ]', '', s.lower()).split()); bons = set(json.load(open(B + '/bons.json'))) if os.path.exists(B + '/bons.json') else set()
     for q in F:
         for k, t in F[q].items():
@@ -37,7 +37,7 @@ if modo == 'confere':
             if b in bons or not os.path.exists(f): continue
             y, sr = librosa.load(f, sr=16000); s, _ = m.transcribe(y, beam_size=2, language='pt'); tx = ' '.join(x.text.strip() for x in s)
             igual = difflib.SequenceMatcher(None, n(tx), n(t)).ratio(); dur = len(y) / sr; f0 = librosa.pyin(y, fmin=80, fmax=900, sr=sr, frame_length=1024)[0]; tom = float(np.nanmedian(f0)) if np.any(~np.isnan(f0)) else 0
-            ok = igual >= .78 and .035 * len(t) < dur < 1.6 + .16 * len(t) and (tom > 260 or q == 'noel')
+            ok = igual >= .78 and .035 * len(t) < dur < 1.6 + .16 * len(t) and tom > {'noel': 0, 'tartaruga': 150}.get(q, 260)
             print('ok ' if ok else 'RUIM', f'{q}_{k}', f'{igual:.2f} {dur:.1f}s tom {tom:.0f}', '' if ok else f'| {t} | {tx}', flush=True)
             if ok: bons.add(b); json.dump(sorted(bons), open(B + '/bons.json', 'w'))
             else: os.replace(f, f + '.ruim')
