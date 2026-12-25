@@ -78,6 +78,7 @@ export function ajudas(m: Mesa) {
     const denovo = !nova && !e.hoje.feitos.includes(`ajuda_${h.id}`);
     if (!e.hoje.feitos.includes(`ajuda_${h.id}`)) e.hoje.feitos.push(`ajuda_${h.id}`);
     const moedas = nova ? 30 : denovo ? 8 : 0;
+    m.premio(nova ? 14 : 3, moedas); // já é dela, mesmo que feche o jogo neste cartão
     m.salva();
     som.festa();
     void m.fala(h.fala, 'capi', true);
@@ -87,7 +88,7 @@ export function ajudas(m: Mesa) {
     $('#b-oba').onclick = () => {
       som.toque();
       m.fechaJanela();
-      m.cortina(() => { sai(); setTimeout(() => { m.alegra(20); m.premio(nova ? 14 : 3, moedas); m.coracoes(8); m.salva(); }, 500); });
+      m.cortina(() => { sai(); setTimeout(() => { m.alegra(20); m.coracoes(8); m.salva(); }, 500); });
     };
   }
 

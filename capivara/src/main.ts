@@ -683,10 +683,13 @@ function vai(l: Lugar): void {
   if (l === 'quarto') void fala(e.sono < 60 ? um('sono1', 'sono2') : 'quarto');
 }
 
+/** Só vale prêmio se ela descansou de verdade: deitar e levantar na hora não rende. */
+let sonoAntes = 0;
 function dorme(): void {
   if (e.sono > 97) { void fala('semsono'); capi.negar(); som.nao(); return; }
   if (mexe.ocupado) { if (rotina.erguendo) rotina.depois = dorme; return; }
   void fala('boanoite');
+  sonoAntes = e.sono;
   $('#bandeja').innerHTML = '';
   void rotina.deita(() => {
     dormindo = true;
@@ -705,7 +708,7 @@ function acorda(): void {
   if (rotina.naCama) void rotina.levanta(); else capi.agir('espreguica');
   som.cuic();
   void fala('bomdia');
-  if (e.sono > 80) premio(5, 3);
+  if (e.sono > 80 && e.sono - sonoAntes > 10) premio(5, 3);
   ensina('acordou');
 }
 
@@ -733,7 +736,8 @@ async function ora(): Promise<void> {
     const j = $('#janela');
     j.className = 'on';
     j.innerHTML = `<div class="cartao versiculo"><h2>Versículo do dia</h2><blockquote>${t}</blockquote><cite>${ref}</cite>${primeira ? `<p class="menor">Você ganhou 10 moedas.</p>` : ''}<button class="acao verde" id="b-amem"><span>Amém</span></button></div>`;
-    $('#b-amem').onclick = () => { som.faz('amem'); fechaJanela(); if (primeira) premio(8, 10); gravar(e); };
+    if (primeira) { e.moedas += 10; chovemMoedas(10); pinta(); gravar(e); } // já é dela, mesmo que feche o jogo sem dizer amém
+    $('#b-amem').onclick = () => { som.faz('amem'); fechaJanela(); if (primeira) premio(8); gravar(e); };
   }, (d + 0.4) * 1000);
 }
 
