@@ -202,6 +202,8 @@ export function natal(o: Obra, l: Lugar): void {
     pisca(o, [[0.1, 3.1, -9.0], [2.6, 2.75, -8.6], [5.0, 3.1, -8.4]], 0.3, 15, LUZ, 0.1);
     guirlanda(o, -4.7, 2.2, -8.26, 0.34); guirlanda(o, 0.1, 2.2, -8.86, 0.34); guirlanda(o, 5.0, 2.2, -8.26, 0.34);
   }
+  // de coqueiro a coqueiro, por cima do mar
+  if (l === 'praia') pisca(o, [[-4.5, 4.5, -1.7], [-2.2, 3.4, -2.1], [0, 3.0, -2.3], [2.3, 3.4, -2.4], [4.8, 4.6, -2.4]], 0.2, 24, LUZ, 0.09);
   if (l === 'academia') {
     // luzinhas na viga da frente e guirlandas nos postes
     pisca(o, [[-2.95, 4.18, 1.62], [-1.5, 3.82, 1.62], [0, 4.14, 1.62], [1.5, 3.82, 1.62], [2.95, 4.18, 1.62]], 0.24, 24, LUZ, 0.085);
