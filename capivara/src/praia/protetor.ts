@@ -1,16 +1,41 @@
 /** Cuidar da pele no sol: espalhar o protetor com o dedo e depois tomar água de coco. */
 import * as THREE from 'three';
+import type { Capivara } from '../capivara';
 import { TINTA as T } from '../parque/pecas';
 import { Mola, Passageiro } from '../parque/pose';
 import { Jogo, type Mesa, type Regras, type Vista } from './jogo';
 import { coco, faz, protetor } from './pecas';
 
 /** Onde vai cada pinguinho, no corpo parado [x, y, só dos braços]: nariz, bochechas, braços e barriga. */
-const PINGOS: [number, number, boolean][] = [[0, 1.4, false], [-0.4, 1.24, false], [0.4, 1.24, false], [-0.66, 0.78, true], [0.66, 0.78, true], [0, 0.66, false]];
+export const PINGOS: [number, number, boolean][] = [[0, 1.4, false], [-0.4, 1.24, false], [0.4, 1.24, false], [-0.66, 0.78, true], [0.66, 0.78, true], [0, 0.66, false]];
 const GOLES = 4, ALTO = 0.45;
 interface Pingo { m: THREE.Mesh; q: number; onde: THREE.Vector3 }
 const Z = new THREE.Vector3(0, 0, 1);
 const creme = new THREE.MeshStandardMaterial({ color: 0xfdf9f0, roughness: 0.45, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 });
+
+const forma = (() => { const g = new THREE.SphereGeometry(0.1, 18, 10), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const a = Math.atan2(p.getY(i), p.getX(i)), k = 1 + 0.16 * Math.sin(a * 3 + 0.6) + 0.1 * Math.sin(a * 5); p.setXYZ(i, p.getX(i) * k, p.getY(i) * k, Math.max(-0.01, p.getZ(i)) * 0.55); } g.computeVertexNormals(); return g; })();
+/** Prende cada pinguinho de creme no osso certo, em cima do pelo. */
+export function pinga(capi: Capivara, onde: [number, number, boolean][]): THREE.Mesh[] {
+  const g = capi.pele, [P, N, I, W] = ['position', 'normal', 'skinIndex', 'skinWeight'].map((k) => g.getAttribute(k));
+  const melhor = onde.map(() => ({ i: 0, d: 9, osso: 0 }));
+  for (let i = 0; i < P.count; i++) {
+    if (N.getZ(i) < 0.35 || P.getZ(i) < 0) continue;
+    let k = 0;
+    for (let q = 1; q < 4; q++) if (W.getComponent(i, q) > W.getComponent(i, k)) k = q;
+    const osso = I.getComponent(i, k), braco = osso === 4 || osso === 5 || osso > 8;
+    onde.forEach(([x, y, b], j) => { if (b !== braco) return; const d = Math.hypot(P.getX(i) - x, P.getY(i) - y); if (d < melhor[j].d) melhor[j] = { i, d, osso }; });
+  }
+  return melhor.map(({ i, osso }) => {
+    const m = new THREE.Mesh(forma, creme.clone()), piv = capi.pivo(osso);
+    const n = new THREE.Vector3().fromBufferAttribute(N, i);
+    m.position.fromBufferAttribute(P, i).addScaledVector(n, 0.05).sub(new THREE.Vector3(piv[0], piv[1], piv[2]));
+    m.quaternion.setFromUnitVectors(Z, n);
+    m.receiveShadow = true;
+    m.renderOrder = 2;
+    capi.osso(osso).add(m);
+    return m;
+  });
+}
 
 export class Protetor extends Jogo {
   readonly id = 'protetor' as const;
@@ -28,7 +53,6 @@ export class Protetor extends Jogo {
   private espera = 0;
   private ultimo = { x: 0, y: 0 };
   private bebe = new Mola(0, 9, 0.7);
-  private forma = (() => { const g = new THREE.SphereGeometry(0.1, 18, 10), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const a = Math.atan2(p.getY(i), p.getX(i)), k = 1 + 0.16 * Math.sin(a * 3 + 0.6) + 0.1 * Math.sin(a * 5); p.setXYZ(i, p.getX(i) * k, p.getY(i) * k, Math.max(-0.01, p.getZ(i)) * 0.55); } g.computeVertexNormals(); return g; })();
 
   constructor(m: Mesa, r: Regras) { super(m, r); this.grupo.add(this.frasco, this.coco, this.canudo); }
 
@@ -45,28 +69,8 @@ export class Protetor extends Jogo {
     this.canudo.visible = false;
     this.poe();
   }
-  /** Prende cada pinguinho no osso certo, em cima do pelo. */
   private poe(): void {
-    const { capi } = this.m, g = capi.pele;
-    const [P, N, I, W] = ['position', 'normal', 'skinIndex', 'skinWeight'].map((k) => g.getAttribute(k));
-    const melhor = PINGOS.map(() => ({ i: 0, d: 9, osso: 0 }));
-    for (let i = 0; i < P.count; i++) {
-      if (N.getZ(i) < 0.35 || P.getZ(i) < 0) continue;
-      let k = 0;
-      for (let q = 1; q < 4; q++) if (W.getComponent(i, q) > W.getComponent(i, k)) k = q;
-      const osso = I.getComponent(i, k), braco = osso === 4 || osso === 5 || osso > 8;
-      PINGOS.forEach(([x, y, b], j) => { if (b !== braco) return; const d = Math.hypot(P.getX(i) - x, P.getY(i) - y); if (d < melhor[j].d) melhor[j] = { i, d, osso }; });
-    }
-    this.pingos = melhor.map(({ i, osso }) => {
-      const m = new THREE.Mesh(this.forma, creme.clone()), piv = capi.pivo(osso);
-      const n = new THREE.Vector3().fromBufferAttribute(N, i);
-      m.position.fromBufferAttribute(P, i).addScaledVector(n, 0.05).sub(new THREE.Vector3(piv[0], piv[1], piv[2]));
-      m.quaternion.setFromUnitVectors(Z, n);
-      m.receiveShadow = true;
-      m.renderOrder = 2;
-      capi.osso(osso).add(m);
-      return { m, q: 0, onde: new THREE.Vector3() };
-    });
+    this.pingos = pinga(this.m.capi, PINGOS).map((m) => ({ m, q: 0, onde: new THREE.Vector3() }));
     // vai aparecendo um de cada vez: ploc, ploc, ploc
     this.pingos.forEach((p, i) => { p.m.scale.setScalar(0.001); void this.anima(0.3 + i * 0.13).then((ok) => { if (!ok) return; this.m.som.fx('mole2', 0.35, 1.2 + i * 0.07); void this.anima(0.25, (k) => { p.m.scale.setScalar(k + Math.sin(k * Math.PI) * 0.35); }).then((v) => { if (v) p.q = 1; }); }); });
   }
