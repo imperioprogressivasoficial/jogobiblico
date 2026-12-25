@@ -74,6 +74,8 @@ export interface Estado {
   repete: { id: string; n: number };
   /** Quantas vezes a criança ajudou em cada sentimento. */
   sentiu: Record<string, number>;
+  /** Pintura do rosto (imagem pequena) e a cor do batom. */
+  maquiagem: { folha: string; batom: string };
   /** O que já rendeu moedas hoje. */
   hoje: { dia: string; feitos: string[] };
   recorde: number;
@@ -155,7 +157,7 @@ export const FASES = [{ nivel: 1, menina: 'Bebê', menino: 'Bebê' }, { nivel: 3
 export const fase = (xp: number) => (nivel(xp) >= FASES[2].nivel ? 2 : nivel(xp) >= FASES[1].nivel ? 1 : 0);
 export const MEDIDAS: Medida[] = ['fome', 'banho', 'alegria', 'sono'];
 
-const novo = (): Estado => ({ nome: '', sexo: 'menina', cor: '', aprendeu: false, moedas: 40, xp: 0, fome: 45, banho: 40, alegria: 60, sono: 70, peso: 0, tem: [], repete: { id: '', n: 0 }, sentiu: {}, usa: { cabeca: '', corpo: '', rosto: '' }, orou: '', casa: casaPadrao(), garagem: [], veiculo: '', despensa: {}, hoje: { dia: '', feitos: [] }, recorde: 0, quando: Date.now() });
+const novo = (): Estado => ({ nome: '', sexo: 'menina', cor: '', aprendeu: false, moedas: 40, xp: 0, fome: 45, banho: 40, alegria: 60, sono: 70, peso: 0, tem: [], repete: { id: '', n: 0 }, sentiu: {}, maquiagem: { folha: '', batom: '' }, usa: { cabeca: '', corpo: '', rosto: '' }, orou: '', casa: casaPadrao(), garagem: [], veiculo: '', despensa: {}, hoje: { dia: '', feitos: [] }, recorde: 0, quando: Date.now() });
 
 export function ler(): Estado {
   try {
@@ -172,6 +174,7 @@ export function ler(): Estado {
     if (!Array.isArray(e.garagem)) e.garagem = [];
     if (!e.despensa || typeof e.despensa !== 'object') e.despensa = {};
     if (typeof e.repete?.n !== 'number') e.repete = { id: '', n: 0 };
+    if (typeof e.maquiagem?.folha !== 'string') e.maquiagem = { folha: '', batom: '' };
     if (!e.sentiu || typeof e.sentiu !== 'object') e.sentiu = {};
     if (!Array.isArray(e.hoje?.feitos)) e.hoje = { dia: '', feitos: [] };
     const horas = Math.min(24, Math.max(0, (Date.now() - e.quando) / 36e5));

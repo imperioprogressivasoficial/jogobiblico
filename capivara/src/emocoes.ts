@@ -1,6 +1,5 @@
 /** As emoções dela: medo, raiva, tristeza, alegria e calma. Ela sente, a criança escolhe como ajudar, e o sentimento passa. */
 import * as THREE from 'three';
-import { I } from './icones';
 import { suave, type Mexe, type Palco } from './mexe';
 
 export type Emocao = 'alegria' | 'calma' | 'medo' | 'tristeza' | 'raiva';
@@ -91,8 +90,7 @@ export class Emocoes {
   private pergunta(qual: Emocao): void {
     const d = document.createElement('div');
     d.id = 'sente';
-    const icone = (a: Ajuda) => (a === 'orar' ? I.orar : a === 'cantar' ? I.nota : a === 'conversar' ? I.voz : `<img src="${this.w.foto(a)}" alt="">`);
-    d.innerHTML = `<p>${qual === 'alegria' ? 'O que vamos fazer?' : 'O que ajuda agora?'}</p>${ESCOLHAS[qual].map((a) => `<button data-ajuda="${a}"><i>${icone(a)}</i><span>${AJUDAS[a]}</span></button>`).join('')}`;
+    d.innerHTML = `<p>${qual === 'alegria' ? 'O que vamos fazer?' : 'O que ajuda agora?'}</p>${ESCOLHAS[qual].map((a) => `<button data-ajuda="${a}"><i><img src="${this.w.foto(a)}" alt=""></i><span>${AJUDAS[a]}</span></button>`).join('')}`;
     document.querySelector('#ui')!.append(d);
     d.querySelectorAll<HTMLElement>('button').forEach((b) => { b.onclick = () => { if (this.ajudando) return; this.ajudando = true; this.p.som.toque(); b.classList.add('foi'); d.classList.add('sai'); setTimeout(() => d.remove(), 320); void this.ajuda(b.dataset.ajuda as Ajuda); }; });
   }

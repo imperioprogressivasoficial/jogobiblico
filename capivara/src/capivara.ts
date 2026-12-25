@@ -71,7 +71,9 @@ export class Capivara {
   private esq!: THREE.Skeleton;
 
   private ossos: THREE.Bone[] = [];
-  private uni = { uSujo: { value: 0 }, uMolhado: { value: 0 }, uPelo: { value: 0.05 }, uFio: { value: 78 }, uVeste: { value: 0 }, uPeso: { value: 0 } };
+  private uni = { uSujo: { value: 0 }, uMolhado: { value: 0 }, uPelo: { value: 0.05 }, uFio: { value: 78 }, uVeste: { value: 0 }, uPeso: { value: 0 }, uMaq: { value: null as THREE.Texture | null }, uMaqL: { value: 0 } };
+  private parada!: THREE.Mesh;
+  private labios!: THREE.Mesh;
   private olhos: THREE.Group[] = [];
   private fechados: THREE.Mesh[] = [];
   private sorriso!: THREE.Mesh;
@@ -156,6 +158,7 @@ export class Capivara {
     // medidas da superfície para encaixar olhos, nariz e boca (malha parada, antes dos ossos)
     const molde = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }));
     const raio = new THREE.Raycaster();
+    this.parada = molde;
     const frente = (x: number, y: number) => {
       raio.set(new THREE.Vector3(x, y, 3), new THREE.Vector3(0, 0, -1));
       const hit = raio.intersectObject(molde)[0];
@@ -223,7 +226,7 @@ export class Capivara {
         .replace(
           '#include <common>',
           `#include <common>
-          uniform float uL, uSujo, uMolhado, uFio; varying vec3 vRep; varying float vPelo;
+          uniform float uL, uSujo, uMolhado, uFio, uMaqL; uniform sampler2D uMaq; varying vec3 vRep; varying float vPelo;
           float h1(vec3 p){ p = fract(p * vec3(.1031,.1030,.0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }
           float ru(vec3 p){ vec3 i = floor(p), f = fract(p); f = f*f*(3.-2.*f);
             return mix(mix(mix(h1(i),h1(i+vec3(1,0,0)),f.x),mix(h1(i+vec3(0,1,0)),h1(i+vec3(1,1,0)),f.x),f.y),mix(mix(h1(i+vec3(0,0,1)),h1(i+vec3(1,0,1)),f.x),mix(h1(i+vec3(0,1,1)),h1(i+vec3(1,1,1)),f.x),f.y),f.z); }`,
@@ -247,6 +250,11 @@ export class Capivara {
           }
           diffuseColor.rgb *= mix(mix(0.72, 1.0, 1.0 - min(1.0, vPelo * 1.4)), 1.14, uL) * (0.95 + 0.1 * tufo) * (0.93 + 0.14 * fio);
           diffuseColor.rgb *= mix(1.0, 0.66, uMolhado * vPelo);
+          // maquiagem: uma folha de pintura encostada na frente do rosto
+          if (uMaqL > 0.5 && vRep.z > 0.02 && vRep.y > 0.95) {
+            vec4 mq = texture2D(uMaq, vec2(vRep.x / 1.3 + 0.5, (vRep.y - 0.94) / 1.04));
+            if (mq.a > 0.01) diffuseColor.rgb = mix(diffuseColor.rgb, mq.rgb * (0.86 + 0.2 * fio), mq.a);
+          }
           // barro só nas patas (como quem pisou na lama), nunca em manchas pelo corpo
           float lama = smoothstep(0.02, 0.2, uSujo) * (1.0 - smoothstep(0.10 + 0.16 * uSujo, 0.17 + 0.16 * uSujo, vRep.y + (ru(vRep * 11.0) - 0.5) * 0.14));
           diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.085, 0.046, 0.022), lama * 0.9);`,
@@ -358,6 +366,20 @@ export class Capivara {
       pts.push(new THREE.Vector3(x, y - PIVOS[1][1], frente(x, y) + 0.016 - PIVOS[1][2]));
     }
     this.sorriso = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 40, 0.017, 8), linha);
+    // batom: acompanha o sorriso, mais cheio no meio e fininho nas pontas, encostado no rosto
+    const curva = new THREE.CatmullRomCurve3(pts.map((q) => q.clone().add(new THREE.Vector3(0, -0.012, -0.014))));
+    const gl = new THREE.TubeGeometry(curva, 48, 0.034, 12);
+    const pl = gl.getAttribute('position') as THREE.BufferAttribute;
+    for (let i = 0; i < pl.count; i++) {
+      const k = Math.floor(i / 13) / 48;
+      const c = curva.getPointAt(k);
+      const r = Math.sqrt(Math.max(0, 1 - Math.abs(k * 2 - 1) ** 1.7)) * (0.72 + 0.28 * Math.cos((k * 2 - 1) * Math.PI * 2));
+      pl.setXYZ(i, c.x + (pl.getX(i) - c.x) * r, c.y + (pl.getY(i) - c.y) * r, c.z + (pl.getZ(i) - c.z) * r * 0.55);
+    }
+    gl.computeVertexNormals();
+    this.labios = new THREE.Mesh(gl, new THREE.MeshStandardMaterial({ roughness: 0.4 }));
+    this.labios.visible = false;
+    cab.add(this.labios);
     // boquinha virada para baixo, para medo, raiva e tristeza
     const baixo = pts.map((_, i) => { const x = ((i - 12) / 12) * 0.115; const y = 1.185 - Math.abs(x) * 0.42 + 0.022; return new THREE.Vector3(x, y - PIVOS[1][1], frente(x, y) + 0.016 - PIVOS[1][2]); });
     this.bico = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(baixo.filter((_, i) => i % 4 === 0)), 40, 0.017, 8), linha);
@@ -393,6 +415,26 @@ export class Capivara {
     }
     poe(this.topo, 0, 1.9, -0.02);
     poe(this.olhosAcessorio, 0, 1.475, frente(0.2, 1.475) + 0.09);
+  }
+
+  /** Folha de pintura do rosto (nula tira tudo) e a cor do batom. */
+  maquiar(folha: THREE.Texture | null, batom: string): void {
+    this.uni.uMaq.value = folha;
+    this.uni.uMaqL.value = folha ? 1 : 0;
+    this.batom = batom;
+    if (batom) (this.labios.material as THREE.MeshStandardMaterial).color.set(batom);
+  }
+  private batom = '';
+  /** Onde o dedo encosta no rosto, de 0 a 1 na folha de pintura (u para a direita, v para cima). */
+  noRosto(raio: THREE.Ray): { u: number; v: number; p: THREE.Vector3 } | null {
+    const osso = this.ossos[1];
+    const pivo = new THREE.Vector3(...(PIVOS[1] as [number, number, number]));
+    const inv = new THREE.Matrix4().copy(osso.matrixWorld).invert();
+    // leva o dedo para a cabeça parada e vê onde ele bate na malha
+    const r = new THREE.Raycaster(raio.origin.clone().applyMatrix4(inv).add(pivo), raio.direction.clone().transformDirection(inv));
+    const q = r.intersectObject(this.parada)[0]?.point;
+    if (q && Math.abs(q.x) < 0.63 && q.y > 0.97 && q.y < 1.96 && q.z > 0.02) return { u: q.x / 1.3 + 0.5, v: (q.y - 0.94) / 1.04, p: q.clone().sub(pivo).applyMatrix4(osso.matrixWorld) };
+    return null;
   }
 
   /** Ponto da boca no mundo. */
@@ -521,6 +563,7 @@ export class Capivara {
     this.sorriso.scale.y = 1;
     // com medo, brava ou triste, a boquinha vira para baixo
     this.sorriso.visible = !this.sente;
+    this.labios.visible = !!this.batom && !this.sente;
     this.bico.visible = !!this.sente && this.boca.scale.y < 0.12;
   }
 }

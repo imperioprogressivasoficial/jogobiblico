@@ -16,6 +16,7 @@ import { Mexe, type Palco } from './mexe';
 import { Rotina, escova } from './rotina';
 import { EMOCOES, Emocoes, type Emocao } from './emocoes';
 import { telaPainel } from './painel';
+import { Camarim, botaoMaquia } from './maquiagem';
 import { contaTempo, opcoes, treme, zeraTempo } from './opcoes';
 import './sentir.css';
 import { ACABA, DENTADAS, Mordida, polpa } from './mordida';
@@ -73,6 +74,7 @@ let cenarios: ReturnType<typeof montar>;
 let mexe: Mexe;
 let rotina: Rotina;
 let emocoes: Emocoes;
+let camarim: Camarim;
 /** Cômodos da casa, onde os sentimentos aparecem. */
 const CASA: Lugar[] = ['cozinha', 'banho', 'quarto', 'quintal'];
 const teste = new URLSearchParams(location.search).has('teste');
@@ -176,15 +178,17 @@ function semEspuma(): void {
 }
 
 /* ---------- interface ---------- */
+/** Família de ícones do jogo (public/arte/i). */
+const arte = (id: string) => `./arte/i/${id}.webp`;
 $('#ui').innerHTML = `
   <header>
     <div class="linha">
-      <button class="nivel" id="b-fase" aria-label="Como estou crescendo"><b><img alt=""><span id="nv"></span></b><span><strong id="nome"></strong><em id="fase"></em><i><u id="xp"></u></i></span></button>
+      <button class="nivel" id="b-fase" aria-label="Como estou crescendo"><b><img src="${arte('nivel')}" alt=""><span id="nv"></span></b><span><strong id="nome"></strong><em id="fase"></em><i><u id="xp"></u></i></span></button>
       <div class="moedas">${I.moeda}<b id="moedas"></b></div>
-      <button class="redondo" id="b-loja" aria-label="Roupinhas"><img alt=""></button>
-      <button class="redondo" id="b-ajustes" aria-label="Configurações">${I.ajustes}</button>
+      <button class="redondo" id="b-loja" aria-label="Roupinhas"><img src="${arte('loja')}" alt=""></button>
+      <button class="redondo" id="b-ajustes" aria-label="Configurações"><img src="${arte('ajustes')}" alt=""></button>
     </div>
-    <div class="medidas">${MEDIDAS.map((m) => `<div class="medida ${m}" id="m-${m}"><img alt=""><i><u></u></i></div>`).join('')}</div>
+    <div class="medidas">${MEDIDAS.map((m) => `<div class="medida ${m}" id="m-${m}"><img src="${arte(m === 'banho' ? 'agua' : m)}" alt=""><i><u></u></i></div>`).join('')}</div>
   </header>
   <div id="placas"></div>
   <div id="fala"></div>
@@ -193,7 +197,7 @@ $('#ui').innerHTML = `
   <div id="placar"><span id="vidas"></span><b id="pontos">0</b><button class="redondo" id="b-sair" aria-label="Parar de jogar">${I.fechar}</button></div>
   <footer>
     <div id="bandeja"></div>
-    <nav>${MENU.map((l) => `<button data-lugar="${l}"><i><img alt=""></i><span>${NOMES[l]}</span></button>`).join('')}</nav>
+    <nav>${MENU.map((l) => `<button data-lugar="${l}"><i><img src="${arte(l)}" alt=""></i><span>${NOMES[l]}</span></button>`).join('')}</nav>
   </footer>
   <div id="mao">${I.mao}</div>
   <div id="noite"></div>
@@ -243,15 +247,7 @@ function fotografa(): void {
   tira('p_estrela', new THREE.Mesh(geoE, mats.brilho), 0, -0.3);
   tira('esponja', esponja());
   tira('escova', escova());
-  tira('i_cozinha', modelo('kitchenstove'), 0.25, -0.5);
-  tira('i_banho', modelo('bathtub'), 0.42, -0.6);
-  tira('i_quarto', modelo('bedsingle'), 0.42, -0.7);
   tira('i_quintal', modelo('n_tree_a'), 0.1, 0.3);
-  tira('i_vila', casa(e.casa), 0.12, -0.4);
-  tira('i_alegria', new THREE.Mesh(geoC, mats.coracao), 0, -0.35);
-  tira('i_gota', new THREE.Mesh(new THREE.LatheGeometry(Array.from({ length: 25 }, (_, i) => { const a = (i / 24) * Math.PI; return new THREE.Vector2(Math.max(0, Math.sin(a) * Math.sin(a / 2) ** 1.5) * 0.92, -Math.cos(a) * -1.25); }), 40), new THREE.MeshPhysicalMaterial({ color: 0x35b4f2, roughness: 0.15, clearcoat: 1, side: THREE.DoubleSide })), 0.1, 0);
-  tira('i_sono', new THREE.Mesh(geoL, mats.brilho), 0, -0.3);
-  tira('i_loja', capi.molde('listras'), 0.04, -0.2, new THREE.Box3(new THREE.Vector3(-0.72, 0.3, -0.5), new THREE.Vector3(0.72, 1.06, 0.6)));
   tira('ducha', ducha(), 0.1, -0.6);
   pg.dispose();
   r.dispose();
@@ -484,7 +480,7 @@ function crescimento(): void {
   som.toque();
   telaPainel({
     e, retratoFase, retratoEmocao, nomeFase, vai, fecha: fechaJanela, nivel: () => nivel(e.xp), toque: () => som.toque(),
-    foto: (m) => fotos[{ fome: 'maca', banho: 'i_gota', alegria: 'i_alegria', sono: 'i_sono' }[m]!],
+    foto: (m) => arte(m === 'banho' ? 'agua' : m),
     sente: (q) => { if (!CASA.includes(lugar)) vai('cozinha'); giro.alvo = 0; setTimeout(() => void emocoes.sente(q), 350); },
   });
 }
@@ -497,11 +493,11 @@ function bandeja(): void {
   if (lugar === 'cozinha') {
     b.innerHTML = COMIDAS.map((f) => `<button class="item" data-comida="${f.id}" aria-label="${f.nome}"><img src="${fotos[f.id]}" alt="" draggable="false"><span class="${e.despensa[f.id] ? 'tem' : ''}">${e.despensa[f.id] ? `Tem ${e.despensa[f.id]}` : f.preco ? `${I.moeda}${f.preco}` : 'Grátis'}</span></button>`).join('');
   } else if (lugar === 'banho') {
-    b.innerHTML = `<button class="item grande" data-ferramenta="esponja"><img src="${fotos.esponja}" alt="" draggable="false"><span>Esfregar</span></button><button class="item grande" data-ferramenta="ducha"><img src="${fotos.ducha}" alt="" draggable="false"><span>Enxaguar</span></button><button class="item grande" id="b-escovar"><img src="${fotos.escova}" alt="" draggable="false"><span>Escovar</span></button>`;
+    b.innerHTML = `<button class="item grande" data-ferramenta="esponja"><img src="${arte('m_limpa')}" alt="" draggable="false"><span>Esfregar</span></button><button class="item grande" data-ferramenta="ducha"><img src="${arte('ducha')}" alt="" draggable="false"><span>Enxaguar</span></button><button class="item grande" id="b-escovar"><img src="${arte('escova')}" alt="" draggable="false"><span>Escovar</span></button>`;
     $('#b-escovar').onclick = () => palcoEscova();
   } else if (lugar === 'quarto') {
-    b.innerHTML = `${dormindo ? '' : `<button class="acao ouro" id="b-orar">${I.orar}<span>Orar</span></button>`}<button class="acao" id="b-dormir">${I.sono}<span>${dormindo ? 'Acordar' : 'Dormir'}</span></button>`;
-    if (!dormindo) $('#b-orar').onclick = ora;
+    b.innerHTML = `${dormindo ? '' : `<button class="acao ouro" id="b-orar"><img src="${arte('orar')}" alt=""><span>Orar</span></button>`}<button class="acao" id="b-dormir"><img src="${arte('sono')}" alt=""><span>${dormindo ? 'Acordar' : 'Dormir'}</span></button>${dormindo ? '' : botaoMaquia(arte('m_batom'))}`;
+    if (!dormindo) { $('#b-orar').onclick = ora; $('#b-maquia').onclick = () => { if (!mexe.ocupado && !capi.ocupada) { giro.alvo = 0; mexe.ocupado = true; camarim.abre(); } }; }
     $('#b-dormir').onclick = () => (dormindo ? acorda() : dorme());
   } else {
     b.innerHTML = `<button class="acao verde" id="b-jogar"><img src="${fotos.laranja}" alt=""><span>Pegar laranjas</span></button>`;
@@ -525,6 +521,7 @@ function vai(l: Lugar): void {
   mexe.chega(l);
   rotina.larga();
   emocoes.larga();
+  if (camarim.aberto) camarim.fecha();
   document.body.dataset.lugar = l;
   semEspuma();
   for (const x of LUGARES) cenarios[x].grupo.visible = x === l;
@@ -757,6 +754,7 @@ async function entra(id: string): Promise<void> {
   jogador = id;
   capi.menina = e.sexo === 'menina';
   await capi.pintar(e.cor);
+  camarim.carrega(e.maquiagem);
   capi.idade = fase(e.xp);
   capi.peso = e.peso;
   capi.ajusta();
@@ -1005,6 +1003,7 @@ addEventListener('pointerdown', (ev) => {
   apertado = true;
   inicioToque = { x: ev.clientX, y: ev.clientY, t: performance.now() };
   ultimo = { x: ev.clientX, y: ev.clientY };
+  if (camarim.aberto) { if ((ev.target as HTMLElement).id === 'tela') camarim.dedo(raio.ray, true); return; }
   if (jogo || $('#janela').classList.contains('on') || mexe.ocupado) return;
   const b = (ev.target as HTMLElement).closest<HTMLElement>('.item');
   if (b) { giro.alvo = 0; pega(b); }
@@ -1016,6 +1015,7 @@ addEventListener('pointermove', (ev) => {
   mira(ev);
   const andou = Math.hypot(ev.clientX - ultimo.x, ev.clientY - ultimo.y);
   ultimo = { x: ev.clientX, y: ev.clientY };
+  if (camarim.aberto) { if (apertado && (ev.target as HTMLElement).id === 'tela') camarim.dedo(raio.ray, false); return; }
   // na fila de comidas, arrastar para o lado só passa a fila
   if (comida && !voando && lugar === 'cozinha') {
     const dx = Math.abs(ev.clientX - inicioToque.x);
@@ -1060,6 +1060,7 @@ function solto(ev: PointerEvent): void {
   if (!apertado) return;
   apertado = false;
   mimo = 0;
+  if (camarim.aberto) { camarim.solta(); return; }
   const toque = Math.hypot(ev.clientX - inicioToque.x, ev.clientY - inicioToque.y) < 12;
   if (comida && segurando) {
     if (toque) { voando = 0.001; return; }
@@ -1130,6 +1131,8 @@ function banho(dt: number): void {
     }
     if (!espuma.length && !limpou && e.banho > 60) {
       limpou = true;
+      // o banho também tira a maquiagem
+      if (e.maquiagem.folha || e.maquiagem.batom) { e.maquiagem = { folha: '', batom: '' }; camarim.carrega(null); }
       e.banho = 100;
       void fala('limpa');
       capi.agir('gira');
@@ -1547,18 +1550,21 @@ async function inicia(): Promise<void> {
   };
   mexe = new Mexe(cenarios, palco);
   rotina = new Rotina(mexe, palco, cenarios.quarto.grupo);
+  camarim = new Camarim({
+    capi, som, cam, fala: (id) => void fala(id),
+    brilha: (p, n) => { for (let i = 0; i < n; i++) solta('brilho', p.clone().add(new THREE.Vector3(sorte(0.2), sorte(0.2), 0.1)), 0.02 + Math.random() * 0.025, new THREE.Vector3(sorte(0.5), 0.4 + Math.random() * 0.4, 0.2), 0.8); },
+    aproxima: () => { const s = capi.tamanho; const largo = Math.min(1, medida.l / medida.a / 0.55); olhaDe(new THREE.Vector3(0, 1.55 * s, (4.7 * s) / largo), new THREE.Vector3(0, 1.0 * s, 0), 0.9); },
+    sai: () => { mexe.ocupado = false; enquadra(0.8); },
+    pronto: (q) => { e.maquiagem = q; if (umaVez('maquiou')) premio(4, 2); gravar(e); },
+  });
   emocoes = new Emocoes(mexe, palco, {
-    foto: (id) => `./arte/i/${id}.webp`,
+    foto: arte,
     livre: () => !teste && e.aprendeu && !jogo && !inicio && !dormindo && !entrando && !mexe.ocupado && !apertado && !capi.ocupada && CASA.includes(lugar) && !$('#janela').className && capi.humor !== 'triste',
     quintal: () => vai('quintal'),
     sentiu: (q) => { e.sentiu[q] = (e.sentiu[q] ?? 0) + 1; ganha('alegria', 0); gravar(e); },
   });
   for (const l of LUGARES) cena.add(cenarios[l].grupo);
   fotografa();
-  for (const m of MEDIDAS) $<HTMLImageElement>(`#m-${m} img`).src = fotos[{ fome: 'maca', banho: 'i_gota', alegria: 'i_alegria', sono: 'i_sono' }[m]];
-  for (const l of MENU) $<HTMLImageElement>(`nav [data-lugar=${l}] img`).src = fotos[`i_${l}`];
-  $<HTMLImageElement>('#b-loja img').src = fotos.i_loja;
-  $<HTMLImageElement>('#b-fase img').src = fotos.laranja;
   rua = passeio({
     e, som, capi, cena, cam, amigos, fotos, premio, coracoes, aviso, vai, passa: (f: () => unknown, l: Lugar) => cortina(f, 0, l), bandeja, pinta, fechaJanela, enquadra, ora, abreLoja,
     fala: (id, quem, semBalao) => fala(id, quem as Quem, semBalao), alegra: (q) => ganha('alegria', q), onde: () => lugar, salva: () => gravar(e),
@@ -1607,4 +1613,4 @@ function retrato(id: string, tom = 0xffefcf, lado = 420, alto = 1.3, longe = 6.6
   enquadra();
   return url;
 }
-if (import.meta.env.DEV || new URLSearchParams(location.search).has('teste')) Object.assign(window, { __capi: { fotos, cortina, get mexe() { return mexe; }, get emocoes() { return emocoes; }, giro, comeJa: (id: string) => { comida = COMIDAS.find((c) => c.id === id)!; segurando = modelo(`c_${id}`, 0.42); segurando.rotation.set(0.25, -0.4, 0); cena.add(segurando); come(); }, som, e, capi, cam, passo, vai, amigos, agir: (a: Ato) => capi.agir(a), fala, veste, chamaAmigos, premio, rua: () => rua, desenha: (v: boolean) => { semDesenho = !v; }, retrato, jogo: () => jogo, filme: () => filme, rend, cena } });
+if (import.meta.env.DEV || new URLSearchParams(location.search).has('teste')) Object.assign(window, { __capi: { fotos, cortina, get mexe() { return mexe; }, get emocoes() { return emocoes; }, get camarim() { return camarim; }, raioEm: (x: number, y: number) => { mira({ clientX: x, clientY: y } as PointerEvent); return raio.ray; }, giro, comeJa: (id: string) => { comida = COMIDAS.find((c) => c.id === id)!; segurando = modelo(`c_${id}`, 0.42); segurando.rotation.set(0.25, -0.4, 0); cena.add(segurando); come(); }, som, e, capi, cam, passo, vai, amigos, agir: (a: Ato) => capi.agir(a), fala, veste, chamaAmigos, premio, rua: () => rua, desenha: (v: boolean) => { semDesenho = !v; }, retrato, jogo: () => jogo, filme: () => filme, rend, cena } });

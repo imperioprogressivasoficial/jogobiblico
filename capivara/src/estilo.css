@@ -29,7 +29,7 @@ svg { display: block; width: 1em; height: 1em; flex: none; }
 header { position: absolute; inset: 0 0 auto; padding: calc(env(safe-area-inset-top) + 10px) 12px 0; }
 .linha { display: flex; align-items: center; gap: 8px; }
 .nivel { display: flex; align-items: center; gap: 2px; flex: 1; min-width: 0; text-align: left; }
-.nivel > b { flex: none; position: relative; width: 58px; height: 58px; margin: -4px 0 -6px -6px; } .nivel > b img { width: 100%; height: 100%; scale: 1.42; } .nivel > b span { position: absolute; inset: 6px 0 0; display: grid; place-content: center; font: 400 25px 'Lilita One'; }
+.nivel > b { flex: none; position: relative; width: 58px; height: 58px; margin: -4px 0 -6px -6px; } .nivel > b img { width: 100%; height: 100%; } .nivel > b span { position: absolute; inset: 6px 0 0; display: grid; place-content: center; font: 400 25px 'Lilita One'; }
 .nivel > span { min-width: 0; display: grid; grid-template-columns: auto auto; justify-content: start; align-items: center; gap: 0 6px; }
 .nivel strong { font: 400 20px/1.15 'Lilita One'; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 2px 3px; margin-left: -3px; }
 .nivel em { font: 400 13px/1 'Lilita One'; background: #ffd23f; border: 2px solid var(--tinta); border-radius: 6px; padding: 3px 6px; rotate: -3deg; }
@@ -39,12 +39,12 @@ header { position: absolute; inset: 0 0 auto; padding: calc(env(safe-area-inset-
 .nivel u, .medida u { display: block; height: 100%; background: #ffc72e; box-shadow: inset 0 -4px #0002; transition: width .4s; }
 .moedas { position: relative; display: flex; align-items: center; height: 32px; margin-left: 14px; padding: 0 12px 0 28px; border: var(--traco); border-radius: 10px; background: #7a4a2c; font: 400 21px 'Lilita One'; }
 .moedas svg { position: absolute; left: -17px; font-size: 40px; }
-.redondo { width: 46px; height: 46px; border-radius: 14px; border: var(--traco); background: #ffb52e; box-shadow: 0 4px 0 var(--tinta); display: grid; place-content: center; font-size: 24px; }
-.redondo img { width: 40px; height: 40px; scale: 1.25; }
+.redondo { width: 46px; height: 46px; border-radius: 14px; border: var(--traco); background: #ffb52e; box-shadow: 0 4px 0 var(--tinta); display: grid; place-content: center; font-size: 24px; } header .redondo { background: #fff3d6; }
+.redondo img { width: 40px; height: 40px; }
 .redondo:active, .acao:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--tinta) !important; } .item:active { transform: scale(.94); }
 .medidas { display: flex; gap: 6px; margin-top: 13px; }
 .medida { position: relative; flex: 1; padding-left: 15px; }
-.medida img { position: absolute; left: -5px; top: -9px; width: 39px; height: 39px; scale: 1.2; }
+.medida img { position: absolute; left: -5px; top: -9px; width: 39px; height: 39px; }
 .sobe { position: absolute; right: 2px; top: 6px; font: 400 25px 'Lilita One'; animation: sobe2 .9s ease-out forwards; } @keyframes sobe2 { from { transform: translateY(26px) scale(.5); opacity: 0 } 30% { transform: translateY(8px) scale(1.15); opacity: 1 } to { transform: translateY(-4px); opacity: 0 } }
 .encheu img { animation: pulsa .45s 2; }
 .voa { position: fixed; left: 0; top: 0; z-index: 8; font-size: 34px; pointer-events: none; }
@@ -66,6 +66,7 @@ footer { position: absolute; inset: auto 0 0; padding: 0; }
 .item { width: 82px; flex: none; display: grid; justify-items: center; }
 .cozinha .item { touch-action: pan-x; }
 .banho .item { touch-action: none; }
+.item.grande img { background: #fffdf6 !important; padding: 11px !important; }
 .item img { width: 80px; height: 80px; padding: 2px; border-radius: 50%; border: var(--traco); background: radial-gradient(circle at 50% 46%, #fff 0 24px, #dfe9ee 27px, #fff 30px); box-shadow: 0 4px 0 #0003; pointer-events: none; }
 .item span { display: flex; align-items: center; gap: 4px; margin-top: -12px; z-index: 1; padding: 1px 9px; border: var(--traco); border-radius: 8px; background: #ffd98a; font: 400 16px 'Lilita One'; }
 .item.grande { width: 118px; } .item.grande img { width: 92px; height: 92px; padding: 7px; background: #bfe9fb; }
