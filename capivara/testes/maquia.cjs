@@ -1,0 +1,20 @@
+// ela tem que ficar paradinha enquanto a criança passa a maquiagem: node testes/maquia.cjs [foto]
+const {chromium}=require('playwright');const PORTA=process.env.PORTA||4330;let ruim=0;const ok=(n,c,x='')=>{if(!c)ruim++;console.log('maquia',c?'ok ':'FALHOU',n,x)};
+(async()=>{const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--autoplay-policy=no-user-gesture-required']});const p=await b.newPage({viewport:{width:+(process.env.TELA||'428x926').split('x')[0],height:+(process.env.TELA||'428x926').split('x')[1]}});p.setDefaultTimeout(60000);
+p.on('pageerror',e=>ok('sem erro',false,e.message));
+await p.addInitScript(()=>{if(localStorage.getItem('capivara.perfis'))return;localStorage.setItem('capivara.perfis','[{"id":"a","jogador":"Ana"}]');localStorage.setItem('capivara.v1.a',JSON.stringify({aprendeu:true,nome:'Pipoca',xp:5000,regua:2,quando:Date.now(),moedas:90,fome:90,sono:90,banho:90,alegria:90,sede:90}))});
+await p.goto(`http://localhost:${PORTA}/?teste&festa=nenhuma&clima=sol`);await p.waitForFunction(()=>document.body.classList.contains('pronto'));await p.evaluate(()=>__capi.desenha(false));
+const seca=()=>p.waitForFunction(()=>!document.querySelector('#cortina'));const anda=s=>p.evaluate(s=>{for(let i=0;i<s*30;i++)__capi.passo(1/30)},s);
+await p.click('#b-jogar-ja');await p.click('[data-p]');await seca();await anda(1);while(await p.locator('#janela.on .fechar').isVisible())await p.click('#janela.on .fechar');
+await p.click('nav [data-lugar=quarto]');await seca();await anda(2);await p.click('#b-maquia');await anda(2.5);
+// quanto a cabeça e o peito saem do lugar, em pontos da tela, com o dedo passeando pelo rosto
+const mede=(pote)=>p.evaluate(async pote=>{document.querySelector(`[data-pote=${pote}]`).click();const c=__capi.capi,L=innerWidth,A=innerHeight,T=document.querySelector('#tela');const ev=(t,x,y)=>T.dispatchEvent(new PointerEvent(t,{bubbles:true,clientX:x,clientY:y,pointerId:1}));
+ const V=c.raiz.position.constructor;const ponto=()=>[[1,.45,.35,.5],[1,-.45,.1,.5],[8,0,0,.4]].map(([o,x,y,z])=>{const v=c.osso(o).localToWorld(new V(x,y,z)).project(__capi.cam);return[(v.x+1)*L/2,(1-v.y)*A/2]});
+ const r=document.querySelector('#camarim').getBoundingClientRect();let mais=0,maisOlho=0;const olho=()=>c.olhos[0].scale.y;const p0=ponto(),o0=olho();const cx=L/2,cy=A*.42;ev('pointerdown',cx,cy);
+ for(let i=0;i<240;i++){const a=i/9;ev('pointermove',cx+Math.cos(a)*90,cy+Math.sin(a*1.3)*60);if(i%60===30){ev('pointerup',cx,cy);ev('pointerdown',cx+60,cy)}__capi.passo(1/30);const q=ponto();q.forEach((v,k)=>{mais=Math.max(mais,Math.hypot(v[0]-p0[k][0],v[1]-p0[k][1]))});maisOlho=Math.max(maisOlho,Math.abs(olho()-o0))}
+ ev('pointerup',cx,cy);return{mais:+mais.toFixed(2),olho:+maisOlho.toFixed(3)}},pote);
+for(const q of['blush','sombra','brilho','coracao','limpa']){const r=await mede(q);ok(`${q}: não sai do lugar nem pisca (pontos da tela)`,r.mais<1&&r.olho<.05,JSON.stringify(r))}
+if(process.argv[2]==='foto'){await p.click('#b-tira');for(const[q,x]of[['blush',.24],['blush',.76],['coracao',.3]]){await p.click(`[data-pote=${q}]`);await p.mouse.move(x*p.viewportSize().width,p.viewportSize().height*.45);await p.mouse.down();for(let i=0;i<8;i++)await p.mouse.move(x*p.viewportSize().width+(i%2)*10,p.viewportSize().height*.45);await p.mouse.up()}await p.evaluate(()=>{__capi.desenha(true)});await p.waitForTimeout(1500);await p.screenshot({path:process.env.FOTO||'/tmp/maquia.png'});await p.evaluate(()=>__capi.desenha(false))}
+ok('as dez maquiagens aparecem inteiras',await p.evaluate(()=>[...document.querySelectorAll('[data-pote],#b-linda')].every(x=>{const r=x.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth&&r.bottom<=innerHeight&&r.width>40})));
+await p.click('#b-linda');await anda(.4);ok('terminou: ela volta a se mexer e comemora',await p.evaluate(()=>!__capi.capi.quieta&&!!__capi.capi.ato));
+console.log('maquia',ruim?`PROBLEMAS ${ruim}`:'SEM ERROS');await b.close();process.exit(+!!ruim)})();
