@@ -13,7 +13,14 @@
   addEventListener('unhandledrejection', (e) => diz('ERRO ' + e.reason));
 
   const grita = console.error;
-  console.error = (...a) => { diz('AVISO ' + a.map((x) => x?.stack ? `${x} ${x.stack}` : String(x)).join(' ').replace(/\s+/g, ' ').slice(0, 600)); grita.apply(console, a); };
+  // o motivo fica guardado: quando o jogo recarrega sozinho, a mensagem pode se perder no caminho
+  const motivos = () => { try { return sessionStorage.getItem('teste.motivos') ?? ''; } catch { return 'sem memória da sessão'; } };
+  console.error = (...a) => {
+    const t = a.map((x) => x?.stack ? `${x} ${x.stack}` : String(x)).join(' ').replace(/\s+/g, ' ').slice(0, 600);
+    diz('AVISO ' + t);
+    try { sessionStorage.setItem('teste.motivos', (motivos() + ' ## ' + t).slice(-1500)); } catch { /* fica só o aviso */ }
+    grita.apply(console, a);
+  };
 
   const sons = [];
   const Som = window.AudioContext;
@@ -28,7 +35,7 @@
 
   (async () => {
     await espera('abrir', () => {
-      if (document.body?.classList.contains('erro')) throw new Error('o jogo mostrou a tela de erro');
+      if (document.body?.classList.contains('erro')) throw new Error(`o jogo mostrou a tela de erro. Motivos: ${motivos() || 'nenhum'}. webgl2: ${!!document.createElement('canvas').getContext('webgl2')}, tela ${innerWidth}x${innerHeight}x${devicePixelRatio}`);
       return document.body?.classList.contains('pronto');
     });
     const gl = document.createElement('canvas').getContext('webgl2');
