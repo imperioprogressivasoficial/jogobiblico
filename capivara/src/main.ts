@@ -583,6 +583,7 @@ function chamaMoeda(): boolean {
 }
 /** A tela das atividades que dão moeda. */
 function ganhos(): void {
+  if (aula.dando && aulaLivre()) ensina('moedas'); // o último passo da aula: ela termina e a tela abre
   if (jogo || inicio || dormindo || fechando || mexe.ocupado || !e.aprendeu || rua?.andando || rua?.editando || casinha?.aberta || ajuda?.ativa || historia?.ativa || pet?.cuidando || papeando() || $('#janela').classList.contains('on')) return;
   som.toque();
   viu(e, 'g_abriu');
@@ -1248,7 +1249,12 @@ const aula = new Aula({
     gravar(e);
     if (lugar === 'cozinha') bandeja(); // agora aparecem as frutinhas amassadas
     if (pulou) { som.toque(); return; }
-    setTimeout(() => { capi.agir('danca'); som.festa(); brilhos(18); coracoes(8); premio(6, 10); void fala('tut_fim'); }, 2200);
+    // a festa espera a criança fechar a tela das moedas (e o que ela for fazer a partir de lá)
+    const festa = () => {
+      if (!aulaLivre() || capi.ocupada || papeando() || rua?.andando) { setTimeout(festa, 900); return; }
+      capi.agir('danca'); som.festa(); brilhos(18); coracoes(8); premio(6, 10); void fala('tut_fim');
+    };
+    setTimeout(festa, 1200);
   },
 });
 function ensina(aconteceu: string): void {

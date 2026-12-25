@@ -25,7 +25,8 @@
 .aula .figura { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; } .aula .figura img { width: 92px; height: 92px; object-fit: contain; } .aula .figura img:nth-child(n + 2), .aula .figura img:has(+ img) { width: 50px; height: 50px; }
 .aula .opcoes .desenho { height: 108px; background: #fff; box-shadow: 0 5px 0 #d9b98a; } .aula .opcoes .desenho img { width: 78px; height: 78px; object-fit: contain; pointer-events: none; }
 .aula .opcoes.emfila .texto { height: auto; min-height: 56px; padding: 8px 12px; font-size: 21px; line-height: 1.12; }
-.aula .pede.longo { font-size: 20px; text-align: left; margin: 0 46px 6px 0; }
+/* só a primeira linha desvia do botão de fechar */
+.aula .pede.longo { font-size: 20px; text-align: left; margin: 0 8px 6px 0; } .aula .pede.longo::before { content: ''; float: right; width: 42px; height: 18px; }
 .aula .ouvir { display: inline-grid; place-items: center; width: 48px; height: 48px; margin: 2px auto 6px; border: var(--traco); border-radius: 50%; background: #3b9be8; color: #fff; } .aula .ouvir svg { width: 26px; height: 26px; } .aula .ouvir:active { transform: scale(.92); }
 .aula .continha.ingles { font-size: 40px; color: #2c6fb8; letter-spacing: 0; }
 @media (max-height: 700px) { .escolhe .total { margin-bottom: 6px; } .disciplinas { gap: 7px; } .disciplinas button { padding: 6px 4px; gap: 3px; } .disciplinas img { width: 46px; height: 46px; } }

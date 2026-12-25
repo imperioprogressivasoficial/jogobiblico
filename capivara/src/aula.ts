@@ -24,6 +24,7 @@ export const LICOES: Licao[] = [
   { mostra: '#b-dormir', fala: 'tut_acordar', ate: 'acordou', lugar: 'quarto', espera: 2.5 },
   { mostra: '[data-lugar=quintal]', fala: 'tut_quintal', ate: 'foi_quintal', lugar: 'quarto', espera: 3.4 },
   { mostra: 'lago', fala: 'tut_lago', ate: 'lago', lugar: 'quintal' },
+  { mostra: '#b-moedas', fala: 'g_convite', ate: 'moedas', lugar: 'quintal', espera: 3.4 },
 ];
 export interface Turma {
   lugar(): Lugar;

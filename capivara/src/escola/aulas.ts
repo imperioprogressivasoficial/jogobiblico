@@ -67,6 +67,8 @@ export function codigo(t: string): string {
   return h.toString(16).padStart(8, '0');
 }
 const voz = (...t: string[]) => t.map(codigo).filter((c) => vozes.has(c));
+/** Sem a voz da palavra não há o que escutar: aí ela lê. */
+const LEIA = 'Leia a palavra em inglês e toque na figura.';
 export const OUVE = 'Escute a palavra em inglês e toque na figura.', DIGA = 'Como se diz em inglês?';
 
 /* ---------- as perguntas ---------- */
@@ -97,7 +99,7 @@ export function perguntas(a: Aula, ajuda: Ajudante): (() => Pergunta)[] {
       return [() => {
         const diz = voz(`en:${p.en}`);
         // quem ainda não lê sempre ouve a palavra e acha a figura; os maiores também fazem o contrário
-        if (!a.faixa || Math.random() < 0.5) return { ...pronta(OUVE, p.foto, outras.map((x) => x.foto), `<div class="continha ingles">${p.en}</div>`), voz: [...voz(OUVE), ...diz] };
+        if (!a.faixa || Math.random() < 0.5) return { ...pronta(diz.length ? OUVE : LEIA, p.foto, outras.map((x) => x.foto), `<div class="continha ingles">${p.en}</div>`), voz: diz.length ? [...voz(OUVE), ...diz] : [] };
         return { ...pronta(DIGA, p.en, outras.map((x) => x.en), `<div class="figura">${desenho(p.foto)}</div><p class="dica">${p.pt}</p>`), larga: true, sabe: diz };
       }];
     }
