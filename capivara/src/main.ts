@@ -6,13 +6,14 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { Capivara, type Ato } from './capivara';
+// os cenários vêm antes das roupas: as cores da casinha precisam estar prontas quando a vila monta
+import { LUGARES, MENU, carregarModelos, pintaCozinha, modelo, montar, roupa, type Lugar } from './cenarios';
 import { Armario } from './vestir';
 import { ROUPAS, achaRoupa, poeCriadas, chegaram, daParte } from './catalogo';
 import { foto, usaCorpo, tira as tiraRoupa } from './foto';
 import { Loja } from './loja';
 import { Atelie } from './atelie';
 import { costura } from './atelie-lugar';
-import { LUGARES, MENU, carregarModelos, pintaCozinha, modelo, montar, roupa, type Lugar } from './cenarios';
 import { AMIGOS, CASAS, COMIDAS, CORES, VEICULOS, MEDIDAS, SEDE, VERSICULOS, entrar, espiar, faltaNivel, gastar, gravar, ler, nivel, novoPerfil, perfis, type Medida, type Parte, FASES, engorda, faixa, fase } from './dados';
 import { ajudas } from './ajudas';
 import { mascote } from './mascote';
