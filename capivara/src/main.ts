@@ -506,20 +506,22 @@ function novidade(n: number, cresceu = false): void {
   const amigo = AMIGOS.find((a) => a.nivel === n);
   const brincar = JOGOS.filter((q) => q.abre === n);
   void chamaAmigos();
-  setTimeout(() => {
-    if (jogo || dormindo) return;
+  const mostra = () => {
+    // com outra tela aberta (loja, ateliê, brinquedo, fim de jogo) a festa espera a vez, senão fechava aquela tela pela metade
+    if (jogo || dormindo || fechando || mexe.ocupado || $('#janela').classList.contains('on') || lojinha.aberta || atelie.aberto || casinha?.aberta || ajuda?.ativa || pet?.cuidando) { setTimeout(mostra, 400); return; }
     const j = $('#janela');
     j.className = 'on';
     j.innerHTML = `<div class="cartao"><h2>${cresceu ? `Agora sou ${nomeFase().toLowerCase()}!` : `Nível ${n}!`}</h2>${cresceu ? `<div class="antes"><img src="${retratoFase(fase(e.xp) - 1)}" alt="antes"><img src="${retratoFase(fase(e.xp))}" alt="agora"></div><p class="menor">“E crescia Jesus em sabedoria, e em estatura, e em graça para com Deus e os homens.” Lucas 2:52</p>` : ''}<p>Você ganhou ${20 + n * 5} moedas${amigo ? ` e um amigo novo: <b>${amigo.nome}</b>` : ''}.</p>
       ${amigo ? `<img class="amigo" src="./amigos/${amigo.id}.webp" alt="">` : ''}
       ${roupas.length ? `<p class="menor">Chegou na lojinha:</p><div class="chegou">${roupas.map((r) => `<div><img data-peca="${r.id}" alt=""><span>${r.nome}</span></div>`).join('')}</div>` : ''}
       ${brincar.length ? `<p class="menor">Joguinho novo no quintal:</p><div class="chegou novo">${brincar.map((q) => `<div><img src="./jogos/${q.id}.webp" alt=""><span>${q.nome}</span></div>`).join('')}</div>` : ''}
-      <button class="acao verde" id="b-oba"><span>Oba!</span></button></div>`;
+      <div class="rodape"><button class="acao verde" id="b-oba"><span>Oba!</span></button></div></div>`;
     j.querySelectorAll<HTMLImageElement>('[data-peca]').forEach((i) => foto(i, achaRoupa(i.dataset.peca!)!));
     $('#b-oba').onclick = () => { fechaJanela(); if (amigo) { vai('quintal'); setTimeout(() => void fala('oi', amigo.id), 700); } };
     if (amigo) som.amigo(amigo.id);
     void fala(cresceu ? `cresci${fase(e.xp)}` : amigo ? 'amigo' : 'nivel');
-  }, $('#janela').classList.contains('on') ? 0 : cresceu ? 2300 : 900);
+  };
+  setTimeout(mostra, $('#janela').classList.contains('on') ? 300 : cresceu ? 2300 : 900);
 }
 
 const nomeFase = (i = fase(e.xp)) => FASES[i][e.sexo];
@@ -559,7 +561,7 @@ function pegaMissao(id: string): void {
   coracoes(6);
   premio(10, 12 + (t >= 0 ? 40 + t * 20 : 0));
   gravar(e);
-  if (nivel(e.xp) === antes) crescimento();
+  if (nivel(e.xp) === antes) crescimento(); else { fechaEstudio(); fechaJanela(); }
 }
 let prontasAntes = 0, prontasDe: typeof e | null = null;
 /** Missão que acabou de ficar pronta: a medalha chama. */
