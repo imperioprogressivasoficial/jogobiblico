@@ -73,10 +73,10 @@ export function porta(p: Porta): void {
   const g = guardada(), intro = p.texto ? `${p.texto}<br>` : '';
   const errou = () => { p.som.nao(); marca(true); porta(p); };
   if (!g) {
-    teclado(p, `${intro}Chame um adulto. Em que ano você nasceu?`, (v) => { if (adulto(v)) { marca(false); p.segue(); } else errou(); }).dataset.mostra = 'sim';
+    teclado(p, `${intro}Chame um adulto. Em que ano você nasceu?`, (v) => { if (adulto(v)) { marca(false); p.som.faz('confirma'); p.segue(); } else errou(); }).dataset.mostra = 'sim';
     return;
   }
-  const j = teclado(p, `${intro}Digite a senha dos pais.`, async (v) => { if ((await embaralha(v, g.sal)) === g.h) { marca(false); p.segue(); } else errou(); }, '<button class="texto" id="b-esqueci" type="button">Esqueci a senha</button>');
+  const j = teclado(p, `${intro}Digite a senha dos pais.`, async (v) => { if ((await embaralha(v, g.sal)) === g.h) { marca(false); p.som.faz('confirma'); p.segue(); } else errou(); }, '<button class="texto" id="b-esqueci" type="button">Esqueci a senha</button>');
   j.querySelector<HTMLElement>('#b-esqueci')!.onclick = () => { p.som.toque(); esqueci(p); };
 }
 /** Esqueceu: ano de nascimento e uma conta grande, e a senha é apagada para criar outra. */
@@ -85,7 +85,7 @@ function esqueci(p: Porta): void {
   const volta = () => porta(p), errou = () => { p.som.nao(); marca(true); porta(p); };
   teclado(p, 'Em que ano você nasceu?', (ano) => {
     if (!adulto(ano)) { errou(); return; }
-    teclado(p, `Quanto é ${a} × ${b}?`, (r) => { if (Number(r) === a * b) { marca(false); tiraSenha(); p.segue(); } else errou(); }, '', volta).dataset.mostra = 'sim';
+    teclado(p, `Quanto é ${a} × ${b}?`, (r) => { if (Number(r) === a * b) { marca(false); tiraSenha(); p.som.faz('confirma'); p.segue(); } else errou(); }, '', volta).dataset.mostra = 'sim';
   }, '', volta).dataset.mostra = 'sim';
 }
 /** Criar ou trocar a senha: digita duas vezes. */

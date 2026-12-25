@@ -243,8 +243,8 @@ export class Festas {
     this.nuvens?.passo();
     // a chuva se ouve de longe dentro de casa (no banho quem canta é o chuveirinho)
     const som = this.clima === 'chuva' && this.lugar !== 'banho' && !this.m.ocupado() ? (FORA(this.lugar) ? 'fora' : 'casa') : '';
-    if (som !== this.chove) { this.m.som.continuo('chuveiro', false); this.chove = som; }
-    if (som) this.m.som.continuo('chuveiro', true, som === 'fora' ? 0.2 : 0.08);
+    if (som !== this.chove) { this.m.som.continuo('chuva', false, 0, 1, 0.8); this.chove = som; }
+    if (som) this.m.som.continuo('chuva', true, som === 'fora' ? 0.5 : 0.2, 1, 1.5);
     this.presentes.passo(dt, this.lugar);
     this.passaNoel(dt);
     const c = this.caixa;
@@ -390,7 +390,7 @@ export class Festas {
     j.innerHTML = `<div class="cartao ganhou"><h2>${t.presente}</h2><img src="${fotos[`r_${t.roupa}`]}" alt=""><button class="acao verde" id="b-veste"><span>Vestir</span></button><button class="texto" id="b-guarda">Guardar</button></div>`;
     const fim = (veste: boolean) => () => {
       this.m.fecha();
-      if (veste) { e.usa['cabeca' as Parte] = t.roupa; this.m.veste(); capi.agir('gira'); this.m.brilhos(14); } else som.toque();
+      if (veste) { e.usa['cabeca' as Parte] = t.roupa; this.m.veste(); capi.agir('gira'); this.m.brilhos(14); som.faz('veste'); } else som.toque();
       this.m.salva();
       void this.m.fala(`f_${t.id}`);
     };
