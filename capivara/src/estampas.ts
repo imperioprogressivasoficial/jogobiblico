@@ -111,7 +111,7 @@ export const PESO: { u: { value: number } } = { u: { value: 0 } };
 const SEGUE = /* glsl */ `
   attribute vec3 aBase; uniform float uPeso;
   vec3 segue(vec3 p){ float g = uPeso * (uPeso > 0.0 ? 0.36 : 0.24); float meio = exp(-pow((p.y - 0.58) / 0.34, 2.0)) * (1.0 - 0.85 * smoothstep(0.86, 1.1, p.y));
-    return vec3(p.x * g * meio, 0.0, p.z * g * meio + g * 0.24 * meio * smoothstep(0.05, 0.4, p.z)); }`;
+    vec2 r = normalize(p.xz + vec2(0.0, 1e-4)) * 0.036 * max(uPeso, 0.0) * meio; return vec3(p.x * g * meio + r.x, 0.0, p.z * g * meio + g * 0.24 * meio * smoothstep(0.05, 0.4, p.z) + r.y); }`;
 /** Faz o material acompanhar a barriga quando a peça está presa no tronco. */
 export function acompanha<M extends THREE.Material>(m: M, chave: string, mais?: (s: THREE.WebGLProgramParametersWithUniforms) => void): M {
   const peso = PESO.u;

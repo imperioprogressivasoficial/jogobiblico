@@ -226,7 +226,7 @@ export class Capivara {
           float topete = uCobre.z * step(0.9, aZona.y) * smoothstep(1.83, 1.87, position.y) * step(abs(position.x), 0.24);
           float comp = uPelo * aPelo * mix(1.0, 0.35, uMolhado) * (1.0 - max(max(pata, topete), uVeste * step(0.0, panoD(position, aZona))));
           transformed.y = mix(transformed.y, min(transformed.y, 1.84), topete);
-          transformed += gordo(position, aZona, uPeso) + normal * (uL * comp - 0.03 * pata) + vec3(0.0, -0.55, 0.12) * (uL * uL * comp);`,
+          transformed += gordo(position, aZona, uPeso) + normal * (uL * comp - 0.03 * pata - 0.022 * uCobre.y * smoothstep(0.3, 0.6, aZona.z)) + vec3(0.0, -0.55, 0.12) * (uL * uL * comp);`,
         );
       s.fragmentShader = s.fragmentShader
         .replace(

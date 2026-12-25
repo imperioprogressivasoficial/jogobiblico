@@ -260,9 +260,9 @@ export const COSTAS: Record<string, Faz> = {
   },
   anjo: (t) => [alcas(pano({ a: t.b }), 0.06), asas(junta([asaPena(1, 7, 0.72), asaPena(-1, 7, 0.72)]), pano({ a: t.a, tec: 'veludo' })), asas(junta([asaPena(1, 5, 0.46).translate(0, 0.03, -0.05), asaPena(-1, 5, 0.46).translate(0, 0.03, -0.05)]), pano({ a: t.b, tec: 'veludo' })), C(chapa(F.coracao(0.09), 0.05), pano({ a: t.c, tec: 'cetim' }), 0.8, 0.68)],
   fada: (t) => {
-    const asa = (s: number, r: number, k = 1) => poe(chapa(F.asa(r), 0.022, 0.008), { e: [s * k, k, 1], g: [0, -s * 0.28, 0] }); const m = Object.assign(massa(t.a, { rug: 0.15, op: 0.78, brilho: 2 }), { side: THREE.DoubleSide });
-    const bol = junta([1, -1].flatMap((s) => [[0.62, 0.42, 0.075], [0.75, 0.24, 0.05], [0.42, -0.26, 0.06], [0.38, 0.3, 0.055]].map(([x, y, r]) => bola(r, { e: [1, 1, 0.25], p: [x * s, y, -0.17 * x - 0.005], n: 16 }))));
-    return [alcas(pano({ a: t.b }), 0.055), asas(junta([asa(1, 0.82), asa(-1, 0.82)]), m), asas(bol, pano({ a: t.b, tec: 'cetim' })), asas(junta([1, -1].map((s) => tubo([[0.02 * s, -0.1, -0.02], [0.35 * s, 0.35, -0.12], [0.72 * s, 0.62, -0.22]], (u) => 0.02 * (1 - u * 0.6), { n: 24 }))), pano({ a: t.c })), C(poe(new THREE.CapsuleGeometry(0.05, 0.34, 8, 18), {}), pano({ a: t.c }), 0.8, 0.64)];
+    const asa = (s: number, r: number, k = 1) => poe(chapa(F.asa(r), 0.022, 0.008), { e: [s * k, k, 1], g: [0, s * 0.28, 0] }); const m = Object.assign(massa(t.a, { rug: 0.15, op: 0.78, brilho: 2 }), { side: THREE.DoubleSide });
+    const bol = junta([1, -1].flatMap((s) => [[0.62, 0.42, 0.075], [0.75, 0.24, 0.05], [0.42, -0.26, 0.06], [0.38, 0.3, 0.055]].map(([x, y, r]) => bola(r, { e: [1, 1, 0.3], p: [x * s * 0.95, y, -0.275 * x - 0.008], n: 16 }))));
+    return [alcas(pano({ a: t.b }), 0.055), asas(junta([asa(1, 0.82), asa(-1, 0.82)]), m), asas(bol, pano({ a: t.b, tec: 'cetim' })), asas(junta([1, -1].map((s) => tubo([[0.02 * s, -0.1, -0.02], [0.33 * s, 0.33, -0.115], [0.62 * s, 0.55, -0.19]], (u) => 0.02 * (1 - u * 0.6), { n: 24 }))), pano({ a: t.c })), C(poe(new THREE.CapsuleGeometry(0.05, 0.34, 8, 18), {}), pano({ a: t.c }), 0.8, 0.64)];
   },
   joaninha: (t) => {
     const casca = (s: number) => poe(sup(30, 20, (u, v) => { const a = u * PI; const b = v * PI; return v3(0.37 * sin(b) * sin(a / 2) * 1.0, 0.40 * cos(b), 0.24 * sin(b) * cos(a / 2)); }, { vira: true }), { e: [s, 1, 1], g: [0, 0, s * 0.10], p: [0.025 * s, 0, 0] });
