@@ -254,7 +254,7 @@ export class Dupla {
     const { m } = this;
     const h = (this.hud = document.createElement('div'));
     h.id = 'dupla';
-    h.innerHTML = `<div class="conta"><img src="${m.fotos.laranja}" alt=""><b>0</b></div><b class="placa eu">Eu</b><b class="placa dela"></b><b class="rede"></b><button class="redondo sai" aria-label="Parar de jogar em dupla">${m.fechar}</button><div class="painel"></div>`;
+    h.innerHTML = `<div class="placar"><img src="${m.fotos.laranja}" alt=""><b>0</b></div><b class="placa eu">Eu</b><b class="placa dela"></b><b class="rede"></b><button class="redondo sai" aria-label="Parar de jogar em dupla">${m.fechar}</button><div class="painel"></div>`;
     this.nomes = [...h.querySelectorAll<HTMLElement>('.placa')];
     this.nomes[1].textContent = this.nome();
     h.querySelector<HTMLElement>('.sai')!.onclick = () => { m.som.toque(); this.pergunta(); };
@@ -295,8 +295,8 @@ export class Dupla {
     const x = hud.querySelector<HTMLElement>('.bola')!;
     x.classList.toggle('vai', b.fase === 'minha' || b.podePegar);
     x.querySelector('span')!.textContent = b.fase === 'minha' ? 'Joga!' : b.fase === 'vindo' ? 'Pega!' : 'Espera';
-    const c = hud.querySelector<HTMLElement>('.conta b')!;
-    if (c.textContent !== String(b.n)) { c.textContent = String(b.n); c.classList.remove('sobe'); void c.offsetWidth; c.classList.add('sobe'); }
+    const c = hud.querySelector<HTMLElement>('.placar b')!;
+    if (c.textContent !== String(b.n)) { c.textContent = String(b.n); c.classList.remove('subiu'); void c.offsetWidth; c.classList.add('subiu'); }
   }
   /** Para brincar de laranja, cada uma vai para o seu lado. */
   private voltaLugar(): void {
@@ -364,7 +364,7 @@ export class Dupla {
     if (this.voando.length > 5) return;
     const { m } = this;
     const de = (paraMim ? this.amiga!.c : m.capi).pontoBoca(m.v3());
-    const o = m.modelo(`c_${FRUTAS[f][0]}`, 0.42);
+    const o = m.modelo(`c_${FRUTAS[f][0]}`, 0.6);
     o.position.copy(de);
     m.cena.add(o);
     this.voando.push({ o, f, paraMim, t: 0, de: de.add(m.v3(0, -0.2, 0.35)) });
@@ -380,6 +380,8 @@ export class Dupla {
       boca.z += 0.16;
       v.o.position.lerpVectors(v.de, boca, u);
       v.o.position.y += 4 * u * (1 - u) * 0.95;
+      v.o.position.z += Math.sin(u * Math.PI) * 0.35; // passa na frente dos focinhos
+      if (u > 0.85) v.o.scale.setScalar(0.6 - (u - 0.85) * 1.8);
       v.o.rotation.y += dt * 4;
       if (!this.bola?.viva) c.abrirBoca(u > 0.45 && u < 1 ? 1 : 0);
       if (u < 1) continue;
@@ -583,7 +585,7 @@ export class Dupla {
     if (!hud || !amiga) return;
     hud.classList.toggle('soneca', this.dorme);
     hud.dataset.r = String(this.redeOk);
-    this.nomes[1].classList.toggle('soneca', this.dorme);
+    this.nomes[1].classList.toggle('zzz', this.dorme);
     this.mede.meia[0] = 0;
     hud.querySelector('.rede')!.textContent = this.redeOk ? 'Seu amigo já volta' : 'Voltando...';
     amiga.c.humor = this.dorme ? 'dormindo' : 'feliz';

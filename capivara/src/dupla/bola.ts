@@ -31,10 +31,10 @@ export class Bola {
     /** Avisa a tela que algo mudou. */ private readonly mudou: () => void, private readonly festa: (n: number) => void,
   ) { this.de = m.v3(); this.para = m.v3(); }
 
-  /** A mão de quem segura, na frente do peito. */
+  /** Onde ela segura a laranja: na frente da barriga, entre as mãos. */
   private mao(c: Capivara, out: THREE.Vector3): THREE.Vector3 {
     const [r, s] = [c.raiz.rotation.y, c.tamanho];
-    return out.set(c.raiz.position.x + Math.sin(r) * 0.74 * s, 0.84 * s, c.raiz.position.z + Math.cos(r) * 0.74 * s);
+    return out.set(c.raiz.position.x + Math.sin(r) * 0.8 * s, 0.63 * s, c.raiz.position.z + Math.cos(r) * 0.8 * s);
   }
   private muda(f: Fase): void { this.fase = f; this.t = 0; this.segura = false; this.resposta = -1; this.mudou(); }
   private liga(f: Fase): void {
@@ -107,8 +107,10 @@ export class Bola {
     if (!this.viva || !o) return;
     this.t += dt;
     const [minha, amiga] = [this.mao(this.minha, this.para.clone()), this.mao(this.amiga, this.para)];
-    this.minha.abrirBoca(this.fase === 'vindo' || (this.fase === 'chao' && this.depois === 'minha') ? 0.7 : 0);
-    this.amiga.abrirBoca(this.fase === 'indo' ? 0.7 : 0);
+    // quem espera abre os braços; quem segura fica com eles um pouco para a frente
+    const pose = (pega: Fase, tem: Fase) => (this.fase === pega ? 0.7 : this.fase === tem || (this.fase === 'chao' && this.depois === tem) ? 0.35 : 0);
+    this.minha.abrirBoca(pose('vindo', 'minha'));
+    this.amiga.abrirBoca(pose('indo', 'dela'));
     if (this.fase === 'minha' || this.fase === 'dela') {
       const c = this.fase === 'minha' ? minha : amiga;
       o.position.lerp(c, 1 - Math.exp(-dt * 22));
