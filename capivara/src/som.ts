@@ -1,16 +1,20 @@
 import type { Ajustes } from './ajustes';
-import { AFINADOS, ESCALA, GRANDES, GRAVACOES, IMPORTANTE, IRMAS, LUGARES, MIUDOS, NA_HORA, OUTRAS, PACOTES, PAUSA, RODANDO, SOLTA, SOLTOS, SONS, type Camada, type Nome } from './sons';
+import { AFINADOS, ESCALA, GRANDES, GRAVACOES, IMPORTANTE, IRMAS, LUGARES, MIUDOS, MUSICAS, NA_HORA, OUTRAS, PACOTES, PAUSA, RODANDO, SOLTA, SOLTOS, SONS, type Camada, type Nome } from './sons';
 
 export type Canal = 'musica' | 'efeitos' | 'voz';
-/** Trecho que se repete em cada música, em segundos (medido na gravação). */
+/** Trecho que se repete em cada música, em segundos. Os dois pontos ficam 0,12 s depois da emenda, onde o fim e o começo são iguais: o MP3 atrasa uns 35 ms ao abrir, e antes disso o pulo estalava. */
 const FAIXAS: Record<string, [number, number]> = {
-  casa: [0.3031, 59.383], vila: [0.3004, 64.3], quintal: [0.3122, 51.74], mercado: [0.3, 60.3], escola: [0.3, 32.3],
-  jogo: [0.2867, 45.62], igreja: [0.3, 56.9], quarto: [0.3, 76.3], banho: [0.3, 37.6551], praia: [0.3001, 64.3], academia: [0.2884, 46.74],
+  casa: [0.42308, 59.5], casa2: [0.40297, 69.94], vila: [0.42036, 64.42], vila2: [0.38662, 50.94], quintal: [0.43215, 51.86], quintal2: [0.39163, 50.42],
+  mercado: [0.42, 60.42], mercado2: [0.43179, 51.86], escola: [0.42, 32.42], jogo: [0.40667, 45.74], jogo2: [0.41587, 40.14], jogo3: [0.41429, 34.7],
+  igreja: [0.42, 57.02], igreja2: [0.39819, 56.42], quarto: [0.42, 76.42], quarto2: [0.42, 58.02], quarto3: [0.41943, 66.5], banho: [0.42, 37.7751], banho2: [0.42, 48.42],
+  praia: [0.4201, 64.42], praia2: [0.42, 67.62], academia: [0.4084, 46.86], academia2: [0.42005, 64.42],
 };
 /** Tom de cada música, em semitons a partir do dó (medido na gravação): as notinhas dos efeitos combinam com ela. */
-const TOM: Record<string, number> = { escola: -5, igreja: -5, quarto: -5, mercado: -3, quintal: -3, jogo: -1, banho: -2 };
+const TOM: Record<string, number> = { escola: -5, igreja: -5, quarto: -5, mercado: -3, quintal: -3, jogo: -1, banho: -2, casa2: 2, vila2: -5, quintal2: -3, jogo2: -3, jogo3: 2, quarto2: 2, quarto3: -7, mercado2: -3, praia2: -5, academia2: -5, igreja2: -3 };
 /** Quanto cada parte abaixa enquanto alguém fala: música, som de fundo do lugar e efeitos. */
 const FALA = { fundo: 0.3, ar: 0.35, leve: 0.7 };
+/** Nos testes a ordem das músicas é sempre a mesma. */
+const SEMPRE_IGUAL = new URLSearchParams(location.search).has('teste');
 /** Celular simples: menos sons juntos e menos coisa guardada na memória. */
 const SIMPLES = (navigator.hardwareConcurrency || 8) <= 4 || ((navigator as { deviceMemory?: number }).deviceMemory ?? 8) <= 3;
 /** Mais que isto de efeitos ao mesmo tempo vira barulho: o mais antigo sai para o novo entrar. */
@@ -59,6 +63,10 @@ export class Som {
   private faixa = '';
   private tocando: { faixa: string; fonte: AudioBufferSourceNode; ganho: GainNode; desde: number; de: number } | null = null;
   private pedido = 0;
+  /** Qual música de cada lista é a da vez (cada lugar tem várias), e quando passar para a próxima. */
+  private vezDe = new Map<string, number>();
+  private lista = '';
+  private vira = 0;
   /** Hora em que a música começou, para o filme de abertura seguir o compasso. */
   private desde = -1;
   /** Quanto a música fica mais forte que o normal (na abertura). */
@@ -196,7 +204,7 @@ export class Som {
   lugar(l: string): void {
     const [musica, fundo] = LUGARES[l] ?? LUGARES.vila;
     this.onde = l;
-    this.faixa = musica;
+    this.faixa = this.daVez(musica);
     this.noFilme = this.calada = false;
     void this.troca();
     // a chuva é do céu, não do lugar: quem cuida dela é festas.ts
@@ -211,6 +219,50 @@ export class Som {
   }
   /** Música e som de um lugar, ou de um joguinho dentro dele. */
   toca(faixa: string): void { this.lugar(faixa === 'casa' ? 'cozinha' : faixa); }
+
+  /** A música da vez nesta lista. Se já toca uma dela, continua a mesma; se a da vez já tocou bastante, passa. */
+  private daVez(lista: string): string {
+    this.lista = lista;
+    const l = MUSICAS[lista] ?? [lista];
+    if (l.includes(this.tocando?.faixa ?? '')) return this.tocando!.faixa;
+    // cada dia começa por uma música diferente
+    let n = this.vezDe.get(lista) ?? (SEMPRE_IGUAL ? 0 : Math.floor(Date.now() / 864e5) % l.length);
+    if ((this.ouviu.get(l[n]) ?? 0) > 45) { this.ouviu.delete(l[n]); n = (n + 1) % l.length; }
+    this.vezDe.set(lista, n);
+    return l[n];
+  }
+  /** Quantos segundos de cada música já tocaram desde que chegou a vez dela. */
+  private ouviu = new Map<string, number>();
+  /** Passa para a próxima música deste lugar. Falso se ele só tem uma. */
+  outra(): boolean {
+    const l = MUSICAS[this.lista] ?? [];
+    if (l.length < 2 || this.noFilme) return false;
+    const n = (l.indexOf(this.faixa) + 1) % l.length;
+    this.vezDe.set(this.lista, n);
+    this.ouviu.delete(this.faixa);
+    this.marca.delete(l[n]);
+    this.faixa = l[n];
+    void this.troca();
+    return true;
+  }
+  /** Quem fica muito tempo no mesmo lugar ouve a próxima no fim do trecho, depois de uns dois minutos. */
+  private esperaVirar(): void {
+    clearTimeout(this.vira);
+    const m = this.tocando;
+    if (!m) return;
+    const [de, ate] = [m.fonte.loopStart, m.fonte.loopEnd];
+    const volta = ate - de;
+    let fim = ate - m.de - 1.1;
+    while (fim < 100) fim += volta;
+    const olha = (): void => {
+      if (m !== this.tocando) return;
+      const falta = fim - (this.ctx!.currentTime - m.desde);
+      // com o app fora da tela o relógio do som para, e a conta continua certa
+      if (falta > 0.05) { this.vira = window.setTimeout(olha, Math.min(falta * 1000, 20000)); return; }
+      if (!this.outra()) { fim += volta; this.vira = window.setTimeout(olha, 1000); }
+    };
+    olha();
+  }
 
   private musicas = new Map<string, Promise<AudioBuffer>>();
   private musica(n: string): Promise<AudioBuffer> {
@@ -243,6 +295,7 @@ export class Som {
     if (velha) {
       const [de, ate] = [velha.fonte.loopStart, velha.fonte.loopEnd];
       this.marca.set(velha.faixa, de + ((c.currentTime - velha.desde + velha.de - de) % (ate - de)));
+      this.ouviu.set(velha.faixa, (this.ouviu.get(velha.faixa) ?? 0) + c.currentTime - velha.desde);
       this.leva(velha.ganho, 0, doZero ? 0.25 : b ? 1.1 : 0.6);
       velha.fonte.stop(c.currentTime + 1.2);
     }
@@ -260,6 +313,7 @@ export class Som {
     fonte.start(0, de);
     this.desde = c.currentTime;
     this.tocando = { faixa: quer, fonte, ganho, desde: this.desde, de };
+    this.esperaVirar();
   }
 
   /** O aparelho já deixa tocar som sem ninguém ter encostado na tela? (no app sim, no navegador não) */

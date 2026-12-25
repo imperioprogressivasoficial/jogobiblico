@@ -9,3 +9,7 @@
 .filhotes .folha .bicho .junto:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--tinta); }
 .filhotes .folha .bicho .junto:disabled { box-shadow: none; opacity: 1; }
 @media (max-width: 370px) { .filhotes .folha .bicho .junto { gap: 5px; padding: 5px 4px; } .filhotes .folha .bicho .junto > span { font-size: 15px; padding: 0; } }
+/* número ímpar de filhotinhos: o último fica no meio */
+.filhotes .folha .bicho:last-child:nth-child(odd) { grid-column: 1 / -1; justify-self: center; width: calc(50% - 5px); }
+/* são sete: a lista rola, e o botão de fechar acompanha */
+#janela .filhotes > .fechar { position: sticky; top: 9px; right: auto; margin: 9px -9px -53px auto; height: 44px; }

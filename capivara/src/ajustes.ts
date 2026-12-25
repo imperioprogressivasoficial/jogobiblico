@@ -34,7 +34,7 @@ export function telaAjustes(m: { som: Som; fecha(): void; prova(c: Canal): void;
   const clica = (q: string, f: () => void) => { j.querySelector<HTMLElement>(q)!.onclick = () => { som.toque(); f(); }; };
 
   function principal(): void {
-    cartao(`<h2>Configurações</h2>${CANAIS.map(([c, nome, icone]) => `<div class="canal" data-canal="${c}"><span class="ic">${icone}</span><label for="v-${c}">${nome}</label><button class="chave" role="switch" aria-label="${nome}"><i></i></button><input id="v-${c}" type="range" min="5" max="100" step="5" aria-label="Volume: ${nome}"></div>`).join('')}<div class="lado-a-lado"><button class="acao ouro" id="b-temas"><span>Temas</span></button><button class="acao verde" id="b-mais"><span>Mais opções</span></button></div><div class="lado-a-lado"><button class="acao azul" id="b-eu"><span>Meu jogador</span></button><button class="acao azul" id="b-trocar"><span>Trocar</span></button></div><button class="texto" id="b-pais">Área dos pais</button>`);
+    cartao(`<h2>Configurações</h2>${CANAIS.map(([c, nome, icone]) => `<div class="canal" data-canal="${c}"><span class="ic">${icone}</span><label for="v-${c}">${nome}</label>${c === 'musica' ? `<button class="outra" id="b-outra" aria-label="Outra música">${I.pula}</button>` : ''}<button class="chave" role="switch" aria-label="${nome}"><i></i></button><input id="v-${c}" type="range" min="5" max="100" step="5" aria-label="Volume: ${nome}"></div>`).join('')}<div class="lado-a-lado"><button class="acao ouro" id="b-temas"><span>Temas</span></button><button class="acao verde" id="b-mais"><span>Mais opções</span></button></div><div class="lado-a-lado"><button class="acao azul" id="b-eu"><span>Meu jogador</span></button><button class="acao azul" id="b-trocar"><span>Trocar</span></button></div><button class="texto" id="b-pais">Área dos pais</button>`);
     for (const [c] of CANAIS) {
       const d = j.querySelector<HTMLElement>(`[data-canal=${c}]`)!;
       const chave = d.querySelector<HTMLElement>('.chave')!;
@@ -52,6 +52,8 @@ export function telaAjustes(m: { som: Som; fecha(): void; prova(c: Canal): void;
       barra.onchange = () => m.prova(c);
       pinta();
     }
+    // desligada, o botão liga a música de novo
+    clica('#b-outra', () => { if (!som.ajustes.musica.ligado) j.querySelector<HTMLElement>('[data-canal=musica] .chave')!.click(); else som.outra(); });
     clica('#b-mais', mais);
     clica('#b-temas', m.temas);
     clica('#b-trocar', m.troca);

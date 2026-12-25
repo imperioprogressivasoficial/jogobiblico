@@ -7,11 +7,12 @@ import { BAUS, GRUPOS, abreBau, bauPronto, familia, fez, gruposFeitos, quanto, t
 import { I } from './icones';
 import { aberta, programa } from './relogio';
 import type { Lugar } from './cenarios';
+import { PETS } from './mascote';
 import { BRINQUEDOS } from './shopping/brinquedos';
 import type { Som } from './som';
 
-/** Para onde o botão leva: o lugar, o que mostrar lá (`toca`) e se já abre direto (`ja`). */
-export interface Rumo { lugar?: Lugar; toca?: string; ja?: boolean }
+/** Para onde o botão leva: o lugar, o que mostrar lá (`toca`), se já abre direto (`ja`) e o que tocar na tela que abriu (`depois`). */
+export interface Rumo { lugar?: Lugar; toca?: string; ja?: boolean; depois?: string; /** Abre a lista dos filhotinhos. */ filhotes?: boolean }
 interface Atividade extends Rumo { id: string; nome: string; foto: string; /** Só rende uma vez por dia. */ uma?: boolean; /** Aparece quando… */ tem?(e: Estado): boolean }
 const arte = (id: string) => `./arte/i/${id}.webp`;
 const maior = (e: Estado) => e.idade > 0;
@@ -42,6 +43,7 @@ const LISTA: Record<Grupo, Atividade[]> = {
   ],
   brincar: [
     { id: 'jogo', nome: 'Joguinhos', foto: './jogos/jogar.webp', lugar: 'quintal', toca: '#b-jogar', ja: true },
+    { id: 'jogo_kart', nome: 'Corrida dos Amigos', foto: './jogos/kart.webp', lugar: 'quintal', toca: '#b-jogar', ja: true, depois: '[data-jogo=kart]', tem: (e) => nivel(e.xp) >= 2 },
     { id: 'brinquedo', nome: 'Caixa de brinquedos', foto: './brinquedos/caixa.webp', lugar: 'quarto', toca: '#b-brinquedos', ja: true },
     { id: 'parque', nome: 'Parquinho', foto: '*q_gangorra', lugar: 'parque' },
     { id: 'praia', nome: 'Praia', foto: '*q_castelo', lugar: 'praia' },
@@ -68,22 +70,24 @@ export interface Banca {
   fala(id: string): void; aviso(t: string): void; fecha(): void; salva(): void; leva(r: Rumo): void; ganha(moedas: number): void; loja(parte: Parte): void; /** Chama para se arrumar e ir. */ escola(): void;
 }
 
-/** O que dá para querer: carros, brinquedos do shopping e roupas. `meta` guarda "v:bicicleta", "b:bola" ou "r:camiseta_c0". */
+/** O que dá para querer: carros, brinquedos do shopping, filhotinhos e roupas. `meta` guarda "v:bicicleta", "b:bola", "p:ursinho" ou "r:camiseta_c0". */
 interface Sonho { chave: string; nome: string; preco: number; nivel: number; foto: string; onde: Rumo; parte?: Parte }
 function sonho(m: Pick<Banca, 'fotos'>, chave: string): Sonho | null {
   const [t, id] = [chave[0], chave.slice(2)];
   if (t === 'v') { const v = VEICULOS.find((x) => x.id === id); return v ? { chave, ...v, foto: m.fotos[`v_${id}`] ?? '', onde: { lugar: 'vila', toca: '#b-garagem', ja: true } } : null; }
   if (t === 'b') { const b = BRINQUEDOS.find((x) => x.id === id); return b ? { chave, nome: b.nome, preco: b.preco, nivel: b.nivel, foto: m.fotos[`br_${id}`] ?? '', onde: { lugar: 'shopping', toca: '[data-loja=brinquedo]', ja: true } } : null; }
+  if (t === 'p') { const p = PETS.find((x) => x.tipo === id); return p ? { chave, nome: p.nome, preco: p.preco, nivel: 1, foto: `./bichos/${id}.webp`, onde: { lugar: 'cozinha', filhotes: true } } : null; }
   if (t === 'r') { const r = achaRoupa(id); return r?.preco ? { chave, nome: r.nome, preco: r.preco, nivel: r.nivel, foto: `peca:${id}`, onde: {}, parte: r.parte } : null; }
   return null;
 }
-const dela = (e: Estado, chave: string) => (chave[0] === 'v' ? e.garagem : chave[0] === 'b' ? e.brinquedos : e.tem).includes(chave.slice(2));
+const dela = (e: Estado, chave: string) => (chave[0] === 'v' ? e.garagem : chave[0] === 'b' ? e.brinquedos : chave[0] === 'p' ? e.mascote.lista.map((x): string => x.tipo) : e.tem).includes(chave.slice(2));
 /** O que ela está juntando moeda para comprar (nada, se já comprou ou se ainda não escolheu). */
 export const meta = (m: Pick<Banca, 'e' | 'fotos'>): Sonho | null => (m.e.meta && !dela(m.e, m.e.meta) ? sonho(m, m.e.meta) : null);
 function sonhos(m: Banca): Sonho[] {
   const { e } = m, eu = nivel(e.xp), l: string[] = [];
   l.push(...VEICULOS.filter((v) => !e.garagem.includes(v.id)).slice(0, 3).map((v) => `v:${v.id}`));
   l.push(...BRINQUEDOS.filter((b) => !e.brinquedos.includes(b.id) && b.nivel <= eu + 1).slice(0, 3).map((b) => `b:${b.id}`));
+  l.push(...PETS.filter((p) => !dela(e, `p:${p.tipo}`)).map((p) => `p:${p.tipo}`));
   // uma roupa de cada parte: a mais bonita que ela já pode vestir e ainda não tem
   for (const p of ['corpo', 'cabeca', 'costas'] as Parte[]) { const r = daParte(p).filter((x) => x.preco > 0 && (x.para === 'todos' || x.para === e.sexo) && x.nivel <= eu && !e.tem.includes(x.id) && !x.festa && x.forma !== 'criada').sort((a, b) => b.preco - a.preco)[0]; if (r) l.push(`r:${r.id}`); }
   return l.map((x) => sonho(m, x)).filter((x): x is Sonho => !!x);
