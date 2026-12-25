@@ -30,8 +30,10 @@ const KITS: Partial<Record<Festa, Kit>> = {
 {
   const [t, a] = [tema(festaAtual()), document.querySelector<HTMLElement>('#abrindo')];
   if (t && a && KITS[t.id]) {
+    // a frase muda na hora; a logo da data entra quando existir, senão fica a de sempre
+    a.querySelector('p')!.firstChild!.textContent = `${t.frase} `;
     const f = new Image();
-    f.onload = () => { a.querySelector('img')!.replaceWith(f); a.classList.add('festa', t.id); a.querySelector('p')!.firstChild!.textContent = `${t.frase} `; };
+    f.onload = () => { a.querySelector('img')!.replaceWith(f); a.classList.add('festa', t.id); };
     f.alt = 'Capibara';
     f.src = `./arte/logo_${t.id}.webp`;
   }
