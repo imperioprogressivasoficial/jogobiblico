@@ -117,7 +117,7 @@ A usina hidrelétrica usa a força…|da água|do carvão|do gelo|💧
 Qual material deixa a eletricidade passar?|Metal|Borracha|Madeira seca|⚡
 Qual destes atrai pregos de ferro?|Ímã|Vidro|Papel|🔩
 O que devemos fazer ao sair do quarto?|Apagar a luz|Deixar tudo ligado|Abrir a geladeira|💡
-Mexer em tomada é…|perigoso|divertido|seguro|🔌
+Colocar o dedo na tomada é…|perigoso|divertido|seguro|🔌
 # 2 dinos 🦕 Os dinossauros
 Como sabemos que os dinossauros existiram?|Pelos fósseis|Por fotos antigas|Por filmes|🦴
 O Tiranossauro Rex comia…|carne|só folhas|só frutas|🦖

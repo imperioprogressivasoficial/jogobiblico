@@ -93,7 +93,7 @@ w 👗 dress vestido
 w 👞 shoe sapato
 w 🧦 socks meias
 w 🧢 cap boné
-w 🧥 coat casaco
+w 🧥 jacket casaco
 # 1 casa 🏠 A casa
 w 🏠 house casa
 w 🛏️ bed cama
@@ -164,7 +164,7 @@ w 🤒 sick doente
 Qual é o contrário de "big"?|small|tall|fast|🐘
 Qual é o contrário de "hot"?|cold|warm|sunny|🔥
 Qual é o contrário de "day"?|night|sun|week|🌞
-Qual é o contrário de "up"?|down|left|over|⬆️
+Qual é o contrário de "clean"?|dirty|happy|tall|🧼
 Qual é o contrário de "open"?|closed|new|clean|📖
 Qual é o contrário de "fast"?|slow|strong|small|🐆
 Qual é o contrário de "old"?|young|sad|long|👴
