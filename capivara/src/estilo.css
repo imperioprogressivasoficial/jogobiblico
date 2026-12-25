@@ -221,7 +221,7 @@ button { transition: transform .12s; }
 @media (max-height: 700px) { [data-lugar=vila] #fala { top: calc(env(safe-area-inset-top) + 124px); } #placas button { min-height: 40px; font-size: 17px; padding: 2px 13px; } }
 .conto { padding-right: 46px !important; }
 body:has(#janela.on.inicio) footer { visibility: hidden; }
-.prateleira { grid-template-columns: repeat(5, 1fr); gap: 5px; } .prateleira button { font-size: 12.5px; padding: 3px 0 5px; border-radius: 15px; } .prateleira img { width: 48px; } .compras .cartao { padding-inline: 12px; }
+.prateleira { grid-template-columns: repeat(5, 1fr); gap: 5px; } .prateleira button { font-size: 12.5px; padding: 3px 0 5px; border-radius: 15px; } .prateleira img { width: 48px; } .compras .cartao { padding-inline: 12px; } @media (max-width: 400px) { .prateleira { grid-template-columns: repeat(4, 1fr); } .prateleira button { font-size: 13px; } }
 
 /* configurações */
 .canal { display: grid; grid-template-columns: 44px 1fr 74px; align-items: center; gap: 0 10px; background: #fff; border: var(--traco); border-radius: 14px; padding: 10px 12px 6px; margin-bottom: 10px; text-align: left; }
@@ -302,7 +302,7 @@ body:has(#janela.on.inicio) footer { visibility: hidden; }
 #aula i { width: 10px; height: 10px; border-radius: 50%; background: #dcc3a0; } #aula i.feita { background: #46b45a; } #aula i.agora { background: #ff9a2b; scale: 1.35; }
 #aula button { min-height: 44px; padding: 6px 14px; border: 3px solid var(--tinta); border-radius: 14px; background: #fff3dc; color: var(--tinta); font: inherit; font-size: 15px; box-shadow: 0 3px 0 #0003; }
 @media (max-width: 350px) { .cores.fila { grid-template-columns: repeat(3, 56px); justify-content: center; gap: 8px 18px; } }
-#bandeja { transition: opacity .3s; } .bebendo #bandeja { opacity: 0; pointer-events: none; }
-.bebendo #bandeja * { pointer-events: none; }
+#bandeja { transition: opacity .3s; } .bebendo :is(#bandeja, #lado) { opacity: 0; pointer-events: none; }
+.bebendo :is(#bandeja, #lado) * { pointer-events: none; }
 #fala { z-index: 4; } .aprendendo #fala { margin-top: 50px; }
 #b-jogar .capinha { padding: 0 !important; object-fit: cover; }
