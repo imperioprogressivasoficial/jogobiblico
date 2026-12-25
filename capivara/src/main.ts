@@ -1071,7 +1071,7 @@ addEventListener('pointerdown', (ev) => {
   ultimo = { x: ev.clientX, y: ev.clientY };
   if (camarim.aberto) { if ((ev.target as HTMLElement).id === 'tela') camarim.dedo(raio.ray, true); return; }
   if (jogo || $('#janela').classList.contains('on') || mexe.ocupado) return;
-  const b = (ev.target as HTMLElement).closest<HTMLElement>('.item');
+  const b = (ev.target as HTMLElement).closest<HTMLElement>('.item[data-comida], .item[data-ferramenta]');
   if (b) { giro.alvo = 0; pega(b); }
   noFundo = !b && podeGirar() && (ev.target as HTMLElement).id === 'tela' && !encosta();
   giro.de = giro.alvo;
@@ -1685,6 +1685,9 @@ async function inicia(): Promise<void> {
   const andou = (q: number) => { cheia = Math.max(cheia, q); barra?.style.setProperty('--q', String(cheia)); if (conta) conta.textContent = `${Math.round(cheia * 100)}%`; };
   aoBaixar((q) => andou(q * 0.7));
   await Promise.all([carregarModelos(), capi.carregar('./modelos/capivara.bin'), document.fonts.load('40px "Lilita One"'), ...AMIGOS.map(async (a) => turma.set(a.id, await trazAmigo(a.id)))]);
+  // aparelho simples já começa com o pelo leve, nela e nos amigos
+  capi.pelagem(PERFIS[forca].ela);
+  turma.forEach((a) => a.pelagem(PERFIS[forca].amigos));
   cenarios = montar();
   espuma = new Espuma(capi);
   cena.add(espuma.obj);
@@ -1774,4 +1777,4 @@ function retrato(id: string, tom = 0xffefcf, lado = 420, alto = 1.3, longe = 6.6
   enquadra();
   return url;
 }
-if (import.meta.env.DEV || new URLSearchParams(location.search).has('teste')) Object.assign(window, { __capi: { fotos, cortina, aula: (n: number) => aula.comeca(n), get mexe() { return mexe; }, festas: () => festas, festaDoDia, get emocoes() { return emocoes; }, get camarim() { return camarim; }, raioEm: (x: number, y: number) => { mira({ clientX: x, clientY: y } as PointerEvent); return raio.ray; }, giro, comeJa: (id: string) => { comida = COMIDAS.find((c) => c.id === id)!; segurando = modelo(`c_${id}`, 0.42); segurando.rotation.set(0.25, -0.4, 0); cena.add(segurando); come(); }, som, e, capi, cam, passo, vai, amigos, agir: (a: Ato) => capi.agir(a), fala, veste, chamaAmigos, premio, rua: () => rua, desenha: (v: boolean) => { semDesenho = !v; }, retrato, jogo: () => jogo, filme: () => filme, rend, cena } });
+if (import.meta.env.DEV || new URLSearchParams(location.search).has('teste')) Object.assign(window, { __capi: { fotos, cortina, aula: (n: number) => aula.comeca(n), preso: () => [!!segurando, entrando, mordidas.length, bebendo.length, mexe.ocupado, dormindo, inicio, e.aprendeu], get mexe() { return mexe; }, festas: () => festas, festaDoDia, get emocoes() { return emocoes; }, get camarim() { return camarim; }, raioEm: (x: number, y: number) => { mira({ clientX: x, clientY: y } as PointerEvent); return raio.ray; }, giro, comeJa: (id: string) => { comida = COMIDAS.find((c) => c.id === id)!; segurando = modelo(`c_${id}`, 0.42); segurando.rotation.set(0.25, -0.4, 0); cena.add(segurando); come(); }, som, e, capi, cam, passo, vai, amigos, agir: (a: Ato) => capi.agir(a), fala, veste, chamaAmigos, premio, rua: () => rua, desenha: (v: boolean) => { semDesenho = !v; }, retrato, jogo: () => jogo, filme: () => filme, rend, cena } });
