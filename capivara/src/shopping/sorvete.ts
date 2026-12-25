@@ -6,6 +6,7 @@ import { engorda, type Estado } from '../dados';
 import { Obra } from '../festas/obra';
 import { vaso } from '../festas/pecas';
 import { I } from '../icones';
+import { viu } from '../jornada';
 import { Passageiro } from '../parque/pose';
 import type { Som } from '../som';
 import { ALTURA, COBERTURAS, RAIO, SABORES, bolaSorvete, casquinha, cobertura, monta, sorvete } from './pecas';
@@ -266,6 +267,7 @@ export class Sorveteria implements Sala {
   /** Cada bola mata um pouquinho da fome e dá alegria; enjoada de sorvete, a graça é menor. */
   private alimenta(): void {
     const { e } = this.m;
+    viu(e, 'come_sorvete');
     if (!this.comidas++) engorda(e, { fome: 5 * this.total, alegria: 9 * this.total });
     this.m.sobe('fome', 5); this.m.ganha('fome', 5); this.m.ganha('alegria', e.repete.n > 2 ? 4 : 9);
     e.banho = Math.max(0, e.banho - 1);

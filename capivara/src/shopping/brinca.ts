@@ -4,6 +4,7 @@ import type { Capivara } from '../capivara';
 import type { Lugar } from '../cenarios';
 import type { Estado } from '../dados';
 import { I } from '../icones';
+import { viu } from '../jornada';
 import { Passageiro } from '../parque/pose';
 import type { Som } from '../som';
 import { BRINQUEDOS, estica, linha, naTela, retratosBrinquedos, type Brinquedo, type Palco } from './brinquedos';
@@ -55,6 +56,7 @@ export class Brinquedoteca {
   chega(l: Lugar): void {
     this.larga();
     this.aberta = false;
+    if (BRINQUEDOS.find((b) => b.id === this.quer)?.onde !== l) this.quer = '';
     const f = retratosBrinquedos(this.daqui(l).filter((b) => !this.m.fotos[`br_${b.id}`]));
     if (f.length) this.m.retrata(f);
     this.arruma(l);
@@ -154,6 +156,7 @@ export class Brinquedoteca {
     if (this.palco !== palco) return;
     this.larga();
     m.ocupa(false);
+    if (b.onde === 'quarto') viu(e, `brinquedo_${id}`); else viu(e, 'jogou');
     m.ganha('alegria', 8);
     if (m.umaVez('brinquedo')) m.premio(5, 3); else m.premio(1);
     capi.agir('comemora'); m.som.cuic();
