@@ -10,6 +10,9 @@
   // a página não sabe tremer no iPhone: quem treme é o app
   navigator.vibrate = (ms) => { diz('treme', Number([ms].flat()[0]) || 0); return true; };
 
+  // "Guardar cópia" da Área dos pais: quem abre a folha de compartilhar é o app
+  window.aparelho = { guarda: (nome, texto) => diz('guarda', { nome, texto }) };
+
   // tela grande (iPad): o jogo inteiro cresce junto, até uma vez e meia, para a mão pequena acertar os botões
   let escala = 1;
   const ajusta = () => {

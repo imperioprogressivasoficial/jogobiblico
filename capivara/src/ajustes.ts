@@ -72,13 +72,13 @@ export function telaAjustes(m: { som: Som; fecha(): void; prova(c: Canal): void;
     const l = perfis();
     cartao(`<h2>Área dos pais</h2><p class="menor">Sem anúncios e sem compras. Tudo fica salvo só neste aparelho.${location.hostname.startsWith('appassets.') ? '' : ' No Em dupla não há conversa, e nenhum nome é enviado.'}</p>
       <h3>Jogadores</h3><ul class="jogadores">${!l.length ? '<li><span>Nenhum jogador</span></li>' : l.map((p) => `<li><span>${seguro(p.jogador)}</span><div><button class="ve" data-ve="${p.id}">Ver resumo</button><button data-apaga="${p.id}">Apagar</button></div></li>`).join('')}</ul>
-      ${NO_SITE ? `<h3>Guardar o jogo</h3><p class="menor">Faça uma cópia para não perder nada, ou para continuar em outro celular.</p><div class="lado-a-lado"><button class="acao verde" id="b-copia" ${l.length ? '' : 'disabled'}><span>Guardar cópia</span></button><button class="acao azul" id="b-trazer"><span>Trazer cópia</span></button></div>` : ''}
+      ${GUARDA ? `<h3>Guardar o jogo</h3><p class="menor">Faça uma cópia para não perder nada, ou para continuar em outro celular.</p><div class="lado-a-lado"><button class="acao verde" id="b-copia" ${l.length ? '' : 'disabled'}><span>Guardar cópia</span></button><button class="acao azul" id="b-trazer"><span>Trazer cópia</span></button></div>` : ''}
       <h3>Parar para descansar</h3><div class="abas tempos">${DESCANSOS.map((d) => `<button data-tempo="${d}" aria-selected="${d === opcoes.descanso}">${d ? `${d} min` : 'Nunca'}</button>`).join('')}</div>
       <div class="lado-a-lado"><button class="acao verde" id="b-senha"><span>${temSenha() ? 'Trocar senha' : 'Criar senha'}</span></button><button class="acao azul" id="b-privacidade"><span>Privacidade</span></button></div>${temSenha() ? '<button class="texto" id="b-semsenha">Tirar a senha</button>' : ''}<button class="texto" id="b-creditos">Créditos</button><small>Versão ${__VERSAO__}</small>`, principal);
     j.querySelectorAll<HTMLElement>('[data-apaga]').forEach((b) => { b.onclick = () => { som.toque(); apaga(b.dataset.apaga!); }; });
     j.querySelectorAll<HTMLElement>('[data-ve]').forEach((b) => { b.onclick = () => { som.toque(); const p = l.find((x) => x.id === b.dataset.ve)!; crianca(p.id, p.jogador); }; });
     j.querySelectorAll<HTMLElement>('[data-tempo]').forEach((b) => { b.onclick = () => { som.toque(); mudaOpcao('descanso', Number(b.dataset.tempo)); zeraTempo(); pais(); }; });
-    if (NO_SITE) {
+    if (GUARDA) {
       clica('#b-copia', () => { m.salva(); void guardaCopia().then((ok) => { if (ok) som.faz('confirma'); }); });
       clica('#b-trazer', () => {
         const f = Object.assign(document.createElement('input'), { type: 'file', accept: '.txt,text/plain' });
@@ -101,8 +101,8 @@ export function telaAjustes(m: { som: Som; fecha(): void; prova(c: Canal): void;
     clica('#b-aprende', () => { m.habitos(id, (e) => { e.habitos.on = !liga; }); crianca(id, nome); });
     if (l.length) clica('#b-esquece', () => { m.habitos(id, (e) => { e.habitos = { ...rotinaNova(), on: liga }; }); crianca(id, nome); });
   }
-  /** Guardar uma cópia do jogo num arquivo, e trazer de volta. No aplicativo da loja ainda não aparece: lá não dá para escolher arquivo. */
-  const NO_SITE = location.protocol.startsWith('http') && !location.hostname.startsWith('appassets.');
+  /** Guardar uma cópia do jogo num arquivo, e trazer de volta. Só aparece onde o aparelho sabe guardar arquivo. */
+  const GUARDA = 'aparelho' in window || (location.protocol.startsWith('http') && !location.hostname.startsWith('appassets.'));
   function traga(l: Trazido[]): void {
     if (!l.length) { cartao('<h2>Não deu certo</h2><p>Este arquivo não é uma cópia do Capibara, ou estragou no caminho.</p>', pais); som.nao(); return; }
     const troca = l.filter((p) => p.troca);

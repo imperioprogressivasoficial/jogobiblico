@@ -83,6 +83,8 @@ export async function arquivo(hoje = new Date()): Promise<File> {
 /** Entrega o arquivo: pela folha de compartilhar do celular, ou direto nos downloads. Falso se o adulto desistiu. */
 export async function guarda(): Promise<boolean> {
   const f = await arquivo();
+  const app = (window as { aparelho?: { guarda(nome: string, texto: string): void } }).aparelho; // só dentro dos aplicativos das lojas
+  if (app) { app.guarda(f.name, await f.text()); return true; }
   if (navigator.canShare?.({ files: [f] })) {
     try { await navigator.share({ files: [f], title: 'Cópia do Capibara' }); return true; } catch (e) { if ((e as Error).name === 'AbortError') return false; /* não deu: baixa */ }
   }

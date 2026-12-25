@@ -10,4 +10,5 @@
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
     </style>
+    <string name="naoguardou">Não deu para guardar a cópia. Tente em outra pasta.</string>
 </resources>

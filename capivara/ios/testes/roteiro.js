@@ -54,6 +54,9 @@
     await dorme(1);
     await espera('ir para a cidade', parada);
     await foto('cidade');
+    if (typeof window.aparelho?.guarda !== 'function') throw new Error('o app não sabe guardar a cópia');
+    window.aparelho.guarda('capibara-teste.txt', 'CAPIBARA1:teste'); // tem que abrir a folha de compartilhar
+    await foto('guardar');
     diz('PRONTO');
   })().catch((e) => diz('ERRO ' + e.message));
 })();
