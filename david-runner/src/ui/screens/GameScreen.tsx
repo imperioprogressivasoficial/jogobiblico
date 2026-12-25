@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { audio } from '../../game/AudioManager';
 import type { HudData, PowerType } from '../../game/GameEngine';
 import type { RunStats } from '../../game/ScoreManager';
@@ -9,6 +9,7 @@ import { progression, type RunSummary } from '../../state/ProgressionManager';
 import { Btn, CoinIcon, Progress } from '../components/common';
 import { StoryReader } from '../components/StoryReader';
 import { speak } from '../narrator';
+import { FirstSteps } from '../components/FirstSteps';
 import { DialogueStop, HarpGame } from '../components/StageStops';
 import { nextStage, type StageStop } from '../../data/stages';
 import { CAST, SCENES, STAGE_SCENE } from '../../data/cast';
@@ -24,16 +25,6 @@ const POWER_INFO: Record<PowerType, { icon: string; name: string; color: string 
   shield: { icon: '🛡️', name: 'Escudo da Fé', color: '#4fa3ff' },
 };
 
-const isTouch = typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches;
-
-const HINTS = isTouch
-  ? ['Deslize ⟵ ⟶ para trocar de pista', 'Deslize para cima ↑ para pular', 'Deslize para baixo ↓ para deslizar', 'Pegue 📜 pergaminhos para revelar histórias da Bíblia!']
-  : ['Use ← → ou A / D para trocar de pista', '↑, W ou Espaço para pular', '↓ ou S para deslizar', 'Pegue 📜 pergaminhos para revelar histórias da Bíblia!'];
-const powerHint = () => {
-  const p = progression.equippedPower;
-  return isTouch ? `${p.icon} Toque duas vezes na tela para usar: ${p.name}!` : `${p.icon} Aperte E (ou toque duas vezes) para usar: ${p.name}!`;
-};
-
 export function GameScreen() {
   useProgress();
   const engine = UIManager.engine!;
@@ -41,7 +32,6 @@ export function GameScreen() {
   const [countdown, setCountdown] = useState(0);
   const [powers, setPowers] = useState<HudData['powers']>([]);
   const [banner, setBanner] = useState<{ id: number; text: string } | null>(null);
-  const [hint, setHint] = useState<string | null>(null);
   const [boost, setBoost] = useState<HudData['boost']>({ remaining: 0, total: 1, charges: progression.data.chariot.charges });
   const [reading, setReading] = useState<StoryEpisode | null>(null);
   const readingRef = useRef(false);
@@ -52,12 +42,16 @@ export function GameScreen() {
   const pendingStats = useRef<RunStats | null>(null);
   /** A corrida atual já foi contabilizada (evita contar duas vezes num toque duplo ou no fim da contagem). */
   const settled = useRef(false);
+  /** A corrida terminou com a fase vencida (o resultado comemora em vez de lamentar). */
+  const wonRun = useRef(false);
   const distRef = useRef<HTMLSpanElement>(null);
   const scoreRef = useRef<HTMLSpanElement>(null);
   const coinsRef = useRef<HTMLSpanElement>(null);
   const multRef = useRef<HTMLSpanElement>(null);
   const toastedMissions = useRef(new Set<number>());
   const [runId, setRunId] = useState(0);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const firstRuns = useMemo(() => progression.data.settings.showHints && progression.data.stats.totalRuns < 3, [runId]);
   /** Quiz do modo "Viver a história" segurando o jogo (não é a pausa normal). */
   const storyHold = useRef(false);
 
@@ -94,7 +88,9 @@ export function GameScreen() {
       if (stops && nextStop.current < stops.length && engine.mode === 'playing' && engine.distance >= stops[nextStop.current].at) {
         const st = stops[nextStop.current++];
         storyHold.current = true;
-        engine.pause();
+        engine.hold();
+        setStageIntro(false);
+        setChapter(null);
         setStop(st);
       }
       const chs = UIManager.stageRun?.chapters;
@@ -200,18 +196,6 @@ export function GameScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [engine]);
 
-  // dicas de controle nas primeiras corridas
-  useEffect(() => {
-    const d = progression.data;
-    if (!(d.settings.showHints && d.stats.totalRuns < 3)) return;
-    const timers: number[] = [];
-    HINTS.forEach((h, i) => timers.push(window.setTimeout(() => setHint(h), 400 + i * 2600)));
-    // por último, o Fogo do Céu (fica um pouco mais na tela)
-    timers.push(window.setTimeout(() => setHint(powerHint()), 400 + HINTS.length * 2600));
-    timers.push(window.setTimeout(() => setHint(null), 400 + HINTS.length * 2600 + 4200));
-    return () => timers.forEach((t) => clearTimeout(t));
-  }, [runId]);
-
   // missões concluídas durante a corrida
   useEffect(() => {
     const h = window.setInterval(() => {
@@ -257,6 +241,11 @@ export function GameScreen() {
       return;
     }
     audio.play('ui');
+    // saiu do jogo no meio da contagem: espera a criança voltar em vez de correr sozinho
+    if (document.hidden) {
+      setPhase('paused');
+      return;
+    }
     const h = setTimeout(() => setCountdown((c) => c - 1), 650);
     return () => clearTimeout(h);
   }, [phase, countdown, engine]);
@@ -272,14 +261,15 @@ export function GameScreen() {
     return () => window.removeEventListener('keydown', onKey);
   });
 
-  function finalize(stats: RunStats) {
+  function finalize(stats: RunStats, won = false) {
     if (settled.current) return;
     settled.current = true;
     const s = progression.applyRun(stats);
     progression.setTutorialDone();
+    wonRun.current = won;
     setSummary(s);
     setPhase('results');
-    audio.play('gameover');
+    if (!won) audio.play('gameover');
     audio.playMusic('lobby');
   }
 
@@ -310,6 +300,7 @@ export function GameScreen() {
   }, [phase]);
 
   function pause() {
+    if (engine.mode !== 'playing') return; // já caiu ou já chegou: a próxima tela está vindo
     engine.pause();
     setPhase('paused');
   }
@@ -399,15 +390,12 @@ export function GameScreen() {
       {boostActive && phase === 'playing' && <div className="boost-vignette" aria-hidden="true" />}
 
       {banner && phase === 'playing' && (
-        <div key={banner.id} className="game-banner">
+        <div key={banner.id} className={`game-banner ${boss.on ? 'below-boss' : ''}`}>
           {banner.text}
         </div>
       )}
-      {hint && phase === 'playing' && (
-        <div className="game-hint" data-testid="hint">
-          {hint}
-        </div>
-      )}
+      {/* dicas de controle nas primeiras corridas */}
+      {firstRuns && <FirstSteps key={runId} engine={engine} show={phase === 'playing' && !stop && !boss.on} />}
 
       {phase === 'countdown' && (
         <div className="overlay overlay-clear">
@@ -537,7 +525,7 @@ export function GameScreen() {
           <strong>GOLIAS!</strong>
         </div>
       )}
-      {boss.on && !victory && (
+      {boss.on && !bossIntro && !victory && (
         <div className="boss-hud" data-testid="boss-hud">
           {Array.from({ length: 5 }, (_, i) => (
             <span key={i} className={i < boss.stones ? 'on' : ''} />
@@ -591,7 +579,7 @@ export function GameScreen() {
             <Btn variant={nextStage(stage) ? 'wood' : 'green'} size="lg" testId="stage-continue" onClick={() => {
               const st = pendingStats.current;
               setVictory(null);
-              if (st) finalize(st);
+              if (st) finalize(st, true);
             }}>
               {nextStage(stage) ? 'Ver resultado' : 'Continuar ▶'}
             </Btn>
@@ -600,7 +588,7 @@ export function GameScreen() {
       )}
 
       {/* FIM DE PARTIDA */}
-      {phase === 'results' && summary && <Results summary={summary} onRestart={restart} onMenu={toMenu} onRead={setReading} />}
+      {phase === 'results' && summary && <Results summary={summary} won={wonRun.current ? stage?.title : undefined} onRestart={restart} onMenu={toMenu} onRead={setReading} />}
       {reading && (
         <StoryReader
           story={reading}
@@ -617,11 +605,14 @@ export function GameScreen() {
 
 function Results({
   summary,
+  won,
   onRestart,
   onMenu,
   onRead,
 }: {
   summary: RunSummary;
+  /** Título da fase vencida (sem isso, a corrida acabou num tombo). */
+  won?: string;
   onRestart: () => void;
   onMenu: () => void;
   onRead: (s: StoryEpisode) => void;
@@ -631,7 +622,8 @@ function Results({
   return (
     <div className="overlay overlay-results" data-testid="results-screen">
       <div className="panel panel-results">
-        <h2 className="sign-title">Fim de Corrida</h2>
+        <h2 className="sign-title">{won ? 'Fase vencida!' : 'Fim de Corrida'}</h2>
+        {won && <p className="results-stage">{won}</p>}
         {(summary.isBestScore || summary.isBestDistance) && <div className="new-record">🏆 Novo recorde!</div>}
         <div className="results-score" data-testid="final-score">
           {fmt(st.score)}
