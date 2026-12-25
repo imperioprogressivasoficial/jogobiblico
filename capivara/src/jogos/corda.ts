@@ -80,14 +80,16 @@ class Corda {
   }
 }
 
-export const corda: Jogo = { id: 'corda', nome: 'Pular corda', icone: 'j_corda', cria: (p) => new Pula(p), objeto: figura };
+export const corda: Jogo = { id: 'corda', nome: 'Pular corda', foco: 40, icone: 'j_corda', cria: (p) => new Pula(p), objeto: figura };
 /** A corda enrolada, para a barrinha. */
 function figura(): THREE.Object3D {
   const g = new THREE.Group();
-  const pts = Array.from({ length: 60 }, (_, i) => { const a = (i / 59) * Math.PI * 4 - 0.6; return v3(Math.cos(a) * (0.42 + i * 0.001), Math.sin(a) * 0.42, i * 0.0035); });
-  pts.unshift(v3(0.72, -0.62, 0)); pts.push(v3(0.2, 0.3, 0.24), v3(-0.62, -0.62, 0.26));
-  g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 160, 0.075, 10), mat(0xf0d6a4, 0.8)));
-  [[0.72, -0.62, 0, 0xf2a52b, 0.7], [-0.62, -0.62, 0.26, 0x3f9ad6, -0.7]].forEach(([x, y, z, cor, giro]) => { const c = new THREE.Mesh(new THREE.CapsuleGeometry(0.13, 0.36, 8, 18), mat(cor, 0.45)); c.position.set(x, y - 0.1, z); c.rotation.z = giro; g.add(c); });
+  // corda aberta em U, com os dois cabos em cima
+  const pts = Array.from({ length: 24 }, (_, i) => { const a = Math.PI * (1.12 + (i / 23) * 0.76); return v3(Math.cos(a) * 0.62, 0.1 + Math.sin(a) * 0.72, Math.sin(i) * 0.02); });
+  pts.unshift(v3(-0.5, 0.42, 0)); pts.push(v3(0.5, 0.42, 0));
+  g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 90, 0.085, 12), mat(0xf0d6a4, 0.8)));
+  [[-0.46, 0xe8604c, -0.2], [0.46, 0x3f9ad6, 0.2]].forEach(([x, cor, giro]) => { const c = new THREE.Mesh(new THREE.CapsuleGeometry(0.15, 0.36, 8, 18), mat(cor, 0.45)); c.position.set(x, 0.62, 0); c.rotation.z = giro; g.add(c); });
+  g.rotation.y = 0.35;
   return g;
 }
 

@@ -34,7 +34,7 @@ export interface Partida {
 }
 export interface Dedo { x: number; y: number; apertado: boolean; raio: THREE.Raycaster }
 /** Um joguinho na lista. Para criar outro: um arquivo em `src/jogos`, uma foto em `public/jogos/<id>.webp` e uma linha em `lista.ts`. */
-export interface Jogo { id: string; nome: string; /** Figura da barrinha: um nome de `fotos`... */ icone: string; /** ...ou um objeto 3D, fotografado com o nome `j_<id>`. */ objeto?(): THREE.Object3D; cria(p: Palco): Partida }
+export interface Jogo { id: string; nome: string; /** Altura do rosto na foto (0 a 100), para a capa não cortar. */ foco: number; /** Figura da barrinha: um nome de `fotos`... */ icone: string; /** ...ou um objeto 3D, fotografado com o nome `j_<id>`. */ objeto?(): THREE.Object3D; cria(p: Palco): Partida }
 export interface FichaJogo { e: number[][]; r: number[]; n: Nivel; viu: boolean }
 
 const $ = <T extends HTMLElement>(q: string) => document.querySelector<T>(q)!;
@@ -130,7 +130,7 @@ export function joguinhos(m: Mesa, lista: Jogo[]) {
     const j = $('#janela');
     j.className = 'on brincar';
     j.innerHTML = `<div class="cartao ${parado ? 'parado' : ''}"><button class="redondo fechar" aria-label="Voltar">${I.volta}</button><h2>${x.nome}</h2>
-      <div class="capa"><img src="${foto(x)}" alt="">${f.r[f.n] ? `<span><img src="${m.arte('nivel')}" alt="Recorde">${f.r[f.n]}</span>` : ''}</div>
+      <div class="capa"><img src="${foto(x)}" alt="" style="object-position:50% ${x.foco}%">${f.r[f.n] ? `<span><img src="${m.arte('nivel')}" alt="Recorde">${f.r[f.n]}</span>` : ''}</div>
       <div class="niveis">${NIVEIS.map((n, i) => `<button data-n="${i}" class="n${i} ${i === f.n ? 'ativo' : ''}"><img src="./amigos/${n.de}.webp" alt=""><strong>${n.nome}</strong></button>`).join('')}</div>
       <div class="fases">${Array.from({ length: FASES_POR_NIVEL }, (_, i) => `<button data-f="${i}" class="${i === fase ? 'vez' : ''}" ${i >= abertas ? 'disabled' : ''} aria-label="Fase ${i + 1}"><b>${i + 1}</b><span>${i < abertas ? estrelas(feitas[i] ?? 0) : ''}</span></button>`).join('')}</div>
       <button class="acao verde" id="b-ja"><img src="${m.arte('dividir')}" alt=""><span>Jogar</span></button></div>`;

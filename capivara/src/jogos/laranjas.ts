@@ -34,7 +34,7 @@ function laranjeira(): THREE.Group {
   return arvore;
 }
 
-export const laranjas: Jogo = { id: 'laranjas', nome: 'Laranjas na cesta', icone: 'laranja', cria: (p) => new Colheita(p) };
+export const laranjas: Jogo = { id: 'laranjas', nome: 'Laranjas na cesta', foco: 68, icone: 'laranja', cria: (p) => new Colheita(p) };
 
 export class Colheita implements Partida {
   itens: Cai[] = [];

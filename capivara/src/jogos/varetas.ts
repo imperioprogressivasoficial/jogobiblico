@@ -105,7 +105,7 @@ export function assenta(vs: Vareta[]): void {
 }
 
 export const varetas: Jogo = {
-  id: 'varetas', nome: 'Pega-varetas', icone: 'j_varetas', cria: (p) => new Monte(p),
+  id: 'varetas', nome: 'Pega-varetas', foco: 12, icone: 'j_varetas', cria: (p) => new Monte(p),
   objeto: () => { const g = new THREE.Group(); [3, 0, 2, 1].forEach((t, i) => { const v = vareta(t); v.children[0].scale.set(1, 3, 3); v.rotation.z = 0.25 + i * 0.72; v.position.z = i * 0.16; g.add(v); }); return g; },
 };
 
