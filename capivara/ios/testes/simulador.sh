@@ -12,6 +12,9 @@ trap 'xcrun simctl shutdown "$sim"' EXIT
 xcrun simctl bootstatus "$sim" >/dev/null
 xcrun simctl install "$sim" "$app"
 
+# o iPhone que dobra tem duas telas e às vezes recusa a foto: sem foto o teste continua, porque quem decide é o roteiro
+foto() { xcrun simctl io "$sim" screenshot "$1" || xcrun simctl io "$sim" screenshot --display=internal "$1" || echo "::warning::$aparelho: não deu para fotografar $(basename "$1")"; }
+
 # abre o app e espera o roteiro acabar, fotografando quando ele pede
 rodada() { # $1 = nome da rodada, $2 = o que o roteiro precisa achar: NOVO ou SALVO
   local log="$pasta/$1.log" feitas=" " nome
@@ -21,7 +24,7 @@ rodada() { # $1 = nome da rodada, $2 = o que o roteiro precisa achar: NOVO ou SA
     for nome in $(sed -n 's/^TESTE FOTO //p' "$log"); do
       [[ "$feitas" == *" $nome "* ]] && continue
       sleep 2
-      xcrun simctl io "$sim" screenshot "$pasta/$1-$nome.png"
+      foto "$pasta/$1-$nome.png"
       feitas+="$nome "
     done
     grep -qE '^TESTE (ERRO|PRONTO)' "$log" && break
@@ -29,7 +32,7 @@ rodada() { # $1 = nome da rodada, $2 = o que o roteiro precisa achar: NOVO ou SA
   done
   cat "$log"
   if grep -q '^TESTE ERRO' "$log" || ! grep -q '^TESTE PRONTO' "$log" || ! grep -q "^TESTE $2" "$log"; then
-    xcrun simctl io "$sim" screenshot "$pasta/$1-falhou.png"
+    foto "$pasta/$1-falhou.png"
     echo "::error::$aparelho: a rodada '$1' não passou"
     return 1
   fi
