@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 
 /** Animações curtas, por cima do jeito normal dela. */
-export type Ato = 'danca' | 'gira' | 'palmas' | 'espreguica' | 'boceja' | 'coca' | 'olha' | 'comemora' | 'bebe';
-export const DURA: Record<Ato, number> = { danca: 4.5, gira: 1.25, palmas: 2.0, espreguica: 2.9, boceja: 2.5, coca: 2.0, olha: 3.2, comemora: 1.9, bebe: 4.4 };
+export type Ato = 'danca' | 'gira' | 'palmas' | 'espreguica' | 'boceja' | 'coca' | 'olha' | 'comemora' | 'bebe' | 'abraca' | 'forca' | 'ruge';
+export const DURA: Record<Ato, number> = { danca: 4.5, gira: 1.25, palmas: 2.0, espreguica: 2.9, boceja: 2.5, coca: 2.0, olha: 3.2, comemora: 1.9, bebe: 4.4, abraca: 3.4, forca: 1.5, ruge: 1.7 };
 /** Salto: agacha, sobe, cai. */
 export const SALTO = { agacha: 0.13, ar: 0.44 };
 
@@ -450,6 +450,27 @@ export class Movimento {
       this.gira(r, 'anE', 0, 0, c * 0.2 * f);
       this.gira(a, 'cabeca', 0.05 * f, 0.1 * f, -0.3 * f); this.gira(r, 'cabeca', 0, 0, c * 0.022 * f);
       this.gira(a, 'peito', 0, 0, 0.09 * f); a[E.qx] -= 0.04 * f;
+    } else if (nome === 'abraca') {
+      // os dois braços abrem e fecham em volta do amigo, balançando de leve
+      const abre = suave(0, 0.35, t) * (1 - suave(0.4, 0.8, t));
+      const fecha = suave(0.45, 0.85, t) * suave(0, 0.5, d - t);
+      for (const l of dois) { this.braco(a, l, 1.0 * abre + 0.75 * fecha, 0.3 * abre + 0.95 * fecha, 0.75 * fecha); this.mao(a, l, 0.2 * abre + 0.2 * fecha, 0.5 * fecha); }
+      this.gira(a, 'peito', 0.12 * fecha, 0, Math.sin(t * 3) * 0.08 * fecha);
+      this.gira(a, 'cabeca', -0.04 * fecha, 0, 0.2 * fecha + Math.sin(t * 3 - 0.5) * 0.05 * fecha);
+    } else if (nome === 'forca') {
+      // puxa com o corpo todo para trás
+      const v = Math.sin(t * 9) * 0.05 * f;
+      for (const l of dois) { this.braco(a, l, 0.35 * f, 0.85 * f, 0.75 * f); this.mao(a, l, 0.25 * f, 0.15 * f); }
+      this.gira(a, 'corpo', -0.13 * f, 0, 0); this.gira(a, 'peito', -0.12 * f, 0, 0); this.gira(a, 'cabeca', -0.1 * f, 0, 0);
+      this.gira(r, 'peito', v, 0, v * 0.8); this.gira(r, 'cabeca', 0, 0, -v); a[E.qy] -= 0.05 * f;
+    } else if (nome === 'ruge') {
+      // enche o peito, joga a cabeça e solta
+      const enche = suave(0, 0.35, t) * (1 - suave(0.42, 0.56, t));
+      const solta = suave(0.42, 0.56, t) * suave(0, 0.35, d - t);
+      a[E.estica] += 0.08 * enche; a[E.qy] += 0.05 * enche - 0.03 * solta;
+      this.gira(a, 'peito', -0.2 * enche + 0.16 * solta, 0, 0); this.gira(a, 'cabeca', -0.24 * enche - 0.1 * solta, 0, 0);
+      for (const l of dois) { this.braco(a, l, 0.2 * enche + 0.95 * solta, -0.3 * enche + 0.25 * solta); this.mao(a, l, 0.4 * solta, 0); }
+      this.gira(r, 'cabeca', 0, 0, Math.sin(t * 42) * 0.035 * solta);
     } else if (nome === 'olha') {
       const lado = suave(0.1, 0.45, t) * (1 - suave(1.3, 1.7, t)) - suave(1.4, 1.8, t) * (1 - suave(2.6, 3.1, t));
       this.gira(a, 'cabeca', -0.06 * Math.abs(lado), lado * 0.36, lado * -0.1);

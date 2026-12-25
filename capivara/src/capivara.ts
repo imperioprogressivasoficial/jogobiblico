@@ -3,7 +3,7 @@ import { baixa } from './baixa';
 import { DURA, Movimento, SALTO, type Ato, type Fazendo, type Pose } from './movimento';
 export type { Ato, Pose } from './movimento';
 
-export type Especie = 'capi' | 'ovelha' | 'coelho' | 'leao' | 'jumento';
+export type Especie = 'capi' | 'ovelha' | 'coelho' | 'leao' | 'jumento' | 'tartaruga';
 interface Traco { camadas: number; pelo: number; fio: number; nariz: 'capi' | 'bolinha' | 'fendas'; corNariz: number; orelha: [number, number, number]; olho: [number, number] }
 const TRACOS: Record<Especie, Traco> = {
   capi: { camadas: 15, pelo: 0.05, fio: 78, nariz: 'capi', corNariz: 0x2b1712, orelha: [0.32, 1.72, -0.08], olho: [0.285, 1.475] },
@@ -11,6 +11,7 @@ const TRACOS: Record<Especie, Traco> = {
   coelho: { camadas: 10, pelo: 0.05, fio: 74, nariz: 'bolinha', corNariz: 0xf27f97, orelha: [0.18, 1.8, -0.08], olho: [0.25, 1.47] },
   leao: { camadas: 10, pelo: 0.06, fio: 62, nariz: 'bolinha', corNariz: 0x6b3420, orelha: [0.36, 1.72, 0.02], olho: [0.25, 1.48] },
   jumento: { camadas: 10, pelo: 0.042, fio: 80, nariz: 'fendas', corNariz: 0x4a3735, orelha: [0.28, 1.76, -0.1], olho: [0.27, 1.5] },
+  tartaruga: { camadas: 1, pelo: 0, fio: 80, nariz: 'fendas', corNariz: 0x4d6b35, orelha: [0.3, 1.7, -0.1], olho: [0.265, 1.485] },
 };
 /** Estampas das camisetas (0 = sem roupa). */
 export const ESTAMPAS: Record<string, { n: number; a: number; b: number }> = {
@@ -55,6 +56,8 @@ export class Capivara {
   /** 0..1: quanto está suja, molhada. */
   sujeira = 0;
   molhado = 0;
+  /** Cara de emburrada ou de preocupada, por cima do humor. */
+  careta: '' | 'bravo' | 'aflito' = '';
   /** Para onde olha (-1..1). */
   readonly olhar = new THREE.Vector2();
   /** 0 bebê, 1 jovem, 2 adulta. Muda aos poucos. */
@@ -169,7 +172,7 @@ export class Capivara {
     };
 
     for (let i = 0; i < this.tr.camadas; i++) {
-      const m = new THREE.SkinnedMesh(g, this.material(i / (this.tr.camadas - 1)));
+      const m = new THREE.SkinnedMesh(g, Capivara.pelo(i / Math.max(1, this.tr.camadas - 1), this.uni));
       m.bind(esq, new THREE.Matrix4());
       m.frustumCulled = false;
       m.castShadow = i === 0;
@@ -178,6 +181,7 @@ export class Capivara {
       this.raiz.add(m);
       this.camadas.push(m);
       if (i === 0) this.corpo = m;
+      if (this.especie === 'tartaruga') (m.material as THREE.MeshStandardMaterial).roughness = 0.62;
     }
     // fecha a sola: a malha é aberta embaixo e aparecia vazada quando ela deita
     const sola = new THREE.Mesh(new THREE.CircleGeometry(0.44, 28), new THREE.MeshStandardMaterial({ color: this.especie === 'capi' ? 0x5a3520 : this.tr.corNariz, roughness: 1 }));
@@ -212,10 +216,11 @@ export class Capivara {
   agir(nome: Ato): void { if (this.orando <= 0 && (!this.ato || nome === 'gira')) this.ato = { nome, t: 0 }; }
   get agindo(): boolean { return this.ato !== null; }
 
-  private material(u: number): THREE.Material {
+  /** Uma camada do pelo (0 = pele). O filhotinho usa a mesma. */
+  static pelo(u: number, uni: Record<string, { value: unknown }>): THREE.Material {
     const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, metalness: 0, alphaToCoverage: true });
     m.onBeforeCompile = (s) => {
-      Object.assign(s.uniforms, this.uni, { uL: { value: u } });
+      Object.assign(s.uniforms, uni, { uL: { value: u } });
       s.vertexShader = s.vertexShader
         .replace('#include <common>', '#include <common>\nattribute float aPelo; attribute vec3 aZona; uniform float uL, uMolhado, uPelo, uVeste, uPeso; varying vec3 vRep; varying float vPelo;' + PANO + CORPO)
         .replace(
@@ -339,7 +344,7 @@ export class Capivara {
         this.cilios.push(c);
       }
       poe(olho, x, y, z + 0.022);
-      if (this.especie === 'capi') {
+      {
         const s = new THREE.Group();
         const risca = (r: number, larg: number, alto: number) => new THREE.Mesh(new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(new THREE.Vector3(-larg, -alto, -0.02), new THREE.Vector3(0, alto * 1.5, 0.02), new THREE.Vector3(larg, -alto, -0.02)), 18, r, 10), linha);
         const [fina, grossa] = [risca(0.0125, 0.075, 0.02), risca(0.029, 0.082, 0.016)];
@@ -349,6 +354,8 @@ export class Capivara {
         s.rotation.y = 0.34 * lado;
         poe(s, x, y + 0.2, frente(x, y + 0.2) + 0.028);
         s.userData.y = s.position.y;
+        s.visible = this.especie === 'capi';
+        if (!s.visible) fina.visible = false;
         this.sobrancelhas.push(s);
       }
       this.olhos.push(olho);
@@ -473,6 +480,8 @@ export class Capivara {
   }
   /** Mostra já a idade e o peso certos, sem a passagem devagar. */
   ajusta(): void { this.idadeVista = this.idade; this.pesoVisto = this.peso; this.pula = true; }
+  /** Muda o tom do pelo inteiro (para dois bichos iguais não se confundirem). */
+  tinge(cor: number): void { for (const m of this.camadas) (m.material as THREE.MeshStandardMaterial).color.set(cor); }
   /** Barriga roncando ou balançando. */
   balanca(seg = 0.9): void { this.treme = seg; }
   falar(seg: number): void { this.falando = seg; }
@@ -490,7 +499,8 @@ export class Capivara {
 
   /** Deixa a pose e o rosto prontos na hora (para retratos). */
   assenta(): void { for (let i = 0; i < 14; i++) this.atualizar(0.05); }
-  atualizar(dt: number, andando = 0): void {
+  /** `ritmo`: velocidade das perninhas quando ela corre sem sair do lugar (a pista é que anda). */
+  atualizar(dt: number, andando = 0, ritmo = 0): void {
     this.t += dt;
     const t = this.t;
     const k = (v: number) => 1 - Math.exp(-dt * v);
@@ -537,13 +547,16 @@ export class Capivara {
       else if (nome === 'boceja') { fechado = u > 0.16 && u < 0.68; bocao = Math.sin(Math.min(1, Math.max(0, (u - 0.06) / 0.62)) * Math.PI) * 1.05; }
       else if (nome === 'coca') fechado = u > 0.15 && u < 0.85;
       else if (nome === 'gira') bocao = 0.5;
+      else if (nome === 'ruge') { fechado = u > 0.3 && u < 0.8; bocao = u > 0.26 && u < 0.84 ? 1.25 : 0; }
+      else if (nome === 'abraca') { fechado = u > 0.14 && u < 0.86; bocao = 0.3; }
+      else if (nome === 'forca') fechado = u > 0.15 && u < 0.85;
     }
     f.ato = this.ato;
     const m = this.mov;
     const chao = this.raiz.position;
     const andou = Math.hypot(chao.x - this.antes.x, chao.z - this.antes.y) / this.raiz.scale.x;
     this.antes.set(chao.x, chao.z);
-    if (this.pula) { m.ja(f); this.pula = false; } else if (dt > 0) m.passo(f, dt, andou > 0.6 ? 0 : andou / dt / tam);
+    if (this.pula) { m.ja(f); this.pula = false; } else if (dt > 0) m.passo(f, dt, ritmo || (andou > 0.6 ? 0 : andou / dt / tam));
     const [corpo, cabeca, orE, orD, brE, brD, peE, peD, peito, anE, anD] = this.ossos;
     m.aplica({ corpo, cabeca, orE, orD, brE, brD, peE, peD, peito, anE, anD }, this.pes, tam);
     corpo.position.y += this.assento.y;
@@ -568,13 +581,15 @@ export class Capivara {
       a.scale.y = dorme ? -0.7 : 0.75;
       a.position.y = this.tr.olho[1] - PIVOS[1][1] + (dorme ? 0.03 : -0.035);
     });
-    const alegre = !this.sente && (f.feliz > 0.4 || bocao > 0.3);
-    const bravo = this.sente === 'raiva';
+    const cara = this.sente || this.careta;
+    const alegre = !cara && (f.feliz > 0.4 || bocao > 0.3);
+    const bravo = this.sente === 'raiva' || this.careta === 'bravo';
     const susto = this.sente === 'medo';
     this.sobrancelhas.forEach((s, i) => {
       const l = i ? -1 : 1;
-      const sobe = bravo ? -0.035 : susto ? 0.045 : triste ? 0.012 : alegre ? 0.03 : f.recusa > 0.4 ? -0.02 : this.falando > 0 ? 0.014 * Math.sin(t * 5) : 0;
-      const gira = (bravo ? 0.5 : susto ? -0.26 : triste ? -0.32 : f.recusa > 0.4 ? 0.3 : alegre ? -0.06 : 0) * l;
+      if (this.especie !== 'capi') s.visible = bravo || susto || !!this.careta || this.sente === 'tristeza';
+      const sobe = bravo ? -0.035 : susto ? 0.045 : triste || this.careta ? 0.012 : alegre ? 0.03 : f.recusa > 0.4 ? -0.02 : this.falando > 0 ? 0.014 * Math.sin(t * 5) : 0;
+      const gira = (bravo ? 0.5 : susto ? -0.26 : triste || this.careta ? -0.32 : f.recusa > 0.4 ? 0.3 : alegre ? -0.06 : 0) * l;
       s.position.y += (s.userData.y + sobe - s.position.y) * k(12);
       s.rotation.z += (gira - s.rotation.z) * k(12);
     });
@@ -585,9 +600,9 @@ export class Capivara {
     this.boca.scale.set(0.75 + this.bocaAberta * 0.35, Math.max(0.05, this.bocaAberta), 1);
     this.sorriso.scale.y = 1;
     // com medo, brava ou triste, a boquinha vira para baixo
-    this.sorriso.visible = !this.sente;
-    this.labios.visible = !!this.batom && !this.sente;
-    this.bico.visible = !!this.sente && this.boca.scale.y < 0.12;
+    this.sorriso.visible = !cara;
+    this.labios.visible = !!this.batom && !cara;
+    this.bico.visible = !!cara && this.boca.scale.y < 0.12;
   }
 }
 
