@@ -133,7 +133,12 @@ export class Casinha {
     document.querySelector('#comodos')?.remove();
   }
   /** Fecha tudo na hora (trocou de lugar no meio). */
-  fecha(): void { if (this.aberta) this.saiDaCasa(); this.onde = 'fora'; }
+  fecha(): void {
+    if (this.aberta) this.saiDaCasa();
+    this.onde = 'fora';
+    const j = document.querySelector('#janela.obra');
+    if (j) { j.className = ''; j.innerHTML = ''; }
+  }
   private pronto(): void {
     if (this.aberta) this.saiDaCasa();
     this.m.soCasa(false);

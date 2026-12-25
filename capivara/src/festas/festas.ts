@@ -15,6 +15,7 @@ import { Noel } from './noel';
 import { Obra, alegria, laco, medeHalo, solta3D, tempo } from './obra';
 import { PACOTES, arruma, type Conjunto } from './pecas';
 import { painelTemas } from './painel';
+import { Passante } from './passantes';
 import { Presentes } from './presentes';
 import { CLIMAS, escolha, festaAtual, tema, type Clima, type Festa } from './temas';
 
@@ -102,6 +103,8 @@ export class Festas {
 
   private presentes: Presentes;
   private noel: Noel | null = null;
+  /** Nas outras festas, quem cruza o céu. */
+  private passante: Passante | null = null;
   /** Segundos até ele passar de novo. */
   private esperaNoel = 0;
   private viuNoel = false;
@@ -130,6 +133,7 @@ export class Festas {
     this.nubla(l);
     this.presentes.chega(l);
     this.noel?.para();
+    this.passante?.para();
     this.esperaNoel = FORA(l) ? 3 : 9;
     const { cena, sol, cenarios } = this.m;
     this.ceu.pinta(FORA(l) ? this.luz : null);
@@ -209,6 +213,9 @@ export class Festas {
     for (const g of this.prontos.values()) solta3D(g);
     this.prontos.clear();
     this.presentes.limpa();
+    this.passante?.solta();
+    this.passante = null;
+    this.viuNoel = false;
     if (this.caixa) { solta3D(this.caixa.g); this.caixa = null; }
     this.nota = 0;
   }
@@ -241,7 +248,7 @@ export class Festas {
 
   /** Papai Noel cruza o céu do quintal e da cidade, e lá longe pela janela dos cômodos. */
   private passaNoel(dt: number): void {
-    if (this.festa !== 'natal' || this.parado) { this.noel?.para(); return; }
+    if (this.festa !== 'natal' || this.parado) { this.noel?.para(); this.passaAlguem(dt); return; }
     const m = this.m;
     this.trazNoel();
     if (this.noel!.passando) { if (m.ocupado()) this.noel!.para(); else this.noel!.passo(dt, m.camera()); return; }
@@ -252,6 +259,30 @@ export class Festas {
     m.som.fx('guizos', FORA(this.lugar) ? 0.55 : 0.25);
     this.noel!.sai(FORA(this.lugar) ? { modo: 'fora', alto: this.lugar === 'vila' ? -0.2 : 0.46, sobe: this.lugar === 'vila' ? 0.02 : 0.08 } : { modo: 'janela', v: this.m.cenarios[this.lugar].grupo.getObjectByName('vidro') as THREE.Mesh });
     if (FORA(this.lugar) && !this.viuNoel && !m.capi.ocupada) { this.viuNoel = true; void m.fala('noel'); m.capi.agir('palmas'); }
+  }
+  /** Fora de casa, nas outras festas: a estrela, a pombinha, os passarinhos, o balão ou o aviãozinho. */
+  private passaAlguem(dt: number): void {
+    const [m, f] = [this.m, this.festa];
+    if (!f || f === 'natal' || this.parado || !FORA(this.lugar)) return;
+    if (!this.passante) { this.passante = new Passante(f, (p) => m.faisca(p)); m.cena.add(this.passante.g); }
+    const livre = !m.ocupado() && !document.querySelector('#janela.on, #cortina');
+    if (this.passante.passando) { if (livre) this.passante.passo(dt, m.camera()); else this.passante.para(); return; }
+    if (!livre) return;
+    this.esperaNoel -= dt;
+    if (this.esperaNoel > 0) return;
+    this.esperaNoel = 26;
+    this.passante.sai(this.lugar === 'vila' ? -0.2 : 0.44);
+    this.kit!.canta[0].slice(0, 4).forEach((n, i) => setTimeout(() => m.som.sino(n), i * 260));
+    if (!this.viuNoel && !m.capi.ocupada) { this.viuNoel = true; m.capi.agir('palmas'); }
+  }
+  private tocaPassante(raio: THREE.Raycaster): boolean {
+    if (!FORA(this.lugar) || !this.passante?.toca(raio.ray)) return false;
+    const p = this.passante.g.position.clone();
+    for (let i = 0; i < 9; i++) this.m.faisca(p);
+    this.m.som.brilho();
+    if (this.m.umaVez(`passa_${this.festa}`)) { this.m.ganhaMoedas(10); this.m.surpresa(p, '', '10 moedas!'); if (!this.m.capi.ocupada) this.m.capi.agir('comemora'); }
+    void this.m.fala(`f_${this.festa}`);
+    return true;
   }
   /** No filme de abertura ele cruza o céu durante o passeio de carro. */
   noFilme(b: number, dt: number, cam: THREE.PerspectiveCamera): void {
@@ -310,7 +341,7 @@ export class Festas {
 
   /** Toque num presente fechado: abre. */
   tocaPresente(raio: THREE.Raycaster): boolean {
-    if (this.tocaNoel(raio)) return true;
+    if (this.tocaNoel(raio) || this.tocaPassante(raio)) return true;
     const c = this.presentes.acha(raio.ray, this.lugar);
     if (!c) return false;
     this.presentes.abre(c);
