@@ -1,0 +1,56 @@
+/* Teste no simulador: entra no jogo como uma criança entraria e conta ao Mac o que viu. */
+(() => {
+  const diz = (t) => webkit.messageHandlers.teste.postMessage(t);
+  const dorme = (s) => new Promise((ok) => setTimeout(ok, s * 1000));
+  const espera = async (oque, f, s = 240) => {
+    for (const fim = Date.now() + s * 1000; Date.now() < fim; await dorme(0.25)) { const r = f(); if (r) return r; }
+    throw new Error('demorou demais: ' + oque);
+  };
+  const foto = async (nome) => { diz('FOTO ' + nome); await dorme(10); }; // o Mac fotografa enquanto isso
+  const $ = (s) => document.querySelector(s);
+  const parada = () => !$('#cortina') && !document.body.classList.contains('comecando');
+  addEventListener('error', (e) => diz('ERRO ' + (e.message || e.target?.src || e.target?.href)), true);
+  addEventListener('unhandledrejection', (e) => diz('ERRO ' + e.reason));
+
+  const sons = [];
+  const Som = window.AudioContext;
+  window.AudioContext = class extends Som { constructor(...a) { super(...a); sons.push(this); } };
+
+  if (localStorage.getItem('capivara.perfis')) diz('SALVO');
+  else {
+    diz('NOVO');
+    localStorage.setItem('capivara.perfis', '[{"id":"a","jogador":"Ana"}]');
+    localStorage.setItem('capivara.v1.a', JSON.stringify({ aprendeu: true, nome: 'Pipoca', sexo: 'menina', xp: 400, fome: 70, sede: 60, banho: 90, alegria: 80, sono: 70, moedas: 200, quando: Date.now() }));
+  }
+
+  (async () => {
+    await espera('abrir', () => {
+      if (document.body?.classList.contains('erro')) throw new Error('o jogo mostrou a tela de erro');
+      return document.body?.classList.contains('pronto');
+    });
+    const gl = document.createElement('canvas').getContext('webgl2');
+    const fora = await fetch('https://example.com', { mode: 'no-cors' }).then(() => 'ABERTA', () => 'fechada');
+    diz('DADOS ' + JSON.stringify({
+      tela: [innerWidth, innerHeight, devicePixelRatio], visor: $('meta[name=viewport]').content, webgl2: !!gl,
+      seguro: isSecureContext && !!crypto.subtle, internet: fora, som: sons.map((s) => s.state), abriuEm: Math.round(performance.now()) / 1000,
+    }));
+    if (!gl || fora !== 'fechada' || !isSecureContext) throw new Error('confira a linha DADOS');
+    // o filme do começo tem de rodar sozinho, com som; "Começar" só aparece se o som estiver preso
+    diz((await espera('filme', () => $('#b-pular, #b-comecar, #b-jogar-ja'))).id === 'b-comecar' ? 'AVISO o som pediu um toque' : 'FILME sozinho');
+    await foto('filme');
+    ($('#b-pular') ?? $('#b-comecar'))?.click();
+    await espera('capa', () => { $('#b-pular')?.click(); return $('#b-jogar-ja'); });
+    await foto('capa');
+    $('#b-jogar-ja').click();
+    (await espera('escolher o jogador', () => $('[data-p]'))).click();
+    await espera('entrar em casa', () => parada() && $('nav [data-lugar]'));
+    await dorme(3);
+    diz('SOM ' + sons.map((s) => s.state));
+    await foto('cozinha');
+    $('nav [data-lugar=vila]').click();
+    await dorme(1);
+    await espera('ir para a cidade', parada);
+    await foto('cidade');
+    diz('PRONTO');
+  })().catch((e) => diz('ERRO ' + e.message));
+})();
