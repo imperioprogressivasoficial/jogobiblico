@@ -220,6 +220,7 @@ export async function passagem(tema: Tema, som: Som, fotos: Record<string, strin
     : tema === 'escola' ? lousa(c, som)
     : tema === 'igreja' ? portas(c, som)
     : tema === 'mercado' ? chuva(c, som, 'toldo', f('p_cesta', 'melancia', 'p_carrinho', 'banana', 'cenoura', 'maca', 'bolinho'))
+    : tema === 'atelie' ? chuva(c, som, 'toldo', f('p_carretel', 'p_botao', 'p_tesoura', 'p_novelo', 'p_botao2'), 24)
     : tema === 'jogo' ? chuva(c, som, 'pomar', f('laranja'), 26)
     : chuva(c, som, 'mesa', f('laranja', 'melancia', 'maca', 'bolinho', 'cenoura', 'banana', 'rosquinha', 'picole', 'alface'));
   try {

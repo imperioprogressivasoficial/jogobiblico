@@ -12,18 +12,21 @@ const TRACOS: Record<Especie, Traco> = {
   leao: { camadas: 10, pelo: 0.06, fio: 62, nariz: 'bolinha', corNariz: 0x6b3420, orelha: [0.36, 1.72, 0.02], olho: [0.25, 1.48] },
   jumento: { camadas: 10, pelo: 0.042, fio: 80, nariz: 'fendas', corNariz: 0x4a3735, orelha: [0.28, 1.76, -0.1], olho: [0.27, 1.5] },
 };
-/** Estampas das camisetas (0 = sem roupa). */
-export const ESTAMPAS: Record<string, { n: number; a: number; b: number }> = {
-  listras: { n: 1, a: 0x2f86dd, b: 0xffffff }, bolinhas: { n: 2, a: 0xff6f9f, b: 0xffffff }, coracao: { n: 3, a: 0xffcb3a, b: 0xee3d5a },
-  estrela: { n: 4, a: 0x7a5fe0, b: 0xffd94d }, cruz: { n: 5, a: 0xffffff, b: 0xe0a526 },
-};
-const PANO = /* glsl */ `
-  // 1 dentro da camiseta, 0 fora (tronco e mangas curtas)
-  float pano(vec3 p, vec3 z){ float gola = mix(1.015 - 0.05 * smoothstep(0.0, 0.4, p.z), 1.14, smoothstep(0.36, 0.44, abs(p.x)));
-    float tronco = step(0.33, p.y) * step(p.y, gola); float manga = step(dot(vec3(abs(p.x), p.yz) - vec3(0.5, 0.93, 0.12), vec3(0.79, -0.496, 0.364)), 0.27);
-    return (z.y > 0.62 ? 0.0 : 1.0) * (1.0 - step(0.45, z.z)) * mix(tronco, manga, step(0.4, z.x)); }`;
+/** Onde o pano cobre o corpo. uCorte: até onde vai a manga, altura da barra, abertura da frente; uGola: fundura, largura e jeito da gola. */
+export const PANO = /* glsl */ `
+  uniform vec4 uCorte; uniform vec3 uGola;
+  float noBraco(vec3 p){ return dot(vec3(abs(p.x), p.yz) - vec3(0.5, 0.93, 0.12), vec3(0.79, -0.496, 0.364)); }
+  // distância até a beirada: positiva dentro do pano, negativa fora
+  float panoD(vec3 p, vec3 z){
+    float k = clamp(1.0 - abs(p.x) / uGola.y, 0.0, 1.0); k = uGola.z < 0.5 ? k : uGola.z < 1.5 ? sqrt(1.0 - (1.0 - k) * (1.0 - k)) : smoothstep(0.0, 0.14, k);
+    float gola = mix(1.015 - 0.05 * smoothstep(0.0, 0.4, p.z) - uGola.x * k * smoothstep(0.1, 0.34, p.z), 1.14, smoothstep(0.36, 0.44, abs(p.x)));
+    float d = min(p.y - uCorte.y, gola - p.y);
+    if (uCorte.z > 0.0 && p.z > 0.0) d = min(d, abs(p.x) - uCorte.z - 0.05 * smoothstep(0.5, 0.33, p.y));
+    if (z.x > 0.4) d = uCorte.x - noBraco(p);
+    if (uCorte.x < 0.05) d = min(d, (0.42 - z.x) * 0.3);
+    return min(d, min((0.62 - z.y) * 0.3, (0.45 - z.z) * 0.3)); }`;
 /** Engorda (até 1) ou emagrece (até -1): barriga, costas e bochechas. */
-const CORPO = /* glsl */ `
+export const CORPO = /* glsl */ `
   vec3 gordo(vec3 p, vec3 z, float w){ float g = w * (w > 0.0 ? 0.36 : 0.24);
     float meio = exp(-pow((p.y - 0.58) / 0.34, 2.0)) * (1.0 - clamp(z.x + z.y, 0.0, 1.0));
     float rosto = z.y * exp(-pow((p.y - 1.22) / 0.2, 2.0)) * smoothstep(0.2, 0.46, abs(p.x));
@@ -60,12 +63,11 @@ export class Capivara {
   private readonly tr: Traco;
   private readonly pivos: number[][];
   private camadas: THREE.SkinnedMesh[] = [];
-  private roupa: THREE.SkinnedMesh | null = null;
   private geo!: THREE.BufferGeometry;
   private esq!: THREE.Skeleton;
 
   private ossos: THREE.Bone[] = [];
-  private uni = { uSujo: { value: 0 }, uMolhado: { value: 0 }, uPelo: { value: 0.05 }, uFio: { value: 78 }, uVeste: { value: 0 }, uPeso: { value: 0 } };
+  private uni = { uSujo: { value: 0 }, uMolhado: { value: 0 }, uPelo: { value: 0.05 }, uFio: { value: 78 }, uVeste: { value: 0 }, uPeso: { value: 0 }, uCorte: { value: new THREE.Vector4(0.27, 0.33, 0, 0) }, uGola: { value: new THREE.Vector3(0.02, 0.3, 1) }, uCobre: { value: new THREE.Vector4(9, 0, 0, 0) } };
   private olhos: THREE.Group[] = [];
   private fechados: THREE.Mesh[] = [];
   private sorriso!: THREE.Mesh;
@@ -199,13 +201,17 @@ export class Capivara {
     m.onBeforeCompile = (s) => {
       Object.assign(s.uniforms, this.uni, { uL: { value: u } });
       s.vertexShader = s.vertexShader
-        .replace('#include <common>', '#include <common>\nattribute float aPelo; attribute vec3 aZona; uniform float uL, uMolhado, uPelo, uVeste, uPeso; varying vec3 vRep; varying float vPelo;' + PANO + CORPO)
+        .replace('#include <common>', '#include <common>\nattribute float aPelo; attribute vec3 aZona; uniform float uL, uMolhado, uPelo, uVeste, uPeso; uniform vec4 uCobre; varying vec3 vRep; varying float vPelo;' + PANO + CORPO)
         .replace(
           '#include <begin_vertex>',
           `#include <begin_vertex>
           vRep = position; vPelo = aPelo;
-          float comp = uPelo * aPelo * mix(1.0, 0.35, uMolhado) * (1.0 - uVeste * pano(position, aZona));
-          transformed += gordo(position, aZona, uPeso) + normal * (uL * comp) + vec3(0.0, -0.55, 0.12) * (uL * uL * comp);`,
+          // pelo baixo onde tem roupa; patas e topete encolhem dentro da luva, da bota e do chapéu
+          float pata = max(aZona.x > 0.5 ? smoothstep(uCobre.x - 0.03, uCobre.x + 0.03, noBraco(position)) : 0.0, uCobre.y * smoothstep(0.3, 0.6, aZona.z));
+          float topete = uCobre.z * step(0.9, aZona.y) * smoothstep(1.83, 1.87, position.y) * step(abs(position.x), 0.24);
+          float comp = uPelo * aPelo * mix(1.0, 0.35, uMolhado) * (1.0 - max(max(pata, topete), uVeste * step(0.0, panoD(position, aZona))));
+          transformed.y = mix(transformed.y, min(transformed.y, 1.84), topete);
+          transformed += gordo(position, aZona, uPeso) + normal * (uL * comp - 0.03 * pata) + vec3(0.0, -0.55, 0.12) * (uL * uL * comp);`,
         );
       s.fragmentShader = s.fragmentShader
         .replace(
@@ -250,24 +256,8 @@ export class Capivara {
     return m;
   }
 
-  /** Veste (ou tira) a camiseta: a mesma forma do corpo, um pouco para fora, só na área do pano. */
-  vestir(estampa: string): void {
-    if (this.roupa) this.raiz.remove(this.roupa);
-    this.roupa = null;
-    this.uni.uVeste.value = ESTAMPAS[estampa] ? 1 : 0;
-    if (!ESTAMPAS[estampa]) return;
-    const m = new THREE.SkinnedMesh(this.geo, tecido(estampa, this.uni.uPeso));
-    m.bind(this.esq, new THREE.Matrix4());
-    m.frustumCulled = false;
-    m.castShadow = m.receiveShadow = true;
-    this.raiz.add(m);
-    this.roupa = m;
-  }
-
-  /** Camiseta sozinha, para a foto da lojinha. */
-  molde(estampa: string): THREE.Object3D {
-    return new THREE.Mesh(this.geo, tecido(estampa));
-  }
+  /** O que as roupinhas (vestir.ts) precisam para acompanhar o corpo. */
+  get base() { return { raiz: this.raiz, geo: this.geo, esq: this.esq, ossos: this.ossos, uni: this.uni, pivos: this.pivos }; }
 
   /** Celular mais simples: tira metade das camadas de pelo. */
   aliviar(): void {
@@ -540,36 +530,4 @@ function dobra(g: THREE.BufferGeometry): void {
     const total = l.reduce((s, v) => s + v[1], 0) || 1;
     for (let k = 0; k < 4; k++) { osso.setComponent(i, k, l[k]?.[0] ?? 0); peso.setComponent(i, k, (l[k]?.[1] ?? 0) / total); }
   }
-}
-
-/** Tecido das camisetas, com a estampa desenhada na hora. */
-function tecido(estampa: string, uPeso = { value: 0 }): THREE.Material {
-  const e = ESTAMPAS[estampa];
-  const m = new THREE.MeshStandardMaterial({ roughness: 0.85, side: THREE.DoubleSide, alphaToCoverage: true });
-  m.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, { uPeso, uN: { value: e.n }, uA: { value: new THREE.Color(e.a) }, uB: { value: new THREE.Color(e.b) } });
-    s.vertexShader = s.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute vec3 aZona; uniform float uPeso; varying vec3 vRep; varying vec3 vZona;' + CORPO)
-      .replace('#include <begin_vertex>', `#include <begin_vertex>
-        vRep = position; vZona = aZona;
-        transformed += gordo(position, aZona, uPeso) + normal * (0.034 + 0.02 * max(uPeso, 0.0) + 0.006 * sin(position.y * 26.0 + position.x * 5.0) * smoothstep(0.7, 0.4, position.y));`);
-    s.fragmentShader = s.fragmentShader
-      .replace('#include <common>', `#include <common>
-        uniform float uN; uniform vec3 uA, uB; varying vec3 vRep; varying vec3 vZona;${PANO}`)
-      .replace('#include <color_fragment>', `
-        if (pano(vRep, vZona) < 0.5) discard;
-        vec3 cor = uA; vec2 q = vec2(vRep.x, vRep.y - 0.68); float frente = step(0.0, vRep.z);
-        if (uN < 1.5) cor = mix(uA, uB, smoothstep(0.42, 0.5, abs(fract(vRep.y * 6.2) - 0.5) * 2.0));
-        else if (uN < 2.5) { vec2 g = vec2(atan(vRep.x, vRep.z) * 3.2, vRep.y * 7.0); g.x += step(1.0, mod(g.y, 2.0)) * 0.5; cor = mix(uB, uA, smoothstep(0.22, 0.27, length(fract(g) - 0.5))); }
-        else if (uN < 3.5) { vec2 h = q * 5.4; h.y += 0.15; h.x = abs(h.x); h.y -= 0.62 * sqrt(h.x + 0.001) * 0.9; cor = mix(uB, uA, smoothstep(0.86, 0.92, length(h * vec2(1.0, 1.1)) + (1.0 - frente) * 9.0)); }
-        else if (uN < 4.5) { float an = atan(q.x, q.y); float st = length(q) * (1.0 + 0.0) ; float ra = mix(0.075, 0.18, pow(abs(cos(an * 2.5)), 2.2)); cor = mix(uB, uA, smoothstep(ra, ra + 0.012, st + (1.0 - frente) * 9.0)); }
-        else { float cz = min(max(abs(q.x) - 0.032, abs(q.y + 0.01) - 0.17), max(abs(q.x) - 0.115, abs(q.y - 0.045) - 0.032)); cor = mix(uB, uA, smoothstep(0.0, 0.01, cz + (1.0 - frente) * 9.0)); }
-        float barra = vZona.x > 0.4 ? 0.27 - dot(vec3(abs(vRep.x), vRep.yz) - vec3(0.5, 0.93, 0.12), vec3(0.79, -0.496, 0.364)) : vRep.y - 0.33;
-        vec3 debrum = uN < 1.5 || uN > 4.5 ? mix(uA, vec3(0.05, 0.13, 0.35), uN < 1.5 ? 0.75 : 0.0) : uB;
-        if (uN > 4.5) debrum = uB;
-        cor = mix(debrum, cor, smoothstep(0.035, 0.042, barra));
-        diffuseColor.rgb = cor;`);
-  };
-  m.customProgramCacheKey = () => 'capi-pano';
-  return m;
 }

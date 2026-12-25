@@ -12,12 +12,12 @@ export interface Mesa {
   e: Estado; som: Som; capi: Capivara; cena: THREE.Scene; cam: THREE.PerspectiveCamera; amigos: Capivara[]; fotos: Record<string, string>;
   fala(id: string, quem?: never | string, semBalao?: boolean): Promise<number>;
   premio(xp: number, moedas?: number): void; alegra(q: number): void; coracoes(n: number): void; aviso(t: string): void;
-  vai(l: Lugar): void; passa(troca: () => unknown, l: Lugar): void; onde(): Lugar; bandeja(): void; pinta(): void; salva(): void; fechaJanela(): void; enquadra(): void; trocaCasa(): void; soCasa(sim: boolean): void; ora(): void; abreLoja(): void;
+  vai(l: Lugar): void; passa(troca: () => unknown, l: Lugar): void; onde(): Lugar; bandeja(): void; pinta(): void; salva(): void; fechaJanela(): void; enquadra(): void; trocaCasa(): void; soCasa(sim: boolean): void; ora(): void; abreLoja(): void; criaRoupa(): void; minhasRoupas(): void;
 }
 const $ = <T extends HTMLElement>(q: string) => document.querySelector<T>(q)!;
 const um = <T>(l: readonly T[]) => l[Math.floor(Math.random() * l.length)];
 const mistura = <T>(l: readonly T[]) => l.map((v) => [Math.random(), v] as const).sort((a, b) => a[0] - b[0]).map((x) => x[1]);
-export const NOME_PREDIO: Record<Predio, string> = { casa: 'Casa', igreja: 'Igreja', escola: 'Escola', mercado: 'Mercado' };
+export const NOME_PREDIO: Record<Predio, string> = { casa: 'Casa', igreja: 'Igreja', escola: 'Escola', mercado: 'Mercado', atelie: 'Ateliê' };
 
 /** "Jesus me ama" (William Bradbury, 1862), nos seis sininhos: dó ré mi sol lá dó. */
 const SINOS = [523.25, 587.33, 659.25, 783.99, 880, 1046.5];
@@ -324,7 +324,8 @@ export function passeio(m: Mesa) {
       l === 'vila' ? [['garagem', 'Garagem', 'ouro', garagem], ['obra', 'Minha casa', 'verde', arruma]]
       : l === 'igreja' ? [['historia', 'História', 'verde', historias], ['canta', 'Cantar', 'azul', canta], ['orar', 'Orar', 'ouro', m.ora]]
       : l === 'escola' ? [['conta', '123', 'verde', () => aula('conta')], ['letra', 'ABC', 'azul', () => aula('letra')]]
-      : l === 'mercado' ? [['compras', 'Comprinhas', 'verde', compras], ['roupas', 'Roupas', 'azul', m.abreLoja]] : null;
+      : l === 'mercado' ? [['compras', 'Comprinhas', 'verde', compras], ['roupas', 'Roupas', 'azul', m.abreLoja]]
+      : l === 'atelie' ? [['criar', 'Criar roupa', 'verde', m.criaRoupa], ['minhas', 'Minhas', 'ouro', m.minhasRoupas], ['roupas', 'Loja', 'azul', m.abreLoja]] : null;
     if (!lista) return false;
     b.innerHTML = lista.map(([id, n, c]) => `<button class="acao ${c}" id="b-${id}"><span>${n}</span></button>`).join('');
     for (const [id, , , f] of lista) $(`#b-${id}`).onclick = () => { if (!rota) { som.toque(); f(); } };
@@ -333,5 +334,5 @@ export function passeio(m: Mesa) {
 
   $('#placas').innerHTML = (Object.keys(PREDIOS) as Predio[]).map((p) => `<button data-predio="${p}">${NOME_PREDIO[p]}</button>`).join('');
   document.querySelectorAll<HTMLElement>('#placas button').forEach((b) => { b.onclick = () => segue(b.dataset.predio as Predio); });
-  return { anda, placas, chega, botoes, segue, get editando() { return editando; }, get andando() { return rota !== null; }, amigosDe: AMIGOS };
+  return { anda, placas, chega, botoes, segue, ganhou, get editando() { return editando; }, get andando() { return rota !== null; }, amigosDe: AMIGOS };
 }

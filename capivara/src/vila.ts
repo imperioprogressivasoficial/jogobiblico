@@ -1,6 +1,7 @@
 /** A cidade: prédios, casa da capivara, veículos e o lado de dentro da igreja, da escola e do mercado. */
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import { atelieFora } from './atelie-lugar';
 import { azulejo, desenho, janela, listras, modelo, sala, tacos, type Cenario } from './cenarios';
 import { PAREDES, TELHADOS, type Casa } from './dados';
 
@@ -214,9 +215,9 @@ export function veiculo(id: string): Veiculo {
 }
 
 /* ---------- a rua ---------- */
-export type Predio = 'casa' | 'igreja' | 'escola' | 'mercado';
+export type Predio = 'casa' | 'igreja' | 'escola' | 'mercado' | 'atelie';
 /** Onde fica cada prédio [x, z, altura da plaquinha]. */
-export const PREDIOS: Record<Predio, [number, number, number]> = { casa: [-1.72, 0.2, 2.3], mercado: [1.72, 0.2, 2.0], igreja: [-1.72, -4.3, 3.1], escola: [1.72, -4.3, 2.55] };
+export const PREDIOS: Record<Predio, [number, number, number]> = { casa: [-1.72, 0.2, 2.3], mercado: [1.72, 0.2, 2.0], igreja: [-1.72, -4.3, 3.1], escola: [1.72, -4.3, 2.55], atelie: [0, -7.4, 2.75] };
 
 export function vila(c: Casa): Cenario & { trocaCasa(c: Casa): void; soCasa(sim: boolean): void } {
   const g = new THREE.Group();
@@ -226,7 +227,7 @@ export function vila(c: Casa): Cenario & { trocaCasa(c: Casa): void; soCasa(sim:
   rua(0.96, 40, 0, -8, 0x6f7480, 0.014); rua(40, 1.3, 0, 2.5, 0x6f7480, 0.015); rua(40, 1.3, 0, -2.0, 0x6f7480, 0.015);
   for (let i = 0; i < 17; i++) if (Math.abs(-9 + i * 1.2) > 0.7) for (const z of [2.5, -2.0]) rua(0.5, 0.06, -9.6 + i * 1.2, z, 0xfff3c8, 0.02);
   const outros: THREE.Group[] = [];
-  for (const [p, o] of [['igreja', igrejaFora()], ['escola', escolaFora()], ['mercado', mercadoFora()]] as [Predio, THREE.Group][]) { const [x, z] = PREDIOS[p]; o.position.set(x, 0, z); o.rotation.y = -x * 0.09; g.add(o); outros.push(o); }
+  for (const [p, o] of [['igreja', igrejaFora()], ['escola', escolaFora()], ['mercado', mercadoFora()], ['atelie', atelieFora()]] as [Predio, THREE.Group][]) { const [x, z] = PREDIOS[p]; o.position.set(x, 0, z); o.rotation.y = -x * 0.09; g.add(o); outros.push(o); }
   let minha: THREE.Group | null = null;
   const trocaCasa = (nova: Casa) => {
     if (minha) { g.remove(minha); minha.traverse((o) => { if (o instanceof THREE.Mesh) o.geometry.dispose(); }); }
