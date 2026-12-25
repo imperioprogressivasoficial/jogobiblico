@@ -300,7 +300,11 @@
     "fe_or1": "Bom dia, Papai do Céu! Obrigada por mais um dia. Amém!",
     "fe_or2": "Papai do Céu, obrigada por esta comidinha gostosa. Amém!",
     "fe_or3": "Papai do Céu, me dá coragem. Eu sei que você tá comigo. Amém!",
-    "fe_or4": "Papai do Céu, me abraça bem forte hoje. Amém!"
+    "fe_or4": "Papai do Céu, me abraça bem forte hoje. Amém!",
+    "dupla_espera": "Vou esperar aqui, acenando!",
+    "dupla_oi": "Oba! Que bom que você veio!",
+    "dupla_fruta": "Obrigada pela frutinha!",
+    "dupla_tchau": "Tchau! Foi muito bom brincar!"
   },
   "capim": {
     "comeu3": "Obrigado, Papai do Céu, pela comidinha!",
@@ -346,7 +350,8 @@
     "ed_boa2": "Isso! Obrigado por cuidar de mim!",
     "fe_grato": "Obrigado, Papai do Céu, por tudo isso!",
     "fe_or1": "Bom dia, Papai do Céu! Obrigado por mais um dia. Amém!",
-    "fe_or2": "Papai do Céu, obrigado por esta comidinha gostosa. Amém!"
+    "fe_or2": "Papai do Céu, obrigado por esta comidinha gostosa. Amém!",
+    "dupla_fruta": "Obrigado pela frutinha!"
   },
   "ovelha": {
     "oi": "Oi! Eu sou a Lãzinha!",

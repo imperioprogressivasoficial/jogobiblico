@@ -58,6 +58,8 @@ export class Parque implements Contrato {
   private antes = new Map<Capivara, { p: THREE.Vector3; r: number; s: number }>();
   private dica = 0;
   private hora = -1;
+  /** Jogo em dupla: quem conta as balançadas é src/dupla. */
+  contou: (() => void) | null = null;
 
   constructor(private m: Mesa) {
     const mundo: Mundo = { som: m.som, cam: m.cam, faz: m.faz, conta: () => this.conta() };
@@ -105,8 +107,9 @@ export class Parque implements Contrato {
       return;
     }
     for (const b of Object.values(this.brinq)) b.mede(this.m.capi.tamanho);
-    this.arruma();
     this.luz(new THREE.Vector3(0, 0.8, 0.4), 1.35);
+    if (this.fora) return; // em dupla, src/dupla cuida das duas
+    this.arruma();
     // ela entra correndo pela calçadinha
     const r = this.m.capi.raiz;
     const [x, z, giro] = CASA[0];
@@ -129,7 +132,7 @@ export class Parque implements Contrato {
     document.body.classList.remove('no-brinquedo');
   }
   /** O sol acompanha a brincadeira: a sombra fica nítida e não some. */
-  private luz(p: THREE.Vector3, k: number): void {
+  luz(p: THREE.Vector3, k: number): void {
     const { sol } = this.m;
     sol.target.position.copy(p);
     sol.target.updateMatrixWorld();
@@ -211,7 +214,7 @@ export class Parque implements Contrato {
     if (longe) this.m.passa(comeca); else comeca();
   }
   /** Os brinquedos do fundo: a passagem de folhas já deixa as duas ali do lado. */
-  private perto(b: Base): void {
+  perto(b: Base): void {
     const l = { gangorra: [], balanco: [[-0.7, 2.7, Math.PI], [1.9, -2.4, -1.4]], escorregador: [[-1.6, -3.4, 1.2], [1.7, -3.9, -1.4]], roda: [[-2.9, 1.5, 1.8], [2.9, 1.5, -1.8]] }[b.id];
     [this.m.capi, this.amigo].forEach((c, i) => { const [x, z, r] = l[i]; b.grupo.localToWorld(c.raiz.position.set(x, 0, z)).setY(0); c.raiz.rotation.set(0, r + b.grupo.rotation.y, 0); });
   }
@@ -271,7 +274,8 @@ export class Parque implements Contrato {
 
   private conta(): void {
     const b = this.brincando;
-    if (!b || this.fora) return;
+    if (this.fora) { this.contou?.(); return; }
+    if (!b) return;
     this.n++;
     const { festa } = BRINQUEDOS[b.id];
     this.m.alegra(1.5);
