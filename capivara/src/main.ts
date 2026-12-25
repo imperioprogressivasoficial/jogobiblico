@@ -1624,7 +1624,7 @@ function voaGotas(dt: number): void {
     g.m.position.addScaledVector(g.v, dt);
     // nasce crescendo e some encolhendo, nunca de uma vez
     const cresce = Math.min(1, (g.total - g.vida) / 0.12), some = Math.min(1, g.vida / (g.m.geometry === esfera ? 0.12 : 0.45));
-    g.m.scale.setScalar((g.m.geometry === geoC ? 0.085 : g.tam) * Math.max(0.01, cresce * (2 - cresce) * some));
+    g.m.scale.setScalar((g.m.geometry === geoC ? 0.085 : g.tam) * Math.max(0.01, cresce * cresce * (3 - 2 * cresce) * some));
     if (g.m.geometry === geoE) g.m.rotation.y += dt * 6;
     if (g.m.geometry === geoC) g.m.position.x += Math.sin((g.total - g.vida) * 5.5 + i) * dt * 0.25;
     if (g.vida <= 0) { cena.remove(g.m); gotas.splice(i, 1); }

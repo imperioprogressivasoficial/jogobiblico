@@ -2,6 +2,8 @@
 import * as THREE from 'three';
 import { baixa } from './baixa';
 import { Capivara } from './capivara';
+import { envolve, frenteDe } from './medidas';
+import { pisada } from './movimento';
 
 export type Pet = 'cachorrinho' | 'gatinho' | 'coelhinho' | 'patinho';
 export type Pose = 'pe' | 'senta' | 'deita';
@@ -89,11 +91,10 @@ export class Filhote {
       m.castShadow = i === 0;
       m.receiveShadow = true;
       m.renderOrder = i;
+      envolve(m);
       this.raiz.add(m);
     }
-    const molde = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }));
-    const raio = new THREE.Raycaster();
-    this.rosto((x, y) => { raio.set(new THREE.Vector3(x, y, 3), new THREE.Vector3(0, 0, -1)); return raio.intersectObject(molde)[0]?.point.z ?? 0.4; });
+    this.rosto(frenteDe(g, 0.4));
     for (let i = 0; i < 30; i++) this.atualizar(1 / 30);
     return this;
   }
@@ -246,13 +247,18 @@ export class Filhote {
     for (let i = 0; i < 9; i++) b[i].rotation.set(x[i * 3], x[i * 3 + 1], x[i * 3 + 2]);
     // o que é ritmado entra direto, por cima
     const escala = Math.max(0.05, this.raiz.scale.y);
-    this.fase += dt * Math.min(this.especie === 'coelhinho' ? 9 : 17, Math.max(7, (vel / escala) * 5.2)) * (anda > 0.02 ? 1 : 0);
+    // a passada tem o tamanho do caminho: a patinha no chão recua tanto quanto o corpo avança
+    const [v, perna] = [vel / escala, this.pivos[TE][1]];
+    const cadencia = this.especie === 'coelhinho' ? Math.min(9, Math.max(7, v * 5.2)) : Math.min(22, Math.max(6, (v * 2.7) / perna));
+    const passada = Math.asin(Math.min(0.72, (v * Math.PI) / (2 * cadencia * perna))) * anda;
+    const pisa = (pata: number, meia: number) => { const [ez, ey] = pisada(this.fase / (Math.PI * 2) + meia, 0.5); b[pata].rotation.x -= ez * passada; b[pata].position.y = this.pivos[pata][1] - this.pivos[CORPO][1] + ey * 0.16 * perna * anda; };
+    this.fase += dt * cadencia * (anda > 0.02 ? 1 : 0);
     const s = Math.sin(this.fase);
     let sobe = 0;
     if (anda > 0.02) {
-      if (pato) { b[TE].rotation.x += s * 0.75 * anda; b[TD].rotation.x -= s * 0.75 * anda; b[CORPO].rotation.z += Math.cos(this.fase) * 0.13 * anda; b[CABECA].rotation.z -= Math.cos(this.fase) * 0.09 * anda; b[CABECA].rotation.x += Math.sin(this.fase * 2) * 0.07 * anda; sobe = Math.abs(s) * 0.02 * anda; b[FE].rotation.z += 0.16 * anda; b[FD].rotation.z -= 0.16 * anda; }
+      if (pato) { pisa(TE, 0); pisa(TD, 0.5); b[CORPO].rotation.z += Math.cos(this.fase) * 0.13 * anda; b[CABECA].rotation.z -= Math.cos(this.fase) * 0.09 * anda; b[CABECA].rotation.x += Math.sin(this.fase * 2) * 0.07 * anda; sobe = Math.abs(s) * 0.02 * anda; b[FE].rotation.z += 0.16 * anda; b[FD].rotation.z -= 0.16 * anda; }
       else if (this.especie === 'coelhinho') { const p = Math.max(0, s); sobe = p * 0.17 * anda; b[CORPO].rotation.x += -Math.cos(this.fase) * 0.2 * anda; for (const o of [FE, FD]) b[o].rotation.x += Math.cos(this.fase) * 0.7 * anda; for (const o of [TE, TD]) b[o].rotation.x -= Math.cos(this.fase + 0.4) * 0.8 * anda; b[CABECA].rotation.x += Math.cos(this.fase) * 0.13 * anda; for (const [o, l] of [[ORE, 1], [ORD, -1]]) { b[o].rotation.x -= p * 0.3 * anda; b[o].rotation.z -= p * 0.1 * l * anda; } }
-      else { const p = 0.62 * anda; b[FE].rotation.x += s * p; b[TD].rotation.x += s * p; b[FD].rotation.x -= s * p; b[TE].rotation.x -= s * p; sobe = Math.abs(Math.cos(this.fase)) * 0.028 * anda; b[CORPO].rotation.z += Math.sin(this.fase) * 0.035 * anda; b[CABECA].rotation.x += Math.sin(this.fase * 2) * 0.05 * anda; for (const [o, l] of [[ORE, 1], [ORD, -1]]) b[o].rotation.z += Math.abs(Math.cos(this.fase)) * 0.16 * l * anda * (this.especie === 'cachorrinho' ? 1 : 0.3); }
+      else { pisa(FE, 0); pisa(TD, 0); pisa(FD, 0.5); pisa(TE, 0.5); sobe = Math.abs(Math.cos(this.fase)) * 0.028 * anda; b[CORPO].rotation.z += Math.sin(this.fase) * 0.035 * anda; b[CABECA].rotation.x += Math.sin(this.fase * 2) * 0.05 * anda; for (const [o, l] of [[ORE, 1], [ORD, -1]]) b[o].rotation.z += Math.abs(Math.cos(this.fase)) * 0.16 * l * anda * (this.especie === 'cachorrinho' ? 1 : 0.3); }
     }
     const abana = this.j.abana * (dorme ? 0 : feliz ? 1 : triste ? 0.12 : 0.45 + anda * 0.3);
     this.rabo += dt * (this.especie === 'gatinho' ? 3.2 : feliz ? 17 : 9);

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { baixa } from './baixa';
+import { envolve, frenteDe } from './medidas';
 import { DURA, Movimento, SALTO, type Ato, type Fazendo, type Pose } from './movimento';
 export type { Ato, Pose } from './movimento';
 
@@ -165,13 +166,8 @@ export class Capivara {
 
     // medidas da superfície para encaixar olhos, nariz e boca (malha parada, antes dos ossos)
     const molde = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }));
-    const raio = new THREE.Raycaster();
     this.parada = molde;
-    const frente = (x: number, y: number) => {
-      raio.set(new THREE.Vector3(x, y, 3), new THREE.Vector3(0, 0, -1));
-      const hit = raio.intersectObject(molde)[0];
-      return hit ? hit.point.z : 0.5;
-    };
+    const frente = frenteDe(g);
 
     for (let i = 0; i < this.tr.camadas; i++) {
       const m = new THREE.SkinnedMesh(g, Capivara.pelo(i / Math.max(1, this.tr.camadas - 1), this.uni));
@@ -180,6 +176,7 @@ export class Capivara {
       m.castShadow = i === 0;
       m.receiveShadow = true;
       m.renderOrder = i;
+      envolve(m);
       this.raiz.add(m);
       this.camadas.push(m);
       if (i === 0) this.corpo = m;

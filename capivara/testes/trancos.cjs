@@ -55,22 +55,23 @@ function dentro() {
     for (let k = 0; k < 20; k++) { const i = T.fila.findIndex((x) => x.t <= T.agora); if (i < 0) break; T.fila.splice(i, 1)[0].f(); await 0; }
     for (const f of T.quadros.splice(0)) if (f !== T.laco) f(T.agora); else T.quadros.push(f);
     if (window.__capi.anda) window.__capi.anda(dt); else window.__capi.passo(Math.min(dt, 0.05));
+    for (let k = 0; k < 16; k++) await 0; // o que estava esperando este quadro também conta
+    const conta = real.now() - antes;
     await respira();
     const c = document.querySelector('#cortina');
     if (!c) T.cort = null;
     if (T.g) T.guarda(dt);
-    if (T.m) T.pesa(real.now() - antes, !!c);
+    if (T.m) T.pesa(conta, !!c);
   };
-  /** Desenha de verdade (pequeno) e anota o que este quadro custou e o que ele mandou de novo para a placa de vídeo. */
+  /** Anota quanto este quadro custou de conta e, na primeira vez, desenha um a cada quatro para ver o que vai de novo para a placa de vídeo. */
   T.pesa = (conta, cortina) => {
-    const k = window.__capi, r = k.rend, m = T.m, ult = () => r.info.programs.reduce((a, q) => Math.max(a, q.id), -1), antes = [ult(), r.info.memory.geometries, r.info.memory.textures], a = real.now();
-    r.shadowMap.needsUpdate = true; r.render(k.cena, k.filme()?.cam ?? k.cam); r.getContext().finish();
-    const desenho = real.now() - a, t = +((T.agora - m.de) / 1000).toFixed(2);
+    const k = window.__capi, r = k.rend, m = T.m, t = +((T.agora - m.de) / 1000).toFixed(2);
+    const desenha = m.desenha && m.n++ % 4 === 0, ult = () => r.info.programs.reduce((a, q) => Math.max(a, q.id), -1), antes = [ult(), r.info.memory.geometries, r.info.memory.textures];
+    if (desenha) { r.shadowMap.needsUpdate = true; r.render(k.cena, k.filme()?.cam ?? k.cam); }
     if (cortina) return;
-    m.n++;
     for (const q of r.info.programs) if (q.id > antes[0]) m.programas.push(`${t}s ${q.name}`);
     m.malhas += Math.max(0, r.info.memory.geometries - antes[1]); m.imagens += Math.max(0, r.info.memory.textures - antes[2]);
-    m.conta.push([conta, t]); m.desenho.push([desenho, t]);
+    m.conta.push([conta, t]);
   };
   T.anda = async (s, f) => { const ate = T.agora + s * 1000; while (T.agora < ate - 1) { await T.quadro(); if (f?.()) return true; } return !f; };
   /** Espera algo que depende do navegador (baixar, decifrar) sem o jogo andar sozinho por muito tempo. */
@@ -287,18 +288,19 @@ function dentro() {
     for (let i = 0; i < 2; i++) {
       try {
         if (antes) await antes();
-        await p.evaluate(() => { __T.m = { de: __T.agora, n: 0, programas: [], malhas: 0, imagens: 0, conta: [], desenho: [] }; });
+        if (!i) await p.evaluate(() => { const k = __capi; k.rend.shadowMap.needsUpdate = true; k.rend.render(k.cena, k.cam); }); // o que já está à vista a cortina prepara
+        await p.evaluate((desenha) => { __T.m = { desenha, de: __T.agora, n: 0, programas: [], malhas: 0, imagens: 0, conta: [] }; }, !i);
         await faz();
       } catch (e) { ruim++; console.log('FALHOU', nome, e.message.slice(0, 200)); }
-      vez.push(await p.evaluate(() => { const m = __T.m; __T.m = null; const pior = (l) => l.slice().sort((a, b) => b[0] - a[0])[0] ?? [0, 0], meio = (l) => (l.map((x) => x[0]).sort((a, b) => a - b)[l.length >> 1] ?? 0); return { ...m, conta: [...pior(m.conta), meio(m.conta)], desenho: [...pior(m.desenho), meio(m.desenho)] }; }));
+      vez.push(await p.evaluate(() => { const m = __T.m; __T.m = null; const pior = (l) => l.slice().sort((a, b) => b[0] - a[0])[0] ?? [0, 0], meio = (l) => (l.map((x) => x[0]).sort((a, b) => a - b)[l.length >> 1] ?? 0); return { ...m, conta: [...pior(m.conta), meio(m.conta)] }; }));
     }
     const [a, b] = vez, mal = a.programas.length > 0 || a.conta[0] > Math.max(25, 3 * b.conta[0]);
     if (mal) ruim++;
     const ms = (q) => `${q.conta[0].toFixed(0)} ms aos ${q.conta[1]} s`;
-    console.log(mal ? 'FALHOU' : 'ok    ', nome, `programas ${a.programas.length}/${b.programas.length}, malhas ${a.malhas}/${b.malhas}, imagens ${a.imagens}/${b.imagens}, pior conta ${ms(a)}/${ms(b)}, pior desenho ${a.desenho[0].toFixed(0)}/${b.desenho[0].toFixed(0)} ms (normal ${b.desenho[2].toFixed(0)})`);
+    console.log(mal ? 'FALHOU' : 'ok    ', nome, `programas ${a.programas.length}, malhas ${a.malhas}, imagens ${a.imagens}, pior conta ${ms(a)}, na segunda vez ${ms(b)} (normal ${b.conta[2].toFixed(1)})`);
     if (a.programas.length) console.log(`        ${a.programas.join(', ')}`);
   };
-  if (parte === 'tempo') await p.evaluate(() => { __capi.rend.setPixelRatio(0.25); __capi.desenha(true); });
+  if (parte === 'tempo') await p.evaluate(() => { __capi.rend.setPixelRatio(0.25); __capi.rend.domElement.style.visibility = 'hidden'; __capi.desenha(true); });
   await cenas[parte].faz({ ...J, cena: parte === 'tempo' ? pesa : cena });
   await b.close();
   console.log(parte, ritmo, ruim ? `PROBLEMAS ${ruim} ${JSON.stringify(conta)}` : 'TUDO OK');

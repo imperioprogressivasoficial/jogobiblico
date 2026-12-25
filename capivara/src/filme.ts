@@ -15,7 +15,8 @@ const { clamp, lerp } = THREE.MathUtils;
 const entre = (v: number, a: number, b: number) => clamp((v - a) / (b - a), 0, 1);
 const suave = (v: number, a: number, b: number) => { const x = entre(v, a, b); return x * x * (3 - 2 * x); };
 /** Balanço de mola depois de uma batida: amassa e volta. */
-const mola = (tau: number, forca = 0.3) => (tau < 0 ? 0 : Math.exp(-6.5 * tau) * Math.cos(17 * tau) * forca);
+/** Amassa na batida (em um tiquinho, não de um quadro para o outro) e balança até parar. */
+const mola = (tau: number, forca = 0.3) => { const q = Math.max(0, tau - 0.05); return tau < 0 ? 0 : Math.min(1, tau / 0.05) * Math.exp(-6.5 * q) * Math.cos(17 * q) * forca; };
 
 type Chave = [b: number, px: number, py: number, pz: number, ax: number, ay: number, az: number];
 /** Caminho macio da câmera, passando por todas as marcas. */
@@ -357,8 +358,9 @@ export class Filme {
       o.visible = b >= 12 && q > 0;
       if (!o.visible) continue;
       const k = mola((b - bp) * BATIDA, 0.32);
-      const px = lerp(lado * 3.4, x, q);
-      const pz = lerp(z - 1.2, z, q);
+      const vem = 1 - (1 - q) ** 1.7; // chega ao chão já quase sem andar de lado
+      const px = lerp(lado * 3.4, x, vem);
+      const pz = lerp(z - 1.2, z, vem);
       const corre = q >= 1 ? Math.abs(Math.sin(b * Math.PI)) * 0.13 : 0;
       o.position.set(px, chao(px, pz) + Math.sin(q * Math.PI) * 1.5 + corre, pz);
       o.rotation.set(0, q < 1 ? -lado * 0.9 * (1 - q) + q * Math.PI * 2 : -lado * 0.12, 0);

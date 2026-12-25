@@ -4,6 +4,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { baixa } from '../baixa';
 import { PAIS, PANO, PIVOS, dobra } from '../capivara';
 import { Obra } from '../festas/obra';
+import { envolve, frenteDe } from '../medidas';
 import { DURA, Movimento, SALTO, type Ato, type Fazendo, type Pose } from '../movimento';
 
 export type Raca = 'raposa' | 'panda' | 'preguica' | 'macaco' | 'leao' | 'jumento' | 'coelho' | 'ovelha' | 'tartaruga' | 'capi';
@@ -116,8 +117,7 @@ export function prende(g: THREE.BufferGeometry, osso: number, mexe = 0, centro?:
 export function oficina(f: (o: Obra) => void): THREE.BufferGeometry { const o = new Obra(); f(o); return (o.fecha().children[0] as THREE.Mesh).geometry; }
 
 function fazRosto(tr: Traco, corpo: THREE.BufferGeometry): THREE.BufferGeometry {
-  const molde = new THREE.Mesh(corpo, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide })), raio = new THREE.Raycaster();
-  const frente = (x: number, y: number) => { raio.set(new THREE.Vector3(x, y, 3), new THREE.Vector3(0, 0, -1)); const l: THREE.Intersection[] = []; THREE.Mesh.prototype.raycast.call(molde, raio, l); return l.length ? Math.max(...l.map((h) => h.point.z)) : 0.5; };
+  const frente = frenteDe(corpo);
   const l: THREE.BufferGeometry[] = [], poe = (f: (o: Obra) => void, mexe = 0, c?: [number, number, number]) => l.push(prende(oficina(f), OSSO.cabeca, mexe, c));
   const linha = 0x2b1712;
   for (const s of [1, -1]) {
@@ -243,7 +243,7 @@ export class Bicho {
     const partes = [m.rosto, ...coisas.map((p) => { const q = oficina(p.faz); const c = p.solta && new THREE.Vector3(...p.solta); if (p.pose) { const v = this.naPalma(p.osso, p.pose, parados[p.osso]); q.applyMatrix4(v); c?.applyMatrix4(v); } return prende(q, p.osso, c ? 5 : 0, c?.toArray()); })];
     this.extras = new THREE.SkinnedMesh(mergeGeometries(partes), pecas({ uVivo: this.vivo }));
     partes.slice(1).forEach((p) => p.dispose());
-    for (const o of [this.malha, this.extras]) { o.bind(this.esq, new THREE.Matrix4()); o.frustumCulled = false; o.receiveShadow = true; o.raycast = () => {}; this.raiz.add(o); }
+    for (const o of [this.malha, this.extras]) { o.bind(this.esq, new THREE.Matrix4()); o.frustumCulled = false; o.receiveShadow = true; o.raycast = () => {}; envolve(o); this.raiz.add(o); }
     this.malha.castShadow = true;
     this.extras.renderOrder = 1;
   }

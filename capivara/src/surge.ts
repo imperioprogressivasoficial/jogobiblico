@@ -23,7 +23,7 @@ export function passaSurge(dt: number): void {
   for (const [o, v] of vezes) {
     v.t += dt;
     const k = Math.min(1, v.t / v.dura);
-    if (v.fim) poe(o, v.s, 1 - k * k); else poe(o, v.s, 1 + 2.2 * (k - 1) ** 3 + 1.2 * (k - 1) ** 2);
+    if (v.fim) poe(o, v.s, 1 - k * k * (3 - 2 * k)); else poe(o, v.s, k * k * (3 - 2 * k) + Math.sin(k * Math.PI) * k * 0.2);
     if (k < 1) continue;
     vezes.delete(o);
     if (v.fim) { v.fim(); o.scale.copy(v.s); }

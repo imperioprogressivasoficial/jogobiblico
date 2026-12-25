@@ -203,11 +203,11 @@ export class Colheita implements Partida {
     const antes = capi.raiz.position.x;
     const alvo = this.festa >= 0 ? 0 : this.x;
     // arranca com embalo e freia antes de chegar, em vez de sair voando no mesmo quadro
-    const longe = alvo - antes, quer = Math.sign(longe) * Math.min(9.5, Math.abs(longe) * (11 - Math.abs(m.e.peso) * 4), Math.sqrt(150 * Math.abs(longe)));
-    this.vel += THREE.MathUtils.clamp(quer - this.vel, -110 * dt, 110 * dt);
+    const longe = alvo - antes, quer = Math.sign(longe) * Math.min(9.5, Math.abs(longe) * (11 - Math.abs(m.e.peso) * 4), Math.sqrt(120 * Math.abs(longe)));
+    this.vel += THREE.MathUtils.clamp(quer - this.vel, -80 * dt, 80 * dt);
     capi.raiz.position.x += this.vel * dt;
     capi.raiz.rotation.y += (THREE.MathUtils.clamp(this.vel * 0.15, -0.7, 0.7) - capi.raiz.rotation.y) * puxa(dt, 10);
-    this.quadril += (THREE.MathUtils.clamp(this.vel * 0.6, -1.45, 1.45) - THREE.MathUtils.clamp(this.vel * 0.15, -0.7, 0.7) - this.quadril) * puxa(dt, 14);
+    this.quadril += (THREE.MathUtils.clamp(this.vel * 0.5, -1.25, 1.25) - THREE.MathUtils.clamp(this.vel * 0.15, -0.7, 0.7) - this.quadril) * puxa(dt, 9);
     if (this.salto >= 0) {
       this.salto += dt;
       const q = THREE.MathUtils.clamp((this.salto - 0.12) / 0.42, 0, 1);
@@ -364,11 +364,13 @@ export class Colheita implements Partida {
     m.som.festa();
     this.p.fala('j_encheu');
     // os amigos correm para ver a cesta cheia
-    if (this.visita) { this.visita.sai(); this.visita = null; }
+    const ja = this.visita?.festeja();
+    this.visita = null;
+    if (ja) this.torcida.push(ja);
     (['ovelha', 'coelho'] as const).forEach((id, i) => {
       const c = m.turma.get(id);
-      if (!c) return;
       const l = i ? 1 : -1;
+      if (!c || c === ja?.c || (ja && ja.p.x * l > 0)) return;
       c.raiz.visible = true;
       c.humor = 'feliz';
       const a = new Ator(c, 0.74).poe(l * (this.largura + 1.6), Z_AMIGO, -l * 1.2);
@@ -494,6 +496,14 @@ class Visita {
       if (passou(2.6)) j.p.fala('j_desculpa', 'leao');
       if (this.t > 4) embora();
     }
+  }
+  /** A cesta encheu no meio da visita: larga o que fazia e comemora junto, em vez de sumir. */
+  festeja(): Ator {
+    const { a } = this;
+    a.pose = null; a.c.abrirBoca(0); a.c.olhar.set(0, 0.2);
+    const pula = () => { a.angulo = -this.lado * 0.35; a.c.agir('comemora'); };
+    if (Math.abs(a.p.x - this.x) < 0.1) pula(); else a.vai(this.x, Z_AMIGO, 2.4, pula);
+    return a;
   }
   sai(): void { this.a.larga(); this.a.c.abrirBoca(0); this.a.c.raiz.visible = false; }
 }

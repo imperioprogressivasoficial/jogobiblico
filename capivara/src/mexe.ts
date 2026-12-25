@@ -35,6 +35,8 @@ const sorte = (a: number) => (Math.random() - 0.5) * a;
 export const suave = (x: number) => { const k = THREE.MathUtils.clamp(x, 0, 1); return k * k * (3 - 2 * k); };
 /** Passa um pouquinho do ponto e volta, como mola. */
 export const mola = (x: number) => { const k = THREE.MathUtils.clamp(x, 0, 1); return 1 + 2.2 * (k - 1) ** 3 + 1.2 * (k - 1) ** 2; };
+/** Sai devagar do lugar, passa um tiquinho do ponto e assenta: para o corpo e para o que tem peso. */
+export const embalo = (x: number) => { const k = THREE.MathUtils.clamp(x, 0, 1); return suave(k) + Math.sin(k * Math.PI) * k * k * 0.2; };
 const mat = (color: number, roughness = 0.6, extra: THREE.MeshStandardMaterialParameters = {}) => new THREE.MeshStandardMaterial({ color, roughness, ...extra });
 const caixinha = (l: number, a: number, p: number, m: THREE.Material, r = 0.03) => { const o = new THREE.Mesh(new RoundedBoxGeometry(l, a, p, 3, r), m); o.castShadow = o.receiveShadow = true; return o; };
 
@@ -255,7 +257,7 @@ export class Mexe {
     await this.faz(0.55);
     this.recheio.visible = true;
     som.fx('sopro', 0.35, 0.8);
-    await this.faz(0.8, (k) => { this.porta.rotation.y = -mola(k) * 1.95; });
+    await this.faz(0.8, (k) => { this.porta.rotation.y = -embalo(k) * 1.95; });
     this.solta('brilho', V(-1.95, 1.2, -1.2), 8, 0.05);
     som.brilho();
     p.capi.agir('palmas');
@@ -502,7 +504,7 @@ export class Mexe {
     const { capi, som } = this.p;
     const r = capi.raiz;
     const [y0, g] = [r.position.y, new THREE.Group()];
-    const estrelas = Array.from({ length: 5 }, () => { const e = estrela(); g.add(e); return e; });
+    const estrelas = Array.from({ length: 5 }, () => { const e = estrela(); e.scale.setScalar(0.001); g.add(e); return e; });
     r.add(g); this.soltos.push(g);
     const roda = (t: number, q: number) => {
       const p = capi.topo.getWorldPosition(V());

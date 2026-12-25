@@ -9,6 +9,10 @@ exports.PODE = [
   ['freada', /cabeca|topo|orelha/, /comemora/], // pés batendo no chão na volta de cada pulinho da comemoração
   ['salto', /orelha/, /ruge/], // as orelhas sacodem no rugido
   ['some', /obra/, /castelo/], ['aparece', /obra/, /castelo/], // a torre nasce debaixo do balde e a areia dentro dele
+  ['aparece', /./, /com um toque|^bebe$|esponja|chuveiro/, 0.2], // sai da bandeja debaixo do dedo, já do tamanho da figura
+  ['câmera', /vista/, /filme/], ['aparece', /ela/, /filme/], // cortes do filme de abertura
+  ['', /coberta/, /deita|acorda/], // a coberta abre e fecha rente ao colchão
+  ['aparece', /5a1a1c/, /./], // a boca abre a partir de um risquinho
   ['', /./, /: começa/, 0.2], // aqui o teste entra no joguinho sem a cortina; no jogo de verdade ela está fechada
   ['some', /1b0f0c/, /./], ['aparece', /1b0f0c/, /./], // olho do passarinho e do mascote que pisca
 ];
@@ -244,7 +248,7 @@ exports.tempo = { estado: { banho: 20, sono: 40, xp: 5000 }, faz: async (j) => {
   await cena('chuveiro', async () => { const a = await meio(j, '[data-ferramenta=ducha]'); await dedo(j, [a, [195, 260, 0.4], [160, 250, 0.5], [230, 250, 0.5]]); await anda(2); });
   await cena('escova os dentes', async () => { await j.clica('#b-escovar'); await anda(4); await ev(() => document.querySelector('#b-escovar, .fechar')?.click()); await anda(3); });
   await cena('ora', async () => { await j.clica('#b-orar'); await j.ate(() => document.querySelector('#b-amem'), 14); await anda(1); await ev(() => document.querySelector('#b-amem')?.click()); await anda(4); await ev(() => document.querySelector('#janela.on .fechar')?.click()); await anda(1); }, async () => { await vai('quarto'); await livre(); });
-  await cena('dorme e acorda', async () => { await j.clica('#b-dormir'); await anda(0.6); await ev(() => document.querySelector('#conselho [data-e=outro]')?.click()); await anda(4); await j.clica('#b-dormir'); await anda(5); }, livre);
+  await cena('dorme e acorda', async () => { await j.clica('#b-dormir'); await anda(0.6); await ev(() => document.querySelector('#conselho [data-e=outro]')?.click()); await anda(9); await j.clica('#b-dormir'); await anda(6.5); }, livre);
   await cena('maquiagem', async () => { await j.clica('#b-maquia'); await anda(2.2); await dedo(j, [[160, 380], [220, 390, 0.5], [170, 400, 0.4]]); await anda(1); await ev(() => __capi.camarim.fecha()); await anda(2); }, livre);
   await cena('troca de roupa', async () => { await ev(() => { __capi.e.usa.cabeca = 'coroa'; __capi.e.usa.corpo = 'listras'; __capi.veste(); }); await anda(1.5); await ev(() => { __capi.e.usa = { cabeca: '', corpo: '', rosto: '' }; __capi.veste(); }); await anda(1); }, livre);
   await cena('laguinho', async () => { await j.poe({ sede: 30 }); await j.clica('#b-beber'); await anda(8); }, async () => { await vai('quintal'); await livre(); });
