@@ -10,6 +10,18 @@ export function semMiudos(m: THREE.Mesh, grandes: number): void {
   m.onAfterShadow = () => { g.setDrawRange(0, Infinity); };
 }
 
+/** Aparelho simples: miudezas soltas (raio menor que `r` metros) não fazem sombra. */
+export function semSombraMiuda(raiz: THREE.Object3D, r = 0.2): void {
+  raiz.updateMatrixWorld(true);
+  const t = new THREE.Vector3();
+  raiz.traverse((o) => {
+    const m = o as THREE.Mesh & { isInstancedMesh?: boolean };
+    if (!m.isMesh || !m.castShadow || m.isInstancedMesh) return;
+    if (!m.geometry.boundingSphere) m.geometry.computeBoundingSphere();
+    if (m.geometry.boundingSphere!.radius * Math.max(...m.getWorldScale(t).toArray()) < r) m.castShadow = false;
+  });
+}
+
 /** Põe as peças que passam de `corte` metros na frente e conta quantos triângulos elas têm (0 = nenhuma passa, ou todas passam). */
 export function grandesPrimeiro(l: THREE.BufferGeometry[], corte = 0.13): number {
   const t = new THREE.Vector3(), g: THREE.BufferGeometry[] = [], p: THREE.BufferGeometry[] = [];

@@ -3,6 +3,7 @@ import { Reflector } from 'three/examples/jsm/objects/Reflector.js';
 import { CaixaRedonda as RoundedBoxGeometry } from './leve/caixa';
 import { desenho, listras, sala, tacos, type Cenario } from './cenarios';
 import { massa, metal, pano, type Pano } from './estampas';
+import { economia } from './festas/obra';
 import { bola, chapa, cilindro, F, junta, mistura, poe, sup, torno, tubo, v3, type P3 } from './modela';
 
 /* O ateliê de costura: a casinha na rua, o lado de dentro e as ferramentas. */
@@ -14,7 +15,7 @@ const caixa = (w: number, h: number, d: number, p: P3, r = 0.04) => new RoundedB
 const letreiro = (texto: string, w: number, h: number, cor: string) => new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ roughness: 0.7, transparent: true, map: desenho(512, Math.round((512 * h) / w), 1, 1, (c) => { const H = (512 * h) / w; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = `${H * 0.72}px "Lilita One"`; c.fillStyle = cor; c.fillText(texto, 256, H * 0.54, 486); }) }));
 
 /** Carretel de linha em pé. */
-export function carretel(cor: string, r = 0.1, h = 0.24, longe = false): THREE.Group {
+export function carretel(cor: string, r = 0.1, h = 0.24, longe = economia.leve): THREE.Group {
   const g = new THREE.Group();
   const voltas = Math.round(h / (r * 0.13)), q = longe ? 2 : 4; // na rua, metade dos anéis já mostra a linha enrolada
   malha(g, torno(Array.from({ length: voltas * q + 1 }, (_, i): [number, number] => { const v = i / (voltas * q); return [r * (0.8 + 0.06 * sin(v * PI) + 0.03 * abs(sin(v * voltas * PI))), mistura(-h * 0.38, h * 0.38, v)]; }), { n: longe ? 20 : 30, passo: 1 }), pano({ a: cor, tec: 'cetim' }));
@@ -62,7 +63,7 @@ export function costura(): [string, THREE.Object3D][] {
 }
 function novelo(c: string, r = 0.1): THREE.Group {
   const b = new THREE.Group(); malha(b, bola(r, { n: 26 }), pano({ a: c, tec: 'trico' }));
-  malha(b, junta(Array.from({ length: 9 }, (_, k) => poe(new THREE.TorusGeometry(r * 0.985, r * 0.07, 7, 44), { g: [(k % 3) * 0.24 - 0.24 + ((k / 3) | 0) * 1.05, ((k / 3) | 0) * 1.1, 0] }))), pano({ a: c })); return b;
+  malha(b, junta(Array.from({ length: 9 }, (_, k) => poe(new THREE.TorusGeometry(r * 0.985, r * 0.07, economia.leve ? 4 : 7, economia.leve ? 24 : 44), { g: [(k % 3) * 0.24 - 0.24 + ((k / 3) | 0) * 1.05, ((k / 3) | 0) * 1.1, 0] }))), pano({ a: c })); return b;
 }
 
 /* ---------- na rua ---------- */
@@ -146,8 +147,8 @@ export function atelieDentro(): Cenario & { espelho: Reflector } {
   const panos: Pano[] = [{ a: 'mar', b: 'branco', est: 'bolinhas' }, { a: 'amarelo' }, { a: 'pink', b: 'branco', est: 'coracoes' }, { a: 'azul', b: 'branco', est: 'listras' }, { a: 'lilas', b: 'branco', est: 'flores' }, { a: 'coral' }, { a: 'verde', b: 'creme', est: 'xadrez' }, { a: 'creme', b: 'vermelho', est: 'cerejas' }, { a: 'roxo', b: 'amarelo', est: 'estrelas' }, { a: 'ceu', b: 'branco', est: 'nuvens' }, { a: 'caramelo' }, { a: 'menta', b: 'rosa', est: 'zigue' }, { a: 'vermelho', b: 'branco', est: 'patinhas' }, { a: 'marinho', b: 'amarelo', est: 'luas' }, { a: 'bebe', b: 'pink', est: 'borboletas' }];
   panos.forEach((p, i) => {
     const [x, y] = [-0.56 + (i % 5) * 0.28, [0.31, 0.93, 1.55][(i / 5) | 0]]; const m = pano({ ...p, rep: 1.6 });
-    malha(est, poe(torno([[0, 0.21], [0.03, 0.21], [0.03, 0.215], [0.1, 0.215], [0.128, 0.19], [0.13, 0.15], [0.13, -0.2]], { n: 30, passo: 3, ru: 2, rv: 2 }), { g: [PI / 2, 0, 0], p: [x, y, 0.06] }), m);
-    malha(est, poe(tubo(Array.from({ length: 34 }, (_, k): P3 => { const a = k * 0.42; const q = 0.116 - k * 0.0027; return [cos(a) * q, sin(a) * q, 0]; }), 0.006, { n: 80, l: 5 }), { p: [x, y, 0.276] }), CREME, false);
+    malha(est, poe(torno([[0, 0.21], [0.03, 0.21], [0.03, 0.215], [0.1, 0.215], [0.128, 0.19], [0.13, 0.15], [0.13, -0.2]], { n: economia.leve ? 18 : 30, passo: economia.leve ? 1 : 3, ru: 2, rv: 2 }), { g: [PI / 2, 0, 0], p: [x, y, 0.06] }), m);
+    malha(est, poe(tubo(Array.from({ length: 34 }, (_, k): P3 => { const a = k * 0.42; const q = 0.116 - k * 0.0027; return [cos(a) * q, sin(a) * q, 0]; }), 0.006, { n: economia.leve ? 48 : 80, l: economia.leve ? 3 : 5 }), { p: [x, y, 0.276] }), CREME, false);
     malha(est, cilindro(0.026, 0.026, 0.06, { g: [PI / 2, 0, 0], p: [x, y, 0.27] }), ESCURA, false);
   });
   (['rosa', 'menta', 'amarelo', 'ceu', 'creme'] as string[]).forEach((c, i) => malha(est, caixa(0.52 - (i % 2) * 0.03, 0.082, 0.36, [-0.42 + (i % 2) * 0.012, 2.035 + i * 0.082, 0.03], 0.035), pano({ a: c, rep: 1.4 })));

@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import LETRAS from './letras.json';
 import { casaPadrao } from './dados';
+import { economia } from './festas/obra';
 import { casa, escolaFora, igrejaFora, mercadoFora } from './vila';
 
 export const RAIO = 10;
@@ -57,11 +58,15 @@ class Monte {
 }
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
 const em = (x: number, y: number, z: number, sx = 1, sy = sx, sz = sx) => new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion(), new THREE.Vector3(sx, sy, sz));
-const bola = new THREE.SphereGeometry(1, 14, 10);
-const bolinha = new THREE.SphereGeometry(1, 8, 6);
+let bola = new THREE.SphereGeometry(1, 14, 10);
+let bolinha = new THREE.SphereGeometry(1, 8, 6);
 const tronco = new THREE.CylinderGeometry(0.07, 0.11, 0.7, 8);
-const cone = new THREE.ConeGeometry(1, 1, 14);
-const capim = new THREE.ConeGeometry(0.022, 0.15, 4);
+let cone = new THREE.ConeGeometry(1, 1, 14);
+let capim: THREE.BufferGeometry = new THREE.ConeGeometry(0.022, 0.15, 4);
+/** No aparelho simples as mesmas formas saem com menos lados. */
+function simplifica(): void {
+  bola = new THREE.SphereGeometry(1, 10, 7); bolinha = new THREE.SphereGeometry(1, 6, 4); cone = new THREE.ConeGeometry(1, 1, 9); capim = new THREE.ConeGeometry(0.022, 0.15, 3, 1, true);
+}
 
 function arvore(m: Monte, base: THREE.Matrix4, verde: number, laranjas: boolean, s: () => number): void {
   const p = (g: THREE.BufferGeometry, c: number, l: THREE.Matrix4, k = 0) => m.poe(g, c, base.clone().multiply(l), k);
@@ -103,9 +108,10 @@ export interface Mundinho { giro: THREE.Group; nuvens: THREE.Group }
 /** Fim do passeio: o campo florido onde todos se encontram. */
 export const CAMPO = 3.62;
 export function mundinho(): Mundinho {
+  if (economia.leve) simplifica();
   const s = sorteio(77);
   const giro = new THREE.Group();
-  const terra = new THREE.IcosahedronGeometry(RAIO, 28);
+  const terra = new THREE.IcosahedronGeometry(RAIO, economia.leve ? 20 : 28);
   const tp = terra.attributes.position;
   const cores = new Float32Array(tp.count * 3);
   const [c1, c2, c] = [new THREE.Color(0x5fa544), new THREE.Color(0x80bb55), new THREE.Color()];
@@ -258,7 +264,7 @@ type Traco = [string, ...number[]];
 export interface Letra { o: THREE.Group; x: number }
 /** Letras gordinhas com contorno. A largura total é 1; cada letra gira e estica pela base. */
 export function nome(texto: string): { grupo: THREE.Group; letras: Letra[] } {
-  const L = LETRAS as unknown as Record<string, { largura: number; traco: Traco[] }>;
+  const L = LETRAS as unknown as Record<string, { largura: number; traco: Traco[] }>, q = economia.leve;
   const tons = [0xffc21a, 0xff7d1f, 0xfff6e6];
   const contorno = new THREE.MeshStandardMaterial({ color: 0x5b2f17, roughness: 0.55 });
   const total = [...texto].reduce((s, c) => s + L[c].largura + 0.035, 0);
@@ -275,8 +281,8 @@ export function nome(texto: string): { grupo: THREE.Group; letras: Letra[] } {
     }
     const formas = p.toShapes();
     const meio = L[c].largura / 2;
-    const frente = new THREE.ExtrudeGeometry(formas, { depth: 0.1, bevelSize: 0.03, bevelThickness: 0.05, bevelOffset: -0.022, bevelSegments: 6, curveSegments: 10 }).translate(-meio, 0, 0.1);
-    const fundo = new THREE.ExtrudeGeometry(formas, { depth: 0.13, bevelSize: 0.062, bevelThickness: 0.045, bevelSegments: 5, curveSegments: 10 }).translate(-meio, 0, -0.03);
+    const frente = new THREE.ExtrudeGeometry(formas, { depth: 0.1, bevelSize: 0.03, bevelThickness: 0.05, bevelOffset: -0.022, bevelSegments: q ? 3 : 6, curveSegments: q ? 5 : 10 }).translate(-meio, 0, 0.1);
+    const fundo = new THREE.ExtrudeGeometry(formas, { depth: 0.13, bevelSize: 0.062, bevelThickness: 0.045, bevelSegments: q ? 2 : 5, curveSegments: q ? 5 : 10 }).translate(-meio, 0, -0.03);
     const o = new THREE.Group();
     const a = new THREE.Mesh(frente, new THREE.MeshPhysicalMaterial({ color: tons[i % 3], roughness: 0.42, clearcoat: 0.35, clearcoatRoughness: 0.3, emissive: tons[i % 3], emissiveIntensity: 0.1 }));
     const b = new THREE.Mesh(fundo, contorno);

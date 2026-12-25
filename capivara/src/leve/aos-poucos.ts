@@ -1,7 +1,8 @@
 /** Lugares montados só quando ela chega neles pela primeira vez, com a cortina fechada, e soltos da placa de vídeo quando o aparelho é simples. */
 import * as THREE from 'three';
 import type { Cenario } from '../cenarios';
-import { fatia } from './fatias';
+import { economia } from '../festas/obra';
+import { fatia, semSombraMiuda } from './fatias';
 
 /** Reserva o canto do lugar na cena, vazio. `enche` monta o recheio de uma vez só. */
 export function depois<T extends Cenario>(faz: () => T, vazio: Partial<T> = {}): T & { enche(): void; cheio: boolean } {
@@ -10,6 +11,7 @@ export function depois<T extends Cenario>(faz: () => T, vazio: Partial<T> = {}):
     if (c.cheio) return;
     const { grupo: g, ...resto } = faz();
     fatia(g, 3);
+    if (economia.leve) semSombraMiuda(g);
     grupo.name = g.name;
     Object.assign(grupo.userData, g.userData);
     grupo.add(...g.children.slice());
@@ -53,6 +55,7 @@ export class Faxina {
     for (const o of this.fixos) junta(o, usa);
     const solta = new Set<Peca>();
     for (const o of saem) junta(o, solta);
+    for (const o of saem) o.traverse((x) => (x as THREE.Object3D & { getRenderTarget?(): THREE.WebGLRenderTarget }).getRenderTarget?.().dispose()); // o espelho do ateliê
     let n = 0;
     for (const p of solta) if (!usa.has(p)) { p.dispose(); n++; }
     return n;
