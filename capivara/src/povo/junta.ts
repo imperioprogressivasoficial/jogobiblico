@@ -1,6 +1,8 @@
 /** Junta tudo que está parado num grupo em poucas malhas: a cidade fica igual, com uma fração dos desenhos por quadro. */
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { economia } from '../festas/obra';
+import { grandesPrimeiro, semMiudos } from '../leve/fatias';
 
 /** Tinta única das peças sem desenho: a cor e a aspereza vão em cada ponto. */
 const tinta = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0 });
@@ -50,7 +52,9 @@ export function junta<T extends THREE.Object3D>(raiz: T, fica: (o: THREE.Object3
   olha(raiz);
   for (const x of sai) x.removeFromParent();
   for (const { m, l, faz, pega } of grupos.values()) {
+    const grandes = economia.leve && faz ? grandesPrimeiro(l, 0.2) : 0;
     const x = new THREE.Mesh(l.length > 1 ? mergeGeometries(l) : l[0], m);
+    if (grandes) semMiudos(x, grandes);
     if (l.length > 1) l.forEach((g) => g.dispose());
     x.castShadow = faz; x.receiveShadow = pega; x.name = 'junta';
     raiz.add(x);

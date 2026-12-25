@@ -27,6 +27,7 @@ function vitrine(o: Obra, w: number, h: number, x: number, y: number, z: number)
 
 export function shoppingFora(): THREE.Group {
   const o = new Obra();
+  o.quina = Math.max(o.quina, 0.03); // visto da rua, o arredondado de menos de 3 cm não aparece
   o.em(0, 0, 0, () => {
     // corpo, faixa de cima e degrau
     o.cor(PEDRA, 0.9, 'pedra').cubo(5.7, 0.1, 2.3, 0, 0, 0.12, 0, 0, 0, 0.03);

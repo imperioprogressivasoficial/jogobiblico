@@ -1,6 +1,7 @@
 /** Lugares montados só quando ela chega neles pela primeira vez, com a cortina fechada, e soltos da placa de vídeo quando o aparelho é simples. */
 import * as THREE from 'three';
 import type { Cenario } from '../cenarios';
+import { fatia } from './fatias';
 
 /** Reserva o canto do lugar na cena, vazio. `enche` monta o recheio de uma vez só. */
 export function depois<T extends Cenario>(faz: () => T, vazio: Partial<T> = {}): T & { enche(): void; cheio: boolean } {
@@ -8,6 +9,7 @@ export function depois<T extends Cenario>(faz: () => T, vazio: Partial<T> = {}):
   const c = { ...vazio, grupo, ceu: 0, cheio: false, enche() {
     if (c.cheio) return;
     const { grupo: g, ...resto } = faz();
+    fatia(g, 3);
     grupo.name = g.name;
     Object.assign(grupo.userData, g.userData);
     grupo.add(...g.children.slice());

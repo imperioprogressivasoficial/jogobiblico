@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { CaixaRedonda } from '../leve/caixa';
+import { grandesPrimeiro, semMiudos } from '../leve/fatias';
 
 type P3 = [number, number, number];
 /** Relógio de tudo que balança ou pisca. */
@@ -49,6 +50,19 @@ const luzes = new THREE.ShaderMaterial({
 /** No aparelho fraco (main.ts avisa), o que for montado dali em diante sai com menos lados. */
 export const economia = { leve: false };
 
+/** Bolinha de 12 pontos, para as miudezas do aparelho simples. */
+let molde12: THREE.BufferGeometry | null = null;
+function bolinha(): THREE.BufferGeometry {
+  if (!molde12) {
+    const t = (1 + Math.sqrt(5)) / 2, k = 1 / Math.hypot(1, t);
+    const v = [-1, t, 0, 1, t, 0, -1, -t, 0, 1, -t, 0, 0, -1, t, 0, 1, t, 0, -1, -t, 0, 1, -t, t, 0, -1, t, 0, 1, -t, 0, -1, -t, 0, 1].map((x) => x * k);
+    molde12 = new THREE.BufferGeometry().setIndex([0, 11, 5, 0, 5, 1, 0, 1, 7, 0, 7, 10, 0, 10, 11, 1, 5, 9, 5, 11, 4, 11, 10, 2, 10, 7, 6, 7, 1, 8, 3, 9, 4, 3, 4, 2, 3, 2, 6, 3, 6, 8, 3, 8, 9, 4, 9, 5, 2, 4, 11, 6, 2, 10, 8, 6, 7, 9, 8, 1]);
+    molde12.setAttribute('normal', new THREE.Float32BufferAttribute(v, 3));
+    molde12.setAttribute('position', new THREE.Float32BufferAttribute(v.map((x) => x * 1.1), 3)); // um tico maior, para ocupar o mesmo espaço da redonda
+  }
+  return molde12.clone();
+}
+
 const M = () => new THREE.Matrix4();
 const eul = new THREE.Euler();
 const qua = new THREE.Quaternion();
@@ -71,6 +85,8 @@ export class Obra {
   private semente = 7;
   /** Abaixo de 1, as formas redondas saem com menos lados (peça pequena ou de longe). */
   poupa = economia.leve ? 0.62 : 1;
+  /** Quina até este tanto (em metros) sai reta: de longe ninguém vê o arredondado. */
+  quina = economia.leve ? 0.03 : 0;
   private lados(n: number): number { return Math.max(6, Math.round(n * this.poupa)); }
   /** Barras, tubos e cápsulas só perdem lados no aparelho fraco. */
   private roda(n: number): number { return economia.leve && n > 7 ? Math.max(7, Math.round(n * 0.62)) : n; }
@@ -122,9 +138,13 @@ export class Obra {
     this.partes.push(g);
     return this;
   }
-  bola(r: number, x = 0, y = 0, z = 0, sx = 1, sy = 1, sz = 1, rx = 0, ry = 0, rz = 0, lados = 16): this { lados = this.lados(lados); return this.geo(new THREE.SphereGeometry(r, lados, Math.round(lados * 0.7)), poeM(x, y, z, rx, ry, rz, sx, sy, sz)); }
+  bola(r: number, x = 0, y = 0, z = 0, sx = 1, sy = 1, sz = 1, rx = 0, ry = 0, rz = 0, lados = 16): this {
+    lados = this.lados(lados);
+    if (economia.leve) { const R = r * Math.max(sx, sy, sz); lados = Math.min(lados, R < 0.05 ? 6 : R < 0.09 ? 7 : R < 0.16 ? 9 : 14); if (lados <= 6 && R < 0.5) return this.geo(bolinha().scale(r, r, r), poeM(x, y, z, rx, ry, rz, sx, sy, sz)); }
+    return this.geo(new THREE.SphereGeometry(r, lados, Math.round(lados * 0.7)), poeM(x, y, z, rx, ry, rz, sx, sy, sz));
+  }
   /** `y` é a base da caixa. */
-  cubo(w: number, h: number, d: number, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, r = 0.03): this { r = Math.min(r, w / 2.1, h / 2.1, d / 2.1); return this.geo(new CaixaRedonda(w, h, d, r > 0.045 && !economia.leve ? 2 : 1, r, false), poeM(x, y, z, rx, ry, rz).multiply(M().makeTranslation(0, h / 2, 0)), w > h); }
+  cubo(w: number, h: number, d: number, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, r = 0.03): this { r = Math.min(r, w / 2.1, h / 2.1, d / 2.1); return this.geo(r <= this.quina ? new THREE.BoxGeometry(w, h, d) : new CaixaRedonda(w, h, d, r > 0.045 && !economia.leve ? 2 : 1, r, false), poeM(x, y, z, rx, ry, rz).multiply(M().makeTranslation(0, h / 2, 0)), w > h); }
   tubo(r1: number, r2: number, h: number, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, lados = 16): this { return this.geo(new THREE.CylinderGeometry(r1, r2, h, this.roda(lados)), poeM(x, y, z, rx, ry, rz).multiply(M().makeTranslation(0, h / 2, 0))); }
   capsula(r: number, h: number, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 1): this { return this.geo(new THREE.CapsuleGeometry(r, h, economia.leve ? 2 : 4, this.roda(12)), poeM(x, y, z, rx, ry, rz, sx, sy, sz)); }
   /** Barra arredondada de um ponto a outro. */
@@ -156,7 +176,9 @@ export class Obra {
   fecha(): THREE.Group {
     const g = new THREE.Group();
     if (this.partes.length) {
+      const grandes = economia.leve ? grandesPrimeiro(this.partes) : 0;
       const m = new THREE.Mesh(mergeGeometries(this.partes), mat);
+      if (grandes) semMiudos(m, grandes);
       for (const p of this.partes) p.dispose();
       m.castShadow = m.receiveShadow = true;
       m.name = 'obra';

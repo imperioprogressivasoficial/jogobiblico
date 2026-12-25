@@ -49,6 +49,7 @@ import { porta } from './pais';
 import { lembra, palpite, PERFIS, type Forca } from './forca';
 import { adianta, fotosProntas } from './leve/fotos';
 import { aquece, Faxina } from './leve/aos-poucos';
+import { sombraDoQueAparece } from './leve/fatias';
 import { economia } from './festas/obra';
 import { contaTempo, opcoes, treme, zeraTempo } from './opcoes';
 import './sentir.css';
@@ -693,6 +694,7 @@ function vai(l: Lugar): void {
   semEspuma();
   for (const x of LUGARES) cenarios[x].grupo.visible = x === l;
   if (pronto) faxina?.chega(cenarios[l].grupo, !forca);
+  voltas = 0;
   for (const a of amigos) a.raiz.visible = comAmigos(l);
   cena.background = new THREE.Color(cenarios[l].ceu);
   cena.fog = l === 'quintal' || l === 'parque' || l === 'academia' ? new THREE.Fog(cenarios[l].ceu, 17, 46) : l === 'vila' ? new THREE.Fog(cenarios[l].ceu, 24, 60) : l === 'praia' ? new THREE.Fog(cenarios[l].ceu, 26, 86) : null;
@@ -876,7 +878,7 @@ function cortina(troca: () => unknown, espera = 0, tema: Tema = 'cozinha'): void
   fechando = true;
   // desenha a cena nova por baixo antes de abrir, senão aparecia um pedaço preto
   // na primeira visita, os programas de desenho ficam prontos com a cortina fechada
-  const pronta = async () => { await troca(); if (!semDesenho && !filme) { coberta = true; await aquece(rend, cena, cam).finally(() => { coberta = false; }); } rend.shadowMap.needsUpdate = true; rend.render(cena, filme?.cam ?? cam); };
+  const pronta = async () => { await troca(); voltas = 0; if (!semDesenho && !filme) { coberta = true; await aquece(rend, cena, cam).finally(() => { coberta = false; }); } rend.shadowMap.needsUpdate = true; rend.render(cena, filme?.cam ?? cam); };
   void passagem(tema, som, fotos, e.veiculo, pronta, espera).finally(() => { fechando = false; });
 }
 function abertura(): void {
@@ -1585,7 +1587,9 @@ function voaGotas(dt: number): void {
     if (g.vida <= 0) { cena.remove(g.m); gotas.splice(i, 1); }
   }
 }
+let voltas = 0;
 function passo(dt: number): void {
+  if (!filme && !(voltas++ % 8)) sombraDoQueAparece(cena, cam, sol);
   if (filme) { filme.passo(dt); return; }
   desliza(dt);
   aula.passo(dt);
