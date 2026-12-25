@@ -1,4 +1,5 @@
 /** "Como eu estou": o que ela precisa agora, o que está sentindo e como está crescendo. */
+import { energia } from './academia/energia';
 import { I } from './icones';
 import { EMOCOES, type Emocao } from './emocoes';
 import type { Lugar } from './cenarios';
@@ -42,8 +43,8 @@ export function telaPainel(m: Mundo, aba: Aba = 'agora'): void {
       const prox = FASES[f + 1];
       return `<div class="idades">${FASES.map((_, i) => `<div class="${i === f ? 'agora' : i > f ? 'falta' : ''}"><img src="${m.retratoFase(i)}" alt=""><strong>${m.nomeFase(i)}</strong><span>${i > f ? `Nível ${FASES[i].nivel}` : i === f ? 'Agora' : 'Já fui'}</span></div>`).join('')}</div>
         <p>${prox ? `Estou no nível ${m.nivel()}. Falta chegar no nível ${prox.nivel} para eu crescer de novo.` : `Já cresci tudo! Obrigad${o} por cuidar de mim.`}</p>
-        <div class="balanca"><i style="left:${50 + e.peso * 44}%"></i></div><div class="pesos"><span>Magrinh${o}</span><span>No ponto</span><span>Gordinh${o}</span></div>
-        <p>${q > 0 ? 'Comi demais. Pega laranjas comigo no quintal para gastar!' : q < 0 ? 'Comi de menos. Me dá comidinha na cozinha!' : 'Meu peso está ótimo. Me dá comida só quando eu tiver fome!'}</p>`;
+        <div class="balanca"><i style="left:${3 + energia(e) * 0.94}%"></i></div><div class="pesos"><span>Pouquinha</span><span>Minha energia</span><span>Muita</span></div>
+        <p>${q > 0 ? 'Vamos nos mexer? Na academia da praça eu ganho energia!' : q < 0 ? 'Uma comidinha gostosa na cozinha me dá energia!' : 'Estou com muita energia! Me dá comida só quando eu tiver fome!'}</p>`;
     },
   };
   j.className = 'on';

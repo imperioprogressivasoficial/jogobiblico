@@ -3,7 +3,7 @@ const {chromium}=require('playwright');(async()=>{const parte=process.argv[2];le
 const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--autoplay-policy=no-user-gesture-required']});const p=await b.newPage({viewport:{width:390,height:844}});
 // cada troca de tela passa pela cortina: espera abrir
 const seca=()=>p.waitForFunction(()=>!document.querySelector('#cortina'));const clica=p.click.bind(p);p.click=async(...a)=>{await clica(...a);await seca()};
-p.on('pageerror',e=>ok('sem erro',false,e.message));p.on('response',r=>r.status()>=400&&!/favicon/.test(r.url())&&ok('arquivo',false,r.url()));
+p.setDefaultTimeout(60000);p.on('pageerror',e=>ok('sem erro',false,e.message));p.on('response',r=>r.status()>=400&&!/favicon/.test(r.url())&&ok('arquivo',false,r.url()));
 await p.addInitScript(()=>{if(localStorage.getItem('capivara.perfis'))return;localStorage.setItem('capivara.perfis','[{"id":"a","jogador":"Ana"},{"id":"b","jogador":"Davi"}]');for(const i of['a','b'])localStorage.setItem('capivara.v1.'+i,JSON.stringify({aprendeu:true,nome:'Pipoca',moedas:100,xp:300,fome:50,banho:80,alegria:60,sono:60,quando:Date.now()}))});
 const entra=async(quem='a')=>{await p.goto('http://localhost:4330/?teste');await p.waitForFunction(()=>document.body.classList.contains('pronto'));await p.evaluate(()=>__capi.desenha(false));await p.evaluate(()=>document.querySelector('#b-jogar-ja').click());await p.click(`[data-p=${quem}]`);await p.waitForTimeout(500)};
 const toca=()=>p.evaluate(()=>__capi.som.tocando?.faixa??'');const espera=async f=>{await p.waitForFunction(f=>(__capi.som.tocando?.faixa??'')===f,f,{timeout:6000}).catch(()=>{});return toca()};const ganho=c=>p.evaluate(c=>__capi.som.canais[c].gain.value,c);

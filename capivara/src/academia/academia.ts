@@ -49,11 +49,14 @@ export class Academia {
   private hora = -1;
   private parada = 0;
   private gole: Goles | null = null;
+  /** O que é da academia; o resto (enfeite de festa, presentes) mora no galpão e não vai para a ciclovia. */
+  private meus: Set<THREE.Object3D>;
 
   constructor(private m: Mesa) {
     const mundo: Mundo = { som: m.som, cam: m.cam, faz: m.faz, conta: () => this.conta() };
     this.treino = { esteira: new Esteira(mundo), bici: new Bicicleta(mundo), peso: new Pesinho(mundo) };
     for (const t of Object.values(this.treino)) m.cenario.grupo.add(t.grupo);
+    this.meus = new Set(m.cenario.grupo.children);
     this.guarda();
     addEventListener('pointerdown', (ev) => { if (this.agora && (ev.target as HTMLElement).id === 'tela') this.toca(); });
   }
@@ -88,9 +91,10 @@ export class Academia {
     this.chegando = this.n = 0;
     this.gole?.o.removeFromParent();
     this.gole = null;
+    this.m.som.continuo('corrente', false);
     document.body.classList.remove('no-treino');
   }
-  private cenaDoPasseio(sim: boolean): void { const { galpao, passeio } = this.m.cenario; galpao.visible = !sim; passeio.visible = sim; }
+  private cenaDoPasseio(sim: boolean): void { const { galpao, passeio } = this.m.cenario; galpao.visible = !sim; passeio.visible = sim; for (const x of this.m.cenario.grupo.children) if (!this.meus.has(x)) x.visible = !sim; }
   private luz(p: THREE.Vector3, k: number): void {
     const { sol } = this.m;
     sol.target.position.copy(p);
@@ -99,13 +103,25 @@ export class Academia {
     Object.assign(sol.shadow.camera, { left: -3.6 * k, right: 3.6 * k, top: 3.9 * k, bottom: -3.4 * k, far: 16 * k });
     sol.shadow.camera.updateProjectionMatrix();
   }
+  /** O vão livre da tela, entre as estrelinhas (ou a energia) e os botões. */
+  private vao(): [number, number] {
+    const alto = (x: HTMLElement | null) => { let y = 0; for (let e = x; e; e = e.offsetParent as HTMLElement | null) y += e.offsetTop; return y; };
+    const cima = document.querySelector<HTMLElement>('.estrelinhas') ?? document.querySelector<HTMLElement>('.energia');
+    const baixo = document.querySelector<HTMLElement>('#b-impulso, #bandeja .brinq');
+    const de = cima ? alto(cima) + cima.offsetHeight : 150;
+    // em tela alta sobra lugar para o balão de fala em cima da cabeça
+    return [de + 6 + THREE.MathUtils.clamp(innerHeight - 610, 0, 50), (baixo ? alto(baixo) : innerHeight * 0.7) - 12];
+  }
   enquadra(seg = 0): void {
     const { cam, capi } = this.m;
-    const v = this.agora?.vista() ?? { alvo: new THREE.Vector3(0, 1.3 + 0.75 * capi.tamanho, 0.2), vira: 0, inclina: 0.13, largo: 4.7, alto: 6.4 };
-    const cabe = Math.max(v.alto * 1.42, (v.largo / cam.aspect) * 1.04);
-    const d = cabe / 2 / TAN;
+    const v = this.agora?.vista() ?? { alvo: new THREE.Vector3(0, 0.72 + 0.62 * capi.tamanho, 0.4), vira: 0, inclina: 0.13, largo: 5, alto: 1.5 + 1.3 * capi.tamanho };
+    const [de, ate] = this.vao();
+    // quanto cada pixel vale, para caber na largura e na altura do vão
+    const px = Math.max(v.largo / (innerWidth - 10), v.alto / (ate - de));
+    const d = (px * innerHeight) / 2 / TAN;
+    const folga = ate - de - v.alto / px;
     const alvo = v.alvo.clone();
-    alvo.y -= cabe * (this.agora ? 0.045 : 0.085);
+    alvo.y += (ate - folga * (this.agora ? 0.35 : 0.12) - v.alto / px / 2 - innerHeight / 2) * px;
     this.m.olha(new THREE.Vector3(alvo.x + Math.sin(v.vira) * Math.cos(v.inclina) * d, alvo.y + Math.sin(v.inclina) * d, alvo.z + Math.cos(v.vira) * Math.cos(v.inclina) * d), alvo, seg);
     cam.updateProjectionMatrix();
   }
@@ -114,7 +130,7 @@ export class Academia {
   botoes(l: Lugar): boolean {
     if (l !== 'academia') return false;
     const b = $('#bandeja');
-    const { fotos, som } = this.m;
+    const { fotos } = this.m;
     const barra = `<div class="energia" role="img" aria-label="Energia"><img src="${fotos.a_energia}" alt=""><span>Energia</span><i><u></u></i></div>`;
     if (this.agora) {
       const { id } = this.agora;
@@ -122,13 +138,13 @@ export class Academia {
       const g = $('#b-impulso');
       g.onpointerdown = (ev) => { ev.preventDefault(); this.toca(); };
       g.onclick = (ev) => { if (!ev.detail) this.toca(); };
-      $('#b-desce').onclick = () => { som.toque(); void this.para(); };
+      $('#b-desce').onclick = () => void this.para();
       if (id === 'bici') $('#b-sino').onclick = () => (this.agora as Bicicleta).sino?.();
       this.hora = -1;
     } else {
       b.innerHTML = `${barra}${(Object.keys(TREINOS) as NomeTreino[]).map((id) => `<button class="brinq" data-treino="${id}"><img src="${fotos[`a_${id}`]}" alt="" draggable="false"><span>${TREINOS[id].nome}</span></button>`).join('')}<button class="brinq" id="b-agua"><img src="${fotos.agua}" alt="" draggable="false"><span>Água</span></button>`;
-      b.querySelectorAll<HTMLElement>('[data-treino]').forEach((x) => { x.onclick = () => { som.toque(); this.comeca(x.dataset.treino as NomeTreino); }; });
-      $('#b-agua').onclick = () => { som.toque(); this.bebe(); };
+      b.querySelectorAll<HTMLElement>('[data-treino]').forEach((x) => { x.onclick = () => this.comeca(x.dataset.treino as NomeTreino); });
+      $('#b-agua').onclick = () => this.bebe();
     }
     this.pinta();
     return true;
