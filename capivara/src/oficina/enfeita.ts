@@ -1,6 +1,6 @@
 /** Pintura, adesivos, rodas e enfeites em cima de qualquer veículo da garagem. A tinta e o adesivo são feitos na própria cor da lataria: não pesam nada. */
 import * as THREE from 'three';
-import { Obra, coracao, estrela, laco, pisca } from '../festas/obra';
+import { Obra, coracao, economia, estrela, laco, pisca } from '../festas/obra';
 import { arranjo, bandeirinha } from '../festas/pecas';
 import { veiculo, type Veiculo } from '../vila';
 import type { Estado } from '../dados';
@@ -192,6 +192,8 @@ export function decora<T extends Base>(v: T, id: string, d: Deco): T {
   }
   v.raioRoda = m.rodas[1];
   if (d.enfeite.length) { const g = o.fecha(); meus.push(...pecas(g)); v.obj.add(g); }
+  // no celular simples só o veículo faz sombra: a dos enfeites, pequenininha, pesaria à toa
+  if (economia.leve) v.obj.traverse((x) => { const q = (x as THREE.Mesh).geometry; if (q && meus.includes(q)) x.castShadow = false; });
   v.obj.userData.solta = () => { for (const x of meus) x.dispose(); };
   return v;
 }

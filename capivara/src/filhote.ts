@@ -123,6 +123,7 @@ export class Filhote {
     const n = this.camadas.length, k = Math.min(q, n), quais = new Set(Array.from({ length: k }, (_, i) => Math.round((i * (n - 1)) / Math.max(1, k - 1))));
     this.camadas.forEach((m, i) => { m.visible = quais.has(i); });
   }
+  sombra(sim: boolean): void { if (this.camadas[0]) this.camadas[0].castShadow = sim; }
   /** Ficou em casa: devolve a memória da placa. */
   solta(): void {
     this.raiz.removeFromParent();
