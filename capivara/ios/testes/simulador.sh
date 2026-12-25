@@ -13,7 +13,12 @@ xcrun simctl bootstatus "$sim" >/dev/null
 xcrun simctl install "$sim" "$app"
 
 # o iPhone que dobra tem duas telas e às vezes recusa a foto: sem foto o teste continua, porque quem decide é o roteiro
-foto() { xcrun simctl io "$sim" screenshot "$1" || xcrun simctl io "$sim" screenshot --display=internal "$1" || echo "::warning::$aparelho: não deu para fotografar $(basename "$1")"; }
+foto() {
+  xcrun simctl io "$sim" screenshot "$1" 2>/dev/null && return
+  local tela ok=
+  for tela in 1 3; do xcrun simctl io "$sim" screenshot --display=$tela "${1%.png}-tela$tela.png" 2>/dev/null && ok=1; done
+  [ -n "$ok" ] || echo "::warning::$aparelho: não deu para fotografar $(basename "$1")"
+}
 
 # abre o app e espera o roteiro acabar, fotografando quando ele pede
 rodada() { # $1 = nome da rodada, $2 = o que o roteiro precisa achar: NOVO ou SALVO
