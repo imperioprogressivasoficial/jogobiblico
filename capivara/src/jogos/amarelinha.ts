@@ -9,7 +9,7 @@ const acaso = (a: number, b: number) => a + Math.random() * (b - a);
 /** Casas por linha: 1 = uma casa (um pé só), 2 = duas casas lado a lado (um pé em cada). */
 const RISCOS: Record<number, number[]> = { 3: [1, 1, 1], 4: [1, 2, 1], 5: [1, 1, 2, 1], 6: [1, 2, 1, 2], 7: [1, 2, 1, 2, 1], 8: [1, 1, 2, 1, 2, 1], 10: [1, 2, 1, 2, 1, 2, 1] };
 const CASAS = [[3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 7, 8], [5, 5, 6, 6, 7, 7, 7, 8, 8, 8, 10, 10], [7, 7, 8, 8, 8, 8, 10, 10, 10, 10, 10, 10]];
-const RODADAS = [[2, 3, 2, 3, 3, 4, 3, 4, 3, 4, 5, 4], [3, 4, 3, 4, 3, 4, 5, 4, 5, 6, 4, 5], [3, 4, 3, 4, 5, 6, 3, 4, 5, 6, 6, 6]];
+const RODADAS = [[2, 3, 2, 3, 3, 4, 3, 4, 3, 4, 5, 4], [3, 4, 3, 4, 3, 4, 5, 4, 5, 6, 4, 5], [3, 4, 3, 4, 5, 6, 3, 4, 4, 5, 5, 6]];
 /** Deslizes que ainda valem três e duas estrelas. */
 const CAPRICHO = [[1, 4], [1, 3], [0, 3]];
 /** Quanto tempo ela se equilibra num pé só (0 = o quanto quiser). */
@@ -299,6 +299,7 @@ export class Quadro implements Partida {
     ela.angulo = 0;
     p.ganha(3);
     p.m.brilhos(8); p.m.som.brilho();
+    document.body.classList.add('no-ceu'); // o balão desce, para não tapar o rosto dela
     p.fala('j_ceu');
     this.torcida.forEach((a) => a.c.agir('palmas'));
     p.m.capi.agir('comemora');
@@ -348,6 +349,7 @@ export class Quadro implements Partida {
   private voa(para: THREE.Vector3, dur: number, alt: number, fim: () => void): void { this.voo = { t: 0, dur, de: this.pedra.position.clone(), para, alt, fim }; }
 
   passo(dt: number): number {
+    if (this.linha < this.linhas.length) document.body.classList.remove('no-ceu');
     const { p, ela, pedra: o } = this;
     const { m, nivel } = p;
     this.t += dt;
@@ -429,7 +431,7 @@ export class Quadro implements Partida {
       const c = this.dela;
       const amp = Math.min(this.comp * 0.36, this.lado * [0, 1.35, 1.9][nivel]) * (1 - 0.26 * Math.min(3, this.erros));
       const zm = Math.min(c.z, this.linhas[0][0].z + this.lado * 0.3 - amp);
-      this.mira.position.set(c.x, 0.035, zm + Math.cos(this.t * [0, 2.1, 3][nivel] * (1 + p.fase * 0.015) * (1 - 0.15 * Math.min(3, this.erros))) * amp);
+      this.mira.position.set(c.x, 0.035, zm + Math.cos(this.t * [0, 2.1, 3][nivel] * (1 + p.fase * 0.03) * (1 - 0.15 * Math.min(3, this.erros))) * amp);
       this.mira.scale.setScalar(1 + 0.12 * Math.sin(this.t * 8));
     }
     const ensina = p.primeira ? this.rodada === 0 : nivel === 0 && this.parada > 5;
@@ -450,5 +452,5 @@ export class Quadro implements Partida {
     b.rotation.z = Math.sin(this.p.t * 11) * 0.06;
     if (Math.abs(b.position.x) > this.lado + 1.3) { this.espera = acaso(2.5, 5); this.bichoLinha = -9; b.position.x = -9; }
   }
-  acaba(): void { this.ela.larga(); this.torcida.forEach((a) => a.larga()); this.giz.map!.dispose(); this.giz.dispose(); }
+  acaba(): void { document.body.classList.remove('no-ceu'); this.ela.larga(); this.torcida.forEach((a) => a.larga()); this.giz.map!.dispose(); this.giz.dispose(); }
 }
