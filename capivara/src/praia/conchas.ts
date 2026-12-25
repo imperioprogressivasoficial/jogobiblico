@@ -89,7 +89,7 @@ export class Conchinhas extends Jogo {
   passo(dt: number, t: number): void {
     // a onda chegou no alto: hora de esconder conchas; quando volta, elas aparecem
     if (this.antes < 0.3 && mar.fase >= 0.3) { this.semeia(t); this.m.som.fx('agua1', 0.18, 0.7); }
-    if (mar.fase < this.antes) this.m.som.fx('sopro', 0.2, 0.52);
+    if (mar.fase < this.antes) this.m.som.faz('ondinha');
     this.antes = mar.fase;
     this.falta += dt;
     for (const p of this.pecas) {

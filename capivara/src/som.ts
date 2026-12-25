@@ -1,32 +1,63 @@
 import type { Ajustes } from './ajustes';
-import { ESCALA, GRANDES, MIUDOS, PACOTES, PAUSA, PISO, RODANDO, SONS, type Camada, type Nome } from './sons';
+import { AFINADOS, ESCALA, GRANDES, GRAVACOES, IMPORTANTE, IRMAS, LUGARES, MIUDOS, NA_HORA, OUTRAS, PACOTES, PAUSA, RODANDO, SOLTA, SOLTOS, SONS, type Camada, type Nome } from './sons';
 
 export type Canal = 'musica' | 'efeitos' | 'voz';
 /** Trecho que se repete em cada música, em segundos (medido na gravação). */
 const FAIXAS: Record<string, [number, number]> = {
   casa: [0.3031, 59.383], vila: [0.3004, 64.3], quintal: [0.3122, 51.74], mercado: [0.3, 60.3], escola: [0.3, 32.3],
-  jogo: [0.2867, 45.62], igreja: [0.3, 56.9], quarto: [0.3, 76.3], banho: [0.3, 37.6551],
+  jogo: [0.2867, 45.62], igreja: [0.3, 56.9], quarto: [0.3, 76.3], banho: [0.3, 37.6551], praia: [0.3001, 64.3], academia: [0.2884, 46.74],
 };
 /** Tom de cada música, em semitons a partir do dó (medido na gravação): as notinhas dos efeitos combinam com ela. */
 const TOM: Record<string, number> = { escola: -5, igreja: -5, quarto: -5, mercado: -3, quintal: -3, jogo: -1, banho: -2 };
 /** Quanto cada parte abaixa enquanto alguém fala: música, som de fundo do lugar e efeitos. */
 const FALA = { fundo: 0.3, ar: 0.35, leve: 0.7 };
+/** Celular simples: menos sons juntos e menos coisa guardada na memória. */
+const SIMPLES = (navigator.hardwareConcurrency || 8) <= 4 || ((navigator as { deviceMemory?: number }).deviceMemory ?? 8) <= 3;
 /** Mais que isto de efeitos ao mesmo tempo vira barulho: o mais antigo sai para o novo entrar. */
-const JUNTOS = 24;
+const JUNTOS = SIMPLES ? 16 : 24;
+/** Quantas músicas e quantas falas ficam prontas na memória (a música pesa uns 20 MB). */
+const GUARDA = { musicas: SIMPLES ? 1 : 2, vozes: SIMPLES ? 10 : 24 };
 /** Música em 100% ainda fica abaixo da voz. */
 const TETO: Record<Canal, number> = { musica: 0.3, efeitos: 1, voz: 1 };
+/** Força média de uma fala: as que foram gravadas mais baixo ou mais alto chegam aqui. */
+const FORCA = 0.167;
+/** Tamanho de cada pedacinho da voz que mexe a boca, em segundos. */
+const PEDACO = 0.025;
+
+/** Uma fala pronta: o som, o ajuste de volume dela e o desenho da voz (0 a 1), que abre e fecha a boca. */
+interface Voz { b: AudioBuffer; ganho: number; onda: Float32Array }
+interface Espera { id: string; tom: number; peso: number; ate: number; comeca(): void; fim(d: number): void }
+
+function mede(b: AudioBuffer): Voz {
+  const x = b.getChannelData(0), n = Math.round(b.sampleRate * PEDACO), onda = new Float32Array(Math.ceil(x.length / n));
+  let pico = 0.01, forte = 0, soma = 0, quantos = 0;
+  for (let i = 0; i < onda.length; i++) {
+    let q = 0, k = 0;
+    for (let j = i * n; j < Math.min(x.length, i * n + n); j += 4, k++) { q += x[j] * x[j]; pico = Math.max(pico, Math.abs(x[j])); }
+    forte = Math.max(forte, (onda[i] = Math.sqrt(q / k)));
+  }
+  // o nível é o da fala mesmo, sem contar as pausas
+  for (const v of onda) if (v > forte * 0.1) { soma += v * v; quantos++; }
+  const nivel = Math.sqrt(soma / (quantos || 1)) || FORCA;
+  for (let i = 0; i < onda.length; i++) onda[i] = Math.min(1, onda[i] / (nivel * 1.6));
+  return { b, ganho: Math.min(Math.max(0.5, Math.min(1.8, FORCA / nivel)), 1.3 / pico), onda };
+}
 
 /** Efeitos gravados (a tabela está em sons.ts), som de fundo, vozes e a música de cada lugar. */
 export class Som {
   private ctx: AudioContext | null = null;
   private canais!: Record<Canal, GainNode>;
+  /** O último botão antes do alto-falante: sobe devagar quando o app volta para a tela. */
+  private saida!: GainNode;
   /** Abaixa a música enquanto alguém fala. */
   private fundo!: GainNode;
   /** Som de fundo do lugar e os outros efeitos: os dois abaixam na hora da fala. */
   private ar!: GainNode;
   private leve!: GainNode;
+  /** Onde ela está, e a música de lá. */
+  private onde = '';
   private faixa = '';
-  private tocando: { faixa: string; fonte: AudioBufferSourceNode; ganho: GainNode } | null = null;
+  private tocando: { faixa: string; fonte: AudioBufferSourceNode; ganho: GainNode; desde: number; de: number } | null = null;
   private pedido = 0;
   /** Hora em que a música começou, para o filme de abertura seguir o compasso. */
   private desde = -1;
@@ -34,69 +65,186 @@ export class Som {
   private realce = 1;
   private calada = false;
   private parado = false;
-  private vozes = new Map<string, Promise<AudioBuffer>>();
-  private falando: AudioBufferSourceNode | null = null;
   private gravados = new Map<string, AudioBuffer | Promise<AudioBuffer>>();
 
   constructor(readonly ajustes: Ajustes) {}
 
-  destravar(): void {
-    if (!this.ctx) {
-      const c = (this.ctx = new AudioContext());
-      const novo = (para: AudioNode) => { const g = c.createGain(); g.connect(para); return g; };
-      // trava de segurança: mesmo com tudo tocando junto, o som não estoura
-      const trava = c.createDynamicsCompressor();
-      Object.entries({ threshold: -8, knee: 6, ratio: 12, attack: 0.003, release: 0.2 }).forEach(([k, v]) => { (trava[k as 'ratio'] as AudioParam).value = v; });
-      trava.connect(c.destination);
-      this.canais = { musica: novo(trava), efeitos: novo(trava), voz: novo(trava) };
-      this.fundo = novo(this.canais.musica);
-      this.ar = novo(this.canais.efeitos);
-      this.leve = novo(this.canais.efeitos);
-      this.regula();
-      setTimeout(() => { this.pacote(''); this.pacote(this.faixa); }, 1200);
-    }
-    if (this.ctx.state !== 'running') { this.acordou = performance.now(); void this.ctx.resume().then(() => this.ambiente()); }
-    void this.troca();
+  /* ---------- ligar, desligar e volumes ---------- */
+  private liga(): void {
+    const c = (this.ctx = new AudioContext({ latencyHint: SIMPLES ? 'balanced' : 'interactive' }));
+    const novo = (para: AudioNode, v = 1) => { const g = c.createGain(); g.gain.value = v; g.connect(para); return g; };
+    this.rampas = new WeakMap();
+    // no fim da linha: a trava segura os picos, e o teto dobra macio o que ainda passar (nunca acima de -1,5 dB)
+    this.saida = novo(c.destination);
+    const teto = c.createWaveShaper();
+    const y = new Float32Array(4097);
+    for (let i = 0; i < y.length; i++) { const x = (i / 2048 - 1) * 2, a = Math.abs(x); y[i] = Math.sign(x) * (a < 0.7 ? a : 0.7 + 0.14 * Math.tanh((a - 0.7) / 0.14)); }
+    teto.curve = y;
+    teto.connect(this.saida);
+    const trava = c.createDynamicsCompressor();
+    Object.entries({ threshold: -9, knee: 6, ratio: 14, attack: 0.002, release: 0.22 }).forEach(([k, v]) => { (trava[k as 'ratio'] as AudioParam).value = v; });
+    // a trava aumenta tudo uns 4 dB por conta própria: aqui volta quase ao normal (o teto lê até o dobro, por isso a metade)
+    trava.connect(novo(teto, 0.5 * 0.76));
+    this.canais = { musica: novo(trava, 0), efeitos: novo(trava, 0), voz: novo(trava, 0) };
+    this.fundo = novo(this.canais.musica);
+    this.ar = novo(this.canais.efeitos);
+    this.leve = novo(this.canais.efeitos);
+    c.onstatechange = () => { if (c === this.ctx && c.state === 'running') { this.surdo = 0; this.religa(); } };
+    this.volumes();
+    setTimeout(() => { this.pacote(''); this.pacote(this.onde); }, 1200);
   }
 
+  /** Hora do último toque na tela: a fala que vem dele não espera a vez. */
+  private tocou = -1e4;
+  /** Hora do último toque que acordou o som: o aparelho leva um instante para obedecer. */
+  private acordou = -1e4;
+  /** Desde quando o som não obedece, e se o relógio dele travou (iPhone, depois de uma ligação). */
+  private surdo = 0;
+  private morto = false;
+  /** Um toque na tela: o celular só deixa ter som depois dele. */
+  destravar(): void {
+    const agora = (this.tocou = performance.now());
+    this.parado = false;
+    if (this.ctx && (this.morto || this.ctx.state === 'closed' || (this.surdo && agora - this.surdo > 2500))) this.refaz();
+    if (!this.ctx) this.liga();
+    const c = this.ctx!;
+    if (c.state !== 'running') {
+      this.acordou = agora;
+      this.surdo ||= agora;
+      this.leva(this.saida, 1, 0.1);
+      void c.resume().catch(() => 0);
+    }
+    void this.troca();
+  }
+  /** Toque, soltar o dedo ou tecla: no iPhone é ao soltar que ele deixa ligar o som. */
+  acorda(): void { if (this.ctx) this.destravar(); }
+  /** Joga fora o som travado; o próximo monta tudo de novo e retoma a música e os sons contínuos. */
+  private refaz(): void {
+    const c = this.ctx;
+    this.ctx = null;
+    this.morto = false;
+    this.surdo = 0;
+    this.tocando = this.falando = this.dizendo = null;
+    this.desiste();
+    this.lacos.clear();
+    this.vivos.clear();
+    void c?.close().catch(() => 0);
+  }
+  private confere(vezes = 2): void {
+    const c = this.ctx;
+    const t = c?.currentTime;
+    setTimeout(() => {
+      if (!c || c !== this.ctx || this.parado || c.state !== 'running' || c.currentTime !== t) return;
+      if (vezes > 1) this.confere(vezes - 1); else this.morto = true;
+    }, 800);
+  }
+
+  /** App fora da tela: para tudo. Na volta, o som sobe devagarinho. */
+  pausa(sim: boolean): void {
+    this.parado = sim;
+    const c = this.ctx;
+    if (!c) return;
+    if (sim) {
+      this.cala();
+      for (const s of this.vivos.keys()) s.stop();
+      this.leva(this.saida, 0, 0);
+      void c.suspend().catch(() => 0);
+    } else {
+      this.leva(this.saida, 1, 0.5);
+      void c.resume().then(() => { this.religa(); this.confere(); }).catch(() => 0);
+    }
+  }
+
+  private rampas = new WeakMap<GainNode, [t0: number, t1: number, de: number, ate: number]>();
+  /** Leva um volume até `v` em `seg` segundos, de onde ele estiver agora, sem degrau. */
+  private leva(g: GainNode, v: number, seg: number, espera = 0): void {
+    const t = this.ctx!.currentTime;
+    const [t0, t1, de, ate] = this.rampas.get(g) ?? [0, 0, g.gain.value, g.gain.value];
+    const agora = t >= t1 ? ate : t <= t0 ? de : de + ((ate - de) * (t - t0)) / (t1 - t0);
+    const [vai, chega] = [t + espera, t + espera + seg];
+    const p = g.gain;
+    p.cancelScheduledValues(t);
+    p.setValueAtTime(seg ? agora : v, t);
+    if (espera) p.setValueAtTime(agora, vai);
+    if (seg) p.linearRampToValueAtTime(v, chega);
+    this.rampas.set(g, [vai, chega, seg ? agora : v, v]);
+  }
+
+  private volumes(): void {
+    for (const c of ['musica', 'efeitos', 'voz'] as const) {
+      const a = this.ajustes[c];
+      // direto no valor: um canal em silêncio congela as mudanças graduais. Desligado, espera o que tocava sumir
+      if (a.ligado) this.canais[c].gain.value = (a.volume / 100) ** 1.5 * TETO[c];
+      else setTimeout(() => { if (!this.ajustes[c].ligado) this.canais[c].gain.value = 0; }, c === 'musica' ? 700 : 150);
+    }
+  }
   /** Aplica os volumes das configurações. */
   regula(): void {
     if (!this.ctx) return;
-    for (const c of ['musica', 'efeitos', 'voz'] as const) {
-      const a = this.ajustes[c];
-      // direto no valor: um canal em silêncio congela as mudanças graduais
-      this.canais[c].gain.value = a.ligado ? (a.volume / 100) ** 1.5 * TETO[c] : 0;
-    }
     if (!this.ajustes.voz.ligado) this.cala();
+    if (!this.ajustes.efeitos.ligado) {
+      for (const n of [...this.lacos.keys()]) this.solta(n, 0.1);
+      for (const g of this.vivos.values()) this.leva(g, 0, 0.08);
+    }
+    this.volumes();
     void this.troca();
-    this.ambiente();
+    this.religa();
   }
 
-  toca(faixa: string): void {
-    this.faixa = faixa;
-    this.noFilme = false;
+  /* ---------- lugares e música ---------- */
+  /** Chegou a um lugar: troca a música, o som de fundo e o chão, e nada do lugar antigo fica tocando. */
+  lugar(l: string): void {
+    const [musica, fundo] = LUGARES[l] ?? LUGARES.vila;
+    this.onde = l;
+    this.faixa = musica;
+    this.noFilme = this.calada = false;
     void this.troca();
-    if (this.ctx) this.pacote(faixa);
-    this.ambiente(faixa === 'casa' ? 'cozinha' : faixa === 'jogo' ? 'quintal' : faixa);
+    // a chuva é do céu, não do lugar: quem cuida dela é festas.ts
+    for (const n of [...this.quer.keys()]) if (n !== 'chuva' && !n.startsWith('amb_')) this.continuo(n, false, 0, 1, 0.3);
+    this.ambiente(fundo);
+    this.religa();
+    if (this.ctx) this.pacote(l);
+    // o que ela dizia era do lugar antigo: dá a vez para a fala nova
+    if (this.dizendo) this.dizendo.peso = 0;
+    if (this.espera && this.espera.peso < 3) this.desiste();
+    this.agenda();
   }
+  /** Música e som de um lugar, ou de um joguinho dentro dele. */
+  toca(faixa: string): void { this.lugar(faixa === 'casa' ? 'cozinha' : faixa); }
+
+  private musicas = new Map<string, Promise<AudioBuffer>>();
+  private musica(n: string): Promise<AudioBuffer> {
+    const c = this.ctx!;
+    const p = this.musicas.get(n) ?? this.arquivo(`./som/${n}.mp3`).then((b) => c.decodeAudioData(b));
+    p.catch(() => this.musicas.delete(n));
+    this.guarda(this.musicas, n, p, GUARDA.musicas);
+    return p;
+  }
+  /** Guarda na memória só os últimos usados. */
+  private guarda<T>(m: Map<string, T>, n: string, v: T, max: number): void { m.delete(n); m.set(n, v); if (m.size > max) m.delete(m.keys().next().value!); }
+  /** Onde cada música parou, para continuar dali na próxima visita. */
+  private marca = new Map<string, number>();
 
   /** Troca de música com uma passagem suave; a mesma música segue sem recomeçar. */
-  private async troca(): Promise<void> {
+  private async troca(doZero = false): Promise<void> {
     const c = this.ctx;
     if (!c) return;
     const quer = this.ajustes.musica.ligado && !this.calada ? this.faixa : '';
     const vez = ++this.pedido;
-    if ((this.tocando?.faixa ?? '') === quer) return;
+    if ((this.tocando?.faixa ?? '') === quer && !doZero) return;
     let b: AudioBuffer | null = null;
+    // a música antiga continua até a nova estar pronta
     if (quer) {
-      try { b = await c.decodeAudioData(await this.arquivo(`./som/${quer}.mp3`)); } catch { return; }
-      if (vez !== this.pedido) return;
+      try { b = await this.musica(quer); } catch { return; }
+      if (vez !== this.pedido || c !== this.ctx) return;
     }
     const velha = this.tocando;
     this.tocando = null;
     if (velha) {
-      velha.ganho.gain.setTargetAtTime(0, c.currentTime, 0.18);
-      velha.fonte.stop(c.currentTime + 1);
+      const [de, ate] = [velha.fonte.loopStart, velha.fonte.loopEnd];
+      this.marca.set(velha.faixa, de + ((c.currentTime - velha.desde + velha.de - de) % (ate - de)));
+      this.leva(velha.ganho, 0, doZero ? 0.25 : b ? 1.1 : 0.6);
+      velha.fonte.stop(c.currentTime + 1.2);
     }
     if (!b) return;
     const fonte = c.createBufferSource();
@@ -104,63 +252,63 @@ export class Som {
     fonte.buffer = b;
     fonte.loop = true;
     [fonte.loopStart, fonte.loopEnd] = FAIXAS[quer] ?? [0, b.duration];
-    ganho.gain.setValueAtTime(0, c.currentTime);
-    ganho.gain.linearRampToValueAtTime(1, c.currentTime + 0.7);
+    const de = (doZero ? 0 : this.marca.get(quer)) || fonte.loopStart;
+    ganho.gain.value = 0;
+    this.leva(ganho, 1, doZero ? 0.7 : 1.3);
     fonte.connect(ganho).connect(this.fundo);
-    fonte.start(0, fonte.loopStart);
+    fonte.onended = () => ganho.disconnect();
+    fonte.start(0, de);
     this.desde = c.currentTime;
-    this.tocando = { faixa: quer, fonte, ganho };
+    this.tocando = { faixa: quer, fonte, ganho, desde: this.desde, de };
   }
 
   /** O aparelho já deixa tocar som sem ninguém ter encostado na tela? (no app sim, no navegador não) */
   async livre(): Promise<boolean> {
     this.noFilme = true;
     this.destravar();
+    this.tocou = -1e4;
     await Promise.race([this.ctx!.resume(), new Promise((r) => setTimeout(r, 250))]);
+    // ainda ninguém tocou na tela: não é defeito
+    this.surdo = 0;
     return this.ctx!.state === 'running';
   }
-  /** Começa uma música e espera ela tocar (falso se a música estiver desligada). */
+  /** Começa uma música do comecinho e espera ela tocar (falso se a música estiver desligada). */
   async abre(faixa: string): Promise<boolean> {
     this.desde = -1;
     this.noFilme = true;
     this.ambiente('');
     this.pacote('filme');
-    // se ela já tocava, volta para o começo
-    this.tocando?.fonte.stop();
-    this.tocando = null;
     this.faixa = faixa;
-    await Promise.race([this.troca(), new Promise((r) => setTimeout(r, 2500))]);
+    await Promise.race([this.troca(true), new Promise((r) => setTimeout(r, 2500))]);
     return this.relogio() >= 0;
   }
   destaque(k: number): void {
     this.realce = k;
-    if (this.ctx) this.fundo.gain.setTargetAtTime(this.falando ? FALA.fundo * k : k, this.ctx.currentTime, k > 1 ? 0.05 : 0.5);
+    if (this.ctx) this.leva(this.fundo, (this.falando ? FALA.fundo : 1) * k, k > 1 ? 0.15 : 1.4);
   }
   /** Segundos desde o começo da música, já com o atraso do alto-falante (-1 sem música). */
   relogio(): number {
     const c = this.ctx;
     return c && this.tocando && this.desde >= 0 ? Math.max(0, c.currentTime - this.desde - (c.outputLatency || 0)) : -1;
   }
-  /** Deixa as falas prontas na memória, para saírem na hora certa. */
+  /** Silencia só a música (na hora dos sininhos). */
+  pausaMusica(sim: boolean): void { this.calada = sim; void this.troca(); }
+
   private cedo = new Map<string, Promise<ArrayBuffer>>();
   /** Começa a baixar antes de a criança tocar na tela (só depois do toque o celular deixa ter som). */
-  adianta(...urls: string[]): void { for (const u of urls) { const p = fetch(u).then((r) => r.arrayBuffer()); p.catch(() => this.cedo.delete(u)); this.cedo.set(u, p); } }
+  adianta(...urls: string[]): void { for (const u of urls) { const p = this.baixa(u); p.catch(() => this.cedo.delete(u)); this.cedo.set(u, p); } }
+  private async baixa(u: string): Promise<ArrayBuffer> {
+    const r = await fetch(u);
+    if (!r.ok) throw new Error(String(r.status));
+    return r.arrayBuffer();
+  }
   private arquivo(u: string): Promise<ArrayBuffer> {
     const p = this.cedo.get(u);
     this.cedo.delete(u);
-    return p ?? fetch(u).then((r) => r.arrayBuffer());
-  }
-  prepara(...ids: string[]): Promise<unknown> { return this.ctx ? Promise.allSettled(ids.map((i) => this.busca(i))) : Promise.resolve(); }
-
-  /** App fora da tela: para tudo. */
-  pausa(sim: boolean): void {
-    this.parado = sim;
-    if (!this.ctx) return;
-    if (sim) { this.cala(); void this.ctx.suspend(); } else void this.ctx.resume();
+    return p ?? this.baixa(u);
   }
 
-  /** Hora do último toque que acordou o som: o aparelho leva um instante para obedecer. */
-  private acordou = -1e4;
+  /* ---------- efeitos ---------- */
   private pode(): AudioContext | null {
     const c = this.ctx;
     return c && !this.parado && this.ajustes.efeitos.ligado && (c.state === 'running' || performance.now() - this.acordou < 500) ? c : null;
@@ -169,33 +317,49 @@ export class Som {
   private async grava(n: string): Promise<AudioBuffer> {
     const tem = this.gravados.get(n);
     if (tem) return tem;
+    // faltou agora há pouco (sem internet, ou não existe): não fica pedindo a cada quadro
+    if (performance.now() < (this.falhou.get(n) ?? 0)) throw new Error(n);
     const c = this.ctx!;
-    const p = fetch(`./som/fx/${n}.mp3`).then((r) => r.arrayBuffer()).then((b) => c.decodeAudioData(b));
+    const p = this.baixa(`./som/fx/${n}.mp3`).then((b) => c.decodeAudioData(b));
     this.gravados.set(n, p);
     try {
       const b = await p;
       if (this.gravados.get(n) === p) this.gravados.set(n, b);
       return b;
-    } catch (erro) { this.gravados.delete(n); throw erro; }
+    } catch (erro) { this.gravados.delete(n); this.falhou.set(n, performance.now() + 6000); throw erro; }
   }
+  private falhou = new Map<string, number>();
   /** Busca os efeitos gravados antes da hora, uns poucos de cada vez. */
-  async aquece(...n: string[]): Promise<void> { for (let i = 0; this.ctx && i < n.length; i += 6) await Promise.allSettled(n.slice(i, i + 6).map((x) => this.grava(x))); }
+  async aquece(...n: string[]): Promise<void> { for (let i = 0; this.ctx && i < n.length; i += 5) await Promise.allSettled(n.slice(i, i + 5).map((x) => this.grava(x))); }
   private pacote(lugar: string): void { if (PACOTES[lugar]) void this.aquece(...PACOTES[lugar].split(' ')); }
   private vivos = new Map<AudioBufferSourceNode, GainNode>();
   private ultimo = new Map<string, number>();
   /** O que soou, para os testes (ligado por eles). */
   ouvido: string[] | null = null;
-  /** Toca um efeito gravado. Se ele demorar a chegar, fica para a próxima. */
+  /** Toca um efeito gravado pelo nome, com uma diferencinha a cada vez para não enjoar. */
   fx(n: string, vol = 1, tom = 1, atraso = 0): void {
+    // não existe essa gravação, mas existe um som com esse nome: vale ele
+    if (n in SONS && !GRAVACOES.has(n)) { this.faz(n as Nome, vol); return; }
+    const c = this.pode();
+    if (!c) return;
+    const hora = c.currentTime + atraso;
+    const solto = !AFINADOS.includes(n);
+    // o mesmo som duas vezes no mesmo instante só faria um estalo mais forte
+    if (solto && Math.abs(hora - (this.ultimo.get(`.${n}`) ?? -9)) < 0.03) return;
+    this.ultimo.set(`.${n}`, hora);
+    this.soa(IRMAS[n] ? this.sorteia(IRMAS[n]) : n, vol, solto ? tom * (0.975 + Math.random() * 0.05) : tom, atraso);
+  }
+  /** Se a gravação demorar a chegar, fica para a próxima. */
+  private soa(n: string, vol: number, tom: number, atraso: number): void {
     const c = this.pode();
     if (!c) return;
     const hora = c.currentTime + atraso;
     const toca = (b: AudioBuffer) => {
-      if (c.currentTime > hora + 0.3 || !this.pode()) return;
+      if (c.currentTime > hora + 0.3 || c !== this.pode()) return;
       for (const [velho, som] of this.vivos) {
         if (this.vivos.size < JUNTOS) break;
-        som.gain.setTargetAtTime(0, c.currentTime, 0.015);
-        velho.stop(c.currentTime + 0.08);
+        this.leva(som, 0, 0.05);
+        velho.stop(c.currentTime + 0.06);
         this.vivos.delete(velho);
       }
       const s = c.createBufferSource();
@@ -226,121 +390,227 @@ export class Som {
     this.saidos++;
     if (GRANDES.includes(nome)) this.festejo = t + 0.9;
     this.ouvido?.push(nome);
-    for (const [grav, v, tom = 1, atraso = 0, entre = 0.08] of SONS[nome] as Camada[]) {
-      if (typeof tom === 'number') this.fx(this.sorteia(grav), vol * v, tom * (0.96 + Math.random() * 0.08), atraso);
-      else tom.forEach((s, i) => this.fx(grav, vol * v, 2 ** ((s + nota + (TOM[this.faixa] ?? 0)) / 12), atraso + i * entre));
+    const outras = OUTRAS[nome] ?? [];
+    const jeito = outras.length ? this.gira(nome, outras.length + 1) : 0;
+    for (const [grav, v, tom = 1, atraso = 0, entre = 0.08] of (jeito ? outras[jeito - 1] : SONS[nome]) as Camada[]) {
+      if (typeof tom === 'number') this.soa(this.sorteia(grav), vol * v, tom * (0.96 + Math.random() * 0.08), atraso);
+      else tom.forEach((s, i) => this.soa(grav, vol * v, 2 ** ((s + nota + (TOM[this.faixa] ?? 0)) / 12), atraso + i * entre));
     }
   }
   private vezes = new Map<string, number>();
-  /** Uma das gravações, nunca a mesma duas vezes seguidas. */
-  private sorteia(grav: string): string {
-    const l = grav.split(' ');
-    const i = ((this.vezes.get(grav) ?? 0) + 1 + Math.floor(Math.random() * (l.length - 1))) % l.length;
-    this.vezes.set(grav, i);
-    return l[i];
+  /** Um número de 0 a n-1, nunca o mesmo duas vezes seguidas. */
+  private gira(chave: string, n: number): number {
+    const i = ((this.vezes.get(chave) ?? 0) + 1 + Math.floor(Math.random() * (n - 1))) % n;
+    this.vezes.set(chave, i);
+    return i;
   }
+  /** Uma das gravações, nunca a mesma duas vezes seguidas. */
+  private sorteia(grav: string): string { const l = grav.split(' '); return l[this.gira(grav, l.length)]; }
 
+  /* ---------- sons contínuos ---------- */
   private lacos = new Map<string, { s: AudioBufferSourceNode; g: GainNode }>();
+  /** Os que deviam estar tocando agora: voltam sozinhos quando o som volta (chave dos ajustes, ligação, troca de app). */
+  private quer = new Map<string, [vol: number, tom: number, sobe: number]>();
   /** Som contínuo (chuveirinho, motor, som de fundo): liga e desliga com suavidade. */
   continuo(n: string, liga: boolean, vol = 0.7, tom = 1, sobe = 0.15): void {
-    const c = this.pode();
-    const l = this.lacos.get(n);
-    if (!liga || !c) {
-      if (l?.s.buffer && this.ctx) { l.g.gain.setTargetAtTime(0, this.ctx.currentTime, sobe / 2); l.s.stop(this.ctx.currentTime + sobe * 3); }
-      this.lacos.delete(n);
+    if (!liga) { this.quer.delete(n); this.solta(n, sobe); return; }
+    const ja = this.quer.has(n);
+    this.quer.set(n, [vol, tom, sobe]);
+    if (ja && (this.lacos.has(n) || !this.pode())) {
+      // já está tocando: só acompanha a velocidade (esteira, bicicleta)
+      const v = this.lacos.get(n)?.s.playbackRate;
+      if (v && Math.abs(v.value - tom) > 0.03) v.value = tom;
       return;
     }
-    if (l) return;
-    const s = c.createBufferSource();
-    const g = c.createGain();
-    this.lacos.set(n, { s, g });
-    void this.grava(n).then((b) => {
-      if (this.lacos.get(n)?.s !== s) return;
-      s.buffer = b;
-      s.loop = true;
-      // a gravação tem um número inteiro de segundos, mais uma sobra igual nas pontas
-      [s.loopStart, s.loopEnd] = [0.1, 0.1 + Math.floor(b.duration - 0.3)];
-      s.playbackRate.value = tom;
-      g.gain.setValueAtTime(0, c.currentTime);
-      g.gain.linearRampToValueAtTime(vol, c.currentTime + sobe);
-      s.connect(g).connect(n.startsWith('amb_') ? this.ar : this.leve);
-      this.ouvido?.push(`${n}.mp3`);
-      s.start(0, 0.1);
-    }).catch(() => this.lacos.delete(n));
+    this.religa();
+  }
+  private solta(n: string, seg: number): void {
+    const l = this.lacos.get(n);
+    this.lacos.delete(n);
+    if (!l?.s.buffer || !this.ctx) return;
+    this.leva(l.g, 0, seg * 1.4);
+    l.s.stop(this.ctx.currentTime + seg * 1.4 + 0.05);
+  }
+  private religa(): void {
+    const c = this.pode();
+    if (!c) return;
+    for (const [n, [vol, tom, sobe]] of this.quer) {
+      if (this.lacos.has(n) || (this.noFilme && n.startsWith('amb_'))) continue;
+      const s = c.createBufferSource();
+      const g = c.createGain();
+      this.lacos.set(n, { s, g });
+      void this.grava(n).then((b) => {
+        if (this.lacos.get(n)?.s !== s) return;
+        s.buffer = b;
+        s.loop = true;
+        // a gravação tem um número inteiro de segundos, mais uma sobra igual nas pontas
+        [s.loopStart, s.loopEnd] = [0.1, 0.1 + Math.floor(b.duration - 0.3)];
+        s.playbackRate.value = tom;
+        g.gain.value = 0;
+        this.leva(g, vol, sobe);
+        s.connect(g).connect(n.startsWith('amb_') ? this.ar : this.leve);
+        s.onended = () => g.disconnect();
+        this.ouvido?.push(`${n}.mp3`);
+        // o som de fundo entra num ponto qualquer: a mesma onda não recebe ela todo dia
+        s.start(0, n.startsWith('amb_') ? 0.1 + Math.random() * (s.loopEnd - 0.1) : 0.1);
+      }).catch(() => { if (this.lacos.get(n)?.s === s) this.lacos.delete(n); });
+    }
   }
 
-  private lugar = '';
   /** No filme de abertura não há som de fundo, e os gestos dela seguem o roteiro. */
   private noFilme = false;
+  private atras = '';
   /** Som de fundo do lugar, bem baixinho: um some enquanto o outro aparece. */
-  private ambiente(lugar = this.lugar): void {
-    const n = `amb_${this.lugar}`;
-    if (this.lugar && (lugar !== this.lugar || !this.pode())) {
-      this.continuo(n, false, 0, 1, 1.2);
-      this.gravados.delete(n); // é grande: sai da memória
-    }
-    this.lugar = lugar;
-    if (lugar && !this.noFilme) this.continuo(`amb_${lugar}`, true, 0.7, 1, 1.6);
+  private ambiente(fundo: string): void {
+    const novo = fundo && `amb_${fundo}`;
+    if (novo === this.atras) return;
+    if (this.atras) { this.continuo(this.atras, false, 0, 1, 1); this.gravados.delete(this.atras); } // é grande: sai da memória
+    this.atras = novo;
+    if (novo) this.continuo(novo, true, 0.7, 1, 1.6);
+  }
+  private solto = 0;
+  /** A gaivota da praia: passa de vez em quando, mas não em cima de uma fala. */
+  private agenda(): void {
+    clearTimeout(this.solto);
+    const s = SOLTOS[this.onde];
+    if (!s) return;
+    this.solto = window.setTimeout(() => {
+      if (!this.dizendo) this.faz(s[0], 0.5 + Math.random() * 0.5);
+      this.agenda();
+    }, (s[1] + Math.random() * (s[2] - s[1])) * 1000);
   }
 
-  /** Abre espaço para a voz: música, som de fundo e efeitos abaixam juntos. */
-  private abaixa(sim: boolean): void {
-    if (!this.ctx) return;
-    const [t, k] = [this.ctx.currentTime, sim ? 0.08 : 0.25];
-    this.fundo.gain.setTargetAtTime((sim ? FALA.fundo : 1) * this.realce, t, k);
-    this.ar.gain.setTargetAtTime(sim ? FALA.ar : 1, t, k);
-    this.leve.gain.setTargetAtTime(sim ? FALA.leve : 1, t, k);
-  }
+  /* ---------- voz ---------- */
+  private vozes = new Map<string, Promise<Voz>>();
+  /** A voz que está saindo agora. */
+  private falando: { s: AudioBufferSourceNode; g: GainNode; desde: number; tom: number; onda: Float32Array } | null = null;
+  /** A fala da vez, desde que foi pedida. `ate` é a hora em que ela já devia ter acabado. */
+  private dizendo: { id: string; peso: number; desde: number; ate: number } | null = null;
+  /** A próxima da fila: uma só, para ela não ficar tagarelando coisa velha. */
+  private espera: Espera | null = null;
+  private vez = 0;
 
-  private busca(id: string): Promise<AudioBuffer> {
-    let p = this.vozes.get(id);
-    if (!p) {
-      const c = this.ctx!;
-      p = this.arquivo(`./voz/${id}.mp3`).then((b) => c.decodeAudioData(b));
-      p.catch(() => this.vozes.delete(id));
-      this.vozes.set(id, p);
-    }
+  private busca(id: string): Promise<Voz> {
+    const c = this.ctx!;
+    const p = this.vozes.get(id) ?? this.arquivo(`./voz/${id}.mp3`).then((b) => c.decodeAudioData(b)).then(mede);
+    p.catch(() => this.vozes.delete(id));
+    this.guarda(this.vozes, id, p, GUARDA.vozes);
     return p;
   }
+  /** Deixa as falas prontas na memória, para saírem na hora certa. */
+  prepara(...ids: string[]): Promise<unknown> { return this.ctx ? Promise.allSettled(ids.map((i) => this.busca(i))) : Promise.resolve(); }
 
-  cala(): void {
+  /** Abre espaço para a voz: música, som de fundo e efeitos abaixam juntos, e voltam devagar um instante depois. */
+  private abaixa(sim: boolean): void {
+    if (!this.ctx) return;
+    for (const [g, v] of [[this.fundo, (sim ? FALA.fundo : 1) * this.realce], [this.ar, sim ? FALA.ar : 1], [this.leve, sim ? FALA.leve : 1]] as const) this.leva(g, v, sim ? 0.14 : 0.6, sim ? 0 : 0.35);
+  }
+  /** Quem está falando para sem estalo, sumindo num instante. */
+  private corta(): void {
     const f = this.falando;
     this.falando = null;
-    try { f?.stop(); } catch { /* já tinha acabado */ }
+    if (!f || !this.ctx) return;
+    this.leva(f.g, 0, 0.07);
+    f.s.stop(this.ctx.currentTime + 0.08);
+  }
+  private desiste(): void { const e = this.espera; this.espera = null; e?.fim(0); }
+  /** Silêncio: para a fala e esvazia a fila. */
+  cala(): void {
+    this.vez++;
+    this.dizendo = null;
+    this.desiste();
+    this.corta();
     this.abaixa(false);
   }
 
-  /** Fala uma frase gravada. Devolve a duração em segundos (0 se estiver mudo). */
-  private vez = 0;
-  /** `tom` acima de 1 deixa a voz mais fininha (bebê). */
-  async diz(id: string, tom = 1): Promise<number> {
+  /** Há alguém falando (ou para falar)? */
+  conversando(): boolean { return !!this.dizendo && performance.now() < this.dizendo.ate; }
+  /** Quanto a boca de quem fala abre agora, de 0 a 1, seguindo a voz (-1: não há voz gravada, é só o balão). */
+  boca(): number {
+    if (!this.dizendo) return -1;
+    const [f, c] = [this.falando, this.ctx];
+    if (!f || !c) return 0; // ainda vai começar
+    const i = ((c.currentTime - f.desde - (c.outputLatency || 0)) * f.tom) / PEDACO;
+    const [a, b] = [f.onda[Math.floor(i)] ?? 0, f.onda[Math.floor(i) + 1] ?? 0];
+    return a + (b - a) * (i - Math.floor(i));
+  }
+
+  /**
+   * Uma fala do jogo, na vez dela. A que vem de um toque ou é mais importante entra na hora (a outra some suave); a que aparece
+   * sozinha, ou quando só falta o finzinho da outra, espera ela acabar, e se passar do ponto desiste. `comeca` mostra o balão, na hora em que ela começa.
+   * Devolve a duração em segundos (0: só o balão, ou desistiu).
+   */
+  fala(id: string, tom: number, comeca: () => void): Promise<number> {
+    const peso = IMPORTANTE.test(id) ? 3 : SOLTA.test(id) ? 1 : 2;
+    const agora = performance.now();
+    const d = this.conversando() ? this.dizendo : null;
+    const resta = d ? (d.ate - agora) / 1000 - 1 : 0;
+    // a mesma frase, pedida de novo enquanto ela ainda diz: continua
+    if (d?.id === id && this.falando && d.peso) return Promise.resolve(Math.max(0.3, resta));
+    if (!d || !d.peso || NA_HORA.test(id) || (peso > d.peso && resta > 0.9) || (agora - this.tocou < 450 && (peso > 1 || d.peso < 3))) {
+      if (this.espera && this.espera.peso < Math.max(peso, 2)) this.desiste();
+      comeca();
+      return this.diz(id, tom, peso);
+    }
+    if (this.espera && this.espera.peso > peso) return Promise.resolve(0);
+    this.desiste();
+    return new Promise((fim) => { this.espera = { id, tom, peso, ate: agora + (peso > 2 ? 9000 : 3500), comeca, fim }; });
+  }
+  private proxima(): void {
+    const e = this.espera;
+    this.espera = null;
+    if (!e) return;
+    if (performance.now() > e.ate) { e.fim(0); return; }
+    e.comeca();
+    void this.diz(e.id, e.tom, e.peso).then(e.fim);
+  }
+
+  /** Fala já uma frase gravada, no lugar de quem estiver falando. Devolve a duração em segundos (0 se estiver mudo ou sem gravação). `tom` acima de 1 deixa a voz mais fininha (bebê). */
+  async diz(id: string, tom = 1, peso = 3): Promise<number> {
     const vez = ++this.vez;
-    this.cala();
-    if (!this.ajustes.voz.ligado || !this.ctx || this.ctx.state !== 'running') return 0;
+    this.corta();
+    this.dizendo = null;
+    const c = this.ctx;
+    // o toque que acorda o som leva um instante
+    if (c && c.state !== 'running' && performance.now() - this.acordou < 600) await Promise.race([c.resume().catch(() => 0), new Promise((r) => setTimeout(r, 350))]);
+    if (vez !== this.vez) return 0;
+    if (!this.ajustes.voz.ligado || !c || c !== this.ctx || c.state !== 'running') { this.abaixa(false); return 0; }
+    const eu = (this.dizendo = { id, peso, desde: performance.now(), ate: performance.now() + 5000 });
     try {
-      const b = await this.busca(id);
-      if (vez !== this.vez || !this.ajustes.voz.ligado) return 0;
-      const s = this.ctx.createBufferSource();
-      s.buffer = b;
+      const v = await this.busca(id);
+      if (this.dizendo !== eu || c !== this.ctx) return 0;
+      const s = c.createBufferSource();
+      const g = c.createGain();
+      s.buffer = v.b;
       s.playbackRate.value = tom;
-      s.connect(this.canais.voz);
-      s.onended = () => { if (this.falando === s) this.cala(); };
-      this.falando = s;
+      g.gain.value = v.ganho;
+      s.connect(g).connect(this.canais.voz);
+      const dura = v.b.duration / tom;
+      s.onended = () => {
+        g.disconnect();
+        if (this.falando?.s !== s) return;
+        this.falando = this.dizendo = null;
+        this.abaixa(false);
+        this.proxima();
+      };
+      this.falando = { s, g, desde: c.currentTime + 0.05, tom, onda: v.onda };
+      eu.ate = performance.now() + dura * 1000 + 1000;
       this.abaixa(true);
-      s.start();
-      return b.duration / tom;
+      s.start(c.currentTime + 0.05);
+      return dura;
     } catch {
+      // sem gravação: fica só o balão, e a fila anda
+      if (this.dizendo === eu) { this.dizendo = null; this.abaixa(false); this.proxima(); }
       return 0;
     }
   }
 
-  /** Silencia só a música (na hora dos sininhos). */
-  pausaMusica(sim: boolean): void { this.calada = sim; void this.troca(); }
-
   /* ---------- botões e avisos ---------- */
   /** O jeito do botão que está sendo apertado (quem descobre é toques.ts). */
   botao: Nome = 'toque';
-  toque(): void { this.faz(this.botao, 1, this.botao === 'toque' ? ESCALA[Math.floor(Math.random() * 6)] : 0); }
+  /** Qual degrau da escada de notas o botão toca (a idade maior soa mais aguda); -1 é sorteado. */
+  degrau = -1;
+  toque(): void { this.faz(this.botao, 1, this.degrau >= 0 ? ESCALA[this.degrau] : this.botao === 'toque' ? ESCALA[this.gira('toque', 6)] : 0); }
   nao(): void { this.faz('nao'); }
   /** O aviso não fala por cima do "não". */
   aviso(): void { if (this.ctx && this.ctx.currentTime - (this.ultimo.get('nao') ?? -9) > 0.4) this.faz('aviso'); }
@@ -348,6 +618,8 @@ export class Som {
   festa(): void { this.faz('festa'); }
   nivel(cresceu = false): void { this.faz(cresceu ? 'cresce' : 'nivel'); }
   brilho(): void { this.faz('brilho'); }
+  /** As estrelinhas do fim da aula, uma por uma, cada vez mais agudas. */
+  estrelinhas(n: number): void { for (let i = 0; i < n; i++) setTimeout(() => this.faz('estrelinha', 1, [0, 4, 7][i]), 350 + i * 300); }
   /** Sininho na nota pedida (igreja e filme). */
   sino(f: number): void {
     this.saidos++;
@@ -369,7 +641,7 @@ export class Som {
   amigo(especie: string, vol = 1): void { this.faz((especie in SONS ? especie : 'oi') as Nome, vol); }
   /** Gestos e passos, na hora em que o corpo faz (vem de movimento.ts). Os amigos soam mais longe. */
   gesto(g: string, quem: string): void {
-    const n = g === 'passo' ? `passo_${PISO[this.faixa] ?? 'madeira'}` : g;
+    const n = g === 'passo' ? `passo_${LUGARES[this.onde]?.[2] ?? 'madeira'}` : g;
     if (!this.noFilme && n in SONS) this.faz(n as Nome, quem === 'capi' ? 1 : 0.4);
   }
   dorme(sim: boolean): void { this.faz(sim ? 'dorme' : 'acorda'); this.continuo('respira', sim, 0.5, 1, sim ? 3 : 0.3); }
@@ -396,6 +668,8 @@ export class Som {
   mato(): void { this.fx('mato1', 0.7, 0.95 + Math.random() * 0.15); }
   bolha(): void { this.fx('bolha', 0.22, 1.2 + Math.random() * 0.8); }
   mergulho(): void { this.fx('agua2', 0.9); }
+  /** Escova de dentes: vai e vem. */
+  escova(): void { this.faz('escova', 0.8 + Math.random() * 0.2); }
   esfrega(): void { this.fx('esponja', 0.7, 0.95 + Math.random() * 0.15); }
   vento(dur: number): void { this.fx('sopro', 0.9, 0.9); this.fx('mato1', 0.35, 1.1 / Math.max(0.8, dur)); }
 

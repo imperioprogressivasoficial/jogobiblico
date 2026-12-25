@@ -167,7 +167,7 @@ export class Atelie {
   }
   /** Som, tesourada e retalhos caindo do lugar do corte. */
   private cortou(n: number): void {
-    this.snip = 0.32; this.m.som.fx('folha1', 0.2, 1.7 + Math.random() * 0.3);
+    this.snip = 0.32; this.m.som.faz('tesoura');
     const u = v3(); const cor = this.r; const mt = pano({ a: cor.a, b: cor.b, c: cor.c, est: cor.est, lado: THREE.DoubleSide }); mt.map!.repeat.multiplyScalar(5);
     for (let i = 0; i < n && this.retalhos.length < 34; i++) {
       const s = Math.random() < 0.5 ? -1 : 1; const x = this.x;
@@ -198,7 +198,7 @@ export class Atelie {
   private ponto(): void {
     const l = this.linhas[this.vez]; const antes = this.linhas.slice(0, this.vez).reduce((s, q) => s + q.length, 0); const cor = new THREE.Color(CORES[this.r.c][0]);
     this.guia?.setColorAt(antes + (this.virou ? l.length - 1 - this.feitos : this.feitos), cor); if (this.guia?.instanceColor) this.guia.instanceColor.needsUpdate = true;
-    this.feitos++; this.parado = 0; if (this.feitos % 2) this.m.som.bolha();
+    this.feitos++; this.parado = 0; this.m.som.continuo('costura', true, 0.5, 1, 0.06);
     const total = this.linhas.reduce((s, q) => s + q.length, 0); $('.fio i').style.width = `${((antes + this.feitos) / total) * 100}%`;
     if (this.feitos < l.length) return;
     this.m.som.brilho(); this.estrelas(l[l.length >> 1].p); this.vez++; this.feitos = 0; this.virou = false;
@@ -355,7 +355,7 @@ export class Atelie {
     if (!this.aberto) return;
     if (this.passoN === 'desfile') { this.reflete(); this.desfile(dt); return; }
     if (this.sujo) { this.sujo = false; this.poeRoupa(this.r); if ((this.passoN as Passo) === 'cortar') this.poeGuia(); }
-    const g = this.g!; const agora = performance.now() / 1000; const passo = this.passoN as Passo; this.parado += dt;
+    const g = this.g!; const agora = performance.now() / 1000; const passo = this.passoN as Passo; this.parado += dt; if (this.parado > 0.3) this.m.som.continuo('costura', false, 0, 1, 0.12);
     this.salto = Math.max(0, this.salto - dt * 2.6); g.scale.set(1 + Math.sin(this.salto * 9.4) * 0.03 * this.salto, 1 - Math.sin(this.salto * 9.4) * 0.03 * this.salto, 1);
     g.rotation.y += ((passo === 'cortar' || passo === 'costurar' || passo === 'enfeites' ? 0 : this.dedo ? this.gira : Math.sin(agora * 0.6) * 0.3) - g.rotation.y) * (1 - Math.exp(-dt * 7));
     if (passo === 'cortar') this.moveTesoura(dt, agora);

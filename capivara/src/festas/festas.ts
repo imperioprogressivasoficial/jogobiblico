@@ -243,8 +243,8 @@ export class Festas {
     this.nuvens?.passo();
     // a chuva se ouve de longe dentro de casa (no banho quem canta é o chuveirinho)
     const som = this.clima === 'chuva' && this.lugar !== 'banho' && !this.m.ocupado() ? (FORA(this.lugar) ? 'fora' : 'casa') : '';
-    if (som !== this.chove) { this.m.som.continuo('chuveiro', false); this.chove = som; }
-    if (som) this.m.som.continuo('chuveiro', true, som === 'fora' ? 0.2 : 0.08);
+    if (som !== this.chove) { this.m.som.continuo('chuva', false, 0, 1, 0.8); this.chove = som; }
+    if (som) this.m.som.continuo('chuva', true, som === 'fora' ? 0.5 : 0.2, 1, 1.5);
     this.presentes.passo(dt, this.lugar);
     this.passaNoel(dt);
     const c = this.caixa;

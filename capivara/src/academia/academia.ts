@@ -92,7 +92,7 @@ export class Academia {
     this.chegando = this.n = 0;
     this.gole?.o.removeFromParent();
     this.gole = null;
-    this.m.som.continuo('corrente', false);
+    this.m.som.continuo('corrente', false); this.m.som.continuo('esteira', false);
     document.body.classList.remove('no-treino');
   }
   private cenaDoPasseio(sim: boolean): void { const { galpao, passeio } = this.m.cenario; galpao.visible = !sim; passeio.visible = sim; for (const x of this.m.cenario.grupo.children) if (!this.meus.has(x)) x.visible = !sim; }

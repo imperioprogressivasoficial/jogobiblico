@@ -77,7 +77,7 @@ export class Emocoes {
       await this.m.faz(0.5);
       capi.pular();
       capi.sente = 'medo';
-    } else if (qual === 'raiva') { capi.sente = 'raiva'; som.fx('ronca', 0.4, 1.5); }
+    } else if (qual === 'raiva') { capi.sente = 'raiva'; som.faz('zanga'); }
     else if (qual === 'tristeza') capi.sente = 'tristeza';
     else if (qual === 'alegria') { capi.agir('comemora'); som.festa(); this.brilha(10); }
     await this.m.faz(0.5);
@@ -152,11 +152,11 @@ export class Emocoes {
     for (let v = 0; v < 3; v++) {
       texto.textContent = 'Puxa o ar';
       if (!v) void this.p.fala('respira1');
-      som.fx('sopro', 0.16, 0.8);
+      som.faz('inspira');
       await this.m.faz(2.6, (k) => { const q = suave(k); bola.style.scale = String(0.45 + 0.55 * q); capi.respiro = q; });
       texto.textContent = 'Solta o ar';
       if (!v) void this.p.fala('respira2');
-      som.fx('sopro', 0.2, 0.6);
+      som.faz('expira');
       await this.m.faz(2.9, (k) => { const q = 1 - suave(k); bola.style.scale = String(0.45 + 0.55 * q); capi.respiro = q; });
       conta.children[v].className = 'foi';
       som.sino([784, 988, 1175][v]);
