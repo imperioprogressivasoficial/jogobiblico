@@ -368,7 +368,7 @@ export class Capivara {
     this.sorriso = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 40, 0.017, 8), linha);
     // batom: acompanha o sorriso, mais cheio no meio e fininho nas pontas, encostado no rosto
     const curva = new THREE.CatmullRomCurve3(pts.map((q) => q.clone().add(new THREE.Vector3(0, -0.012, -0.014))));
-    const gl = new THREE.TubeGeometry(curva, 48, 0.034, 12);
+    const gl = new THREE.TubeGeometry(curva, 48, 0.046, 12);
     const pl = gl.getAttribute('position') as THREE.BufferAttribute;
     for (let i = 0; i < pl.count; i++) {
       const k = Math.floor(i / 13) / 48;

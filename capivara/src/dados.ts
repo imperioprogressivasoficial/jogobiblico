@@ -1,3 +1,5 @@
+import { ROUPAS_FESTA } from './festas/temas';
+
 export const COMIDAS = [
   { id: 'alface', nome: 'Alface', preco: 0, fome: 10, alegria: 0, som: 'folha' },
   { id: 'laranja', nome: 'Laranja', preco: 3, fome: 14, alegria: 4, som: 'suco' },
@@ -12,7 +14,7 @@ export const COMIDAS = [
 
 export type Parte = 'cabeca' | 'corpo' | 'rosto';
 /** `nivel`: a partir de quando aparece para comprar. */
-export const ROUPAS: { id: string; parte: Parte; nome: string; preco: number; nivel: number }[] = [
+export const ROUPAS: { id: string; parte: Parte; nome: string; preco: number; nivel: number; festa?: boolean }[] = [
   { id: 'passadeira_laco', parte: 'cabeca', nome: 'Passadeira de laço', preco: 25, nivel: 1 },
   { id: 'passadeira_flor', parte: 'cabeca', nome: 'Passadeira de flor', preco: 40, nivel: 2 },
   { id: 'toalha', parte: 'cabeca', nome: 'Toalhinha', preco: 30, nivel: 2 },
@@ -27,6 +29,7 @@ export const ROUPAS: { id: string; parte: Parte; nome: string; preco: number; ni
   { id: 'cruz', parte: 'corpo', nome: 'Camiseta da cruz', preco: 110, nivel: 5 },
   { id: 'oculos', parte: 'rosto', nome: 'Óculos rosa', preco: 50, nivel: 2 },
   { id: 'oculos_azul', parte: 'rosto', nome: 'Óculos azul', preco: 70, nivel: 3 },
+  ...ROUPAS_FESTA,
 ];
 
 /** Amigos que chegam conforme o nível. */
