@@ -1770,7 +1770,7 @@ function laco(agora = 0): void {
   if (opcoes.leve && forca) ajustaForca(0);
   // se mesmo assim engasgar, baixa um degrau (30 quadros por segundo é normal com a bateria no modo de economia)
   quadro++;
-  const desce = coberta ? 0 : medidor.quadro(bruto, forca ? 0.037 : 0.05);
+  const desce = coberta || teste ? 0 : medidor.quadro(bruto, forca ? 0.037 : 0.05);
   if (desce) {
     if (forca) ajustaForca(Math.max(0, forca - desce) as Forca); else if (aperto < 2) aperta(aperto + 1);
     lembra(forca, aperto);
@@ -1784,7 +1784,7 @@ tela.addEventListener('webglcontextlost', () => {
     const n = Number(sessionStorage.getItem('capivara.voltou')) || 0;
     if (n > 2) return;
     sessionStorage.setItem('capivara.voltou', String(n + 1));
-    lembra(Math.max(0, forca - 1) as Forca);
+    lembra(Math.max(0, forca - 1) as Forca, forca ? 0 : Math.min(2, aperto + 1));
     sessionStorage.setItem('capivara.filme', '1');
   } catch { return; }
   location.reload();
