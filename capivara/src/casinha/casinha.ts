@@ -278,8 +278,10 @@ export class Casinha {
   private encaixa(a: THREE.Vector3, b: THREE.Vector3, inclina: number, seg: number, folga = 1.03): void {
     const { cam, tela } = this.m;
     const [W, A] = [tela.clientWidth, tela.clientHeight];
-    const painel = document.querySelector<HTMLElement>('#janela .cartao')?.getBoundingClientRect().top ?? A * 0.7;
-    const [topo, base] = [14, Math.max(A * 0.32, Math.min(A, painel) - 8)];
+    const q = document.querySelector<HTMLElement>('#janela .cartao'), painel = q ? A - q.offsetHeight - 8 : A * 0.7;
+    // deitado, o painel fica à direita e a casa à esquerda
+    const deitado = W > A && A < 500, larga = deitado && q ? (W - q.offsetWidth - 12) / W : 1;
+    const [topo, base] = [14, deitado ? A - 10 : Math.max(A * 0.32, painel - 8)];
     const t = Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)), asp = W / A;
     const dir = V(0, Math.sin(inclina), Math.cos(inclina)), cima = V(0, Math.cos(inclina), -Math.sin(inclina));
     const meio = a.clone().add(b).multiplyScalar(0.5);
@@ -289,10 +291,10 @@ export class Casinha {
       let [x0, y0, y1] = [0, 9, -9];
       for (const c of cantos) { const f = d - c.dot(dir), y = (c.dot(cima) - sobe) / f / t; x0 = Math.max(x0, Math.abs(c.x) / f / t / asp); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
       const altura = ((base - topo) / A) * 2;
-      d *= Math.max(x0, (y1 - y0) / altura) * folga;
+      d *= Math.max(x0 / larga, (y1 - y0) / altura) * folga;
       sobe += ((y0 + y1) / 2 - (1 - (topo + base) / A)) * d * t;
     }
-    const alvo = meio.addScaledVector(cima, sobe);
+    const alvo = meio.addScaledVector(cima, sobe).add(V((1 - larga) * d * t * asp));
     this.m.olha(alvo.clone().addScaledVector(dir, d), alvo, seg);
     cam.updateProjectionMatrix();
     this.ilumina(this.onde === 'cima' ? 2.35 : 1.12);
@@ -363,6 +365,7 @@ export class Casinha {
     const n = document.querySelector<HTMLElement>('#comodos');
     if (!n) return;
     const { cam, tela } = this.m, v = V();
+    cam.updateMatrixWorld();
     n.classList.toggle('on', this.onde === 'cima' && this.tampa < 0.35);
     n.querySelectorAll<HTMLElement>('button').forEach((b) => {
       const p = b.dataset.comodo as Pedaco;
@@ -443,7 +446,7 @@ export class Casinha {
     const c = this.casa, { fotos } = this.m;
     const bolas = (campo: string, l: { id: string; nome: string; tom: string }[], atual: string) => `<div class="bolas" data-rola="${campo}">${l.map((x) => `<button data-${campo}="${x.id}" class="${atual === x.id ? 'ativo' : ''}" aria-label="${x.nome}"><i style="--c:${x.tom}"></i></button>`).join('')}</div>`;
     const figs = (campo: string, l: { id: string; nome: string }[], atual: string) => `<div class="figuras" data-rola="${campo}">${l.map((x) => `<button data-${campo}="${x.id}" class="${atual === x.id ? 'ativo' : ''}"><img src="${this.foto(campo, x.id)}" alt=""><span>${x.nome}</span></button>`).join('')}</div>`;
-    const j = this.janela('casinha porfora', `${this.lados(false)}<div class="rola"><div class="modelos">${CASAS.map((x) => `<button data-modelo="${x.id}" class="${c.modelo === x.id ? 'ativo' : ''}"><img src="${fotos[`casa_${x.id}`]}" alt=""><span>${x.nome}</span></button>`).join('')}</div><h3>Parede</h3>${bolas('parede', PAREDES, c.parede)}<h3>Telhado</h3>${bolas('telhado', TELHADOS, c.telhado)}<h3>Porta</h3>${bolas('porta', PORTAS, c.porta ?? '')}<h3>Janelas</h3>${bolas('janela', JANELAS, c.janela ?? '')}<h3>Cerca</h3>${figs('cerca', CERCAS, c.cerca ?? '')}<h3>Jardim</h3>${figs('jardim', JARDINS, c.jardim ?? '')}</div><button class="acao verde" id="b-pronta"><span>Pronto</span></button>`);
+    const j = this.janela('casinha porfora', `${this.lados(false)}<div class="rola"><div class="modelos">${CASAS.map((x) => `<button data-modelo="${x.id}" class="${c.modelo === x.id ? 'ativo' : ''}"><img src="${fotos[`casa_${x.id}`]}" alt=""><span>${x.nome}</span></button>`).join('')}</div><h3>Parede</h3>${bolas('parede', PAREDES, c.parede)}<h3>Telhado</h3>${bolas('telhado', TELHADOS, c.telhado)}<h3>Porta</h3>${bolas('porta', PORTAS.map((x) => (x.id || !['casinha', 'sobrado'].includes(c.modelo) ? x : { ...x, tom: TELHADOS.find((t) => t.id === c.telhado)?.tom ?? x.tom })), c.porta ?? '')}<h3>Janelas</h3>${bolas('janela', JANELAS, c.janela ?? '')}<h3>Cerca</h3>${figs('cerca', CERCAS, c.cerca ?? '')}<h3>Jardim</h3>${figs('jardim', JARDINS, c.jardim ?? '')}</div><button class="acao verde" id="b-pronta"><span>Pronto</span></button>`);
     for (const k of ['modelo', 'parede', 'telhado', 'porta', 'janela', 'cerca', 'jardim'] as const) j.querySelectorAll<HTMLElement>(`[data-${k}]`).forEach((b) => { b.onclick = () => { c[k] = b.dataset[k]!; this.m.som.brilho(); this.m.trocaCasa(); for (let i = 0; i < 8; i++) this.m.faisca(V(-1.72 + (Math.random() - 0.5) * 1.8, 0.4 + Math.random() * 1.3, 1.1)); this.painelFora(); }; });
     this.ligaLados(j);
   }

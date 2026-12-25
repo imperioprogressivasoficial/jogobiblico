@@ -82,15 +82,15 @@ function cortina(c: NomeComodo): THREE.Group {
     }
     f.computeVertexNormals();
     const m = new THREE.Mesh(f, pano);
-    m.position.set(x, y, -2.5);
+    m.position.set(x, y, -2.54);
     m.castShadow = m.receiveShadow = true;
     m.name = 'cortina';
     g.add(m);
   }
   const o = new Obra();
-  o.cor(0xa86a36, 0.6, 'madeira').barra([x - w / 2 - 0.3, y + h / 2 + 0.2, -2.49], [x + w / 2 + 0.3, y + h / 2 + 0.2, -2.49], 0.028).bola(0.055, x - w / 2 - 0.32, y + h / 2 + 0.2, -2.49).bola(0.055, x + w / 2 + 0.32, y + h / 2 + 0.2, -2.49);
-  for (const l of [-1, 1]) for (let i = 0; i < 6; i++) o.cor(0xd9a85c, 0.4).aro(0.042, 0.01, x + l * (w / 2 + 0.13 - i * larga * 0.18), y + h / 2 + 0.19, -2.49, 0, Math.PI / 2, 0, Math.PI * 2, 12);
-  for (const l of [-1, 1]) o.cor(0xfff3dc, 0.8, 'pano').aro(0.115, 0.02, x + l * (w / 2 + 0.03), y + h / 2 + 0.17 - alto * 0.66, -2.5, Math.PI / 2, 0, 0, Math.PI * 2, 18, 1, 0.5, 1);
+  o.cor(0xa86a36, 0.6, 'madeira').barra([x - w / 2 - 0.3, y + h / 2 + 0.2, -2.53], [x + w / 2 + 0.3, y + h / 2 + 0.2, -2.53], 0.028).bola(0.055, x - w / 2 - 0.32, y + h / 2 + 0.2, -2.53).bola(0.055, x + w / 2 + 0.32, y + h / 2 + 0.2, -2.53);
+  for (const l of [-1, 1]) for (let i = 0; i < 6; i++) o.cor(0xd9a85c, 0.4).aro(0.042, 0.01, x + l * (w / 2 + 0.13 - i * larga * 0.18), y + h / 2 + 0.19, -2.53, 0, Math.PI / 2, 0, Math.PI * 2, 12);
+  for (const l of [-1, 1]) o.cor(0xfff3dc, 0.8, 'pano').aro(0.115, 0.02, x + l * (w / 2 + 0.03), y + h / 2 + 0.17 - alto * 0.66, -2.54, Math.PI / 2, 0, 0, Math.PI * 2, 18, 1, 0.5, 1);
   g.add(o.fecha());
   return g;
 }
