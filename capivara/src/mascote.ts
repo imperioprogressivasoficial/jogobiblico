@@ -86,7 +86,7 @@ export function mascote(m: Mesa) {
     const z = 0.3 + sorte(0.12);
     const [noDir, quarto] = [outro ? dir : !esq, m.onde() === 'quarto'];
     // no quarto a cama fica à direita: ele senta na frente dela
-    return !esq && !dir ? v3(-0.9, 0, 0.95) : noDir ? v3(quarto ? 0.86 : 1.02, 0, quarto ? 0.8 : z) : v3(-1.02, 0, z);
+    return !esq && !dir ? v3(-0.9, 0, 0.95) : noDir ? v3(quarto ? 0.88 : 1.02, 0, quarto ? 0.46 : z) : v3(-1.02, 0, z);
   }
   /** Entra correndo atrás dela quando ela troca de cômodo. */
   function chega(): void {
