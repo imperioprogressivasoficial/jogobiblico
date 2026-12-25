@@ -14,7 +14,7 @@ import { foto, fechaEstudio, usaCorpo, tira as tiraRoupa } from './foto';
 import { Loja } from './loja';
 import { Atelie } from './atelie';
 import { costura } from './atelie-lugar';
-import { AMIGOS, CASAS, COMIDAS, CORES, VEICULOS, MEDIDAS, SEDE, VERSICULOS, entrar, espiar, faltaNivel, gastar, gravar, ler, nivel, novoPerfil, perfis, type Medida, type Parte, FASES, engorda, faixa, fase, rende } from './dados';
+import { AMIGOS, CASAS, COMIDAS, CORES, VEICULOS, MEDIDAS, SEDE, VERSICULOS, entrar, espiar, faltaNivel, gastar, gravar, ler, nivel, novoPerfil, perfis, type Medida, type Parte, FASES, engorda, faixa, fase, passou, rende } from './dados';
 import { ajudas } from './ajudas';
 import { mascote } from './mascote';
 import type { Mesa } from './palco';
@@ -1590,7 +1590,7 @@ tela.addEventListener('webglcontextlost', () => {
 document.addEventListener('visibilitychange', () => {
   if (!pronto) return;
   if (document.hidden) { gravar(e); som.pausa(true); }
-  else { if (!inicio) Object.assign(e, ler()); delta(); som.pausa(false); pinta(); }
+  else { if (!inicio) { passou(e); e.mascote = { ...e.mascote }; } delta(); som.pausa(false); pinta(); } // só desconta o tempo fora: reler o salvo apagaria tudo na navegação privada
 });
 document.addEventListener('click', (ev) => { if ((ev.target as HTMLElement).closest('button')) treme(); });
 $('#b-loja').onclick = () => { som.toque(); abreLoja(); };
