@@ -202,6 +202,7 @@ export class Obra {
 export const solta3D = (g: THREE.Object3D): void => { g.removeFromParent(); g.traverse((o) => { const m = o as THREE.Mesh; if (m.geometry) m.geometry.dispose(); }); };
 
 const DIRS = Array.from({ length: 20 }, (_, i) => { const y = 1 - (i + 0.5) / 10, r = Math.sqrt(1 - y * y), a = i * 2.39996; return [Math.cos(a) * r, y, Math.sin(a) * r]; });
+const RUMOS = Float64Array.from(DIRS.flat()), LONGE = [2.1, 3.4, 5.2, 8];
 /** Sombra de canto: marca o espaço ocupado numa grade e vê quanto céu cada ponto enxerga. */
 function escurece(l: THREE.BufferGeometry[], forca: number): void {
   const cx = new THREE.Box3();
@@ -211,36 +212,40 @@ function escurece(l: THREE.BufferGeometry[], forca: number): void {
   const n = [t.x, t.y, t.z].map((v) => Math.ceil(v / cel) + 3);
   const grade = new Uint8Array(n[0] * n[1] * n[2]);
   const o = cx.min.clone().subScalar(cel * 1.5);
-  const casa = (x: number, y: number, z: number) => {
-    const [i, j, k] = [Math.floor((x - o.x) / cel), Math.floor((y - o.y) / cel), Math.floor((z - o.z) / cel)];
-    return i < 0 || j < 0 || k < 0 || i >= n[0] || j >= n[1] || k >= n[2] ? -1 : i + n[0] * (j + n[1] * k);
-  };
-  const [A, B, C] = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
+  const [n0, n1, n2] = n, [ox, oy, oz] = [o.x, o.y, o.z], chaoY = cx.min.y;
   for (const g of l) {
-    const [p, ix] = [g.attributes.position, g.index!];
-    for (let i = 0; i < ix.count; i += 3) {
-      A.fromBufferAttribute(p, ix.getX(i)); B.fromBufferAttribute(p, ix.getX(i + 1)).sub(A); C.fromBufferAttribute(p, ix.getX(i + 2)).sub(A);
-      const q = Math.min(24, Math.ceil(Math.max(B.length(), C.length()) / (cel * 0.8)));
-      for (let a = 0; a <= q; a++) for (let b = 0; a + b <= q; b++) { const c = casa(A.x + (B.x * a + C.x * b) / q, A.y + (B.y * a + C.y * b) / q, A.z + (B.z * a + C.z * b) / q); if (c >= 0) grade[c] = 1; }
+    const p = g.attributes.position.array, ix = g.index!.array;
+    for (let i = 0; i < ix.length; i += 3) {
+      const u = ix[i] * 3, v = ix[i + 1] * 3, w = ix[i + 2] * 3, ax = p[u], ay = p[u + 1], az = p[u + 2];
+      const bx = p[v] - ax, by = p[v + 1] - ay, bz = p[v + 2] - az, dx = p[w] - ax, dy = p[w + 1] - ay, dz = p[w + 2] - az;
+      const q = Math.min(24, Math.ceil(Math.sqrt(Math.max(bx * bx + by * by + bz * bz, dx * dx + dy * dy + dz * dz)) / (cel * 0.8)));
+      for (let a = 0; a <= q; a++) for (let b = 0; a + b <= q; b++) {
+        const x = Math.floor((ax + (bx * a + dx * b) / q - ox) / cel), y = Math.floor((ay + (by * a + dy * b) / q - oy) / cel), z = Math.floor((az + (bz * a + dz * b) / q - oz) / cel);
+        if (x >= 0 && y >= 0 && z >= 0 && x < n0 && y < n1 && z < n2) grade[x + n0 * (y + n1 * z)] = 1;
+      }
     }
   }
   for (const g of l) {
-    const [p, nm, c] = [g.attributes.position, g.attributes.normal, g.attributes.color as THREE.BufferAttribute];
-    for (let i = 0; i < p.count; i++) {
-      A.fromBufferAttribute(p, i); B.fromBufferAttribute(nm, i);
-      let [tapa, soma] = [0, 0];
-      for (const [x, y, z] of DIRS) {
-        const d = x * B.x + y * B.y + z * B.z;
+    const p = g.attributes.position.array, nm = g.attributes.normal.array, c = g.attributes.color.array;
+    for (let i = 0; i < p.length; i += 3) {
+      const [px, py, pz, nx, ny, nz] = [p[i], p[i + 1], p[i + 2], nm[i], nm[i + 1], nm[i + 2]];
+      let tapa = 0, soma = 0;
+      for (let k = 0; k < RUMOS.length; k += 3) {
+        const x = RUMOS[k], y = RUMOS[k + 1], z = RUMOS[k + 2], d = x * nx + y * ny + z * nz;
         if (d < 0.18) continue;
         soma += d;
-        for (const q of [2.1, 3.4, 5.2, 8]) {
-          const Y = A.y + (y * q + B.y) * cel;
-          const k = Y < cx.min.y ? 0 : casa(A.x + (x * q + B.x) * cel, Y, A.z + (z * q + B.z) * cel);
-          if (Y < cx.min.y || (k >= 0 && grade[k])) { tapa += d * (1 - q * 0.075); break; }
+        for (let w = 0; w < 4; w++) {
+          const q = LONGE[w], Y = py + (y * q + ny) * cel;
+          let cheio = Y < chaoY;
+          if (!cheio) {
+            const X = Math.floor((px + (x * q + nx) * cel - ox) / cel), J = Math.floor((Y - oy) / cel), Z = Math.floor((pz + (z * q + nz) * cel - oz) / cel);
+            cheio = X >= 0 && J >= 0 && Z >= 0 && X < n0 && J < n1 && Z < n2 && grade[X + n0 * (J + n1 * Z)] === 1;
+          }
+          if (cheio) { tapa += d * (1 - q * 0.075); break; }
         }
       }
       const v = 1 - forca * (tapa / soma);
-      c.setXYZ(i, c.getX(i) * v, c.getY(i) * v * (0.94 + 0.06 * v), c.getZ(i) * v * (0.88 + 0.12 * v));
+      c[i] *= v; c[i + 1] *= v * (0.94 + 0.06 * v); c[i + 2] *= v * (0.88 + 0.12 * v);
     }
   }
 }

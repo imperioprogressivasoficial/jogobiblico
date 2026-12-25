@@ -38,35 +38,41 @@ export function grandesPrimeiro(l: THREE.BufferGeometry[], corte = 0.13): number
 export function fatia(raiz: THREE.Object3D, passo: number, minimo = 1600): void {
   const l: THREE.Mesh[] = [];
   raiz.traverse((o) => { const m = o as THREE.Mesh & { isInstancedMesh?: boolean; isSkinnedMesh?: boolean }; if (m.isMesh && !m.isInstancedMesh && !m.isSkinnedMesh && /^(obra|junta)$/.test(m.name) && m.geometry.index && m.geometry.index.count >= minimo * 3) l.push(m); });
-  const v = new THREE.Vector3();
   for (const m of l) {
-    const g = m.geometry, p = g.attributes.position, ix = g.index!, n = ix.count / 3, grandes = ((m.userData.grandes as number) ?? ix.count) / 3;
-    const [cx, cz] = [new Float32Array(n), new Float32Array(n)];
-    for (let t = 0; t < n; t++) { const [a, b, c] = [ix.getX(t * 3), ix.getX(t * 3 + 1), ix.getX(t * 3 + 2)]; cx[t] = (p.getX(a) + p.getX(b) + p.getX(c)) / 3; cz[t] = (p.getZ(a) + p.getZ(b) + p.getZ(c)) / 3; }
-    const feitos: { t: number[]; b: THREE.Box3 }[] = [];
-    const corta = (t: number[]): void => {
-      const b = new THREE.Box3();
-      for (const i of t) for (let k = 0; k < 3; k++) b.expandByPoint(v.fromBufferAttribute(p, ix.getX(i * 3 + k)));
+    const g = m.geometry, p = g.attributes.position.array, ix = g.index!.array, n = ix.length / 3, grandes = ((m.userData.grandes as number) ?? ix.length) / 3;
+    const cx = new Float32Array(n), cz = new Float32Array(n), feitos: { t: Uint32Array; b: THREE.Box3 }[] = [];
+    const longas = new Uint32Array(n), curtas = new Uint32Array(n);
+    let [nl, nc] = [0, 0];
+    for (let t = 0; t < n; t++) {
+      const a = ix[t * 3] * 3, b = ix[t * 3 + 1] * 3, c = ix[t * 3 + 2] * 3, xa = p[a], xb = p[b], xc = p[c];
+      cx[t] = (xa + xb + xc) / 3; cz[t] = (p[a + 2] + p[b + 2] + p[c + 2]) / 3;
+      // uma tábua de ponta a ponta esticaria a caixa do pedaço inteiro: as compridas vão à parte
+      if (Math.max(xa, xb, xc) - Math.min(xa, xb, xc) > passo * 1.5) longas[nl++] = t; else curtas[nc++] = t;
+    }
+    const corta = (t: Uint32Array): void => {
       let [x0, x1, z0, z1] = [Infinity, -Infinity, Infinity, -Infinity];
-      for (const i of t) { x0 = Math.min(x0, cx[i]); x1 = Math.max(x1, cx[i]); z0 = Math.min(z0, cz[i]); z1 = Math.max(z1, cz[i]); }
-      const [w, d] = [(x1 - x0) / passo, (z1 - z0) / (passo * 2)];
-      if (t.length < minimo || Math.max(w, d) < 1.5) { feitos.push({ t, b }); return; }
-      const [eixo, meio] = w >= d ? [cx, (x0 + x1) / 2] : [cz, (z0 + z1) / 2];
-      const x = t.filter((i) => eixo[i] < meio), y = t.filter((i) => eixo[i] >= meio);
-      if (!x.length || !y.length) { feitos.push({ t, b }); return; }
-      corta(x); corta(y);
+      for (let i = 0; i < t.length; i++) { const x = cx[t[i]], z = cz[t[i]]; if (x < x0) x0 = x; if (x > x1) x1 = x; if (z < z0) z0 = z; if (z > z1) z1 = z; }
+      const w = (x1 - x0) / passo, d = (z1 - z0) / (passo * 2);
+      if (t.length >= minimo && Math.max(w, d) >= 1.5) {
+        const eixo = w >= d ? cx : cz, meio = w >= d ? (x0 + x1) / 2 : (z0 + z1) / 2;
+        const x = t.filter((i) => eixo[i] < meio), y = t.filter((i) => eixo[i] >= meio);
+        if (x.length && y.length) { corta(x); corta(y); return; }
+      }
+      let [ax, ay, az, bx, by, bz] = [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity];
+      for (let i = 0; i < t.length; i++) for (let k = 0; k < 3; k++) {
+        const q = ix[t[i] * 3 + k] * 3, x = p[q], y = p[q + 1], z = p[q + 2];
+        if (x < ax) ax = x; if (x > bx) bx = x; if (y < ay) ay = y; if (y > by) by = y; if (z < az) az = z; if (z > bz) bz = z;
+      }
+      feitos.push({ t, b: new THREE.Box3(new THREE.Vector3(ax, ay, az), new THREE.Vector3(bx, by, bz)) });
     };
-    // uma tábua de ponta a ponta esticaria a caixa do pedaço inteiro: as compridas vão à parte
-    const [longas, curtas]: number[][] = [[], []];
-    for (let t = 0; t < n; t++) { const [a, b, c] = [p.getX(ix.getX(t * 3)), p.getX(ix.getX(t * 3 + 1)), p.getX(ix.getX(t * 3 + 2))]; (Math.max(a, b, c) - Math.min(a, b, c) > passo * 1.5 ? longas : curtas).push(t); }
-    if (longas.length) corta(longas);
-    if (curtas.length) corta(curtas);
+    if (nl) corta(longas.slice(0, nl));
+    if (nc) corta(curtas.slice(0, nc));
     if (feitos.length < 2) continue;
-    const Lista = ix.array.constructor as Uint32ArrayConstructor;
+    const Lista = ix.constructor as Uint32ArrayConstructor;
     for (const { t, b } of feitos) {
       const f = new THREE.BufferGeometry(), a = new Lista(t.length * 3);
       let gr = 0;
-      t.forEach((i, q) => { for (let k = 0; k < 3; k++) a[q * 3 + k] = ix.getX(i * 3 + k); if (i < grandes) gr = q * 3 + 3; });
+      for (let q = 0; q < t.length; q++) { const i = t[q] * 3; a[q * 3] = ix[i]; a[q * 3 + 1] = ix[i + 1]; a[q * 3 + 2] = ix[i + 2]; if (t[q] < grandes) gr = q * 3 + 3; }
       for (const k of Object.keys(g.attributes)) f.setAttribute(k, g.attributes[k]);
       f.setIndex(new THREE.BufferAttribute(a, 1));
       f.boundingBox = b; f.boundingSphere = b.getBoundingSphere(new THREE.Sphere()); // só do pedaço (a do three olharia todos os pontos)
