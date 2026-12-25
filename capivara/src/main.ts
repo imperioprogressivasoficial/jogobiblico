@@ -377,7 +377,7 @@ function fala(id: string, quem: Quem = 'capi', semBalao = false): Promise<number
     falaFim = performance.now() + lido * 1000;
     boca?.falar(lido - 0.8);
   };
-  return som.fala(`${quem === 'capi' && e.sexo === 'menino' ? 'capim' : quem}_${id}`, quem === 'capi' && !filme && e.nome ? [1.13, 1.05, 1][fase(e.xp)] : 1, comeca).then((d) => {
+  return som.fala(`${quem === 'capi' && e.sexo === 'menino' ? 'capim' : quem}_${id}`, quem === 'capi' && !filme && e.nome ? [1.05, 1.02, 1][fase(e.xp)] : 1, comeca).then((d) => {
     if (d) { falaFim = performance.now() + (d + 0.7) * 1000; boca?.falar(d); }
     return d || lido;
   });
