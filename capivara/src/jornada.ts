@@ -13,9 +13,10 @@ const MISSOES: Missao[] = [
   { id: 'orar', nome: 'Orar comigo', quantas: 1, foto: 'orar', conta: /^orou$/ },
   { id: 'dormir', nome: 'Me botar para dormir', quantas: 1, foto: 'sono', conta: /^dormiu$/ },
   { id: 'laranjas', nome: 'Brincar no quintal', quantas: 1, foto: 'quintal', conta: /^jogou/ },
+  { id: 'brinquedos', nome: 'Brincar no quarto', quantas: 1, foto: 'quarto', conta: /^brinquedo_/ },
   { id: 'historia', nome: 'Ouvir uma história na igreja', quantas: 1, foto: 'conversar', conta: /^historia_/, desde: 2 },
   { id: 'cantar', nome: 'Cantar na igreja', quantas: 1, foto: 'cantar', conta: /^musica$/, desde: 2 },
-  { id: 'aula', nome: 'Aprender na escola', quantas: 1, foto: 'luz', conta: /^(conta|letra)$/ },
+  { id: 'aula', nome: 'Aprender na escola', quantas: 1, foto: 'luz', conta: /^(conta|letra|hora|troco)$/ },
   { id: 'parque', nome: 'Ir em 2 brinquedos do parque', quantas: 2, foto: 'q_gangorra', conta: /^parque_/, desde: 2 },
   { id: 'treino', nome: 'Treinar na academia', quantas: 1, foto: 'a_esteira', conta: /^academia_/, desde: 2 },
   { id: 'praia', nome: 'Fazer 2 brincadeiras na praia', quantas: 2, foto: 'q_castelo', conta: /^praia_/, desde: 2 },
@@ -25,6 +26,8 @@ const MISSOES: Missao[] = [
 ];
 const dia = () => new Date().toLocaleDateString('pt-BR');
 const hoje = (e: Estado) => (e.hoje.dia === dia() ? e.hoje : (e.hoje = { dia: dia(), feitos: [] }));
+/** O caderninho do dia (começa vazio todo dia). */
+export const doDia = hoje;
 /** As três de hoje: mudam todo dia e são as mesmas o dia inteiro. */
 export function deHoje(e: Estado): Missao[] {
   const h = hoje(e);

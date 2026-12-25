@@ -3,14 +3,12 @@ import type { Estado } from './dados';
 import { FIGURAS, IDADES, mudaIdade } from './esperto';
 import { I } from './icones';
 import type { Som } from './som';
+import { nomeLimpo, seguro } from './texto';
 import './entrada.css';
 
 const janela = () => document.querySelector<HTMLElement>('#janela')!;
-const seguro = (s: string) => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 const NOMES: Record<string, string> = { capi: 'Capibara', ovelha: 'Ovelha', coelho: 'Coelho', leao: 'Leão', jumento: 'Jumento', tartaruga: 'Tartaruga' };
 export const retratoDe = (id: string) => `./amigos/${id}.webp`;
-/** Só letras, números e poucos sinais; sem espaços sobrando. */
-export const nomeLimpo = (s: string, max: number) => s.normalize('NFC').replace(/[^\p{L}\p{N}\p{M} .'-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, max).trim();
 
 export const figurinhas = (escolhida: string) => `<div class="retratos" role="radiogroup" aria-label="Sua figurinha">${FIGURAS.map((f) => `<button type="button" role="radio" data-figura="${f}" aria-label="${NOMES[f]}" aria-checked="${f === escolhida}"><img src="${retratoDe(f)}" alt="" draggable="false"></button>`).join('')}</div>`;
 export function ligaFigurinhas(j: HTMLElement, som: Som, escolheu: (id: string) => void): void {

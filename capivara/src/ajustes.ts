@@ -1,4 +1,5 @@
 /** Configurações do aparelho (valem para todos os jogadores) e a área dos pais. */
+import { seguro } from './texto';
 import { I } from './icones';
 import { apagarPerfil, espiar, perfis } from './dados';
 import { DESCANSOS, mudaOpcao, opcoes, treme, zeraTempo } from './opcoes';
@@ -8,7 +9,6 @@ import type { Canal, Som } from './som';
 export type Ajustes = Record<Canal, { ligado: boolean; volume: number }>;
 const CHAVE = 'capivara.ajustes';
 const CANAIS: [Canal, string, string][] = [['musica', 'Música', I.nota], ['efeitos', 'Sons', I.som], ['voz', 'Voz', I.voz]];
-const seguro = (s: string) => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 
 export function lerAjustes(): Ajustes {
   const a: Ajustes = { musica: { ligado: true, volume: 70 }, efeitos: { ligado: true, volume: 80 }, voz: { ligado: true, volume: 100 } };

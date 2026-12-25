@@ -98,7 +98,9 @@ const POR_ID = new Map(ROUPAS.map((r) => [r.id, r]));
 /** Roupas que a criança criou no ateliê entram aqui. */
 let criadas: () => Roupa[] = () => [];
 export function poeCriadas(f: () => Roupa[]): void { criadas = f; }
-export const achaRoupa = (id: string): Roupa | undefined => POR_ID.get(id) ?? criadas().find((r) => r.id === id);
+/** Não se compra: aparece sozinho na cabeça quando ela anda de bicicleta ou de moto. */
+const CAPACETE = { id: 'capacete', nome: 'Capacete', parte: 'cabeca', forma: 'capacete', a: 'vermelho', b: 'azul', c: 'branco', est: 'liso', nivel: 1, preco: 0, para: 'todos' } as Roupa;
+export const achaRoupa = (id: string): Roupa | undefined => (id === 'capacete' ? CAPACETE : undefined) ?? POR_ID.get(id) ?? criadas().find((r) => r.id === id);
 export const daParte = (p: Parte): Roupa[] => [...criadas().filter((r) => r.parte === p), ...ROUPAS.filter((r) => r.parte === p)].sort((a, b) => a.nivel - b.nivel || a.preco - b.preco);
 /** O que mostrar quando ela sobe de nível: três novidades, uma de cada tipo. */
 export const chegaram = (n: number, sexo: string): Roupa[] => { const visto = new Set<Parte>(); return ROUPAS.filter((r) => r.nivel === n && !r.festa && (r.para === 'todos' || r.para === sexo) && !visto.has(r.parte) && visto.add(r.parte)).sort((a, b) => b.preco - a.preco).slice(0, 3); };
