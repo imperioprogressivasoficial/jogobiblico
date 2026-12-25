@@ -1,6 +1,7 @@
 /** A jornada: missões de cada dia, estrelas que nunca se perdem e o mapa do que chega em cada nível. */
 import './jornada.css';
 import { querMexer } from './academia/energia';
+import { BRINQUEDOS } from './shopping/brinquedos';
 import { AMIGOS, FASES, VEICULOS, VERSICULOS, nivel, type Estado } from './dados';
 
 export interface Missao { id: string; nome: string; quantas: number; foto: string; conta: RegExp; desde?: number }
@@ -20,6 +21,7 @@ const MISSOES: Missao[] = [
   { id: 'parque', nome: 'Ir em 2 brinquedos do parque', quantas: 2, foto: 'q_gangorra', conta: /^parque_/, desde: 2 },
   { id: 'treino', nome: 'Treinar na academia', quantas: 1, foto: 'a_esteira', conta: /^academia_/, desde: 2 },
   { id: 'praia', nome: 'Fazer 2 brincadeiras na praia', quantas: 2, foto: 'q_castelo', conta: /^praia_/, desde: 2 },
+  { id: 'sorvete', nome: 'Tomar sorvete no shopping', quantas: 1, foto: 's_sorvete', conta: /^sorvete$/, desde: 3 },
   { id: 'ajudar', nome: 'Ajudar um amigo', quantas: 1, foto: 'abraco', conta: /^ajuda_/, desde: 3 },
   { id: 'passear', nome: 'Visitar 3 lugares da cidade', quantas: 3, foto: 'vila', conta: /^foi_(?!cozinha|banho|quarto|quintal|vila)/ },
   { id: 'bonita', nome: 'Me maquiar', quantas: 1, foto: 'm_batom', conta: /^maquiou$/, desde: 4 },
@@ -72,6 +74,7 @@ export function telaMapa({ e, fotos, retratoFase, roupas, jogos }: MesaJornada):
     const f = FASES.findIndex((x) => x.nivel === n);
     if (f > 0) chega.push([retratoFase(f), FASES[f][e.sexo]]);
     for (const a of AMIGOS) if (a.nivel === n) chega.push([`./amigos/${a.id}.webp`, a.nome]);
+    for (const b of BRINQUEDOS) if (b.nivel === n) chega.push([fotos[`br_${b.id}`] ?? fotos.s_brinquedo ?? '', b.nome]);
     for (const v of VEICULOS) if (v.nivel === n) chega.push([fotos[`v_${v.id}`] ?? '', v.nome]);
     for (const q of jogos?.(n) ?? []) chega.push([q.foto, q.nome]);
     const r = roupas(n);

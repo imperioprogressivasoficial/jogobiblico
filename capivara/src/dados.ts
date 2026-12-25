@@ -78,6 +78,8 @@ export interface Estado {
   orou: string;
   casa: Casa;
   garagem: string[];
+  /** Os da loja do shopping; o último usado fica no fim. */
+  brinquedos: string[];
   veiculo: string;
   /** Comidas trazidas do mercado, prontas para usar na cozinha. */
   despensa: Record<string, number>;
@@ -219,7 +221,7 @@ export const fase = (xp: number) => (nivel(xp) >= FASES[2].nivel ? 2 : nivel(xp)
 export const MEDIDAS: Medida[] = ['fome', 'sede', 'banho', 'alegria', 'sono'];
 
 const feNova = (): Estado['fe'] => ({ ouviu: [], frutos: [], novos: [], dias: {}, sentidos: 0, cestas: 0, gratos: 0 });
-const novo = (): Estado => ({ fe: feNova(), surpresas: [], nome: '', sexo: 'menina', cor: '', aprendeu: false, moedas: 40, xp: 0, regua: 2, estrelas: 0, fome: 45, sede: 55, banho: 40, alegria: 60, sono: 70, peso: 0, tem: [], repete: { id: '', n: 0 }, sentiu: {}, escolhas: {}, maquiagem: { folha: '', batom: '' }, usa: { cabeca: '', rosto: '', pescoco: '', corpo: '', maos: '', pes: '', costas: '' }, criadas: [], jogos: {}, orou: '', casa: casaPadrao(), garagem: [], veiculo: '', despensa: {}, ajudou: [], mascote: lerCanil(null), hoje: { dia: '', feitos: [] }, recorde: 0, idade: -1, foto: '', escola: {}, uso: {}, quando: Date.now() });
+const novo = (): Estado => ({ fe: feNova(), surpresas: [], nome: '', sexo: 'menina', cor: '', aprendeu: false, moedas: 40, xp: 0, regua: 2, estrelas: 0, fome: 45, sede: 55, banho: 40, alegria: 60, sono: 70, peso: 0, tem: [], repete: { id: '', n: 0 }, sentiu: {}, escolhas: {}, maquiagem: { folha: '', batom: '' }, usa: { cabeca: '', rosto: '', pescoco: '', corpo: '', maos: '', pes: '', costas: '' }, criadas: [], jogos: {}, orou: '', casa: casaPadrao(), brinquedos: [], garagem: [], veiculo: '', despensa: {}, ajudou: [], mascote: lerCanil(null), hoje: { dia: '', feitos: [] }, recorde: 0, idade: -1, foto: '', escola: {}, uso: {}, quando: Date.now() });
 
 const COPIA = 'capivara.copia';
 /** O que está guardado; se o arquivo estragou, a cópia de quando ela entrou da última vez. */
@@ -254,7 +256,7 @@ export function ler(): Estado {
     for (const [k, max] of [['moedas', 1e6], ['xp', 3e6], ['estrelas', 1e6], ['recorde', 1e6]] as const) e[k] = Math.floor(entre(e[k], 0, max));
     e.quando = entre(e.quando, 0, Date.now());
     if (s.regua !== 2) { e.xp = paraRegua2(e.xp); e.regua = 2; }
-    e.tem = palavras(e.tem); e.garagem = palavras(e.garagem).filter((x) => VEICULOS.some((v) => v.id === x)); e.ajudou = palavras(e.ajudou);
+    e.tem = palavras(e.tem); e.garagem = palavras(e.garagem).filter((x) => VEICULOS.some((v) => v.id === x)); e.ajudou = palavras(e.ajudou); e.brinquedos = palavras(e.brinquedos);
     if (!e.garagem.includes(e.veiculo)) e.veiculo = '';
     e.usa = { ...novo().usa, ...soTextos(e.usa) }; // quem jogava antes ganha as partes novas
     e.tem = e.tem.filter((x) => x !== 'laranja');

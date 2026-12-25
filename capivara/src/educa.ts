@@ -19,7 +19,7 @@ export const CONSELHOS = {
   tarde: { fala: 'ed_tarde', porque: 'Quem dorme cedo cresce forte.', certo: 'Vou dormir', foto: 'sono', outro: 'Só mais um pouquinho', vezes: 1, nome: 'Dormir cedo', calada: true },
 } satisfies Record<string, Conselho>;
 export type Dica = keyof typeof CONSELHOS;
-export const DOCES = ['picole', 'rosquinha', 'bolinho'];
+export const DOCES = ['picole', 'rosquinha', 'bolinho', 'sorvete'];
 const MEIA_HORA = 30 * 60, MAIS_UM_POUCO = 15 * 60;
 
 export interface Casa { e: Estado; som: Som; texto(id: string): string; fala(id: string): unknown; foto(id: string): string; elogia(): void; salva(): void }

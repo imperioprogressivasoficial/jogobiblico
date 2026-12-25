@@ -120,6 +120,8 @@ export class Festas {
     }, this.parado);
   }
 
+  /** Tem festa montada nos cômodos. */
+  get enfeitada(): boolean { return !!this.kit; }
   private get kit(): Kit | undefined { return this.festa ? KITS[this.festa] : undefined; }
   private get clima(): Clima { return escolha.clima; }
   /** Arca, espaço, mar ou neve: o ambiente inteiro muda. */

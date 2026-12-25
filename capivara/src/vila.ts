@@ -8,6 +8,7 @@ import { PAREDES, TELHADOS, type Casa } from './dados';
 import { academiaMini } from './academia/pecas';
 import { solta3D } from './festas/obra';
 import { parquinhoMini } from './parque/pecas';
+import { shoppingFora, verdeDoShopping } from './shopping/fachada';
 import { junta, juntaMato } from './povo/junta';
 import { QUIOSQUE, orla } from './praia/cidade';
 
@@ -68,7 +69,7 @@ function cruz(g: THREE.Object3D, h: number, x: number, y: number, z: number, m: 
   caixa(g, e, h, e, x, y, z, m, e * 0.25);
   caixa(g, h * 0.66, e, e, x, y + h * 0.56, z, m, e * 0.25);
 }
-function placa(g: THREE.Object3D, t: string, w: number, h: number, x: number, y: number, z: number, fundo: string, letra = '#fff'): void {
+export function placa(g: THREE.Object3D, t: string, w: number, h: number, x: number, y: number, z: number, fundo: string, letra = '#fff'): void {
   caixa(g, w + 0.06, h + 0.06, 0.07, x, y - 0.03, z, CREME, 0.03);
   const p = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ roughness: 0.8, map: desenho(512, Math.round((512 * h) / w), 1, 1, (c) => {
     const [W, H] = [c.canvas.width, c.canvas.height];
@@ -226,7 +227,7 @@ export function veiculo(id: string): Veiculo {
 }
 
 /* ---------- a rua ---------- */
-export type Predio = 'casa' | 'igreja' | 'escola' | 'mercado' | 'parque' | 'academia' | 'atelie' | 'praia';
+export type Predio = 'casa' | 'igreja' | 'escola' | 'mercado' | 'parque' | 'academia' | 'atelie' | 'praia' | 'shopping';
 /** Os bairros, da esquerda para a direita, e onde fica o meio de cada um. */
 const PARQUE = 9, SHOPPING = -9;
 export const PRAIA = 18;
@@ -234,7 +235,7 @@ export const BAIRROS = [{ nome: 'Shopping', x: SHOPPING }, { nome: 'Centro', x: 
 export const CENTRO = BAIRROS.findIndex((b) => b.x === 0);
 export const bairroDe = (p: Predio): number => BAIRROS.reduce((a, b, i) => (Math.abs(b.x - PREDIOS[p][0]) < Math.abs(BAIRROS[a].x - PREDIOS[p][0]) ? i : a), 0);
 /** Onde fica cada prédio [x, z, altura da plaquinha]. */
-export const PREDIOS: Record<Predio, [number, number, number]> = { casa: [-1.72, 0.2, 2.3], mercado: [1.72, 0.2, 2.0], igreja: [-1.72, -4.3, 3.1], escola: [1.72, -4.3, 2.55], parque: [PARQUE - 1.95, 0.25, 2.2], academia: [PARQUE + 1.85, 0.25, 2.95], atelie: [SHOPPING - 1.85, 0.25, 2.75], praia: [PRAIA - 1.95, 0.25, 2.2] };
+export const PREDIOS: Record<Predio, [number, number, number]> = { casa: [-1.72, 0.2, 2.3], mercado: [1.72, 0.2, 2.0], igreja: [-1.72, -4.3, 3.1], escola: [1.72, -4.3, 2.55], parque: [PARQUE - 1.95, 0.25, 2.2], academia: [PARQUE + 1.85, 0.25, 2.95], atelie: [SHOPPING - 1.85, 0.25, 2.75], praia: [PRAIA - 1.95, 0.25, 2.2], shopping: [SHOPPING, -4.6, 2.95] };
 
 /** O dedo tocou no quiosque de coco da Praia? (`longe` é quanto a cidade andou) */
 export const naBarraca = (raio: THREE.Ray, longe: number): boolean => { const [x, z, y] = QUIOSQUE, a = PRAIA + x - longe; return raio.intersectsBox(new THREE.Box3(new THREE.Vector3(a - 1.2, 0, z - 1), new THREE.Vector3(a + 1.2, y, z + 1))); };
@@ -277,6 +278,8 @@ export function vila(c: Casa): Cenario & { trocaCasa(c: Casa): void; soCasa(sim:
   for (const [p, o] of [['igreja', igrejaFora()], ['escola', escolaFora()], ['mercado', mercadoFora()]] as [Predio, THREE.Group][]) { const [x, z] = PREDIOS[p]; o.position.set(x, 0, z); o.rotation.y = -x * 0.09; g.add(o); outros.push(o); }
   const pq = parquinhoMini(); pq.position.set(PREDIOS.parque[0], 0, PREDIOS.parque[1]); pq.scale.setScalar(1.28); g.add(pq); outros.push(pq);
   const ac = academiaMini(); ac.position.set(PREDIOS.academia[0], 0, PREDIOS.academia[1]); ac.rotation.y = -0.12; ac.scale.setScalar(1.2); g.add(ac); outros.push(ac);
+  const sh = shoppingFora(); sh.position.set(PREDIOS.shopping[0], 0, PREDIOS.shopping[1]); g.add(sh); outros.push(sh);
+  verdeDoShopping.forEach(([n, s, dx, z], i) => g.add(modelo(`n_${n}`, s, SHOPPING + dx, 0, z, i * 1.7)));
   let minha: THREE.Group | null = null, chaoDela: THREE.Group | null = null;
   const trocaCasa = (nova: Casa) => {
     if (minha) { g.remove(minha); minha.traverse((o) => { if (o instanceof THREE.Mesh) o.geometry.dispose(); }); }

@@ -8,12 +8,13 @@ import { novaParede } from './casinha/cores';
 import { roupaFesta } from './festas/festas';
 import { parque } from './parque/lugar';
 import { academia } from './academia/lugar';
+import { shopping, type Salao } from './shopping/lugar';
 import { praia } from './praia/lugar';
 import * as Vila from './vila';
 import { atelieDentro } from './atelie-lugar';
 
-export type Lugar = 'cozinha' | 'banho' | 'quarto' | 'quintal' | 'vila' | 'igreja' | 'escola' | 'mercado' | 'parque' | 'academia' | 'atelie' | 'praia';
-export const LUGARES: Lugar[] = ['cozinha', 'banho', 'quarto', 'quintal', 'vila', 'igreja', 'escola', 'mercado', 'parque', 'academia', 'atelie', 'praia'];
+export type Lugar = 'cozinha' | 'banho' | 'quarto' | 'quintal' | 'vila' | 'igreja' | 'escola' | 'mercado' | 'parque' | 'academia' | 'atelie' | 'praia' | 'shopping';
+export const LUGARES: Lugar[] = ['cozinha', 'banho', 'quarto', 'quintal', 'vila', 'igreja', 'escola', 'mercado', 'parque', 'academia', 'atelie', 'praia', 'shopping'];
 /** Os botões de baixo; igreja, escola e mercado ficam na rua. */
 export const MENU: Lugar[] = ['cozinha', 'banho', 'quarto', 'quintal', 'vila'];
 
@@ -212,7 +213,7 @@ export function pintaCozinha(c: Cenario, parede: string): void {
   c.ceu = tom.getHex();
 }
 
-export function montar(): Record<Lugar, Cenario> & { vila: ReturnType<typeof Vila.vila> } {
+export function montar(): Record<Lugar, Cenario> & { vila: ReturnType<typeof Vila.vila>; shopping: Salao } {
   const coz = sala(listras('#f7bd55', '#f2b045'), azulejo('#e9bd7d', '#c48f4e', 11, 7), 0xffffff);
   coz.add(
     modelo('kitchenfridge', 3.3, -1.95, 0, -2.0), modelo('kitchencabinetdrawer', 1.45, -0.72, 0, -1.9), modelo('kitchensink', 1.5, 0.62, 0, -1.9), modelo('kitchenstove', 1.45, 1.98, 0, -1.9), modelo('kitchencabinet', 1.45, 3.35, 0, -1.9),
@@ -278,6 +279,7 @@ export function montar(): Record<Lugar, Cenario> & { vila: ReturnType<typeof Vil
     atelie: atelieDentro(),
     parque: parque(),
     academia: academia(),
+    shopping: shopping(),
     praia: praia(),
   };
 }
