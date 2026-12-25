@@ -47,7 +47,7 @@ export const SONS = {
   certo: [['kal', 0.45, [7, 12], 0, 0.09], ['gloc', 0.22, [12], 0.09]], errado: [['toc', 0.5, 0.85], ['kal', 0.26, [4, 2], 0.05, 0.13]], giz: [['giz', 0.7]],
   // natureza, amigos e portas
   passarinho: [[PASSARO, 0.8]], ovelha: [['ovelha', 0.7]], coelho: [['coelho', 0.8]], leao: [['leao', 0.7]], jumento: [['jumento', 0.65]],
-  porta_casa: [['porta', 0.7]], porta_igreja: [['portaigreja', 0.7]], porta_escola: [['porta', 0.6, 0.92], ['recreio', 0.45, 1, 0.3]], porta_mercado: [['loja', 0.7]], porta_parque: [['recreio', 0.5], ['mato1', 0.5]],
+  porta_casa: [['porta', 0.7]], porta_igreja: [['portaigreja', 0.7]], porta_escola: [['porta', 0.6, 0.92], ['recreio', 0.45, 1, 0.3]], porta_mercado: [['loja', 0.7]], porta_parque: [['recreio', 0.5], ['mato1', 0.5]], porta_academia: [['sineta', 0.4, 1.04], ['recreio', 0.35, 1.06, 0.3]], porta_praia: [['sopro', 0.35, 0.55], ['agua3', 0.4, 0.85, 0.3]],
   // cada veículo saindo e parando
   parte_pe: [['oi', 0.5, 1.1], ['pano1', 0.4, 1.1]], parte_bicicleta: [['sineta', 0.75]], parte_moto: [['moto', 0.8]],
   parte_carro: [['buzina', 0.4], ['carro', 0.8, 1, 0.25]], parte_van: [['portacarro', 0.6, 0.85], ['carro', 0.8, 0.85, 0.2]], parte_carrao: [['portacarro', 0.6, 1.1], ['carro', 0.75, 0.94, 0.2]], parte_corrida: [['carro', 0.8, 1.18]],

@@ -37,6 +37,10 @@ export class Passageiro {
   /** Quanto cada mão está presa no lugar de segurar, e onde ele fica no mundo. */
   segura = [0, 0];
   pega = [V(), V()];
+  /** Os lugares de segurar são medidos no peito dela, e não no mundo (correndo, por exemplo). */
+  noPeito = false;
+  /** Para que lado o cotovelo dobra. */
+  cotovelo = V(0.8, -0.62, -0.12);
   /** Alegria no rosto, de 0 a 1. */
   riso = new Mola(0, 10, 0.9);
   /** 0 em pé, 1 andando. */
@@ -128,7 +132,7 @@ export class Passageiro {
     // mão no alto, por fora da cabeça (a do bebê é maior, então abre mais)
     const acena = Math.sin(this.t * 9 + i * 1.4) * 0.09 * e;
     P.set((0.56 + acena + (this.cabecao - 1) * 0.7) * l, 0.84 - (this.cabecao - 1) * 0.25, this.frente[i] + acena * 0.5).normalize().multiplyScalar(alcance * 0.96).add(S);
-    if (this.segura[i] > 0.001) T.copy(this.pega[i]).applyMatrix4(inv); else T.copy(S).add(W.set(0.2 * l, -0.4, 0.15));
+    if (this.segura[i] > 0.001) { T.copy(this.pega[i]); if (!this.noPeito) T.applyMatrix4(inv); } else T.copy(S).add(W.set(0.2 * l, -0.4, 0.15));
     if (e > 0) {
       // sobe por fora, numa curva, para a mão não passar pelo rosto
       const q = Math.min(1, e);
@@ -139,7 +143,7 @@ export class Passageiro {
     const d = Math.min(alcance * 0.992, Math.max(Math.abs(l1 - l2) + 0.05, D.length()));
     D.normalize();
     const ca = Math.max(-1, Math.min(1, (l1 * l1 + d * d - l2 * l2) / (2 * l1 * d)));
-    P.set(0.8 * l, -0.62 + e * 0.35, -0.12);
+    P.set(this.cotovelo.x * l, this.cotovelo.y + e * 0.35, this.cotovelo.z);
     P.addScaledVector(D, -P.dot(D)).normalize();
     E.copy(D).multiplyScalar(l1 * ca).addScaledVector(P, l1 * Math.sqrt(1 - ca * ca));
     Q1.setFromUnitVectors(U.normalize(), W.copy(E).normalize());
@@ -147,8 +151,10 @@ export class Passageiro {
     Q2.setFromUnitVectors(F.normalize(), W);
     if (w >= 0.999) { br.quaternion.copy(Q1); an.quaternion.copy(Q2); } else { br.quaternion.slerp(Q1, w); an.quaternion.slerp(Q2, w); }
   }
+  /** Onde está a palma da mão, no mundo. */
+  palma(i: 0 | 1, p: THREE.Vector3): THREE.Vector3 { p.copy(PALMA); if (i) p.x *= -1; const an = this.c.osso(9 + i); an.updateWorldMatrix(true, false); return p.applyMatrix4(an.matrixWorld); }
   /** Distância entre a palma e o lugar de segurar (para conferir). */
-  folga(i: 0 | 1): number { const p = PALMA.clone(); if (i) p.x *= -1; const an = this.c.osso(9 + i); an.updateWorldMatrix(true, false); return p.applyMatrix4(an.matrixWorld).distanceTo(this.pega[i]); }
+  folga(i: 0 | 1): number { return this.palma(i, V()).distanceTo(this.pega[i]); }
   /** Solta tudo e volta ao jeito normal. */
   livra(): void { this.c.rindo = 0; this.c.raiz.rotation.set(0, this.c.raiz.rotation.y, 0); }
 }

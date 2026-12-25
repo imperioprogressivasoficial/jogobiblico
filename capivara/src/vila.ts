@@ -4,6 +4,7 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import { azulejo, desenho, janela, listras, modelo, sala, tacos, type Cenario } from './cenarios';
 import { terreno, tomJanela, tomPorta } from './casinha/fora';
 import { PAREDES, TELHADOS, type Casa } from './dados';
+import { academiaMini } from './academia/pecas';
 import { solta3D } from './festas/obra';
 import { parquinhoMini } from './parque/pecas';
 import { QUIOSQUE, orla } from './praia/cidade';
@@ -223,7 +224,7 @@ export function veiculo(id: string): Veiculo {
 }
 
 /* ---------- a rua ---------- */
-export type Predio = 'casa' | 'igreja' | 'escola' | 'mercado' | 'parque' | 'praia';
+export type Predio = 'casa' | 'igreja' | 'escola' | 'mercado' | 'parque' | 'academia' | 'praia';
 /** Os bairros, da esquerda para a direita, e onde fica o meio de cada um. */
 const PARQUE = 9;
 export const PRAIA = 18;
@@ -231,7 +232,7 @@ export const BAIRROS = [{ nome: 'Centro', x: 0 }, { nome: 'Parque', x: PARQUE },
 export const CENTRO = BAIRROS.findIndex((b) => b.x === 0);
 export const bairroDe = (p: Predio): number => BAIRROS.reduce((a, b, i) => (Math.abs(b.x - PREDIOS[p][0]) < Math.abs(BAIRROS[a].x - PREDIOS[p][0]) ? i : a), 0);
 /** Onde fica cada prédio [x, z, altura da plaquinha]. */
-export const PREDIOS: Record<Predio, [number, number, number]> = { casa: [-1.72, 0.2, 2.3], mercado: [1.72, 0.2, 2.0], igreja: [-1.72, -4.3, 3.1], escola: [1.72, -4.3, 2.55], parque: [PARQUE - 1.95, 0.25, 2.2], praia: [PRAIA - 1.95, 0.25, 2.2] };
+export const PREDIOS: Record<Predio, [number, number, number]> = { casa: [-1.72, 0.2, 2.3], mercado: [1.72, 0.2, 2.0], igreja: [-1.72, -4.3, 3.1], escola: [1.72, -4.3, 2.55], parque: [PARQUE - 1.95, 0.25, 2.2], academia: [PARQUE + 1.85, 0.25, 2.95], praia: [PRAIA - 1.95, 0.25, 2.2] };
 
 /** O dedo tocou no quiosque de coco da Praia? (`longe` é quanto a cidade andou) */
 export const naBarraca = (raio: THREE.Ray, longe: number): boolean => { const [x, z, y] = QUIOSQUE, a = PRAIA + x - longe; return raio.intersectsBox(new THREE.Box3(new THREE.Vector3(a - 1.2, 0, z - 1), new THREE.Vector3(a + 1.2, y, z + 1))); };
@@ -263,6 +264,7 @@ export function vila(c: Casa): Cenario & { trocaCasa(c: Casa): void; soCasa(sim:
   const outros: THREE.Group[] = [];
   for (const [p, o] of [['igreja', igrejaFora()], ['escola', escolaFora()], ['mercado', mercadoFora()]] as [Predio, THREE.Group][]) { const [x, z] = PREDIOS[p]; o.position.set(x, 0, z); o.rotation.y = -x * 0.09; g.add(o); outros.push(o); }
   const pq = parquinhoMini(); pq.position.set(PREDIOS.parque[0], 0, PREDIOS.parque[1]); pq.scale.setScalar(1.28); g.add(pq); outros.push(pq);
+  const ac = academiaMini(); ac.position.set(PREDIOS.academia[0], 0, PREDIOS.academia[1]); ac.rotation.y = -0.12; ac.scale.setScalar(1.2); g.add(ac); outros.push(ac);
   let minha: THREE.Group | null = null, chaoDela: THREE.Group | null = null;
   const trocaCasa = (nova: Casa) => {
     if (minha) { g.remove(minha); minha.traverse((o) => { if (o instanceof THREE.Mesh) o.geometry.dispose(); }); }

@@ -71,8 +71,8 @@ const LOGOS: Festa[] = ['natal'];
     if (LOGOS.includes(t.id)) f.src = `./arte/logo_${t.id}.webp`;
   }
 }
-const FORA = (l: Lugar) => l === 'quintal' || l === 'vila' || l === 'parque' || l === 'praia';
-const VAO = (l: Lugar): Vao => (l === 'quintal' || l === 'parque' || l === 'praia' ? [3.6, 0, 6.2, -7, 1.6] : l === 'vila' ? [4.4, 0, 5.4, -7, 3] : [1.9, 0.1, 4.2, -2.4, 1]);
+const FORA = (l: Lugar) => l === 'quintal' || l === 'vila' || l === 'parque' || l === 'academia' || l === 'praia';
+const VAO = (l: Lugar): Vao => (l === 'quintal' || l === 'parque' || l === 'academia' || l === 'praia' ? [3.6, 0, 6.2, -7, 1.6] : l === 'vila' ? [4.4, 0, 5.4, -7, 3] : [1.9, 0.1, 4.2, -2.4, 1]);
 
 const guardaChuva2 = (o: Obra, l: Lugar) => (l === 'quintal' ? o.em(1.95, 0.5, -1.2, () => guardaChuva(o, 1.05), 0.3, 1, 0.5, 0.75) : l === 'parque' ? o.em(2.7, 0.62, -1.9, () => guardaChuva(o, 1.3), 0.3, 1, 0.5, 0.75) : o.em(-0.75, 0.16, 1.5, () => guardaChuva(o, 0.42), 0.4, 1, 0.5, 0.75));
 /** Roupas de presente (`festa_...`), feitas aqui e vestidas como as outras. */

@@ -4,7 +4,7 @@ import type { Nome } from './sons';
 
 /** O som de cada tipo de botão: vale o primeiro que combinar. O resto é o toque comum. */
 const BOTOES: [string, Nome][] = [
-  ['.chave', 'chave'], ['[data-aba]', 'aba'], ['[data-cor], [data-parede], [data-telhado]', 'pincel'], ['[data-modelo]', 'obra'],
+  ['.chave', 'chave'], ['[data-aba]', 'aba'], ['[data-cor], [data-parede], [data-telhado], [data-porta], [data-janela], [data-tinta]', 'pincel'], ['[data-modelo], [data-cerca], [data-piso], [data-quadro], [data-canto]', 'obra'],
   ['[data-h], #b-segue', 'pagina'], ['.fechar, .texto', 'fecha'], ['.acao', 'confirma'],
 ];
 
