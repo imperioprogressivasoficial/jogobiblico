@@ -12,7 +12,7 @@ export type Nivel = 0 | 1 | 2;
 export const FASES_POR_NIVEL = 6;
 /** O que o jogo grande empresta para os pequenos. */
 export interface Mesa {
-  e: Estado; som: Som; capi: Capivara; turma: Map<string, Capivara>; cena: THREE.Scene; cam: THREE.PerspectiveCamera; sol: THREE.DirectionalLight; fotos: Record<string, string>; medida: { l: number; a: number };
+  e: Estado; som: Som; capi: Capivara; turma: Map<string, Capivara>; cena: THREE.Scene; cam: THREE.PerspectiveCamera; sol: THREE.DirectionalLight; fotos: Record<string, string>; /** Figura da família de ícones (public/arte/i). */ arte(id: string): string; medida: { l: number; a: number };
   fala(id: string, quem?: string): Promise<number>; premio(xp: number, moedas?: number): void; alegra(q: number): void; aviso(t: string): void; coracoes(n: number): void; brilhos(n: number): void;
   solta(tipo: 'migalha' | 'brilho' | 'coracao' | 'agua' | 'espuma', p: THREE.Vector3, tam: number, v: THREE.Vector3, vida: number, peso?: number): void;
   olhaDe(p: THREE.Vector3, a: THREE.Vector3, seg?: number): void; cortina(troca: () => unknown): void; enquadra(): void; salva(): void; fechaJanela(): void;
@@ -103,7 +103,7 @@ export function joguinhos(m: Mesa, lista: Jogo[]) {
   $('#ui').append(mao);
 
   const ficha = (id: string): FichaJogo => (e.jogos[id] ??= { e: [[], [], []], r: [0, 0, 0], n: 0, viu: false });
-  const estrelas = (n: number, de = 3) => Array.from({ length: de }, (_, i) => `<img src="${m.fotos.p_estrela}" class="${i < n ? '' : 'falta'}" alt="">`).join('');
+  const estrelas = (n: number, de = 3) => Array.from({ length: de }, (_, i) => `<img src="${m.arte('m_estrela')}" class="${i < n ? '' : 'falta'}" alt="">`).join('');
   const foto = (j: Jogo) => `./jogos/${j.id}.webp`;
   const icone = (j: Jogo) => m.fotos[j.icone] ?? j.icone;
 
@@ -114,7 +114,7 @@ export function joguinhos(m: Mesa, lista: Jogo[]) {
     j.innerHTML = `<div class="cartao"><button class="redondo fechar" aria-label="Fechar">${I.fechar}</button><h2>Joguinhos</h2><div class="jogos">${lista.map((x) => {
       const f = ficha(x.id);
       const tem = f.e.flat().reduce((a, b) => a + (b || 0), 0);
-      return `<button data-jogo="${x.id}"><img src="${foto(x)}" alt=""><strong>${x.nome}</strong>${tem ? `<span><img src="${m.fotos.p_estrela}" alt="">${tem}</span>` : ''}</button>`;
+      return `<button data-jogo="${x.id}"><img src="${foto(x)}" alt=""><strong>${x.nome}</strong>${tem ? `<span><img src="${m.arte('m_estrela')}" alt="">${tem}</span>` : ''}</button>`;
     }).join('')}</div></div>`;
     j.querySelector<HTMLElement>('.fechar')!.onclick = () => { som.toque(); m.fechaJanela(); };
     j.querySelectorAll<HTMLElement>('[data-jogo]').forEach((b) => { b.onclick = () => { som.toque(); fases(lista.find((x) => x.id === b.dataset.jogo)!); }; });
@@ -130,10 +130,10 @@ export function joguinhos(m: Mesa, lista: Jogo[]) {
     const j = $('#janela');
     j.className = 'on brincar';
     j.innerHTML = `<div class="cartao ${parado ? 'parado' : ''}"><button class="redondo fechar" aria-label="Voltar">${I.volta}</button><h2>${x.nome}</h2>
-      <div class="capa"><img src="${foto(x)}" alt="">${f.r[f.n] ? `<span>Recorde: ${f.r[f.n]}</span>` : ''}</div>
+      <div class="capa"><img src="${foto(x)}" alt="">${f.r[f.n] ? `<span><img src="${m.arte('nivel')}" alt="Recorde">${f.r[f.n]}</span>` : ''}</div>
       <div class="niveis">${NIVEIS.map((n, i) => `<button data-n="${i}" class="n${i} ${i === f.n ? 'ativo' : ''}"><img src="./amigos/${n.de}.webp" alt=""><strong>${n.nome}</strong></button>`).join('')}</div>
       <div class="fases">${Array.from({ length: FASES_POR_NIVEL }, (_, i) => `<button data-f="${i}" class="${i === fase ? 'vez' : ''}" ${i >= abertas ? 'disabled' : ''} aria-label="Fase ${i + 1}"><b>${i + 1}</b><span>${i < abertas ? estrelas(feitas[i] ?? 0) : ''}</span></button>`).join('')}</div>
-      <button class="acao verde" id="b-ja"><span>Jogar</span></button></div>`;
+      <button class="acao verde" id="b-ja"><img src="${m.arte('dividir')}" alt=""><span>Jogar</span></button></div>`;
     j.querySelector<HTMLElement>('.fechar')!.onclick = () => { som.toque(); abre(); };
     j.querySelectorAll<HTMLElement>('[data-n]').forEach((b) => { b.onclick = () => { f.n = Number(b.dataset.n) as Nivel; som.sino([523, 659, 784][f.n]); m.salva(); fases(x, true); }; });
     j.querySelectorAll<HTMLElement>('[data-f]').forEach((b) => { b.onclick = () => comeca(x, f.n, Number(b.dataset.f)); });
@@ -234,8 +234,8 @@ export function joguinhos(m: Mesa, lista: Jogo[]) {
     const j = $('#janela');
     j.className = 'on brincar';
     j.innerHTML = `<div class="cartao fim"><h2>${recorde && antes ? 'Novo recorde!' : quantas === 3 ? 'Perfeito!' : 'Muito bem!'}</h2><div class="ganhou">${estrelas(quantas)}</div>
-      <div class="placa"><div><img src="${icone(x)}" alt=""><b>${pontos}</b></div><div>${I.moeda}<b>+${moedas}</b></div></div><p>Recorde: ${f.r[n]}</p>
-      ${subiu ? '<button class="acao verde" id="b-chega"><span>Continuar</span></button>' : `${prox ? `<button class="acao verde" id="b-prox"><span>${prox[1] ? 'Próxima fase' : `Agora no ${NIVEIS[prox[0]].nome.toLowerCase()}`}</span></button>` : ''}<div class="passos"><button class="acao ${prox ? 'ouro' : 'verde'}" id="b-denovo"><span>De novo</span></button><button class="acao azul" id="b-chega"><span>Voltar</span></button></div>`}</div>`;
+      <div class="placa"><div><img src="${icone(x)}" alt=""><b>${pontos}</b></div><div>${I.moeda}<b>+${moedas}</b></div></div><p class="recorde"><img src="${m.arte('nivel')}" alt="">Recorde: ${f.r[n]}</p>
+      ${subiu ? '<button class="acao verde" id="b-chega"><span>Continuar</span></button>' : `${prox ? `<button class="acao verde" id="b-prox"><img src="${m.arte('m_estrela')}" alt=""><span>${prox[1] ? 'Próxima fase' : `Agora no ${NIVEIS[prox[0]].nome.toLowerCase()}`}</span></button>` : ''}<div class="passos"><button class="acao ${prox ? 'ouro' : 'verde'}" id="b-denovo"><img src="${m.arte('alegria')}" alt=""><span>De novo</span></button><button class="acao azul" id="b-chega"><img src="${m.arte('quintal')}" alt=""><span>Voltar</span></button></div>`}</div>`;
     for (let i = 0; i < quantas; i++) setTimeout(() => { if (palco === p) { som.sino([659, 784, 1047][i]); } }, 380 + i * 330);
     if (subiu) { $('#b-chega').onclick = () => m.cortina(() => { desmonta(); m.fechaJanela(); m.premio(xp, moedas); m.salva(); }); m.salva(); return; }
     setTimeout(() => m.premio(xp, moedas), 380 + quantas * 330);

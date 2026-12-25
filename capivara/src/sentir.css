@@ -1,0 +1,37 @@
+/* escolher como ajudar em um sentimento */
+#sente { position: absolute; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 16px); translate: -50% 0; width: min(94vw, 420px); display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 12px; background: #fff6e2; border: var(--traco); border-radius: 26px; box-shadow: 0 6px 0 #0002; animation: sobe .35s cubic-bezier(.3,1.5,.5,1) both; z-index: 3; }
+#sente.sai { animation: some .3s ease-in both; }
+#sente p { grid-column: 1 / -1; margin: 0; text-align: center; font: 400 21px 'Lilita One'; color: var(--tinta); }
+#sente button { display: grid; justify-items: center; align-content: start; gap: 4px; padding: 8px 4px; background: #fff; border: var(--traco); border-radius: 18px; font: 400 16px/1.1 'Lilita One'; color: var(--tinta); }
+#sente button i { width: 58px; height: 58px; display: grid; place-content: center; } #sente button img { width: 58px; height: 58px; object-fit: contain; } #sente button svg { width: 42px; height: 42px; color: #e08a2e; }
+#sente button:active, #sente .foi { translate: 0 3px; background: #ffe9a8; }
+.sentindo #bandeja, .sentindo nav { visibility: hidden; }
+@keyframes sobe { from { transform: translateY(60px) scale(.9); opacity: 0 } } @keyframes some { to { transform: translateY(40px); opacity: 0 } }
+
+/* respirar junto */
+#respira { position: absolute; inset: auto 0 calc(env(safe-area-inset-bottom) + 34px); display: grid; justify-items: center; gap: 10px; z-index: 3; }
+#respira div { position: relative; width: 190px; height: 190px; display: grid; place-content: center; }
+#respira b { position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #dff6f0, #8fd3c4 70%); border: 5px solid #fff; box-shadow: 0 6px 18px #0002; transform: scale(.45); }
+#respira span { position: relative; font: 400 23px 'Lilita One'; color: #1f5a52; }
+#respira p { margin: 0; display: flex; gap: 10px; } #respira p i { width: 18px; height: 18px; border-radius: 50%; background: #fff; border: 3px solid var(--tinta); } #respira p .foi { background: #6cc355; }
+
+/* painel "Como eu estou" */
+.abas { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 5px; margin: 10px 0 12px; padding: 5px; background: #efdcb8; border-radius: 18px; }
+.abas button { min-height: 44px; border-radius: 14px; font: 400 16px/1 'Lilita One'; color: #7a5a38; background: none; padding: 0 4px; } .abas [aria-selected=true] { background: #fff; color: var(--tinta); box-shadow: 0 2px 0 #0002; }
+.precisa { display: grid; gap: 8px; } .precisa button { display: grid; grid-template-columns: 52px 1fr; gap: 12px; align-items: center; text-align: left; background: #fff; border: var(--traco); border-radius: 18px; padding: 8px 14px 8px 10px; color: var(--tinta); }
+.precisa img { width: 52px; height: 52px; object-fit: contain; } .precisa strong { font: 400 19px/1.1 'Lilita One'; } .precisa em { float: right; font: 600 14px/1.5 'Baloo 2'; color: #7a5a38; }
+.precisa i { display: block; clear: both; height: 14px; border-radius: 7px; background: #ead9b8; overflow: hidden; margin-top: 5px; } .precisa u { display: block; height: 100%; border-radius: 7px; background: #6cc355; } .precisa .meio u { background: #f5b52e; } .precisa .ruim u { background: #e8604c; } .precisa .ruim em { color: #c23b2b; }
+.rostos { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; } .rostos button { grid-column: span 2; display: grid; justify-items: center; background: none; padding: 0; color: var(--tinta); } .rostos button:nth-child(4) { grid-column: 2 / span 2; }
+.rostos img { width: 100%; border: var(--traco); border-radius: 20px; } .rostos button:active img { translate: 0 3px; } .rostos strong { font: 400 17px/1.3 'Lilita One'; } .rostos span { color: #e39a1c; font-size: 15px; line-height: 1; letter-spacing: 1px; }
+
+/* mais opções */
+.opcao { display: flex; align-items: center; justify-content: space-between; gap: 10px; text-align: left; background: #fff; border: var(--traco); border-radius: 14px; padding: 10px 12px; margin-bottom: 10px; } .opcao strong { display: block; font: 400 20px/1.1 'Lilita One'; } .opcao em { font: 600 14px/1.3 'Baloo 2'; color: #7a5a38; }
+.tempos { margin: 0 0 8px; } .semlegenda #fala { visibility: hidden; }
+
+/* cantinho da beleza */
+.acao.rosa { background: #e8688f; } .quarto .acao { padding-inline: 12px; } .quarto .acao img { width: 34px; height: 34px; object-fit: contain; }
+.maquiando #bandeja, .maquiando nav, .maquiando .medidas { visibility: hidden; }
+#camarim { position: absolute; inset: auto 0 0; padding: 12px 10px calc(env(safe-area-inset-bottom) + 12px); background: #fff6e2; border-top: var(--traco); border-radius: 26px 26px 0 0; display: grid; gap: 10px; justify-items: center; animation: sobe .35s cubic-bezier(.3,1.4,.5,1) both; z-index: 3; }
+#camarim .tons { display: flex; justify-content: center; gap: 9px; min-height: 48px; } #camarim [data-tom] { width: 46px; height: 46px; border-radius: 50%; background: var(--tom); border: 3px solid #fff; box-shadow: 0 0 0 2px #d9b98c; } #camarim [data-tom].ativo { box-shadow: 0 0 0 4px var(--tinta); }
+#camarim .potes { display: flex; gap: 7px; width: 100%; overflow-x: auto; padding: 2px 4px 6px; scrollbar-width: none; touch-action: pan-x; } #camarim [data-pote] { flex: 0 0 74px; display: grid; justify-items: center; gap: 2px; background: #fff; border: 2px solid #d9b98c; border-radius: 16px; padding: 6px 2px; font: 400 13px/1.1 'Lilita One'; color: var(--tinta); }
+#camarim [data-pote] img { width: 46px; height: 46px; object-fit: contain; } #camarim [data-pote].ativo { background: #ffe9a8; border-color: var(--tinta); } #camarim .acao { min-height: 50px; }
