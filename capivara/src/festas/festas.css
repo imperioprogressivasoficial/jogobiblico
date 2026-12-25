@@ -13,12 +13,9 @@
 .quadros .nuvens img { background: linear-gradient(#5fb4ec, #cfeafb); } .quadros .chuva img { background: linear-gradient(#5b4a96, #a894d6); }
 
 /* tela de carregar */
-#abrindo.festa img { width: min(84vw, 44vh, 350px); margin: 2px 0 -8px; animation: chegou .5s ease-out, gingado 1.4s ease-in-out .5s infinite alternate; }
-@keyframes chegou { from { opacity: 0; transform: scale(.94) } }
-#abrindo.natal { background: radial-gradient(120vmax 46vmax at 50% calc(50% + 62vmax), #3f8a3c 99%, #0000), linear-gradient(#22306c, #8292d6 62%); } 
-#abrindo.anonovo { background: radial-gradient(120vmax 46vmax at 50% calc(50% + 62vmax), #37508f 99%, #0000), linear-gradient(#17205a, #8a7cc4 62%); }
-#abrindo.saojoao { background: radial-gradient(120vmax 46vmax at 50% calc(50% + 62vmax), #3f7a38 99%, #0000), linear-gradient(#222b66, #d98f70 62%); }
-#abrindo.pascoa { background: radial-gradient(120vmax 46vmax at 50% calc(50% + 62vmax), #6cb544 99%, #0000), linear-gradient(#8fd0f2, #ffefcb 62%); }
-#abrindo.maes { background: radial-gradient(120vmax 46vmax at 50% calc(50% + 62vmax), #8cc06a 99%, #0000), linear-gradient(#ffc7d5, #fff0e2 62%); }
-#abrindo:is(.natal, .anonovo, .saojoao) p { color: #fff6e0; }
-@media (prefers-reduced-motion: reduce) { #abrindo.festa img, .ganhou img { animation: none; } }
+#abrindo.natal { background: linear-gradient(#0f3a30, #153f35 40%, #113a31); }
+/* a logo continua a mesma; o enfeite da festa chega logo abaixo dela */
+#abrindo .enfeite { width: min(74vw, 30vh, 320px); height: auto; margin: -34px 0 -4px; animation: enfeita .6s .15s ease-out both; }
+#abrindo.festa .logo { width: min(92vw, 50vh, 420px); }
+@keyframes enfeita { from { opacity: 0; transform: translateY(14px) } }
+@media (prefers-reduced-motion: reduce) { #abrindo .enfeite, .ganhou img { animation: none; } }

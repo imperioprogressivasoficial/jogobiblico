@@ -1,18 +1,49 @@
-"""Gera as vozes em public/voz a partir de src/falas.json. Voz Piper pt_BR faber (CC0), afinada para ficar fofa.
-Uso: python vozes.py modelo.onnx [quem ...]"""
-import json,subprocess,sys,tempfile,wave,os
-from piper_tts import PiperVoice,SynthesisConfig
-R=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..'); F=json.load(open(R+'/src/falas.json')); F['capim']={**F['capi'],**F['capim']}  # menino: as mesmas falas, com as trocas de 'obrigada' por 'obrigado'
-v=PiperVoice.load(sys.argv[1])
-# quem: (quanto a voz fica fina, ritmo). Subir tudo junto, sem mexer no tom à parte, é o que deixa a fala mais clara.
-Q={'capi':(1.36,1.2),'capim':(1.22,1.18),'ovelha':(1.40,1.2),'coelho':(1.45,1.18),'leao':(1.10,1.16),'jumento':(1.18,1.2)}
-for quem in (sys.argv[2:] or F):
-    tim,rit=Q[quem]
-    for k,t in F[quem].items():
-        if os.environ.get('SO') and k not in os.environ['SO'].split(): continue
-        with tempfile.NamedTemporaryFile(suffix='.wav') as w:
-            with wave.open(w.name,'wb') as o: v.synthesize_wav(t,o,syn_config=SynthesisConfig(length_scale=rit,noise_scale=.3,noise_w_scale=.2))
-            sr=wave.open(w.name).getframerate()
-            f=f"asetrate={int(sr*tim)},aresample=44100,atempo={1.04/tim:.4f},highpass=f=140,loudnorm=I=-15:TP=-1.5,aresample=44100,adelay=60,apad=pad_dur=0.15"
-            subprocess.run(['ffmpeg','-y','-loglevel','error','-i',w.name,'-af',f,'-ac','1','-b:a','56k',f'{R}/public/voz/{quem}_{k}.mp3'],check=True)
-    print(quem,len(F[quem]))
+"""Grava as falas de src/falas.json com as vozes de criança de vozes-ref/ (Qwen3-TTS, licença Apache-2.0).
+As vozes foram desenhadas por texto: não são de nenhuma criança de verdade.
+uso: python vozes.py grava <modelo Base> <pasta bruta> [quem,quem] [semente]   -> só as que faltam ou mudaram
+     python vozes.py confere <pasta bruta>                                     -> ouve tudo; apaga as que saíram erradas
+     python vozes.py entrega <pasta bruta>                                     -> mp3 em public/voz"""
+import json, sys, os, time, hashlib, glob, re, difflib, subprocess
+A = os.path.dirname(os.path.abspath(__file__)); R = A + '/..'
+F = json.load(open(R + '/src/falas.json')); F['capim'] = {**F['capi'], **F['capim']}  # menino: as mesmas falas, trocando 'obrigada' por 'obrigado'
+T = json.load(open(A + '/vozes-ref/textos.json'))
+cod = lambda t: hashlib.md5(t.encode()).hexdigest()[:8]
+modo = sys.argv[1]
+if modo == 'grava':
+    import torch, soundfile as sf
+    from qwen_tts import Qwen3TTSModel
+    torch.set_num_threads(int(os.environ.get('FIOS', 3)))
+    m = Qwen3TTSModel.from_pretrained(sys.argv[2], device_map='cpu', dtype=torch.bfloat16)
+    B = sys.argv[3]; sem = int(sys.argv[5]) if len(sys.argv) > 5 else 1
+    for q in (sys.argv[4].split(',') if len(sys.argv) > 4 else F):
+        voz = m.create_voice_clone_prompt(ref_audio=f'{A}/vozes-ref/{q}.flac', ref_text=T[q])
+        faltam = sorted([(k, t) for k, t in F[q].items() if not os.path.exists(f'{B}/{q}_{k}.{cod(t)}.wav')], key=lambda x: len(x[1]))
+        for i in range(0, len(faltam), 4):
+            l = faltam[i:i + 4]; t0 = time.time(); torch.manual_seed(sem)
+            w, sr = m.generate_voice_clone(text=[t for _, t in l], language=['Portuguese'] * len(l), voice_clone_prompt=voz * len(l), max_new_tokens=60 + 2 * max(len(t) for _, t in l))
+            for (k, t), x in zip(l, w): sf.write(f'{B}/{q}_{k}.{cod(t)}.wav', x, sr)
+            print(q, f'{i + len(l)}/{len(faltam)}', [k for k, _ in l], round(time.time() - t0), 's', flush=True)
+if modo == 'confere':
+    import librosa, numpy as np
+    from faster_whisper import WhisperModel
+    m = WhisperModel('small', device='cpu', compute_type='int8', cpu_threads=2); B = sys.argv[2]
+    n = lambda s: re.sub(r'[^\w ]', '', s.lower()); bons = set(json.load(open(B + '/bons.json'))) if os.path.exists(B + '/bons.json') else set()
+    for q in F:
+        for k, t in F[q].items():
+            f = f'{B}/{q}_{k}.{cod(t)}.wav'; b = os.path.basename(f)
+            if b in bons or not os.path.exists(f): continue
+            y, sr = librosa.load(f, sr=16000); s, _ = m.transcribe(y, beam_size=2, language='pt'); tx = ' '.join(x.text.strip() for x in s)
+            igual = difflib.SequenceMatcher(None, n(tx), n(t)).ratio(); dur = len(y) / sr; f0 = librosa.pyin(y, fmin=80, fmax=900, sr=sr, frame_length=1024)[0]; tom = float(np.nanmedian(f0)) if np.any(~np.isnan(f0)) else 0
+            ok = igual >= .78 and .035 * len(t) < dur < 1.6 + .16 * len(t) and tom > 260
+            print('ok ' if ok else 'RUIM', f'{q}_{k}', f'{igual:.2f} {dur:.1f}s tom {tom:.0f}', '' if ok else f'| {t} | {tx}', flush=True)
+            if ok: bons.add(b); json.dump(sorted(bons), open(B + '/bons.json', 'w'))
+            else: os.replace(f, f + '.ruim')
+if modo == 'entrega':
+    B = sys.argv[2]; falta = []
+    for q in F:
+        for k, t in F[q].items():
+            f = f'{B}/{q}_{k}.{cod(t)}.wav'
+            if not os.path.exists(f): falta.append(f'{q}_{k}'); continue
+            corta = 'silenceremove=start_periods=1:start_threshold=-46dB:start_silence=0.05,areverse,silenceremove=start_periods=1:start_threshold=-46dB:start_silence=0.12,areverse'
+            subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', f, '-af', f'{corta},highpass=f=120,loudnorm=I=-17:TP=-2,aresample=44100,afade=t=in:d=0.01,adelay=50,apad=pad_dur=0.12', '-ac', '1', '-b:a', '64k', f'{R}/public/voz/{q}_{k}.mp3'], check=True)
+    print('faltam', falta)

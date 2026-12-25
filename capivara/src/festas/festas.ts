@@ -54,10 +54,15 @@ const KITS: Record<Festa, Kit> = {
 {
   const [t, a] = [tema(festaAtual()), document.querySelector<HTMLElement>('#abrindo')];
   if (t && a) {
-    const f = new Image();
-    f.onload = () => { a.querySelector('img')!.replaceWith(f); a.classList.add('festa', t.id); a.querySelector('p')!.firstChild!.textContent = `${t.frase} `; };
-    f.alt = '';
-    f.src = `./arte/festa_${t.id}.webp`;
+    const [f, logo] = [new Image(), a.querySelector('img')!];
+    f.onload = () => {
+      if (t.id === 'natal') logo.replaceWith(f);
+      else { logo.classList.add('logo'); f.className = 'enfeite'; logo.after(f); }
+      a.classList.add('festa', t.id);
+      a.querySelector('p')!.firstChild!.textContent = `${t.frase} `;
+    };
+    f.alt = t.id === 'natal' ? 'Capibara' : '';
+    f.src = `./arte/${t.id === 'natal' ? 'logo_natal' : `enfeite_${t.id}`}.webp`;
   }
 }
 const FORA = (l: Lugar) => l === 'quintal' || l === 'vila';

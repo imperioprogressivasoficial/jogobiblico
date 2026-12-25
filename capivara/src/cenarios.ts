@@ -212,8 +212,8 @@ export function montar(): Record<Lugar, Cenario> & { vila: ReturnType<typeof Vil
   const coz = sala(listras('#f7bd55', '#f2b045'), azulejo('#e9bd7d', '#c48f4e', 11, 7), 0xffffff);
   coz.add(
     modelo('kitchenfridge', 3.3, -1.95, 0, -2.0), modelo('kitchencabinetdrawer', 1.45, -0.72, 0, -1.9), modelo('kitchensink', 1.5, 0.62, 0, -1.9), modelo('kitchenstove', 1.45, 1.98, 0, -1.9), modelo('kitchencabinet', 1.45, 3.35, 0, -1.9),
-    modelo('kitchencabinetupperdouble', 1.75, 1.75, 2.55, -2.25), modelo('toaster', 0.5, -0.95, 1.42, -1.9, 0.2), modelo('plantsmall1', 0.62, 0.02, 1.42, -2.1), modelo('rugrounded', 3.6, 0, 0.01, 0.3),
-    modelo('c_laranja', 0.27, -0.5, 1.42, -1.55), modelo('c_laranja', 0.27, -0.26, 1.42, -1.66), modelo('c_maca', 0.26, -0.33, 1.42, -1.42),
+    modelo('kitchencabinetupperdouble', 1.75, 1.75, 2.55, -2.25), modelo('toaster', 0.5, -0.95, 1.42, -1.9, 0.2), modelo('plantsmall1', 0.62, 1.42, 1.42, -2.15), modelo('rugrounded', 3.6, 0, 0.01, 0.3),
+    modelo('c_laranja', 0.27, 1.2, 1.42, -1.6), modelo('c_laranja', 0.27, 1.44, 1.42, -1.7), modelo('c_maca', 0.26, 1.36, 1.42, -1.46),
   );
   janela(coz, -0.35, 3.05, 1.7, 1.35, 0x4db4f5);
 
