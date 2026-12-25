@@ -17,6 +17,7 @@ export interface Mesa {
   fala(id: string, quem?: never | string, semBalao?: boolean): Promise<number>;
   premio(xp: number, moedas?: number): void; alegra(q: number): void; /** Capacete ou cinto antes de sair: devolve se parou para pôr. */ protege(depois?: () => void): boolean; coracoes(n: number): void; aviso(t: string): void;
   vai(l: Lugar): void; passa(troca: () => unknown, l: Lugar): void; onde(): Lugar; bandeja(): void; pinta(): void; salva(): void; fechaJanela(): void; enquadra(): void; soCasa(sim: boolean): void; cidade: THREE.Object3D; /** O painel da casinha, por fora e por dentro. */ arruma(fim: (dentro: boolean) => void): void; ora(): void; abreLoja(): void; criaRoupa(): void; minhasRoupas(): void;
+  /** A prateleira de histórias da igreja, e o que vem depois de uma das quatro antigas. */ historias(): void; contou(quem: string): void;
 }
 const $ = <T extends HTMLElement>(q: string) => document.querySelector<T>(q)!;
 const mistura = <T>(l: readonly T[]) => l.map((v) => [Math.random(), v] as const).sort((a, b) => a[0] - b[0]).map((x) => x[1]);
@@ -240,12 +241,7 @@ export function passeio(m: Mesa) {
   }
 
   /* ---------- igreja ---------- */
-  function historias(): void {
-    void m.fala('historia');
-    const j = cartao(`<h2>Histórias da Bíblia</h2><div class="historias">${HISTORIAS.map((h, i) => `<button data-h="${i}"><img src="./amigos/${h.quem}.webp" alt=""><strong>${h.nome}</strong></button>`).join('')}</div>`);
-    j.querySelectorAll<HTMLElement>('[data-h]').forEach((b) => { b.onclick = () => { som.toque(); conta(Number(b.dataset.h), 1); }; });
-  }
-  function conta(i: number, n: number): void {
+  function conta(i: number, n = 1): void {
     const h = HISTORIAS[i];
     const t = (FALAS[h.quem] as Record<string, string>)[`h${n}`];
     const j = cartao(`<div class="conto"><img src="./amigos/${h.quem}.webp" alt=""><p>${t}</p></div><div class="bolinhas">${[1, 2, 3, 4].map((k) => `<i class="${k <= n ? 'foi' : ''}"></i>`).join('')}</div><button class="acao verde" id="b-segue"><span>${n < 4 ? 'Continuar' : 'Amém'}</span></button><small>${h.ref}</small>`);
@@ -257,7 +253,8 @@ export function passeio(m: Mesa) {
       m.coracoes(8);
       capi.agir('palmas');
       const g = ganhou(`historia_${h.quem}`, 8, 6);
-      fim('Que história linda!', g, `<img class="amigo" src="./amigos/${h.quem}.webp" alt="">`, historias);
+      fim('Que história linda!', g, `<img class="amigo" src="./amigos/${h.quem}.webp" alt="">`, m.historias);
+      m.contou(h.quem);
       void m.fala('carinho3', undefined, true);
     };
   }
@@ -339,7 +336,7 @@ export function passeio(m: Mesa) {
     const b = $('#bandeja');
     const lista: [string, string, string, () => void, string?][] | null =
       l === 'vila' ? [['garagem', 'Garagem', 'ouro', garagem], ...(bairro === CENTRO ? [['obra', 'Minha casa', 'verde', arruma] as [string, string, string, () => void]] : [])]
-      : l === 'igreja' ? [['historia', 'História', 'verde', historias], ['canta', 'Cantar', 'azul', canta], ['orar', 'Orar', 'ouro', m.ora]]
+      : l === 'igreja' ? [['historia', 'História', 'verde', m.historias], ['canta', 'Cantar', 'azul', canta], ['orar', 'Orar', 'ouro', m.ora]]
       : l === 'escola' ? [['conta', '123', 'verde', estuda('conta')], ['letra', 'ABC', 'azul', estuda('letra')], ...(e.idade > 0 ? [['hora', '', 'ouro', estuda('hora'), RELOGIO], ['troco', '', 'verde', estuda('troco'), './arte/moeda.webp']] as [string, string, string, () => void, string][] : [])]
       : l === 'mercado' ? [['compras', 'Comprinhas', 'verde', compras], ['roupas', 'Roupas', 'azul', m.abreLoja, './arte/i/loja.webp']]
       : l === 'atelie' ? [['criar', 'Criar', 'verde', m.criaRoupa, m.fotos.p_tesoura], ['minhas', 'Minhas', 'ouro', m.minhasRoupas], ['roupas', 'Loja', 'azul', m.abreLoja, './arte/i/loja.webp']] : null;
@@ -354,5 +351,5 @@ export function passeio(m: Mesa) {
   $('#placas .rumo.esq').onclick = () => viaja(bairro - 1);
   $('#placas .rumo.dir').onclick = () => viaja(bairro + 1);
   document.querySelectorAll<HTMLElement>('#placas [data-predio]').forEach((b) => { b.onclick = () => segue(b.dataset.predio as Predio); });
-  return { anda, placas, chega, botoes, segue, ganhou, /** Arrastou a rua para o lado. */ vira: (d: number) => viaja(bairro + d), get longe() { return longe; }, get bairro() { return bairro; }, some(sim: boolean) { if (carro) carro.obj.visible = !sim; }, get editando() { return editando; }, get andando() { return rota !== null; }, amigosDe: AMIGOS };
+  return { anda, placas, chega, botoes, segue, ganhou, conta, /** Arrastou a rua para o lado. */ vira: (d: number) => viaja(bairro + d), get longe() { return longe; }, get bairro() { return bairro; }, some(sim: boolean) { if (carro) carro.obj.visible = !sim; }, get editando() { return editando; }, get andando() { return rota !== null; }, amigosDe: AMIGOS };
 }

@@ -30,7 +30,7 @@
 /* em casa: os brinquedos dela em fila */
 .brinquedos { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 7px; width: 100%; pointer-events: auto; }
 .brinquedos .brinq { flex: 0 0 62px; } .brinquedos .brinq > img { width: 60px; height: 60px; } .brinquedos .redondo { flex: none; width: 46px; height: 50px; }
-.brincando :is(#bandeja, #lado, #chama, #quer-pet) { opacity: 0; pointer-events: none !important; } .brincando #bandeja * { pointer-events: none !important; }
+.brincando :is(#bandeja, #lado, #chama, #quer-pet, #b-surpresas) { opacity: 0; pointer-events: none !important; } .brincando #bandeja * { pointer-events: none !important; }
 @media (max-width: 380px) { .prateleiras strong { font-size: 18px; padding-inline: 9px; } .prateleiras .opta { gap: 5px; } }
 @media (max-height: 700px) { .em-sala #corredor .rumo { bottom: calc(env(safe-area-inset-bottom) + 252px); } #b-lambe img { width: 88px; height: 88px; } .opta .acao { min-height: 46px; } #bandeja :is(.sorveteria, .prateleiras) { gap: 6px; } .brinquedos .brinq { flex-basis: 54px; } .brinquedos .brinq > img { width: 52px; height: 52px; } }
 .na-loja #corredor { visibility: hidden; }

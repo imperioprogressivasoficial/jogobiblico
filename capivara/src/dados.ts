@@ -37,6 +37,22 @@ export const VERSICULOS = [
   ['Lâmpada para os meus pés é tua palavra, e luz para o meu caminho.', 'Salmos 119:105'],
   ['Regozijai-vos, sempre, no Senhor.', 'Filipenses 4:4'],
   ['Deixai vir os pequeninos a mim.', 'Marcos 10:14'],
+  // daqui para baixo: Almeida, edição de 1911 (domínio público), conferidos palavra por palavra
+  ['E viu Deus tudo quanto tinha feito, e eis que era muito bom.', 'Gênesis 1:31'],
+  ['O Senhor teu Deus é contigo, por onde quer que andares.', 'Josué 1:9'],
+  ['O homem vê o que está diante dos olhos, porém o Senhor olha para o coração.', '1 Samuel 16:7'],
+  ['Em qualquer tempo que eu temer, me confiarei de ti.', 'Salmos 56:3'],
+  ['Servi ao Senhor com alegria.', 'Salmos 100:2'],
+  ['Louvai ao Senhor, porque ele é bom.', 'Salmos 136:1'],
+  ['Em todo o tempo ama o amigo.', 'Provérbios 17:17'],
+  ['Vós sois a luz do mundo.', 'Mateus 5:14'],
+  ['Eis que eu estou convosco todos os dias.', 'Mateus 28:20'],
+  ['Glória a Deus nas alturas, paz na terra, boa vontade para os homens.', 'Lucas 2:14'],
+  ['Que vos ameis uns aos outros, assim como eu vos amei.', 'João 15:12'],
+  ['Sede uns para com os outros benignos.', 'Efésios 4:32'],
+  ['Regozijai-vos sempre.', '1 Tessalonicenses 5:16'],
+  ['Em tudo dai graças.', '1 Tessalonicenses 5:18'],
+  ['Nós o amamos a ele porque ele nos amou primeiro.', '1 João 4:19'],
 ];
 
 /** Quanto cada bebida mata a sede. */
@@ -87,6 +103,10 @@ export interface Estado {
   /** Qual régua de níveis este salvo usa (a 2 é a da jornada longa). */
   regua: number;
   recorde: number;
+  /** Mais sobre Deus: histórias ouvidas, frutos da árvore (os de agora, os que ela ainda não viu e o dia de cada um), colheitas e agradecimentos. */
+  fe: { ouviu: string[]; frutos: string[]; novos: string[]; dias: Record<string, string>; sentidos: number; cestas: number; gratos: number };
+  /** Surpresas escondidas que a criança já achou. */
+  surpresas: string[];
   /** Estrelas e recordes dos joguinhos. */
   jogos: Record<string, FichaJogo>;
   /** Faixa de idade: 0 até 5, 1 de 6 a 8, 2 de 9 a 12 (-1 ainda não perguntou). */
@@ -201,7 +221,8 @@ export const FASES = [{ nivel: 1, menina: 'Bebê', menino: 'Bebê' }, { nivel: 5
 export const fase = (xp: number) => (nivel(xp) >= FASES[2].nivel ? 2 : nivel(xp) >= FASES[1].nivel ? 1 : 0);
 export const MEDIDAS: Medida[] = ['fome', 'sede', 'banho', 'alegria', 'sono'];
 
-const novo = (): Estado => ({ nome: '', sexo: 'menina', cor: '', aprendeu: false, moedas: 40, xp: 0, regua: 2, estrelas: 0, fome: 45, sede: 55, banho: 40, alegria: 60, sono: 70, peso: 0, tem: [], repete: { id: '', n: 0 }, sentiu: {}, escolhas: {}, maquiagem: { folha: '', batom: '' }, usa: { cabeca: '', rosto: '', pescoco: '', corpo: '', maos: '', pes: '', costas: '' }, criadas: [], jogos: {}, orou: '', casa: casaPadrao(), brinquedos: [], garagem: [], veiculo: '', despensa: {}, ajudou: [], mascote: lerCanil(null), hoje: { dia: '', feitos: [] }, recorde: 0, idade: -1, foto: '', escola: {}, uso: {}, quando: Date.now() });
+const feNova = (): Estado['fe'] => ({ ouviu: [], frutos: [], novos: [], dias: {}, sentidos: 0, cestas: 0, gratos: 0 });
+const novo = (): Estado => ({ fe: feNova(), surpresas: [], nome: '', sexo: 'menina', cor: '', aprendeu: false, moedas: 40, xp: 0, regua: 2, estrelas: 0, fome: 45, sede: 55, banho: 40, alegria: 60, sono: 70, peso: 0, tem: [], repete: { id: '', n: 0 }, sentiu: {}, escolhas: {}, maquiagem: { folha: '', batom: '' }, usa: { cabeca: '', rosto: '', pescoco: '', corpo: '', maos: '', pes: '', costas: '' }, criadas: [], jogos: {}, orou: '', casa: casaPadrao(), brinquedos: [], garagem: [], veiculo: '', despensa: {}, ajudou: [], mascote: lerCanil(null), hoje: { dia: '', feitos: [] }, recorde: 0, idade: -1, foto: '', escola: {}, uso: {}, quando: Date.now() });
 
 const COPIA = 'capivara.copia';
 /** O que está guardado; se o arquivo estragou, a cópia de quando ela entrou da última vez. */
@@ -251,6 +272,9 @@ export function ler(): Estado {
     e.maquiagem = { folha: texto(m.folha), batom: texto(m.batom) };
     e.sentiu = contas(e.sentiu);
     e.hoje = { dia: texto(h.dia), feitos: textos(h.feitos), xp: conta(h.xp), jogos: conta(h.jogos), viu: textos(h.viu), dicas: contas(h.dicas), ...(ms.length === 3 ? { missoes: ms } : {}) };
+    const f = objeto(e.fe);
+    e.fe = { ouviu: textos(f.ouviu), frutos: textos(f.frutos), novos: textos(f.novos), dias: objeto(f.dias) as Estado['fe']['dias'], sentidos: conta(f.sentidos), cestas: conta(f.cestas), gratos: conta(f.gratos) };
+    e.surpresas = textos(e.surpresas);
     e.escolhas = lerEscolhas(e.escolhas);
     passou(e);
     return e;
