@@ -345,7 +345,7 @@ export class Surfe extends Jogo {
       } else this.espera += dt;
       if (this.chegou && o.z < pronta) this.espera += dt * 0.001;
       const botao = this.chegou ? 'Em pé!' : 'Rema!';
-      if (botao !== this.toque) { this.toque = botao; this.r.botoes(); if (botao === 'Em pé!') { this.m.som.fx('sopro', 0.2, 0.6); void this.m.fala('praia_empe'); } }
+      if (botao !== this.toque) { this.toque = botao; this.r.botoes(); if (botao === 'Em pé!') { this.m.som.faz('ondinha'); void this.m.fala('praia_empe'); } }
       o.alto = this.altura * suave(-24, pronta - 0.5, o.z) * (1 - suave(-6.4, -4, o.z));
       o.bico += ((o.z >= pronta - 0.6 && o.z <= pronta ? 0.75 : 0) - o.bico) * macio(3);
       // passou por baixo dela sem ninguém tocar: vem outra
