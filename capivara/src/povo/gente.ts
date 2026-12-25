@@ -19,7 +19,7 @@ export const GENTE: Morador[] = [
   { id: 'rubi', nome: 'Rubi', bairro: SHOP, raca: 'raposa', tam: 0.4, roupa: { jeito: 2, cor: 0xc9a5d8, barra: 0xfff1dc }, veste: [C.fitaMetrica(), C.flor(0xf2a2b6)], mao: [C.vassoura()],
     manha: { onde: [-0.7, 1.45, 0.35], faz: 'varre' }, tarde: { onde: [-0.7, 1.45, 0.35], faz: 'acena' }, noite: { onde: [-0.7, 1.45, 0.35], faz: 'varre' }, ajuda: { peca: 'botao', quantas: 4 } },
   { id: 'nuvem', nome: 'Dona Nuvem', bairro: SHOP, raca: 'ovelha', tam: 0.4, tinge: 0xf6ead9, roupa: { jeito: 2, cor: 0x8fc5b4, barra: 0xfff1dc }, veste: [C.lencinho(0xe98c86, 0xfff4e4)], mao: [C.caixote(0xc99a63, 'roupa')],
-    manha: { onde: [1.55, 1.2, 0.1], faz: 'segura' }, tarde: { onde: [2.75, 1.2, -0.2], faz: 'segura' }, noite: { onde: [1.55, 1.2, -0.2], faz: 'acena' } },
+    manha: { onde: [1.5, 1.58, -0.1], faz: 'segura' }, tarde: { onde: [2.8, 1.5, -0.25], faz: 'segura' }, noite: { onde: [1.5, 1.58, -0.1], faz: 'acena' } },
   { id: 'nino', nome: 'Nino', bairro: SHOP, raca: 'macaco', tam: 0.36, cabeca: 1.06, roupa: { jeito: 1, cor: 0x6fa6d6, barra: 0xfff1dc }, veste: [C.bone(0xe07a55, 0xf5d58a)], mao: [C.caixote(0xd8aa70, 'pacote')],
     manha: { onde: [0.68, -3.2, 0], faz: 'passeia', rota: [[0.68, -3.2], [0.68, 1.55]] }, tarde: { onde: [0.68, 1.55, 0], faz: 'passeia', rota: [[0.68, 1.55], [0.68, -3.2]] }, noite: { onde: [0.68, 1.5, -0.2], faz: 'acena' } },
   { id: 'bambu', nome: 'Seu Bambu', bairro: CENTRO, raca: 'panda', tam: 0.42, roupa: { jeito: 2, cor: 0x7fb069, barra: 0xfff1dc }, veste: [C.boina(0x9c6b46)], mao: [C.vassoura()],

@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { CaixaRedonda as RoundedBoxGeometry } from './leve/caixa';
 import { atelieFora, varal } from './atelie-lugar';
+import { lojaFora } from './loja-fora';
 import { azulejo, desenho, janela, listras, modelo, sala, tacos, type Cenario } from './cenarios';
 import { terreno, tomJanela, tomPorta } from './casinha/fora';
 import { PAREDES, TELHADOS, type Casa } from './dados';
@@ -227,7 +228,8 @@ export function veiculo(id: string): Veiculo {
 }
 
 /* ---------- a rua ---------- */
-export type Predio = 'casa' | 'igreja' | 'escola' | 'mercado' | 'parque' | 'academia' | 'atelie' | 'praia' | 'shopping';
+/** `roupas` é a loja de comprar roupa: não tem sala, a porta abre direto o provador. */
+export type Predio = 'casa' | 'igreja' | 'escola' | 'mercado' | 'parque' | 'academia' | 'atelie' | 'roupas' | 'praia' | 'shopping';
 /** Os bairros, da esquerda para a direita, e onde fica o meio de cada um. */
 const PARQUE = 9, SHOPPING = -9;
 export const PRAIA = 18;
@@ -235,7 +237,7 @@ export const BAIRROS = [{ nome: 'Shopping', x: SHOPPING }, { nome: 'Centro', x: 
 export const CENTRO = BAIRROS.findIndex((b) => b.x === 0);
 export const bairroDe = (p: Predio): number => BAIRROS.reduce((a, b, i) => (Math.abs(b.x - PREDIOS[p][0]) < Math.abs(BAIRROS[a].x - PREDIOS[p][0]) ? i : a), 0);
 /** Onde fica cada prédio [x, z, altura da plaquinha]. */
-export const PREDIOS: Record<Predio, [number, number, number]> = { casa: [-1.72, 0.2, 2.3], mercado: [1.72, 0.2, 2.0], igreja: [-1.72, -4.3, 3.1], escola: [1.72, -4.3, 2.55], parque: [PARQUE - 1.95, 0.25, 2.2], academia: [PARQUE + 1.85, 0.25, 2.95], atelie: [SHOPPING - 1.85, 0.25, 2.75], praia: [PRAIA - 1.95, 0.25, 2.2], shopping: [SHOPPING, -4.6, 2.95] };
+export const PREDIOS: Record<Predio, [number, number, number]> = { casa: [-1.72, 0.2, 2.3], mercado: [1.72, 0.2, 2.0], igreja: [-1.72, -4.3, 3.1], escola: [1.72, -4.3, 2.55], parque: [PARQUE - 1.95, 0.25, 2.2], academia: [PARQUE + 1.85, 0.25, 2.95], atelie: [SHOPPING - 1.85, 0.25, 2.75], roupas: [SHOPPING + 1.85, 0.25, 3.2], praia: [PRAIA - 1.95, 0.25, 2.2], shopping: [SHOPPING, -4.6, 2.95] };
 
 /** O dedo tocou no quiosque de coco da Praia? (`longe` é quanto a cidade andou) */
 export const naBarraca = (raio: THREE.Ray, longe: number): boolean => { const [x, z, y] = QUIOSQUE, a = PRAIA + x - longe; return raio.intersectsBox(new THREE.Box3(new THREE.Vector3(a - 1.2, 0, z - 1), new THREE.Vector3(a + 1.2, y, z + 1))); };
@@ -250,11 +252,12 @@ function lagoa(g: THREE.Group, x: number): void {
   for (let i = 0; i < 14; i++) { const a = Math.sin(i * 51.3) * 991.7, b = Math.sin(i * 23.9) * 713.1; const dx = ((a - Math.floor(a)) - 0.5) * 7; g.add(modelo(`n_${['flower_b', 'clover', 'flower_a'][i % 3]}`, 0.13, x + (Math.abs(dx) < 0.7 ? dx + 1.2 : dx), 0, 3.6 + (b - Math.floor(b)) * 2.4)); }
 }
 
-/** O bairro do Shopping: por enquanto o ateliê, um varal de roupinhas e jardim. O fundo (z < -3) fica livre para o prédio do shopping. */
+/** O bairro do Shopping: o ateliê (fazer roupa) de um lado, a loja (comprar roupa) do outro, um varal na frente e jardim. O fundo (z < -3) é do prédio do shopping. */
 function compras(g: THREE.Group, x: number): THREE.Group {
   const at = atelieFora(); at.position.set(PREDIOS.atelie[0], 0, PREDIOS.atelie[1]); at.rotation.y = 0.16; at.scale.setScalar(0.94); g.add(at);
-  const v = varal(); v.position.set(x + 2.15, 0, 0.5); v.rotation.y = -0.16; v.scale.setScalar(1.32); g.add(v);
-  ([['tree_a', 0.36, -3.95, -0.9], ['tree_c', 0.36, 3.75, -0.85], ['bush_a', 0.3, 0.85, -0.75], ['bush_b', 0.3, 3.35, 0.75], ['bush_a', 0.3, -3.5, 1.15], ['bush_b', 0.32, -2.9, 4.5], ['bush_a', 0.32, 2.7, 4.7]] as [string, number, number, number][]).forEach(([n, s, dx, z], i) => g.add(modelo(`n_${n}`, s, x + dx, 0, z, i * 1.9)));
+  const lo = lojaFora(); lo.position.set(PREDIOS.roupas[0], 0, PREDIOS.roupas[1]); lo.rotation.y = -0.16; lo.scale.setScalar(0.94); g.add(lo);
+  const v = varal(); v.position.set(x - 2.1, 0, 4.3); v.rotation.y = 0.12; v.scale.setScalar(0.82); g.add(v);
+  ([['tree_a', 0.36, -3.95, -0.9], ['tree_c', 0.36, 3.75, -0.85], ['bush_a', 0.3, 0.85, -0.75], ['bush_b', 0.3, 3.55, 0.35], ['bush_a', 0.3, -3.5, 1.15], ['bush_b', 0.32, -3.4, 3.8], ['bush_a', 0.32, 2.7, 4.7]] as [string, number, number, number][]).forEach(([n, s, dx, z], i) => g.add(modelo(`n_${n}`, s, x + dx, 0, z, i * 1.9)));
   for (let i = 0; i < 16; i++) { const a = Math.sin(i * 63.1) * 877.3, b = Math.sin(i * 29.7) * 619.9; const dx = ((a - Math.floor(a)) - 0.5) * 7; g.add(modelo(`n_${['flower_a', 'flower_b', 'clover'][i % 3]}`, 0.13, x + (Math.abs(dx) < 0.7 ? dx + 1.2 : dx), 0, 3.6 + (b - Math.floor(b)) * 2.4)); }
   return at;
 }
