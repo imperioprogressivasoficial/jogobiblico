@@ -8,7 +8,7 @@ Tudo o que o Play Console pede, pronto para copiar e colar. App nativo em `andro
 | Versão | 1.0.0, código 1 |
 | Android | mínimo 7.0 (API 24), alvo API 36 |
 | Tipo | Jogo, Educativo, gratuito |
-| Política de privacidade | https://srv1969277.hstgr.cloud/david-runner/capivara/privacidade.html |
+| Política de privacidade | https://capibara.n8nimperio.tech/privacidade.html |
 | Contato | e-mail público do Play Console, escolhido pelo Bruno |
 
 ## 1. Ficha da loja (português do Brasil)
@@ -22,7 +22,7 @@ Capibara: Cuide e Aprenda
 **Descrição curta** (até 80 letras)
 
 ```
-Cuide da sua capivara, passeie com os amigos e aprenda histórias da Bíblia.
+Cuide da sua capivara, passeie com os amigos e aprenda em 164 aulas divertidas.
 ```
 
 **Descrição completa**
@@ -30,29 +30,43 @@ Cuide da sua capivara, passeie com os amigos e aprenda histórias da Bíblia.
 ```
 Uma capivara fofinha está esperando por você!
 
-Dê comida, banho, carinho e uma boa noite de sono. Ela conversa em português, conta quando está com fome e faz a maior festa quando você cuida dela.
+Ela nasce bebê, toma mamadeira, cresce e vira adulta com o seu cuidado. Dê comida, água, banho, carinho e uma boa noite de sono. Ela conversa em português, conta quando está com fome e faz a maior festa quando você chega.
 
 DO SEU JEITO
 • Escolha menina ou menino, a cor do pelo e o nome
-• Passadeiras, chapéus, óculos e camisetas que aparecem conforme você joga
-• Uma casinha para personalizar: casinha, sobrado, cogumelo ou castelo, com as cores que você quiser
+• Laços, chapéus, óculos, camisetas, maquiagem e muito mais no armário
+• Crie as suas próprias roupinhas no ateliê
+• Decore a casa por dentro e por fora, e o carro também
+
+UMA ESCOLA DE VERDADE
+• 164 aulas curtinhas de português, matemática, inglês, ciências, história, geografia, artes, saúde e Bíblia
+• Três idades: até 5, de 6 a 8 e de 9 a 12 anos
+• A professora lê as perguntas em voz alta, e em inglês também
+• Tem hora de se arrumar e ir para a aula, e estudar vale moedinhas
 
 UMA CIDADE PARA PASSEAR
 • Igreja: histórias da Bíblia contadas pelos amigos, música nos sininhos e oração
-• Escola: 164 aulas curtinhas de português, matemática, inglês, ciências, história, geografia, artes, saúde e Bíblia, para 3 idades
-• Mercado: ache os itens da lista e ganhe moedinhas
-• Garagem: bicicleta, moto, carro, van e muito mais
+• Parque: balanço, gangorra, escorregador e gira-gira
+• Praia: castelo de areia, conchas e surfe
+• Shopping, mercado, academia e loja de roupas
+• Garagem: bicicleta, moto, carro, van e outros
+
+JOGOS PARA GANHAR MOEDINHAS
+Pega-laranjas, pular corda, amarelinha, pega-varetas, corrida dos amigos e outros, que ficam mais difíceis aos poucos.
 
 AMIGOS QUE CHEGAM AOS POUCOS
-Lãzinha, a ovelha. Pulinho, o coelho. Judá, o leão. Tobias, o jumento. Cada um tem uma história para contar.
+Lãzinha, a ovelha. Pulinho, o coelho. Judá, o leão. Tobias, o jumento. E bichinhos para adotar, que seguem vocês por todo lugar.
+
+APRENDE A CONVIVER
+Ela sente medo, alegria e tristeza, e ensina o que fazer. Antes de algo errado, avisa com carinho e mostra o jeito certo.
 
 TRANQUILO PARA OS PAIS
 • Sem anúncios
-• Sem compras
+• Sem compras: as moedinhas só se ganham brincando
 • Funciona sem internet
 • Não coleta nenhum dado
 • Música, sons e voz com volume separado
-• Área dos pais protegida
+• Área dos pais protegida, com lembrete de descanso
 • Até 6 crianças no mesmo aparelho, cada uma com a sua capivara
 
 Para crianças de 4 a 12 anos.
@@ -62,7 +76,7 @@ Para crianças de 4 a 12 anos.
 
 ```
 <pt-BR>
-Primeira versão do Capibara. Cuide da sua capivara, passeie pela cidade e aprenda com os amigos!
+Primeira versão do Capibara. Cuide da sua capivara, passeie pela cidade, brinque nos jogos e aprenda em 164 aulas.
 </pt-BR>
 ```
 
