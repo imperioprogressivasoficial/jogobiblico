@@ -537,6 +537,10 @@ h3,
   color: #ffe08a !important;
   border-top-color: rgba(255, 255, 255, 0.28);
 }
+.game-banner {
+  width: max-content;
+  max-width: 88vw;
+}
 /* o aviso fica embaixo da contagem das pedras, nunca atrás dela */
 .game-banner.below-boss {
   top: calc(172px + env(safe-area-inset-top));
@@ -650,6 +654,7 @@ h3,
 
 /* ================================================================ primeira corrida: a mãozinha mostra o gesto */
 .game-hint {
+  bottom: calc(6% + var(--safe-bottom));
   display: grid;
   justify-items: center;
   gap: 6px;

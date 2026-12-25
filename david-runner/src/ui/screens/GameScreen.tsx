@@ -158,15 +158,18 @@ export function GameScreen() {
         if (e === 'start') {
           setBoss({ on: true, stones: 0, ready: false });
           setBossIntro(true);
-          window.setTimeout(() => setBossIntro(false), 2600);
-          showBanner('⚔️ Golias apareceu! Fuja das lanças e pegue 5 pedras');
+          // a instrução vem depois da entrada, para não tampar o rosto do gigante
+          window.setTimeout(() => {
+            setBossIntro(false);
+            if (engine.mode === 'playing') showBanner('⚔️ Fuja das lanças e pegue 5 pedras!');
+          }, 2600);
         } else if (e === 'stones') {
           setBoss({ on: true, stones: 0, ready: false });
           showBanner('🪨 Pegue 5 pedras lisas do riacho!');
         } else if (e === 'stone') {
           setBoss((b) => {
             const n = b.stones + 1;
-            showBanner(`🪨 Pedra lisa ${n}/5`);
+            if (n < 5) showBanner(`🪨 Pedra lisa ${n}/5`);
             return { ...b, stones: n };
           });
         } else if (e === 'ready') {

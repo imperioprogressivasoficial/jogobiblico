@@ -123,7 +123,29 @@ const ok = (c, m) => { console.log((c ? 'ok  ' : 'FALHOU: ') + m); if (!c) fail+
     const m = await p.evaluate(() => { const { engine: e } = window.__davidRunner; return { mode: e.mode, lobby: e.env.lobby.root.visible, cam: e.cameraCtl.mode }; });
     ok(m.mode === 'menu' && m.lobby && m.cam === 'menu', `sem o código: voltar do "jogo completo" mostra o menu com o campo (${JSON.stringify(m)})`);
   }
+  if (FASES.includes(1)) {
+    // primeira corrida: a dica só passa para o próximo gesto quando a criança faz o movimento
+    await p.evaluate(() => { const d = window.__davidRunner.progression.data; d.settings.showHints = true; d.stats.totalRuns = 0; });
+    await abre(IDS[0]);
+    const dica = () => p.evaluate(() => document.querySelector('[data-testid=hint]')?.textContent ?? '');
+    const vistas = [];
+    for (const g of ['left', 'jump', 'slide']) {
+      await espera('hint');
+      vistas.push(await dica());
+      await p.evaluate((a) => { const { engine: e } = window.__davidRunner; e.simulate(0.8); e.action(a); }, g);
+      await p.waitForTimeout(150);
+    }
+    vistas.push(await dica());
+    ok(/lado|pista/.test(vistas[0]) && /pular/.test(vistas[1]) && /rolar/.test(vistas[2]) && /pergaminhos/.test(vistas[3]), `mãozinha ensina um gesto por vez (${vistas.join(' > ')})`);
+  }
   ok(errs.length === 0, `nenhum erro no console${errs.length ? ': ' + [...new Set(errs)].slice(0, 4).join(' | ') : ''}`);
+  if (FASES.includes(1)) {
+    // uma tela quebrada nunca deixa a criança presa
+    await p.evaluate(() => { const { ui, progression } = window.__davidRunner; ui.showMenuScene(); ui.home(); window.__sc = progression.data.stagesCleared; progression.data.stagesCleared = null; ui.go('stages'); });
+    await espera('rescue');
+    await p.evaluate(() => { window.__davidRunner.progression.data.stagesCleared = window.__sc; document.querySelector('[data-testid=rescue] button').click(); });
+    ok(!!(await espera('main-menu').catch(() => null)), 'tela quebrada mostra o botão que volta ao menu');
+  }
   await b.close();
   console.log(fail ? `${fail} falha(s)` : 'TUDO OK');
   process.exit(fail ? 1 : 0);
