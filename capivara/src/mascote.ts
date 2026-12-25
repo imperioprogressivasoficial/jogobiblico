@@ -15,6 +15,9 @@ const PETS: { tipo: Pet; nome: string; preco: number; nomes: string[] }[] = [
   { tipo: 'gatinho', nome: 'Gatinho', preco: 150, nomes: ['Mingau', 'Nuvem', 'Miudinho'] },
   { tipo: 'patinho', nome: 'Patinho', preco: 150, nomes: ['Quico', 'Pingo', 'Solzinho'] },
   { tipo: 'coelhinho', nome: 'Coelhinho', preco: 150, nomes: ['Algodão', 'Floquinho', 'Fofinho'] },
+  { tipo: 'ursinho', nome: 'Ursinho', preco: 180, nomes: ['Melzinho', 'Pudim', 'Tufinho'] },
+  { tipo: 'porquinho', nome: 'Porquinho', preco: 180, nomes: ['Rosquinha', 'Chiclete', 'Bolota'] },
+  { tipo: 'macaquinho', nome: 'Macaquinho', preco: 180, nomes: ['Banana', 'Sapeca', 'Chico'] },
 ];
 const CUIDADOS: [Cuidado, string][] = [['fome', 'Comida'], ['carinho', 'Carinho'], ['banho', 'Banho'], ['sono', 'Dormir']];
 /** Quanto cada vontade cai por segundo: bem devagar. */
@@ -121,13 +124,14 @@ export function mascote(m: Mesa & { rumo(): Rumo; forca(): number }) {
     else p.pose = a.b.sono < 50 && emCasa() ? 'deita' : 'senta';
     if (Math.random() < 0.18) voz(0.3, p);
   }
-  const VOZES: Record<Pet, [string, number]> = { cachorrinho: ['auau', 1.25], gatinho: ['miau', 1.15], patinho: ['piu', 1], coelhinho: ['', 1] };
+  /** Som e tom de cada um. Os três últimos usam gravações que o jogo já tinha, mais agudas: vozinha de bebê. */
+  const VOZES: Record<Pet, [string, number]> = { cachorrinho: ['../../bichos/auau', 1.25], gatinho: ['../../bichos/miau', 1.15], patinho: ['../../bichos/piu', 1], coelhinho: ['', 1], ursinho: ['leao', 1.7], porquinho: ['ronca', 1.7], macaquinho: ['cuic2', 1.3] };
   function voz(vol = 0.7, quem = f): void {
     if (!quem) return;
     const [n, tom] = VOZES[quem.especie];
     quem.falar(0.4);
     quem.agir('late');
-    if (n) som.fx(`../../bichos/${n}`, vol, tom + Math.random() * 0.1 + (1 - idade(e.mascote.lista.find((b) => b.tipo === quem.especie))) * 0.12); else if (vol > 0.5) som.cuic();
+    if (n) som.fx(n, vol, tom + Math.random() * 0.1 + (1 - idade(e.mascote.lista.find((b) => b.tipo === quem.especie))) * 0.12); else if (vol > 0.5) som.cuic();
   }
 
   function passo(dt: number): void {
@@ -309,7 +313,7 @@ export function mascote(m: Mesa & { rumo(): Rumo; forca(): number }) {
     const p = f!;
     if (faz === 'fome') {
       if (ta > 0.6 && ta - dt <= 0.6) p.comer(3.2);
-      if (ta > 0.6 && Math.floor(ta / 0.45) !== Math.floor((ta - dt) / 0.45) && ta < 3.8) { som.fx(b.tipo === 'coelhinho' ? 'croc2' : 'croc1', 0.28, 1.2 + Math.random() * 0.3); m.solta('migalha', v3(LUGAR.x + sorte(0.1), 0.12, LUGAR.z + 0.4), 0.014, v3(sorte(0.5), 0.6, 0.2), 0.6, 3); }
+      if (ta > 0.6 && Math.floor(ta / 0.45) !== Math.floor((ta - dt) / 0.45) && ta < 3.8) { som.fx(['coelhinho', 'porquinho', 'macaquinho'].includes(b.tipo) ? 'croc2' : 'croc1', 0.28, 1.2 + Math.random() * 0.3); m.solta('migalha', v3(LUGAR.x + sorte(0.1), 0.12, LUGAR.z + 0.4), 0.014, v3(sorte(0.5), 0.6, 0.2), 0.6, 3); }
       const g = cena2.children[0]?.userData.comida as THREE.Object3D | undefined;
       if (g) g.scale.setScalar(Math.max(0.02, 1 - Math.max(0, ta - 0.8) / 3));
       if (ta > 4) { limpaCena(); termina('fome'); }
@@ -374,8 +378,10 @@ export function mascote(m: Mesa & { rumo(): Rumo; forca(): number }) {
   /* ---------- a lojinha ---------- */
   function loja(): void {
     const j = $('#janela'), max = cabem(m.forca(), ''), vao = quemVai(e.mascote, max).map((b) => b.tipo), varios = e.mascote.lista.length > 1;
+    // os que já são dela vêm primeiro
+    const tem = (p: (typeof PETS)[number]) => e.mascote.lista.some((b) => b.tipo === p.tipo), todos = [...PETS.filter(tem), ...PETS.filter((p) => !tem(p))];
     j.className = 'on';
-    j.innerHTML = `<div class="cartao filhotes"><button class="redondo fechar" aria-label="Fechar">${I.fechar}</button><h2>${e.mascote.lista.length ? 'Seus filhotinhos' : 'Escolha um filhotinho'}</h2>${varios ? `<p class="leva">Até ${max} passeiam com você!</p>` : ''}<div class="folha">${PETS.map((p) => {
+    j.innerHTML = `<div class="cartao filhotes"><button class="redondo fechar" aria-label="Fechar">${I.fechar}</button><h2>${e.mascote.lista.length ? 'Seus filhotinhos' : 'Escolha um filhotinho'}</h2>${varios ? `<p class="leva">Até ${max} passeiam com você!</p>` : ''}<div class="folha">${todos.map((p) => {
       const i = e.mascote.lista.findIndex((b) => b.tipo === p.tipo), com = i === e.mascote.com, vai = vao.includes(p.tipo);
       const caro = i < 0 && e.moedas < p.preco;
       return `<div class="bicho"><button data-t="${p.tipo}" class="${i >= 0 ? 'tem' : caro ? 'caro' : 'falta'}"><img src="./bichos/${p.tipo}.webp" alt=""><strong>${i >= 0 ? texto(e.mascote.lista[i].nome) : p.nome}</strong><span>${i < 0 ? `${I.moeda}${p.preco}` : com ? 'Está com você' : 'Brincar com ele'}</span></button>${i >= 0 && varios ? `<button class="junto ${vai ? 'vai' : ''}" data-j="${p.tipo}" aria-pressed="${vai}" ${com ? 'disabled' : ''}>${I.pata}<span>${vai ? 'Vai junto' : 'Levar junto'}</span></button>` : ''}</div>`;
@@ -462,7 +468,7 @@ const ESPUMA = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.25
 /** Caminha redonda e fofa: a borda gordinha e a almofada no meio. */
 export function caminha(tipo: Pet): THREE.Group {
   const g = new THREE.Group();
-  const cor = { cachorrinho: 0x8fb8e8, gatinho: 0xf2a7b8, coelhinho: 0xb9a4e6, patinho: 0x9ad0b0 }[tipo];
+  const cor = { cachorrinho: 0x8fb8e8, gatinho: 0xf2a7b8, coelhinho: 0xb9a4e6, patinho: 0x9ad0b0, ursinho: 0xa9d18e, porquinho: 0xc7b6ef, macaquinho: 0xf5c987 }[tipo];
   const borda = new THREE.Mesh(new THREE.TorusGeometry(0.33, 0.085, 24, 64, 5.1), new THREE.MeshStandardMaterial({ color: cor, roughness: 1 }));
   borda.rotation.set(-Math.PI / 2, 0, Math.PI * 1.5 + (Math.PI * 2 - 5.1) / 2);
   borda.position.y = 0.075;
@@ -478,11 +484,13 @@ export function caminha(tipo: Pet): THREE.Group {
 export function prato(tipo: Pet): THREE.Group {
   const g = new THREE.Group();
   const comida = new THREE.Group();
-  const cor = { cachorrinho: 0xe8505b, gatinho: 0x3f9fe0, coelhinho: 0xff8fb0, patinho: 0x59b7f0 }[tipo];
+  const cor = { cachorrinho: 0xe8505b, gatinho: 0x3f9fe0, coelhinho: 0xff8fb0, patinho: 0x59b7f0, ursinho: 0x55b066, porquinho: 0x8f7fe6, macaquinho: 0xf2a02c }[tipo];
   g.add(malha(new THREE.LatheGeometry([[0, 0.012], [0.105, 0.012], [0.125, 0.0], [0.14, 0.01], [0.118, 0.075], [0.104, 0.078], [0.092, 0.03], [0, 0.026]].map(([x, y]) => new THREE.Vector2(x, y)), 40), new THREE.MeshStandardMaterial({ color: cor, roughness: 0.35, side: THREE.DoubleSide })));
   if (tipo === 'coelhinho') { const c = modelo('c_cenoura', 0.2); c.rotation.z = 1.2; c.position.set(-0.02, 0.08, 0); const a = modelo('c_alface', 0.15, 0.03, 0.03, -0.02); comida.add(c, a); }
+  else if (tipo === 'macaquinho') { const c = modelo('c_banana', 0.21); c.position.set(0, 0.07, 0); comida.add(c); }
+  else if (tipo === 'porquinho') { const c = modelo('c_maca', 0.13, -0.045, 0.045, 0.01), l = modelo('c_melancia', 0.13, 0.05, 0.05, -0.01); comida.add(c, l); }
   else {
-    const mat = liso({ cachorrinho: 0xa9622f, gatinho: 0xd98a4a, patinho: 0xffd24a }[tipo], 0.8);
+    const mat = liso({ cachorrinho: 0xa9622f, gatinho: 0xd98a4a, patinho: 0xffd24a, ursinho: 0xe8a63a }[tipo], 0.8);
     for (let i = 0; i < 26; i++) { const r = Math.sqrt((i + 0.5) / 26) * 0.088; const a = i * 2.4; const o = malha(new THREE.SphereGeometry(tipo === 'patinho' ? 0.014 : 0.019, 10, 8), mat, Math.cos(a) * r, 0.052 + (0.088 - r) * 0.42, Math.sin(a) * r); o.scale.y = 0.75; comida.add(o); }
   }
   g.add(comida);
