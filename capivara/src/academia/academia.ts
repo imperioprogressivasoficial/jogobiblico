@@ -218,7 +218,7 @@ export class Academia {
       this.m.brilhos(14);
       this.m.coracoes(6);
       // moedas só no primeiro treino do dia de cada aparelho
-      if (this.m.umaVez(`academia_${t.id}`)) this.m.premio(8, 4); else this.m.premio(2);
+      if (this.m.umaVez(`academia_${t.id}`)) this.m.premio(6, 5); else this.m.premio(2);
       if (t.id !== 'peso') void this.m.fala(this.n % 20 ? 'academia_dez' : 'academia_corpo');
       this.m.salva();
     }

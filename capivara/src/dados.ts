@@ -1,3 +1,4 @@
+import { lerCanil, type Canil } from './canil';
 import { ROUPAS_FESTA } from './festas/temas';
 
 export const COMIDAS = [
@@ -37,9 +38,9 @@ export const ROUPAS: { id: string; parte: Parte; nome: string; preco: number; ni
 /** Amigos que chegam conforme o nível. */
 export const AMIGOS = [
   { id: 'ovelha', nome: 'Lãzinha', nivel: 1 },
-  { id: 'coelho', nome: 'Pulinho', nivel: 2 },
-  { id: 'leao', nome: 'Judá', nivel: 3 },
-  { id: 'jumento', nome: 'Tobias', nivel: 4 },
+  { id: 'coelho', nome: 'Pulinho', nivel: 3 },
+  { id: 'leao', nome: 'Judá', nivel: 5 },
+  { id: 'jumento', nome: 'Tobias', nivel: 8 },
 ] as const;
 
 /** Almeida Revista e Corrigida antiga (domínio público). */
@@ -78,6 +79,10 @@ export interface Estado {
   veiculo: string;
   /** Comidas trazidas do mercado, prontas para usar na cozinha. */
   despensa: Record<string, number>;
+  /** Histórias dos bichos que ela já resolveu. */
+  ajudou: string[];
+  /** Os filhotinhos de estimação. */
+  mascote: Canil;
   /** A última comida e quantas vezes seguidas: repetida demais, enjoa. */
   repete: { id: string; n: number };
   /** Quantas vezes a criança ajudou em cada sentimento. */
@@ -85,12 +90,17 @@ export interface Estado {
   /** Pintura do rosto (imagem pequena) e a cor do batom. */
   maquiagem: { folha: string; batom: string };
   /** O que já rendeu moedas hoje. */
-  hoje: { dia: string; feitos: string[] };
+  hoje: { dia: string; feitos: string[]; /** Experiência já ganha hoje. */ xp?: number };
+  /** Qual régua de níveis este salvo usa (a 2 é a da jornada longa). */
+  regua: number;
   recorde: number;
   quando: number;
 }
 
-export interface Casa { modelo: string; parede: string; telhado: string }
+/** O que a criança escolheu num cômodo; o que falta fica como veio. */
+export interface Comodo { parede?: string; piso?: string; quadro?: string; canto?: string; cores?: Record<string, string> }
+export type NomeComodo = 'cozinha' | 'banho' | 'quarto';
+export interface Casa { modelo: string; parede: string; telhado: string; porta?: string; janela?: string; cerca?: string; jardim?: string; comodos?: Partial<Record<NomeComodo, Comodo>>; /** papéis e pisos já comprados */ tenho?: string[] }
 export const casaPadrao = (): Casa => ({ modelo: 'casinha', parede: 'amarela', telhado: 'vermelho' });
 export const CASAS = [{ id: 'casinha', nome: 'Casinha' }, { id: 'sobrado', nome: 'Sobrado' }, { id: 'cogumelo', nome: 'Cogumelo' }, { id: 'castelo', nome: 'Castelo' }];
 export const PAREDES = [
@@ -102,8 +112,8 @@ export const TELHADOS = [
   { id: 'marrom', nome: 'Marrom', tom: '#8a5230' }, { id: 'pink', nome: 'Pink', tom: '#ee5f95' }, { id: 'turquesa', nome: 'Turquesa', tom: '#22a7a0' },
 ];
 export const VEICULOS = [
-  { id: 'bicicleta', nome: 'Bicicleta', preco: 30, nivel: 1 }, { id: 'moto', nome: 'Moto', preco: 60, nivel: 2 }, { id: 'carro', nome: 'Carro', preco: 100, nivel: 3 },
-  { id: 'van', nome: 'Van', preco: 130, nivel: 4 }, { id: 'carrao', nome: 'Carrão esportivo', preco: 200, nivel: 5 }, { id: 'corrida', nome: 'Carro de corrida', preco: 260, nivel: 6 },
+  { id: 'bicicleta', nome: 'Bicicleta', preco: 60, nivel: 2 }, { id: 'moto', nome: 'Moto', preco: 220, nivel: 5 }, { id: 'carro', nome: 'Carro', preco: 450, nivel: 9 },
+  { id: 'van', nome: 'Van', preco: 700, nivel: 13 }, { id: 'carrao', nome: 'Carrão esportivo', preco: 1200, nivel: 18 }, { id: 'corrida', nome: 'Carro de corrida', preco: 2000, nivel: 24 },
 ];
 /** Histórias da Bíblia; quem conta é um amigo (as frases h1 a h4 em falas.json). */
 export const HISTORIAS = [
@@ -160,12 +170,12 @@ export function engorda(e: Estado, c: { fome: number; alegria: number }): void {
 }
 /** -1 magrinha, 0 no ponto, 1 gordinha. */
 export const faixa = (peso: number) => (peso > 0.35 ? 1 : peso < -0.35 ? -1 : 0);
-export const FASES = [{ nivel: 1, menina: 'Bebê', menino: 'Bebê' }, { nivel: 3, menina: 'Jovem', menino: 'Jovem' }, { nivel: 6, menina: 'Adulta', menino: 'Adulto' }] as const;
+export const FASES = [{ nivel: 1, menina: 'Bebê', menino: 'Bebê' }, { nivel: 5, menina: 'Jovem', menino: 'Jovem' }, { nivel: 10, menina: 'Adulta', menino: 'Adulto' }] as const;
 /** 0 bebê, 1 jovem, 2 adulta. */
 export const fase = (xp: number) => (nivel(xp) >= FASES[2].nivel ? 2 : nivel(xp) >= FASES[1].nivel ? 1 : 0);
 export const MEDIDAS: Medida[] = ['fome', 'sede', 'banho', 'alegria', 'sono'];
 
-const novo = (): Estado => ({ nome: '', sexo: 'menina', cor: '', aprendeu: false, moedas: 40, xp: 0, fome: 45, sede: 55, banho: 40, alegria: 60, sono: 70, peso: 0, tem: [], repete: { id: '', n: 0 }, sentiu: {}, maquiagem: { folha: '', batom: '' }, usa: { cabeca: '', corpo: '', rosto: '' }, orou: '', casa: casaPadrao(), garagem: [], veiculo: '', despensa: {}, hoje: { dia: '', feitos: [] }, recorde: 0, quando: Date.now() });
+const novo = (): Estado => ({ nome: '', sexo: 'menina', cor: '', aprendeu: false, moedas: 40, xp: 0, regua: 2, fome: 45, sede: 55, banho: 40, alegria: 60, sono: 70, peso: 0, tem: [], repete: { id: '', n: 0 }, sentiu: {}, maquiagem: { folha: '', batom: '' }, usa: { cabeca: '', corpo: '', rosto: '' }, orou: '', casa: casaPadrao(), garagem: [], veiculo: '', despensa: {}, ajudou: [], mascote: lerCanil(null), hoje: { dia: '', feitos: [] }, recorde: 0, quando: Date.now() });
 
 export function ler(): Estado {
   try {
@@ -174,6 +184,8 @@ export function ler(): Estado {
     const e = { ...novo(), ...s };
     for (const m of MEDIDAS) e[m] = Number.isFinite(e[m]) ? e[m] : 50;
     if (!Number.isFinite(e.peso)) e.peso = 0;
+    if (!Number.isFinite(e.xp)) e.xp = 0;
+    if (s.regua !== 2) { e.xp = paraRegua2(e.xp); e.regua = 2; }
     if (!Array.isArray(e.tem)) e.tem = [];
     if (!e.usa || typeof e.usa !== 'object') e.usa = novo().usa;
     e.tem = e.tem.filter((x) => x !== 'laranja');
@@ -181,6 +193,8 @@ export function ler(): Estado {
     e.casa = { ...casaPadrao(), ...(s.casa ?? {}) };
     if (!Array.isArray(e.garagem)) e.garagem = [];
     if (!e.despensa || typeof e.despensa !== 'object') e.despensa = {};
+    if (!Array.isArray(e.ajudou)) e.ajudou = [];
+    e.mascote = lerCanil(e.mascote);
     if (typeof e.repete?.n !== 'number') e.repete = { id: '', n: 0 };
     if (typeof e.maquiagem?.folha !== 'string') e.maquiagem = { folha: '', batom: '' };
     if (!e.sentiu || typeof e.sentiu !== 'object') e.sentiu = {};
@@ -219,9 +233,31 @@ export function gastar(e: Estado, dt: number, dormindo: boolean): void {
   }
 }
 
-export const nivel = (xp: number) => 1 + Math.floor(Math.sqrt(xp / 18));
+/** Experiência que pede o segundo nível; cada nível seguinte pede bem mais que o anterior (5 em alguns dias, 10 em semanas, 30 em meses). */
+const PASSO = 30;
+export const nivel = (xp: number) => 1 + Math.floor(Math.sqrt(xp / PASSO));
+/** Quem já jogava na régua antiga continua com os amigos, o tamanho e o pedaço da barra que tinha. */
+function paraRegua2(xp: number): number {
+  const antigo = 1 + Math.floor(Math.sqrt(xp / 18));
+  const parte = (xp - (antigo - 1) ** 2 * 18) / ((2 * antigo - 1) * 18);
+  const agora = antigo > 5 ? antigo + 4 : [1, 3, 5, 8, 9][antigo - 1];
+  return Math.floor(PASSO * ((agora - 1) ** 2 + parte * (2 * agora - 1)));
+}
+/** Quanto a experiência vale agora: no mesmo dia ela rende cada vez menos, e amanhã volta a valer inteira. */
+function vale(e: Estado, xp: number): number {
+  const ja = e.hoje.dia === new Date().toLocaleDateString('pt-BR') ? (e.hoje.xp ?? 0) : 0;
+  return Math.round(xp * (ja < 120 ? 1 : ja < 200 ? 0.5 : 0.2) * 10) / 10;
+}
+export function rende(e: Estado, xp: number): number {
+  const dia = new Date().toLocaleDateString('pt-BR'), v = vale(e, xp);
+  if (e.hoje.dia !== dia) e.hoje = { dia, feitos: [] };
+  e.hoje.xp = (e.hoje.xp ?? 0) + v;
+  return v;
+}
+/** Este prêmio faz subir de nível? (para a tela de fim de jogo dar a vez à festa) */
+export const sobeCom = (e: Estado, xp: number) => nivel(e.xp + vale(e, xp)) > nivel(e.xp);
 export const faltaNivel = (xp: number) => {
   const n = nivel(xp);
-  const a = (n - 1) ** 2 * 18;
-  return (xp - a) / (n * n * 18 - a);
+  const a = (n - 1) ** 2 * PASSO;
+  return (xp - a) / (n * n * PASSO - a);
 };

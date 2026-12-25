@@ -73,6 +73,7 @@ export class Mexe {
     const puxador = caixinha(0.07, 0.62, 0.08, mat(0x9fabb4, 0.3, { metalness: 0.5 }), 0.03);
     puxador.position.set(1.34, 1.55, 0.14);
     this.porta.add(folha, puxador);
+    this.porta.name = branca.name = 'geladeira';
     this.porta.position.set(-2.7, 0, -1.5);
     const dentro = new THREE.Mesh(new THREE.PlaneGeometry(1.42, 1.94), new THREE.MeshBasicMaterial({ color: 0xf4fbff }));
     dentro.position.set(-1.95, 1.12, -1.49);
