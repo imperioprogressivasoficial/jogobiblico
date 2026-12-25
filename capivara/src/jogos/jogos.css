@@ -9,7 +9,7 @@
 #pontos.pula { animation: pulo .32s cubic-bezier(.3,1.6,.5,1); } @keyframes pulo { 35% { transform: scale(1.32) } }
 .jmais { position: fixed; z-index: 3; margin: -50px 0 0 -14px; font: 400 40px 'Lilita One'; color: #fff; -webkit-text-stroke: 7px var(--tinta); paint-order: stroke fill; pointer-events: none; animation: jmais .95s cubic-bezier(.2,.9,.4,1) forwards; }
 @keyframes jmais { from { transform: translateY(24px) scale(.4); opacity: 0 } 25% { transform: translateY(-6px) scale(1.15); opacity: 1 } 65% { opacity: 1 } to { transform: translateY(-46px); opacity: 0 } }
-.jogando #mao { display: none; }
+.jogando #mao, .jogando #foco, .jogando #aula { display: none; }
 #jmao { position: fixed; font-size: 78px; margin: -8px 0 0 -28px; pointer-events: none; opacity: 0; z-index: 4; filter: drop-shadow(0 4px 4px #0004); }
 #jmao.arrasta { animation: arrasta 2.1s ease-in-out infinite; } #jmao.toca { animation: toca 1s ease-in-out infinite; }
 .jogando #fala { top: calc(env(safe-area-inset-top) + 142px); }

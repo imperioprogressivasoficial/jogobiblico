@@ -203,6 +203,7 @@ export function joguinhos(m: Mesa, lista: Jogo[]) {
     m.alegra(25 * k);
     e.sono = Math.max(0, e.sono - 6 * k);
     e.fome = Math.max(0, e.fome - 6 * k);
+    e.sede = Math.max(0, e.sede - 8 * k);
     e.banho = Math.max(0, e.banho - 7 * k);
     if (e.peso > 0) e.peso = Math.max(0, e.peso - 0.16 * k);
   }

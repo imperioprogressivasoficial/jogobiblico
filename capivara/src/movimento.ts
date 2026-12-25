@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 
 /** Animações curtas, por cima do jeito normal dela. */
-export type Ato = 'danca' | 'gira' | 'palmas' | 'espreguica' | 'boceja' | 'coca' | 'olha' | 'comemora';
-export const DURA: Record<Ato, number> = { danca: 4.5, gira: 1.25, palmas: 2.0, espreguica: 2.9, boceja: 2.5, coca: 2.0, olha: 3.2, comemora: 1.9 };
+export type Ato = 'danca' | 'gira' | 'palmas' | 'espreguica' | 'boceja' | 'coca' | 'olha' | 'comemora' | 'bebe';
+export const DURA: Record<Ato, number> = { danca: 4.5, gira: 1.25, palmas: 2.0, espreguica: 2.9, boceja: 2.5, coca: 2.0, olha: 3.2, comemora: 1.9, bebe: 4.4 };
 /** Salto: agacha, sobe, cai. */
 export const SALTO = { agacha: 0.13, ar: 0.44 };
 
@@ -342,6 +342,16 @@ export class Movimento {
     const f = suave(0, 0.28, t) * suave(0, 0.35, d - t);
     const E = canal;
     const dois = [1, -1] as const;
+    if (nome === 'bebe') {
+      // debruçada na água: mãos no chão, solas firmes e a cabeça descendo a cada gole
+      const gole = Math.sin(t * 7.2);
+      this.gira(a, 'peE', -0.85 * f, 0, 0); this.gira(a, 'peD', -0.85 * f, 0, 0);
+      this.gira(a, 'peito', -0.16 * f, 0, 0);
+      this.gira(a, 'cabeca', -0.6 * f, 0, 0);
+      this.gira(r, 'cabeca', f * gole * 0.05, 0, 0);
+      for (const l of dois) { this.braco(a, l, 0.16 * f, 1.25 * f, 0.05 * f); this.mao(a, l, -0.1 * f, 0.1 * f); }
+      return;
+    }
     if (nome === 'danca') {
       const w = 8.2;
       const b = Math.sin(t * w);

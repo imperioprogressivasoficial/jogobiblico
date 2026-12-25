@@ -42,7 +42,9 @@ const RODA: Record<string, [number, number, number]> = { capi: [0, 0, 0.78], ove
 const ESTRADA = 0.46;
 const SOLTA = [784, 880, 988, 1175, 1319, 1568, 1760, 1976];
 
-export interface Set { cena: THREE.Scene; capi: Capivara; amigos: Map<string, Capivara>; quarto: THREE.Object3D; som: Som; sol: THREE.DirectionalLight; ambiente: THREE.HemisphereLight; clarao: HTMLElement }
+export interface Set { cena: THREE.Scene; capi: Capivara; amigos: Map<string, Capivara>; quarto: THREE.Object3D; som: Som; sol: THREE.DirectionalLight; ambiente: THREE.HemisphereLight; clarao: HTMLElement;
+  /** O que a data de hoje acrescenta ao filme, com a batida e o tempo do quadro. */
+  junto?(b: number, dt: number, cam: THREE.PerspectiveCamera): void }
 
 export class Filme {
   readonly cam = new THREE.PerspectiveCamera(FOV, 1, 0.1, 140);
@@ -208,7 +210,8 @@ export class Filme {
     poe('alto', alto, alto2); poe('baixo', baixo, baixo2); poe('luz', luz, luz2);
   }
 
-  private quadro(dt: number): void {
+  private quadro(dt: number): void { this.cenaAgora(dt); this.m.junto?.(this.t / BATIDA, dt, this.cam); }
+  private cenaAgora(dt: number): void {
     const { capi, amigos, quarto, clarao } = this.m;
     const b = this.t / BATIDA;
     const u = clima(this.ceu);
