@@ -503,6 +503,7 @@ export class Mexe {
     };
     som.fx('estrelas', 0.5);
     som.sino(1320);
+    som.cala(); // corta o "devagar, assim dói", senão o "tô tontinha" se perde na fila
     void this.p.fala('tonta');
     let T = 0;
     await this.faz(1.7, (k, t) => { T = t; const q = Math.sin(k * Math.PI); r.rotation.z = Math.sin(t * 4.4) * 0.17 * q; r.rotation.y = Math.sin(t * 3.1) * 0.4 * q; r.position.x = Math.sin(t * 4.4) * 0.12 * q; roda(t, mola(k * 4)); });
