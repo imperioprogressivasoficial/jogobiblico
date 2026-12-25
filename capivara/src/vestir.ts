@@ -12,7 +12,7 @@ const liso = THREE.MathUtils.smoothstep;
 const OMBRO = [0.5, 0.93, 0.12], BRACO = [0.789, -0.495, 0.364];
 const noBraco = (x: number, y: number, z: number) => (Math.abs(x) - OMBRO[0]) * BRACO[0] + (y - OMBRO[1]) * BRACO[1] + (z - OMBRO[2]) * BRACO[2];
 /** O topete fica guardado dentro destes. */
-const FECHA_TOPO = new Set(['gorro', 'bone', 'boina', 'praia', 'cartola', 'vaqueiro', 'marinheiro', 'bichinho', 'bombeiro', 'cozinheiro', 'lenco', 'formatura', 'aviador', 'toalha', 'festa']);
+const FECHA_TOPO = new Set(['gorro', 'bone', 'capacete', 'boina', 'praia', 'cartola', 'vaqueiro', 'marinheiro', 'bichinho', 'bombeiro', 'cozinheiro', 'lenco', 'formatura', 'aviador', 'toalha', 'festa']);
 const PE_ABERTO = new Set(['sandalia', 'chinelo']);
 const PARTES: Parte[] = ['corpo', 'pescoco', 'costas', 'cabeca', 'rosto', 'maos', 'pes'];
 

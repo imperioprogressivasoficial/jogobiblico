@@ -1,3 +1,6 @@
+import { arruma, entre, palavras, lerEscolhas } from './guarda';
+import { nomeLimpo } from './texto';
+import { lerEsperto, type Materia, type Saber } from './esperto';
 import type { FichaJogo } from './jogos/nucleo';
 import { lerCanil, type Canil } from './canil';
 import type { Roupa } from './catalogo';
@@ -90,7 +93,9 @@ export interface Estado {
   /** Pintura do rosto (imagem pequena) e a cor do batom. */
   maquiagem: { folha: string; batom: string };
   /** O que já rendeu moedas hoje. */
-  hoje: { dia: string; feitos: string[]; /** Experiência já ganha hoje. */ xp?: number; /** Missões do dia e o que já aconteceu para elas. */ missoes?: string[]; viu?: string[]; /** Partidas de joguinho hoje. */ jogos?: number };
+  hoje: { dia: string; feitos: string[]; /** Experiência já ganha hoje. */ xp?: number; /** Missões do dia e o que já aconteceu para elas. */ missoes?: string[]; viu?: string[]; /** Partidas de joguinho hoje. */ jogos?: number; /** Conselhos já dados hoje. */ dicas?: Record<string, number> };
+  /** Conselhos da educação positiva: [boas escolhas, todas]. */
+  escolhas: Record<string, [number, number]>;
   /** Uma por missão cumprida; nunca diminui. */
   estrelas: number;
   /** Qual régua de níveis este salvo usa (a 2 é a da jornada longa). */
@@ -102,6 +107,14 @@ export interface Estado {
   surpresas: string[];
   /** Estrelas e recordes dos joguinhos. */
   jogos: Record<string, FichaJogo>;
+  /** Faixa de idade: 0 até 5, 1 de 6 a 8, 2 de 9 a 12 (-1 ainda não perguntou). */
+  idade: number;
+  /** Figurinha do jogador na tela de entrada. */
+  foto: string;
+  /** O que já sabe em cada matéria da escola. */
+  escola: Partial<Record<Materia, Saber>>;
+  /** Segundos de jogo por dia, só para o adulto ver. */
+  uso: Record<string, number>;
   quando: number;
 }
 
@@ -143,7 +156,7 @@ const chave = () => `${ANTIGA}.${atual}`;
 export function perfis(): Perfil[] {
   try {
     const l = JSON.parse(localStorage.getItem(LISTA) ?? '[]') as Perfil[];
-    return Array.isArray(l) ? l.filter((p) => p && typeof p.id === 'string' && typeof p.jogador === 'string') : [];
+    return Array.isArray(l) ? l.filter((p) => p && typeof p.id === 'string' && /^[\w-]{1,24}$/.test(p.id) && typeof p.jogador === 'string').slice(0, 30).map((p) => ({ id: p.id, jogador: nomeLimpo(p.jogador, 14) || 'Jogador' })) : [];
   } catch { return []; }
 }
 export function novoPerfil(jogador: string): Perfil {
@@ -157,10 +170,20 @@ export function novoPerfil(jogador: string): Perfil {
   } catch { /* navegação privada */ }
   return p;
 }
-export function entrar(id: string): Estado { atual = id; return ler(); }
+export function renomeia(id: string, jogador: string): void {
+  try { localStorage.setItem(LISTA, JSON.stringify(perfis().map((p) => (p.id === id ? { ...p, jogador } : p)))); } catch { /* navegação privada */ }
+}
+export function entrar(id: string): Estado {
+  atual = id;
+  const e = ler();
+  // uma cópia por entrada: se o celular desligar no meio de uma gravação, a capibara da criança não se perde
+  if (e.nome) try { localStorage.setItem(`${COPIA}.${id}`, JSON.stringify(e)); } catch { /* sem espaço: segue sem a cópia */ }
+  return e;
+}
 export function apagarPerfil(id: string): void {
   try {
     localStorage.removeItem(`${ANTIGA}.${id}`);
+    localStorage.removeItem(`${COPIA}.${id}`);
     localStorage.setItem(LISTA, JSON.stringify(perfis().filter((p) => p.id !== id)));
   } catch { /* navegação privada */ }
   if (atual === id) atual = '';
@@ -184,28 +207,34 @@ export const fase = (xp: number) => (nivel(xp) >= FASES[2].nivel ? 2 : nivel(xp)
 export const MEDIDAS: Medida[] = ['fome', 'sede', 'banho', 'alegria', 'sono'];
 
 const feNova = (): Estado['fe'] => ({ ouviu: [], frutos: [], novos: [], dias: {}, sentidos: 0, cestas: 0, gratos: 0 });
-const novo = (): Estado => ({ fe: feNova(), surpresas: [], nome: '', sexo: 'menina', cor: '', aprendeu: false, moedas: 40, xp: 0, regua: 2, estrelas: 0, fome: 45, sede: 55, banho: 40, alegria: 60, sono: 70, peso: 0, tem: [], repete: { id: '', n: 0 }, sentiu: {}, maquiagem: { folha: '', batom: '' }, usa: { cabeca: '', rosto: '', pescoco: '', corpo: '', maos: '', pes: '', costas: '' }, criadas: [], jogos: {}, orou: '', casa: casaPadrao(), garagem: [], veiculo: '', despensa: {}, ajudou: [], mascote: lerCanil(null), hoje: { dia: '', feitos: [] }, recorde: 0, quando: Date.now() });
+const novo = (): Estado => ({ fe: feNova(), surpresas: [], nome: '', sexo: 'menina', cor: '', aprendeu: false, moedas: 40, xp: 0, regua: 2, estrelas: 0, fome: 45, sede: 55, banho: 40, alegria: 60, sono: 70, peso: 0, tem: [], repete: { id: '', n: 0 }, sentiu: {}, escolhas: {}, maquiagem: { folha: '', batom: '' }, usa: { cabeca: '', rosto: '', pescoco: '', corpo: '', maos: '', pes: '', costas: '' }, criadas: [], jogos: {}, orou: '', casa: casaPadrao(), garagem: [], veiculo: '', despensa: {}, ajudou: [], mascote: lerCanil(null), hoje: { dia: '', feitos: [] }, recorde: 0, idade: -1, foto: '', escola: {}, uso: {}, quando: Date.now() });
 
+const COPIA = 'capivara.copia';
+/** O que está guardado; se o arquivo estragou, a cópia de quando ela entrou da última vez. */
+function salvo(): unknown {
+  for (const k of [chave(), `${COPIA}.${atual}`]) try { const s: unknown = JSON.parse(localStorage.getItem(k) ?? 'null'); if (s && typeof s === 'object') return s; } catch { /* estragado: tenta a cópia */ }
+  return null;
+}
 export function ler(): Estado {
   try {
-    const s = JSON.parse(localStorage.getItem(chave()) ?? 'null') as Partial<Estado> | null;
-    if (!s || typeof s !== 'object') return novo();
-    const e = { ...novo(), ...s };
-    for (const m of MEDIDAS) e[m] = Number.isFinite(e[m]) ? e[m] : 50;
-    if (!Number.isFinite(e.peso)) e.peso = 0;
-    if (!Number.isFinite(e.xp)) e.xp = 0;
-    if (!Number.isFinite(e.estrelas)) e.estrelas = 0;
+    const s = arruma(novo(), salvo());
+    const e = { ...novo(), ...s, ...lerEsperto(s) };
+    e.nome = nomeLimpo(e.nome, 12);
+    if (e.sexo !== 'menino') e.sexo = 'menina';
+    if (!CORES.some((c) => c.id === e.cor)) e.cor = '';
+    for (const m of MEDIDAS) e[m] = entre(e[m], 0, 100);
+    e.peso = entre(e.peso, -1, 1);
+    for (const [k, max] of [['moedas', 1e6], ['xp', 1e7], ['estrelas', 1e6], ['recorde', 1e6]] as const) e[k] = Math.floor(entre(e[k], 0, max));
+    e.quando = Math.min(e.quando, Date.now());
     if (s.regua !== 2) { e.xp = paraRegua2(e.xp); e.regua = 2; }
-    if (!Array.isArray(e.tem)) e.tem = [];
+    e.tem = palavras(e.tem); e.garagem = palavras(e.garagem); e.ajudou = palavras(e.ajudou);
     e.usa = { ...novo().usa, ...(e.usa && typeof e.usa === 'object' ? e.usa : {}) }; // quem jogava antes ganha as partes novas
     e.tem = e.tem.filter((x) => x !== 'laranja');
     if (e.usa.cabeca === 'laranja') e.usa.cabeca = ''; // a laranja saiu da cabeça de vez
-    e.criadas = Array.isArray(e.criadas) ? e.criadas.filter((r) => r && typeof r.id === 'string' && r.forma === 'criada' && !!r.extra) : [];
+    e.criadas = e.criadas.filter((r) => r && typeof r.id === 'string' && r.forma === 'criada' && !!r.extra).slice(0, 40).map((r) => ({ ...r, nome: nomeLimpo(String(r.nome ?? ''), 16) || 'Minha roupa' }));
     e.casa = { ...casaPadrao(), ...(s.casa ?? {}) };
-    if (!Array.isArray(e.garagem)) e.garagem = [];
-    if (!e.jogos || typeof e.jogos !== 'object') e.jogos = {};
-    if (!e.despensa || typeof e.despensa !== 'object') e.despensa = {};
-    if (!Array.isArray(e.ajudou)) e.ajudou = [];
+    e.jogos = Object.fromEntries(Object.entries(e.jogos).filter(([, f]) => Array.isArray(f?.e) && Array.isArray(f.r)).map(([id, f]) => [id, { e: [0, 1, 2].map((k) => (Array.isArray(f.e[k]) ? f.e[k] : []).slice(0, 12).map((q) => Math.floor(entre(Number(q) || 0, 0, 3)))), r: [0, 1, 2].map((k) => Math.floor(entre(Number(f.r[k]) || 0, 0, 1e6))), n: entre(Math.floor(Number(f.n) || 0), 0, 2) as 0 | 1 | 2, viu: !!f.viu, s: entre(Number(f.s) || 0, -9, 9) }]));
+    e.despensa = Object.fromEntries(Object.entries(e.despensa).filter(([, q]) => typeof q === 'number' && q > 0).map(([id, q]) => [id, Math.floor(Math.min(q, 999))]));
     e.mascote = lerCanil(e.mascote);
     if (typeof e.repete?.n !== 'number') e.repete = { id: '', n: 0 };
     if (typeof e.maquiagem?.folha !== 'string') e.maquiagem = { folha: '', batom: '' };
@@ -215,6 +244,8 @@ export function ler(): Estado {
     e.fe = { ouviu: textos(f.ouviu), frutos: textos(f.frutos), novos: textos(f.novos), dias: f.dias && typeof f.dias === 'object' ? f.dias : {}, sentidos: Number(f.sentidos) || 0, cestas: Number(f.cestas) || 0, gratos: Number(f.gratos) || 0 };
     e.surpresas = textos(e.surpresas);
     if (!Array.isArray(e.hoje?.feitos)) e.hoje = { dia: '', feitos: [] };
+    if (e.hoje.dicas && (typeof e.hoje.dicas !== 'object' || Array.isArray(e.hoje.dicas) || Object.values(e.hoje.dicas).some((n) => typeof n !== 'number'))) delete e.hoje.dicas;
+    e.escolhas = lerEscolhas(e.escolhas);
     const horas = Math.min(24, Math.max(0, (Date.now() - e.quando) / 36e5));
     // com o jogo fechado: quem estava gordinha volta ao normal, e com fome vai emagrecendo
     const comFome = Math.max(0, horas - Math.max(0, (e.fome - FAMINTA) / QUEDA.fome));

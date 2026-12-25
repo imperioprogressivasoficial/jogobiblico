@@ -144,7 +144,7 @@ export function surpresas(m: MesaS) {
         let voam = false;
         return { toca: (r) => {
           const p = r.intersectPlane(new THREE.Plane(v3(0, 0, 1), 2.69), aqui);
-          if (voam || !p || p.x < -0.62 || p.x > 3.4 || p.y < 1.75 || p.y > 5 || (v && pega(r, v, 0.12)) || (u && pega(r, u))) return false;
+          if (voam || !p || p.x < -0.62 || p.x > 3.4 || p.y < 1.5 || p.y > 5 || (v && pega(r, v, 0.12)) || (u && pega(r, u))) return false;
           brilha(p.clone().setZ(-2.5), 3, 0.5);
           som.sino(DO[3 + Math.floor(Math.random() * 5)]);
           if (!quatro()) return true;
@@ -206,7 +206,7 @@ export function surpresas(m: MesaS) {
         const quatro = conta(4, 2.2);
         let tem = false;
         return { toca: (r) => {
-          if (tem || r.direction.y < 0.17) return false;
+          if (tem || r.direction.y < 0.1) return false;
           const p = r.at(9, v3());
           brilha(p, 3, 0.6); som.sino(DO[4 + Math.floor(Math.random() * 4)]);
           if (!quatro()) return false;
