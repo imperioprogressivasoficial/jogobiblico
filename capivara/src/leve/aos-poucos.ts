@@ -15,6 +15,9 @@ export function depois<T extends Cenario>(faz: () => T, vazio: Partial<T> = {}):
     grupo.name = g.name;
     Object.assign(grupo.userData, g.userData);
     grupo.add(...g.children.slice());
+    // o que o lugar põe ou tira depois (a casa nova, quando ela muda a cor ou o modelo) vale no grupo que está na cena
+    g.add = (...o) => { grupo.add(...o); return g; };
+    g.remove = (...o) => { grupo.remove(...o); return g; };
     Object.assign(c, resto, { cheio: true });
   } } as unknown as T & { enche(): void; cheio: boolean };
   return c;
