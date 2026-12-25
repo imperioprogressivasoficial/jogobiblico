@@ -166,7 +166,7 @@ export class Festas {
     g.name = 'clima';
     if (c === 'nuvens' || FORA(l)) { this.nuvens = new Nublado(l, c === 'chuva'); this.nublados.set(l, this.nuvens); g.add(this.nuvens.g); }
     if (c === 'chuva') {
-      if (FORA(l)) { if (!this.parado) g.add(chuva(l, this.m.leve())); if (!this.kit) { const o = new Obra(); guardaChuva2(o, l); g.add(o.fecha()); } }
+      if (FORA(l)) { if (!this.parado) g.add(chuva(l, this.m.leve())); if (!this.kit && l !== 'praia') { const o = new Obra(); guardaChuva2(o, l); g.add(o.fecha()); } }
       const v = grupo.getObjectByName('vidro') as THREE.Mesh | undefined;
       if (v) g.add(vidroMolhado(v, this.claro));
     }

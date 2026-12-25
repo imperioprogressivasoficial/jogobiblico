@@ -275,6 +275,8 @@ export class Praia {
     b.rotation.set(Math.sin(t * 0.7) * 0.03, 0.25, Math.sin(t * 0.8 + 1) * 0.04);
     const j = this.brincando;
     (cenario.grupo.userData.soltos as THREE.Object3D).visible = !j;
+    const festa = cenario.grupo.getObjectByName('festa');
+    if (festa) festa.visible = !j; // o varal ficaria na frente dela lá no mar
     if (!j) return;
     j.passo(dt, t);
     const h = this.fim ? 0 : Math.round(j.hora() * 10) / 10;
