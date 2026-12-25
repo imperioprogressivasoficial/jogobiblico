@@ -14,7 +14,7 @@ import { foto, usaCorpo, tira as tiraRoupa } from './foto';
 import { Loja } from './loja';
 import { Atelie } from './atelie';
 import { costura } from './atelie-lugar';
-import { AMIGOS, CASAS, COMIDAS, CORES, VEICULOS, MEDIDAS, SEDE, VERSICULOS, entrar, espiar, faltaNivel, gastar, gravar, ler, nivel, novoPerfil, perfis, type Medida, type Parte, FASES, engorda, faixa, fase } from './dados';
+import { AMIGOS, CASAS, COMIDAS, CORES, VEICULOS, MEDIDAS, SEDE, VERSICULOS, entrar, espiar, faltaNivel, gastar, gravar, ler, nivel, novoPerfil, perfis, type Medida, type Parte, FASES, engorda, faixa, fase, rende, sobeCom } from './dados';
 import { ajudas } from './ajudas';
 import { mascote } from './mascote';
 import type { Mesa } from './palco';
@@ -471,11 +471,11 @@ function corpoDela(): void {
 function premio(xp: number, moedas = 0): void {
   const antes = nivel(e.xp);
   const eraFase = fase(e.xp);
-  e.xp += xp;
+  e.xp += rende(e, xp);
   e.moedas += moedas;
   if (moedas) chovemMoedas(moedas);
   if (nivel(e.xp) > antes) {
-    e.moedas += 20;
+    e.moedas += 20 + nivel(e.xp) * 5;
     som.nivel(fase(e.xp) > eraFase);
     capi.agir('comemora');
     coracoes(8);
@@ -1109,7 +1109,7 @@ addEventListener('pointermove', (ev) => {
 });
 function tocaPredio(): void {
   const perto = (Object.keys(PREDIOS) as Predio[]).filter((k) => {
-    const [x, z, y] = PREDIOS[k];
+    const z = PREDIOS[k][1], y = PREDIOS[k][2], x = PREDIOS[k][0] - (rua?.longe ?? 0);
     return raio.ray.intersectsBox(new THREE.Box3(new THREE.Vector3(x - 1.2, 0, z - 1), new THREE.Vector3(x + 1.2, y, z + 1)));
   }).sort((a, b) => PREDIOS[b][1] - PREDIOS[a][1])[0];
   if (festas?.tocaPresente(raio)) return;
@@ -1145,6 +1145,8 @@ function solto(ev: PointerEvent): void {
     return;
   }
   if (toque && casinha?.aberta && (ev.target as HTMLElement).id === 'tela') { casinha.toca(raio.ray); return; }
+  const dx = ev.clientX - inicioToque.x;
+  if (lugar === 'vila' && !toque && !casinha?.aberta && (ev.target as HTMLElement).id === 'tela' && Math.abs(dx) > 50 && Math.abs(dx) > 1.5 * Math.abs(ev.clientY - inicioToque.y)) { rua?.vira(dx < 0 ? 1 : -1); return; }
   if (!toque || jogo || dormindo || (ev.target as HTMLElement).id !== 'tela') return;
   if (lugar === 'vila') { tocaPredio(); return; }
   if (mexe.ocupado) return;
@@ -1263,7 +1265,7 @@ function termina(): void {
   e.fome = Math.max(0, e.fome - 6);
   if (e.peso > 0) e.peso = Math.max(0, e.peso - 0.1 - Math.min(0.2, p * 0.01)); // brincar gasta a barriguinha
   e.banho = Math.max(0, e.banho - 8);
-  const subiu = nivel(e.xp + Math.min(30, p)) > nivel(e.xp);
+  const subiu = sobeCom(e, Math.min(30, p));
   if (subiu) $('#janela').className = '';
   premio(Math.min(30, p), p);
   gravar(e);
@@ -1766,7 +1768,7 @@ async function inicia(): Promise<void> {
   rua = passeio({
     e, som, capi, cena, cam, amigos, fotos, premio, coracoes, aviso, vai, passa: (f: () => unknown, l: Lugar) => cortina(f, 0, l), bandeja, pinta, fechaJanela, enquadra, ora, abreLoja, criaRoupa: () => atelie.abre(), minhasRoupas: () => atelie.minhas(),
     fala: (id, quem, semBalao) => fala(id, quem as Quem, semBalao), alegra: (q) => ganha('alegria', q), onde: () => lugar, salva: () => gravar(e),
-    soCasa: (sim) => cenarios.vila.soCasa(sim),
+    soCasa: (sim) => cenarios.vila.soCasa(sim), cidade: cenarios.vila.grupo,
     arruma: (fim) => casinha!.abre(fim),
   });
   casinha = new Casinha({

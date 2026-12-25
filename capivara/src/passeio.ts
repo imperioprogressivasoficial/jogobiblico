@@ -6,13 +6,13 @@ import { AMIGOS, COMIDAS, HISTORIAS, VEICULOS, nivel, type Estado } from './dado
 import FALAS from './falas.json';
 import { I } from './icones';
 import type { Som } from './som';
-import { PREDIOS, veiculo, type Predio, type Veiculo } from './vila';
+import { BAIRROS, CENTRO, PREDIOS, bairroDe, veiculo, type Predio, type Veiculo } from './vila';
 
 export interface Mesa {
   e: Estado; som: Som; capi: Capivara; cena: THREE.Scene; cam: THREE.PerspectiveCamera; amigos: Capivara[]; fotos: Record<string, string>;
   fala(id: string, quem?: never | string, semBalao?: boolean): Promise<number>;
   premio(xp: number, moedas?: number): void; alegra(q: number): void; coracoes(n: number): void; aviso(t: string): void;
-  vai(l: Lugar): void; passa(troca: () => unknown, l: Lugar): void; onde(): Lugar; bandeja(): void; pinta(): void; salva(): void; fechaJanela(): void; enquadra(): void; soCasa(sim: boolean): void; /** O painel da casinha, por fora e por dentro. */ arruma(fim: (dentro: boolean) => void): void; ora(): void; abreLoja(): void; criaRoupa(): void; minhasRoupas(): void;
+  vai(l: Lugar): void; passa(troca: () => unknown, l: Lugar): void; onde(): Lugar; bandeja(): void; pinta(): void; salva(): void; fechaJanela(): void; enquadra(): void; soCasa(sim: boolean): void; cidade: THREE.Object3D; /** O painel da casinha, por fora e por dentro. */ arruma(fim: (dentro: boolean) => void): void; ora(): void; abreLoja(): void; criaRoupa(): void; minhasRoupas(): void;
 }
 const $ = <T extends HTMLElement>(q: string) => document.querySelector<T>(q)!;
 const um = <T>(l: readonly T[]) => l[Math.floor(Math.random() * l.length)];
@@ -27,7 +27,7 @@ const MUSICA = [3, 2, 2, 1, 2, 3, 3, 4, 4, 5, 4, 4, 3, 3, 3, 2, 2, 1, 2, 3, 3, 4
 export function passeio(m: Mesa) {
   const { e, som, capi } = m;
   let carro: Veiculo | null = null;
-  let rota: { pts: THREE.Vector3[]; destino: Predio } | null = null;
+  let rota: { pts: THREE.Vector3[]; destino?: Predio; /** Bairro para onde está indo. */ viagem?: number } | null = null;
   let editando = false;
   som.veiculo = () => e.veiculo;
 
@@ -69,20 +69,62 @@ export function passeio(m: Mesa) {
     m.cena.add(carro.obj);
   }
   const PARADA = new THREE.Vector3(0, 0, 3.3);
+  /** O bairro de agora. Quem anda para o lado é a cidade (`longe`): ela, a sombra e o tempo lá fora ficam sempre no meio da tela. */
+  let bairro = CENTRO, longe = 0;
+  const poe = (x: number) => { longe = x; m.cidade.position.x = -x; };
+  const RUMO = (l: string) => `<button class="rumo ${l}"><svg viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true"><path d="M17 3H94a3 3 0 0 1 3 3v28a3 3 0 0 1-3 3H17L3 20Z"/></svg><span></span></button>`;
+  /** As placas de seta: dizem o nome do bairro que vem depois, de cada lado. */
+  function rumos(): void {
+    for (const [l, d] of [['esq', -1], ['dir', 1]] as const) {
+      const b = $(`#placas .rumo.${l}`), vem = BAIRROS[bairro + d];
+      b.hidden = !vem;
+      if (!vem) continue;
+      b.querySelector('span')!.textContent = vem.nome;
+      b.setAttribute('aria-label', `Ir para: ${vem.nome}`);
+    }
+    for (const p of Object.keys(PREDIOS) as Predio[]) $(`#placas [data-predio=${p}]`).hidden = bairroDe(p) !== bairro;
+  }
+  /** Vai pela rua até o bairro do lado; `depois` é o prédio aonde ela quer chegar. */
+  function viaja(k: number, depois?: Predio): void {
+    if (rota || editando || !BAIRROS[k] || k === bairro) return;
+    som.toque();
+    const [a, b] = [BAIRROS[bairro].x, BAIRROS[k].x];
+    rota = { viagem: k, destino: depois, pts: [new THREE.Vector3(a, 0, 2.5), new THREE.Vector3(b, 0, 2.5), new THREE.Vector3(b, 0, PARADA.z)] };
+    som.motor();
+    if (e.veiculo) som.roda(true);
+    $('#placas').className = '';
+  }
+  function parou(k: number, depois?: Predio): void {
+    rota = null;
+    bairro = k;
+    poe(BAIRROS[k].x);
+    som.roda(false);
+    capi.raiz.position.copy(PARADA);
+    if (depois) { segue(depois); return; }
+    rumos();
+    m.bandeja();
+    placas();
+    $('#placas').className = 'on';
+  }
   function chega(): void {
     rota = null;
     som.roda(false);
     editando = false;
+    const l = m.onde();
+    if (l !== 'vila') bairro = l in PREDIOS ? bairroDe(l as Predio) : CENTRO;
+    poe(BAIRROS[bairro].x);
+    rumos();
     if (m.onde() === 'vila') { capi.raiz.position.copy(PARADA); capi.raiz.rotation.set(0, 0.35, 0); }
     monta();
     $('#placas').className = m.onde() === 'vila' ? 'on' : '';
   }
   function segue(p: Predio): void {
     if (rota || editando) return;
+    if (bairroDe(p) !== bairro) { viaja(bairroDe(p), p); return; }
     som.toque();
-    const [x, z] = PREDIOS[p];
-    const rua = p === 'parque' ? 3.1 : z + 2.3; // o parquinho fica do lado de cá da rua
-    rota = { destino: p, pts: [new THREE.Vector3(0, 0, rua), new THREE.Vector3(x * 0.86, 0, rua), p === 'parque' ? new THREE.Vector3(x * 0.8, 0, 3.5) : new THREE.Vector3(x * 0.97, 0, z + 1.25)] };
+    const [x, z] = PREDIOS[p], b = BAIRROS[bairro].x, dx = x - b;
+    const rua = z + 2.3;
+    rota = { destino: p, pts: [new THREE.Vector3(b, 0, rua), new THREE.Vector3(b + dx * 0.86, 0, rua), new THREE.Vector3(b + dx * 0.97, 0, z + 1.25)] };
     som.motor();
     if (e.veiculo) { som.roda(true); void m.fala('carro'); }
     $('#placas').className = '';
@@ -94,18 +136,22 @@ export function passeio(m: Mesa) {
     let mexe = 0;
     if (rota) {
       const a = rota.pts[0];
-      const d = new THREE.Vector3(a.x - r.position.x, 0, a.z - r.position.z);
+      const d = new THREE.Vector3(a.x - longe - r.position.x, 0, a.z - r.position.z);
       const falta = d.length();
-      const v = ({ '': 2.6, bicicleta: 3.4, moto: 4.2, carro: 4.2, van: 4, carrao: 5.2, corrida: 5.8 } as Record<string, number>)[e.veiculo] ?? 3;
+      let v = ({ '': 2.6, bicicleta: 3.4, moto: 4.2, carro: 4.2, van: 4, carrao: 5.2, corrida: 5.8 } as Record<string, number>)[e.veiculo] ?? 3;
+      // de um bairro para o outro ela aperta o passo, e chega devagarinho
+      if (rota.viagem !== undefined) v *= Math.min(2, 0.55 + falta * 0.7);
       if (falta < v * dt + 0.02) {
-        r.position.set(a.x, 0, a.z);
+        r.position.set(a.x - longe, 0, a.z);
         rota.pts.shift();
-        if (!rota.pts.length) { const p = rota.destino; rota = null; som.chega(p); const l = p === 'casa' ? 'cozinha' : p; m.passa(() => m.vai(l), l); return 0; }
+        if (!rota.pts.length && rota.viagem !== undefined) { parou(rota.viagem, rota.destino); return 0; }
+        if (!rota.pts.length) { const p = rota.destino!; rota = null; som.chega(p); const l = p === 'casa' ? 'cozinha' : p; m.passa(() => m.vai(l), l); return 0; }
       } else {
         r.position.addScaledVector(d, (v * dt) / falta);
         const g = Math.atan2(d.x, d.z);
         r.rotation.y += Math.atan2(Math.sin(g - r.rotation.y), Math.cos(g - r.rotation.y)) * (1 - Math.exp(-dt * 11));
       }
+      if (rota?.viagem !== undefined) { const x = r.position.x; r.position.x = 0; poe(longe + x); }
       mexe = carro ? 0 : 1;
       if (carro) for (const o of carro.rodas) o.rotation.x += (v * dt) / carro.raioRoda;
     }
@@ -123,14 +169,16 @@ export function passeio(m: Mesa) {
   function placas(): void {
     const { left: borda, width: largura } = $('#placas').getBoundingClientRect(); // em tela larga os botões ficam numa coluna no meio
     for (const p of Object.keys(PREDIOS) as Predio[]) {
+      if (bairroDe(p) !== bairro) continue;
       const [x, z, y] = PREDIOS[p];
-      v.set(x, p === 'atelie' ? y - 0.75 : y, z).project(m.cam); // a do ateliê desce um pouco, para o balão não cobrir
+      v.set(x - longe, y, z).project(m.cam);
       const b = $(`#placas [data-predio=${p}]`);
       // em tela estreita a placa encosta na beirada, mas não sai
       const meia = b.offsetWidth / 2 + 6;
       const px = Math.min(largura - meia, Math.max(meia, ((v.x + 1) / 2) * tela.clientWidth - borda));
       b.style.transform = `translate(${px}px, ${((1 - v.y) / 2) * tela.clientHeight}px) translate(-50%, -50%)`;
     }
+    $('#placas').style.setProperty('--rua', `${((1 - v.set(0, 0.35, 2.5).project(m.cam).y) / 2) * tela.clientHeight}px`);
   }
 
   /* ---------- garagem ---------- */
@@ -319,7 +367,7 @@ export function passeio(m: Mesa) {
   function botoes(l: Lugar): boolean {
     const b = $('#bandeja');
     const lista: [string, string, string, () => void, string?][] | null =
-      l === 'vila' ? [['garagem', 'Garagem', 'ouro', garagem], ['obra', 'Minha casa', 'verde', arruma]]
+      l === 'vila' ? [['garagem', 'Garagem', 'ouro', garagem], ...(bairro === CENTRO ? [['obra', 'Minha casa', 'verde', arruma] as [string, string, string, () => void]] : [])]
       : l === 'igreja' ? [['historia', 'História', 'verde', historias], ['canta', 'Cantar', 'azul', canta], ['orar', 'Orar', 'ouro', m.ora]]
       : l === 'escola' ? [['conta', '123', 'verde', () => aula('conta')], ['letra', 'ABC', 'azul', () => aula('letra')]]
       : l === 'mercado' ? [['compras', 'Comprinhas', 'verde', compras], ['roupas', 'Roupas', 'azul', m.abreLoja, './arte/i/loja.webp']]
@@ -330,7 +378,9 @@ export function passeio(m: Mesa) {
     return true;
   }
 
-  $('#placas').innerHTML = (Object.keys(PREDIOS) as Predio[]).map((p) => `<button data-predio="${p}">${NOME_PREDIO[p]}</button>`).join('');
-  document.querySelectorAll<HTMLElement>('#placas button').forEach((b) => { b.onclick = () => segue(b.dataset.predio as Predio); });
-  return { anda, placas, chega, botoes, segue, ganhou, some(sim: boolean) { if (carro) carro.obj.visible = !sim; }, get editando() { return editando; }, get andando() { return rota !== null; }, amigosDe: AMIGOS };
+  $('#placas').innerHTML = (Object.keys(PREDIOS) as Predio[]).map((p) => `<button data-predio="${p}">${NOME_PREDIO[p]}</button>`).join('') + RUMO('esq') + RUMO('dir');
+  $('#placas .rumo.esq').onclick = () => viaja(bairro - 1);
+  $('#placas .rumo.dir').onclick = () => viaja(bairro + 1);
+  document.querySelectorAll<HTMLElement>('#placas [data-predio]').forEach((b) => { b.onclick = () => segue(b.dataset.predio as Predio); });
+  return { anda, placas, chega, botoes, segue, ganhou, /** Arrastou a rua para o lado. */ vira: (d: number) => viaja(bairro + d), get longe() { return longe; }, get bairro() { return bairro; }, some(sim: boolean) { if (carro) carro.obj.visible = !sim; }, get editando() { return editando; }, get andando() { return rota !== null; }, amigosDe: AMIGOS };
 }

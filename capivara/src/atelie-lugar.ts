@@ -98,6 +98,21 @@ export function atelieFora(): THREE.Group {
   return fora;
 }
 
+/** Varal com roupinhas secando ao sol, ao lado do ateliê. */
+export function varal(): THREE.Group {
+  const g = new THREE.Group(), L = 1.0, A = 1.3, y = (x: number) => A - 0.13 * (1 - (x / L) ** 2);
+  for (const s of [1, -1]) { malha(g, junta([cilindro(0.045, 0.055, A + 0.12, { p: [s * L, (A + 0.12) / 2, 0], n: 18 }), poe(new THREE.CapsuleGeometry(0.036, 0.3, 6, 14), { g: [PI / 2, 0, 0], p: [s * L, A, 0] })]), MADEIRA); malha(g, bola(0.075, { p: [s * L, A + 0.15, 0] }), massa(s > 0 ? 'coral' : 'mar', { rug: 0.4 })); }
+  malha(g, tubo(Array.from({ length: 25 }, (_, i): P3 => { const x = -L + (i / 12) * L; return [x, y(x), 0]; }), 0.012, { n: 60, l: 8 }), massa('creme'));
+  const f = (p: [number, number][]) => { const s = new THREE.Shape(); p.forEach(([a, b], i) => (i ? s.lineTo(a, b) : s.moveTo(a, b))); [...p].reverse().forEach(([a, b]) => s.lineTo(-a, b)); s.closePath(); return s; };
+  const blusa = f([[0, -0.03], [0.07, 0], [0.13, 0], [0.25, -0.13], [0.18, -0.21], [0.13, -0.17], [0.13, -0.42]]), vestido = f([[0, -0.05], [0.05, 0], [0.11, 0], [0.12, -0.2], [0.25, -0.55]]), calca = f([[0, 0], [0.15, 0], [0.18, -0.34], [0.03, -0.34], [0, -0.14]]);
+  ([[blusa, -0.68, 0.05, { a: 'amarelo', b: 'branco', est: 'listras' }], [vestido, -0.17, -0.04, { a: 'pink', b: 'branco', est: 'bolinhas' }], [calca, 0.29, 0.03, { a: 'azul' }], [blusa, 0.71, -0.05, { a: 'menta', b: 'branco', est: 'bolinhas' }]] as [THREE.Shape, number, number, Pano][]).forEach(([s, x, gira, p]) => {
+    const o = new THREE.Group(); malha(o, chapa(s, 0.035, 0.014), pano({ ...p, rep: 2 }));
+    malha(o, junta([1, -1].map((l) => caixa(0.026, 0.085, 0.05, [l * 0.095, -0.035, 0.0], 0.01))), MADEIRA);
+    o.position.set(x, y(x) + 0.012, 0); o.rotation.set(0.05, gira * 3, gira); g.add(o);
+  });
+  return g;
+}
+
 /* ---------- por dentro ---------- */
 /** Onde fica o manequim e o espelho. */
 export const MANEQUIM = v3(1.32, 0, -0.5);
