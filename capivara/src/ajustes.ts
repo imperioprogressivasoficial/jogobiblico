@@ -66,7 +66,7 @@ export function telaAjustes(m: { som: Som; fecha(): void; prova(c: Canal): void;
   function pais(): void {
     m.salva();
     const l = perfis();
-    cartao(`<h2>Área dos pais</h2><p class="menor">Sem anúncios e sem compras. Tudo fica salvo só neste aparelho. No Em dupla não há conversa, e nenhum nome é enviado.</p>
+    cartao(`<h2>Área dos pais</h2><p class="menor">Sem anúncios e sem compras. Tudo fica salvo só neste aparelho.${location.hostname.startsWith('appassets.') ? '' : ' No Em dupla não há conversa, e nenhum nome é enviado.'}</p>
       <h3>Jogadores</h3><ul class="jogadores">${!l.length ? '<li><span>Nenhum jogador</span></li>' : l.map((p) => `<li><span>${seguro(p.jogador)}</span><div><button class="ve" data-ve="${p.id}">Ver resumo</button><button data-apaga="${p.id}">Apagar</button></div></li>`).join('')}</ul>
       <h3>Parar para descansar</h3><div class="abas tempos">${DESCANSOS.map((d) => `<button data-tempo="${d}" aria-selected="${d === opcoes.descanso}">${d ? `${d} min` : 'Nunca'}</button>`).join('')}</div>
       <div class="lado-a-lado"><button class="acao verde" id="b-senha"><span>${temSenha() ? 'Trocar senha' : 'Criar senha'}</span></button><button class="acao azul" id="b-privacidade"><span>Privacidade</span></button></div>${temSenha() ? '<button class="texto" id="b-semsenha">Tirar a senha</button>' : ''}<button class="texto" id="b-creditos">Créditos</button><small>Versão ${__VERSAO__}</small>`, principal);
