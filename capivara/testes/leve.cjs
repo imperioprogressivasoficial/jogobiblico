@@ -22,6 +22,8 @@ if(['abertura','quadro','memoria'].includes(parte)){const {chromium}=require('pl
  else{await p.evaluate(()=>__capi.desenha(false));await clica('#b-jogar-ja');await clica('[data-p]');
   const LUG=['cozinha','banho','quarto','quintal','igreja','escola','mercado','atelie','parque','academia','praia','shopping','vila'];const conta=()=>p.evaluate(()=>{const k=__capi,r=k.rend,i=r.info;r.shadowMap.needsUpdate=true;i.autoReset=false;i.reset();r.render(k.cena,k.cam);const s={d:i.render.calls,t:i.render.triangles,geo:i.memory.geometries,tex:i.memory.textures};i.autoReset=true;return s});
   if(parte==='quadro')for(const l of LUG){await vai(l);const m=await conta();ok(l+': até 380 mil triângulos e 330 desenhos',m.t<380000&&m.d<=330,`${m.t} e ${m.d}`)}
-  else{const v=[];for(let i=0;i<3;i++){for(const l of LUG){await vai(l);await conta()}await vai('cozinha');v.push(await conta())}ok('a segunda volta não deixa nada guardado',v[2].geo<=v[1].geo+4&&v[2].tex<=v[1].tex+1,v.map(m=>`${m.geo}/${m.tex}`).join(' ')+' formas/texturas')}}
+  else{// as caretas só sobem quando aparecem, por sorteio: sobe todas antes de contar, para sobrar só o que as voltas deixam para trás
+   const caretas=()=>p.evaluate(()=>{const c=__capi,l=[];for(const r of [c.capi.raiz,...c.amigos.map(a=>a.raiz)])r.traverse(o=>{l.push([o,o.visible,o.frustumCulled]);o.visible=true;o.frustumCulled=false});c.rend.render(c.cena,c.cam);for(const[o,v,f]of l){o.visible=v;o.frustumCulled=f}});
+   const v=[];for(let i=0;i<4;i++){for(const l of LUG){await vai(l);await conta()}await vai('cozinha');await caretas();v.push(await conta())}ok('as voltas não deixam nada guardado',v[3].geo<=v[1].geo+2&&v[3].tex<=v[1].tex+1,v.map(m=>`${m.geo}/${m.tex}`).join(' ')+' formas/texturas')}}
  await b.close()}
 console.log(parte,ruim?`>>> ${ruim} problema(s)`:'>>> tudo certo');process.exit(ruim?1:0)})().catch(e=>{console.log(parte,'PAROU',e.message.slice(0,300));process.exit(1)});
