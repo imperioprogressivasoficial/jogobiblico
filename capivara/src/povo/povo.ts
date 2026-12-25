@@ -164,7 +164,7 @@ export class Povo {
         if (!v) continue;
         // só sai de cena quem já passou inteiro da beirada da tela
         const a = v.b.raiz.position, fundo = Math.hypot(this.m.cam.position.y - 0.8, this.m.cam.position.z - a.z);
-        const vis = perto && Math.abs(a.x - rua.longe - this.m.cam.position.x) < Math.max(meia + 0.4, fundo * Math.tan((this.m.cam.fov * Math.PI) / 360) * this.m.cam.aspect + 0.75);
+        const vis = perto && Math.abs(a.x - rua.longe - this.m.cam.position.x) < Math.max(meia + 0.4, fundo * Math.tan((this.m.cam.fov * Math.PI) / 360) * this.m.cam.aspect + 1.05);
         v.b.raiz.visible = vis;
         if (vis) v.passo(dt, eu, v.turno.com ? this.vindo.get(v.turno.com) : undefined);
       }

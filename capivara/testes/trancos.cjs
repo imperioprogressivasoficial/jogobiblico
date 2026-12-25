@@ -93,7 +93,7 @@ function dentro() {
     const cob = (onde !== g.onde && i > 0) || !!T.cort?.fecha && !T.cort.abre && T.agora > T.cort.fecha - 130 || !!document.querySelector('#janela.on:not(.inicio):not(.jogo) .cartao');
     g.onde = onde;
     g.longe.push(document.body.dataset.lugar === 'vila' ? (k.rua()?.longe ?? 0) : 0); g.t.push(T.agora); g.dt.push(dt); g.cob.push(cob);
-    g.monta.push(onde === 'parque' && !!k.parque()?.brincando?.ativo || document.body.classList.contains('indo-de-carro') || !!k.e?.veiculo && onde === 'vila');
+    g.monta.push(onde === 'parque' && !!k.parque()?.brincando?.ativo || document.body.classList.contains('indo-de-carro') || document.body.classList.contains('com-corrida') || !!k.e?.veiculo && onde === 'vila');
     if (T.tira && T.agora - g.t[0] >= T.tira.quando * 1000) T.foto();
     const c = T.cam, q = c.quaternion; g.cam.push([c.position.x, c.position.y, c.position.z, q.x, q.y, q.z, q.w, c.fov]);
     const visto = new Set();

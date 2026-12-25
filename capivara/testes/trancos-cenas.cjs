@@ -13,7 +13,12 @@ exports.PODE = [
   ['câmera', /vista/, /filme/], ['aparece', /ela/, /filme/], // cortes do filme de abertura
   ['', /coberta/, /deita|acorda/], // a coberta abre e fecha rente ao colchão
   ['aparece', /5a1a1c/, /./], ['some', /5a1a1c/, /./], // a boca abre a partir de um risquinho, e fecha nele
-  ['', /./, /: começa/, 0.2], // aqui o teste entra no joguinho sem a cortina; no jogo de verdade ela está fechada
+  ['dura', /^ela$/, /maquiagem/], // na maquiagem ela fica parada de propósito, para a criança acertar
+  ['', /peça Buffer/, /chaminés/], // o presente passa da mão para o ar no mesmo lugar, e entra na chaminé
+  ['salto', /(tree|pine|bush|rock)|obra|colormap/, /corrida/], // a paisagem da estrada dá a volta lá longe, dentro da névoa
+  ['aparece', /obra/, /corrida/], // sinal e poça nascem onde a névoa já fechou
+  ['tremor', /^bicho/, /mascote|turma|ajuda/], // de vez em quando o mascote sacode o pelo, como cachorro molhado
+  ['', /./, /: começa|entra andando/, 0.2], // aqui o teste entra no joguinho sem a cortina; no jogo de verdade ela está fechada
   ['some', /1b0f0c/, /./], ['aparece', /1b0f0c/, /./], // olho do passarinho e do mascote que pisca
 ];
 
@@ -239,6 +244,16 @@ exports.jogos = { estado: { xp: 5000, sono: 90, fome: 90, banho: 90 }, faz: asyn
   await cena('varetas: começa', abre('varetas'));
   await cena('varetas: pega', () => ev(() => { let c = 0; return __T.anda(40, () => { const J = __capi.jogo(); if (!J || __capi.brinca().palco().acabou) return true; if (J.estado === 'escolhe' && c++ > 12) { c = 0; const v = J.vs.find((v) => !v.fora && J.solta(v)); if (v) J.escolhe(v); } return false; }); }));
   await cena('varetas: fim', () => anda(4)); await sai();
+} };
+
+/** Motorista Legal, Presentes do Noel e Chaminés, com os robôs de jogos.cjs. */
+exports.novos = { estado: { xp: 5000, sono: 90, fome: 90, banho: 90 }, faz: async (j) => {
+  const { cena, anda, ev } = j;
+  const abre = async (id) => { await ev((id) => { __capi.brinca().direto(id, 1, 2); }, id); await j.ate(() => __capi.jogo() && !document.querySelector('#cortina'), 15); await anda(1.5); };
+  await j.vai('quintal');
+  await cena('corrida: dirige', () => ev(() => __T.anda(22, () => { const J = __capi.jogo(); if (!J || __capi.brinca().palco().acabou) return true; const f = J.coisas.find((c) => !c.pegou && (c.tipo === 'laranja' || c.tipo === 'estrela') && c.s > J.s - 0.1); if (f) J.alvo = f.x; const q = J.agora(); if (q && q.fase === 'vermelho' && !q.freou) { J.pisa(true); J.pisa(false); } return false; })), () => abre('corrida'));
+  await cena('encaixa: empilha', () => ev(() => { let v = 0, q = null, g = 0, x = 0; return __T.anda(18, () => { const J = __capi.jogo(); if (!J || __capi.brinca().palco().acabou) return true; if (J.estado !== 'cai' || J.solta || ++v % 5) return false; if (q !== J.peca) { const m = J.melhor(J.peca.f); q = J.peca; g = m.giros; x = m.x; } if (g > 0) { g--; J.manda('gira'); } else J.manda(J.peca.x < x ? 'dir' : J.peca.x > x ? 'esq' : 'cai'); return false; }); }), () => abre('encaixa'));
+  await cena('chaminés: entrega', () => ev(() => __T.anda(20, () => { const J = __capi.jogo(); if (!J || __capi.brinca().palco().acabou) return true; if (J.estado === 'voa' && J.gesto < 0 && J.falta < 0.05) J.joga(); return false; })), () => abre('chamines'));
 } };
 
 /* ---------- filme de abertura ---------- */
