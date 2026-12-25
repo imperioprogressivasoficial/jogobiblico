@@ -1847,7 +1847,7 @@ async function inicia(): Promise<void> {
   fotografa();
   festas = new Festas({
     cena, tela, cenarios, capi, e, som, sol, ceu, fotos, fala: (id, quem) => fala(id, quem), camera: () => cam, brilhos, veste, bandeja, salva: () => gravar(e), fecha: fechaJanela, leve: () => forca === 0,
-    faisca: (p) => solta('brilho', p.clone(), 0.04 + Math.random() * 0.04, v3(sorte(1.6), 0.8 + Math.random(), 0.5), 1, 1.4), ocupado: () => !!jogo || inicio || dormindo,
+    faisca: (p) => solta('brilho', p.clone(), 0.04 + Math.random() * 0.04, v3(sorte(1.6), 0.8 + Math.random(), 0.5), 1, 1.4), ocupado: () => !!jogo || inicio || dormindo || dupla.ativa,
     feito: (id) => e.hoje.dia === new Date().toLocaleDateString('pt-BR') && e.hoje.feitos.includes(id), umaVez,
     ganhaMoedas: (n) => { premio(2, n); pinta(); gravar(e); },
     ganhaComida: (id) => { e.despensa[id] = (e.despensa[id] ?? 0) + 1; premio(2); if (lugar === 'cozinha') bandeja(); pinta(); gravar(e); },

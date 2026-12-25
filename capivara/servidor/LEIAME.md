@@ -14,6 +14,7 @@ node dupla.mjs            # ouve em 127.0.0.1:8790
 | `ORIGENS` | sites que podem conectar, separados por vírgula | o site do jogo e o app Android |
 | `ESPERA`, `SUMIDO` | segundos sem o segundo celular; segundos sem sinal | `300`, `60` |
 | `SALAS` | salas ao mesmo tempo | `300` |
+| `POR_ENDERECO` | conexões abertas por endereço (uma escola inteira pode sair pelo mesmo) | `24` |
 
 ## Atrás de um proxy com https
 
@@ -33,15 +34,43 @@ location /capivara-dupla {
 }
 ```
 
-O Traefik repassa WebSocket sozinho: basta a regra do caminho e a porta 8790. Deixe o registro de acesso desligado nesse caminho, para nenhum endereço ficar guardado.
+O Traefik repassa WebSocket sozinho (veja abaixo). Deixe o registro de acesso desligado nesse caminho, para nenhum endereço ficar guardado.
 
-Depois, escreva o endereço em `src/dupla/ligar.ts` (`SERVIDOR`). Enquanto estiver vazio, o botão não aparece.
+## Passo a passo para ligar
+
+Só com a autorização do dono. Até lá `SERVIDOR` fica vazio, o botão não aparece e o jogo não tenta conectar.
+
+1. No projeto Docker que já existe (`deploy/vps/docker-compose.yml`), acrescente o serviço e o volume `dr-dupla:`:
+
+```yaml
+  dupla:
+    image: node:22-alpine
+    restart: unless-stopped
+    user: node
+    read_only: true
+    mem_limit: 128m
+    working_dir: /app
+    environment: [HOST=0.0.0.0, PROXY=1]
+    volumes: [dr-dupla:/app:ro]
+    command: [sh, -c, 'until [ -f dupla.mjs ]; do sleep 3; done; exec node dupla.mjs']
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.dr-dupla.rule=Host(`srv1969277.hstgr.cloud`) && PathPrefix(`/capivara-dupla`)
+      - traefik.http.routers.dr-dupla.entrypoints=websecure
+      - traefik.http.routers.dr-dupla.tls.certresolver=letsencrypt
+      - traefik.http.services.dr-dupla.loadbalancer.server.port=8790
+```
+
+2. No serviço `uploader`, monte `dr-dupla:/data/dupla` e troque `(site|expo|world)` por `(site|expo|world|dupla)`. Envie os dois arquivos: `tar czf dupla.tgz -C servidor dupla.mjs regras.mjs`, com `PUT` em `/david-runner-upload/dupla`. Numa troca de versão, reinicie o serviço `dupla`.
+3. Confira: `https://srv1969277.hstgr.cloud/capivara-dupla` responde `ok`.
+4. Escreva `wss://srv1969277.hstgr.cloud/capivara-dupla` em `SERVIDOR` (`src/dupla/ligar.ts`), rode `npm run build` e publique o site como sempre.
+5. Teste com dois celulares, um no Wi-Fi e outro nos dados do celular. Para desligar tudo: deixe `SERVIDOR` vazio e pare o serviço.
 
 ## O que ele garante
 
 - Sala só na memória. Vence em 5 minutos sem o segundo celular e em 60 segundos sem sinal. No máximo 2 por sala, e o código serve uma vez.
 - Só passam os recados da lista fechada de `regras.mjs`, todos números. Não existe campo de texto, então não há como conversar nem mandar nome.
 - 1 KB por recado, 15 recados por segundo, 12 códigos errados por endereço a cada 10 minutos.
-- Não grava nada e não escreve nome, endereço nem recado em registro. O endereço vira um resumo embaralhado, só na memória, para contar os limites.
+- Não grava nada e não escreve nome, endereço nem recado em registro. O endereço vira um resumo embaralhado, só na memória, para contar os limites; some uns 10 minutos depois que o celular sai, ou quando o servidor reinicia.
 
 Teste: `node testes/dupla.cjs servidor`.

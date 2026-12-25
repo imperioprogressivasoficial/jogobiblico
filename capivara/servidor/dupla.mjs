@@ -255,7 +255,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const s = await liga({
     porta: n(a.PORTA, PADRAO.porta), host: a.HOST || PADRAO.host, proxy: a.PROXY === '1',
     origens: a.ORIGENS ? a.ORIGENS.split(',').map((x) => x.trim()).filter(Boolean) : PADRAO.origens,
-    espera: n(a.ESPERA, PADRAO.espera / 1000) * 1000, sumido: n(a.SUMIDO, PADRAO.sumido / 1000) * 1000, salas: n(a.SALAS, PADRAO.salas),
+    espera: n(a.ESPERA, PADRAO.espera / 1000) * 1000, sumido: n(a.SUMIDO, PADRAO.sumido / 1000) * 1000, salas: n(a.SALAS, PADRAO.salas), porEndereco: n(a.POR_ENDERECO, PADRAO.porEndereco),
   });
   console.log(`dupla: ligada na porta ${s.porta}`);
   for (const q of ['SIGTERM', 'SIGINT']) process.on(q, () => { s.fecha(); process.exit(0); });
