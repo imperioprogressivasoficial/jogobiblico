@@ -26,7 +26,7 @@ const RUN = (seed, extra = {}) => ({
   page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
   const skip = (sec) => page.evaluate((sec) => { const e = window.__davidRunner.engine; e.autopilot = true; e.simulate(sec); e.autopilot = false; }, sec);
-  await page.addInitScript(() => { try { if (!localStorage.getItem('davidrunner.save.v1')) localStorage.setItem('davidrunner.save.v1', JSON.stringify({ profile: { childName: 'Teste', age: 7, avatar: 'davi', parentEmail: 't@t.com', pin: '1234', consent: true, createdAt: '' } })); } catch {} });
+  await page.addInitScript(() => { try { if (!localStorage.getItem('davidrunner.save.v1')) localStorage.setItem('davidrunner.save.v1', JSON.stringify({ profile: { childName: 'Teste', age: 7, avatar: 'davi', parentEmail: 't@t.com', pin: '1234', consent: true, createdAt: '' }, stagesCleared: ['davi-1-pastor'] })); } catch {} });
   await page.goto(URL);
   await page.waitForSelector('[data-testid=tap-to-start]');
   await page.click('[data-testid=splash]');

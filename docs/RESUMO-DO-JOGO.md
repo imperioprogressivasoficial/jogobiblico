@@ -51,7 +51,7 @@ Um jogo de corrida 3D, no estilo Subway Surfers, em que a criança corre com her
 **O que está bom:** os nomes das moedas (denário e talento) têm base bíblica e vêm com explicação (`currency.ts`). As histórias são curtas, fiéis e em linguagem de criança. O Mundo Aberto foi pensado com cuidado para a segurança das crianças.
 
 **Problemas encontrados:**
-1. **Botão de equipe na primeira tela, liberando tudo.** Em `OnboardingScreen.tsx` aparece *"Acesso rápido (equipe) · PIN 1234"*. Esse botão dá 50.000 denários e 50 talentos e libera o jogo completo (`quickTestAccount`). Ele aparece para qualquer pessoa, sem filtro de versão de teste. Precisa sair antes de publicar.
+1. **Botão de equipe na primeira tela:** tirado em 25/12/2026 (`tests/e2e/primeira-vez.cjs` confere).
 2. **O bloqueio pago tem buracos.** O livro de qualquer história revelada pode ser lido, e o quiz respondido, sem código. Só o botão "Viver a história" pede o código (`UIManager.startStoryRun`; `StoryReader.tsx` não confere nada). Além disso, a tela de venda promete *"Painel dos pais com o que a criança aprendeu"* (`AccessScreen.tsx`), mas o Painel dos Pais já é grátis.
 3. **Textos que falam de compras que não existem mais.** `docs/PLANO-PRODUTO.md` diz *"Pacotes de denários/talentos (já na loja)"*, *"Compras sempre atrás do PIN (já feito)"* e *"escudo de sequência comprável"*. A auditoria de UX cita *"Pacotes: preço em verde vivo"*. Mas `access.ts` diz *"não vende nada lá dentro"*. O plano também fala em "5 modos", e hoje são 7.
 4. **A auditoria de UX não bate com o código.** O arquivo `AUDITORIA-UX.md` só existe numa cópia de trabalho (`.claude/worktrees/.../docs/`), não em `docs/`. Ele marca como "Resolvido" coisas que o código atual ainda tem:
