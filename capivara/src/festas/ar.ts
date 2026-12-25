@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { coracao, estrela, tempo } from './obra';
 
-export type Voa = 'poeira' | 'confete' | 'petala' | 'coracao' | 'faisca' | 'bolha' | 'aviao' | 'estrelinha' | 'borboleta' | 'fogos';
+export type Voa = 'poeira' | 'confete' | 'petala' | 'coracao' | 'faisca' | 'bolha' | 'aviao' | 'estrelinha' | 'borboleta' | 'fogos' | 'neve';
 interface Jeito { n: number; tam: number; vel: number; vento: number; gira: number; cores: number[]; luz?: boolean }
 const JEITO: Record<Voa, Jeito> = {
   poeira: { n: 46, tam: 0.1, vel: 0.13, vento: 0.22, gira: 0, cores: [0xffd873, 0xfff0bf, 0xffc24d], luz: true },
@@ -14,6 +14,7 @@ const JEITO: Record<Voa, Jeito> = {
   aviao: { n: 9, tam: 0.12, vel: 0.1, vento: 0.9, gira: 0.4, cores: [0xffffff, 0xcfe6fb, 0xffe9b0] },
   borboleta: { n: 9, tam: 0.1, vel: 0.05, vento: 0.95, gira: 0, cores: [0xf7a13a, 0x6fb6e8, 0xf28fb0, 0xf7d04a] },
   fogos: { n: 7 * 46, tam: 0.26, vel: 0, vento: 0, gira: 0, cores: [0xffd36b, 0xff9db4, 0x9fd0ff, 0xfff1c9, 0xb8f0b0, 0xffc07a, 0xd8b6ff], luz: true },
+  neve: { n: 64, tam: 0.042, vel: 0.26, vento: 0.34, gira: 0, cores: [0xffffff, 0xf3f8ff, 0xe6f0fb] },
   estrelinha: { n: 26, tam: 0.05, vel: 0.15, vento: 0.2, gira: 0.7, cores: [0xffd34a, 0xfff0b5] },
 };
 const forma = (t: Voa): THREE.BufferGeometry => {
@@ -29,7 +30,7 @@ const forma = (t: Voa): THREE.BufferGeometry => {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(v.map((_, i) => (i % 3 === 1 ? 1 : 0)), 3)); return g;
   }
   if (t === 'petala') { const g = new THREE.CircleGeometry(1, 8); const p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setXYZ(i, p.getX(i) * 0.7 * (1 - p.getY(i) * 0.3), p.getY(i), p.getX(i) ** 2 * 0.5 + p.getY(i) ** 2 * 0.3); g.computeVertexNormals(); return g; }
-  if (t === 'bolha') return new THREE.CircleGeometry(1, 20);
+  if (t === 'bolha' || t === 'neve') return new THREE.CircleGeometry(1, t === 'neve' ? 10 : 20);
   return new THREE.PlaneGeometry(1, 1.5);
 };
 export type Vao = [x: number, y0: number, y1: number, z0: number, z1: number];
@@ -76,14 +77,15 @@ export function ar(t: Voa, v: Vao, leve: boolean, tamanho = 1): THREE.Object3D {
   for (let i = 0; i < n; i++) { s.push(...sorte()); cor.set(j.cores[i % j.cores.length]).toArray(c, c.length); }
   g.setAttribute('aS', new THREE.InstancedBufferAttribute(new Float32Array(s), 4));
   g.setAttribute('aC', new THREE.InstancedBufferAttribute(new Float32Array(c), 3));
-  const [bolha, bor] = [t === 'bolha', t === 'borboleta'];
+  const [neve, bor] = [t === 'neve', t === 'borboleta'], bolha = neve || t === 'bolha';
   const m = new THREE.Mesh(g, new THREE.ShaderMaterial({
     uniforms: u, side: THREE.DoubleSide, transparent: bolha, depthWrite: !bolha,
     vertexShader: `attribute vec4 aS; attribute vec3 aC; varying vec2 vQ; ${anda}
       mat3 gira(vec3 a) { vec3 s = sin(a), c = cos(a); return mat3(c.y * c.z, s.x * s.y * c.z + c.x * s.z, -c.x * s.y * c.z + s.x * s.z, -c.y * s.z, -s.x * s.y * s.z + c.x * c.z, c.x * s.y * s.z + s.x * c.z, s.y, -s.x * c.y, c.x * c.y); }
       void main() { float some; vec3 p = lugar(aS, some); ${bor ? 'p.y += .16 * sin(uT * 2.1 + aS.z * 20.);' : ''} mat3 r = gira(${bor ? 'vec3(-.75, sin(uT * .5 * (.6 + aS.w) + aS.z * 40. + 1.57) * 1.3, 0.)' : bolha ? 'vec3(0.)' : t === 'coracao' ? 'vec3(.2 * sin(uT + aS.x * 9.), sin(uT * uJ.z * 2. + aS.z * 20.) * .9, .35 * sin(uT * .8 + aS.w * 9.))' : 'uT * uJ.z * (aS.xzw + .4) + aS.zwx * 6.28'});
         vec3 q = position * uJ.w * (.7 + .7 * aS.w) * some; vQ = position.x${bor ? 'z' : 'y'}; ${bor ? 'float ab = .5 + .75 * sin(uT * 11. + aS.x * 30.); q = vec3(q.x * cos(ab), abs(q.x) * sin(ab), q.z);' : ''} ${bolha ? 'vec4 e = viewMatrix * vec4(p, 1.); e.xyz += q; gl_Position = projectionMatrix * e; vA = some;' : 'gl_Position = projectionMatrix * viewMatrix * vec4(p + r * q, 1.); vA = .78 + .3 * abs((r * normal).z);'} vC = aC; }`,
-    fragmentShader: bolha
+    fragmentShader: neve ? `varying vec3 vC; varying float vA; varying vec2 vQ; void main() { gl_FragColor = vec4(vC, smoothstep(1., .3, length(vQ)) * .9 * vA); \n#include <colorspace_fragment>\n}`
+      : bolha
       ? `varying vec3 vC; varying float vA; varying vec2 vQ; void main() { float d = length(vQ); float b = .08 + .55 * smoothstep(.72, .98, d) + .95 * smoothstep(.2, .1, length(vQ - vec2(-.36, .42))) + .4 * smoothstep(.12, .04, length(vQ - vec2(.4, -.4))); vec3 c = mix(vC, .6 + .4 * cos(6.28 * (vQ.x * .5 + vQ.y * .3 + vec3(0., .33, .67))), .35 * d); gl_FragColor = vec4(c, b * .75); \n#include <colorspace_fragment>\n}`
       : `varying vec3 vC; varying float vA; varying vec2 vQ; void main() { ${bor ? 'float d = min(length((vec2(abs(vQ.x), vQ.y) - vec2(.62, .3)) / vec2(.6, .55)), length((vec2(abs(vQ.x), vQ.y) - vec2(.46, -.42)) / vec2(.42, .4))); vec3 c = mix(vC, vec3(.2, .1, .07), max(smoothstep(.78, .9, d), step(abs(vQ.x), .07))); gl_FragColor = vec4(c * vA, 1.);' : 'gl_FragColor = vec4(vC * vA, 1.);'} \n#include <colorspace_fragment>\n}`,
   }));

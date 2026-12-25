@@ -30,6 +30,7 @@ import { Estudio } from './estudio';
 import { Casinha } from './casinha/casinha';
 import { Festas } from './festas/festas';
 import { ROUPAS_FESTA, festaDoDia } from './festas/temas';
+import { Povo } from './povo/povo';
 import { Filme } from './filme';
 import { Espuma } from './espuma';
 import { Mexe, type Palco } from './mexe';
@@ -125,6 +126,7 @@ let camarim: Camarim;
 const CASA: Lugar[] = ['cozinha', 'banho', 'quarto', 'quintal'];
 const teste = new URLSearchParams(location.search).has('teste');
 let festas: Festas | null = null;
+let povo: Povo | null = null;
 let casinha: Casinha | null = null;
 let lugar: Lugar = 'cozinha';
 let dormindo = false;
@@ -418,6 +420,8 @@ function tocaAmigo(): boolean {
   return true;
 }
 const visita: Record<string, number> = {};
+/** Na rua ela aparece pequena: menos camadas de pelo, e a cidade fica leve. */
+const daRua = (l: Lugar): number => Math.ceil(PERFIS[forca].ela * (l === 'vila' ? 0.6 : 1));
 /** Troca a qualidade do desenho na hora. */
 function ajustaForca(f: Forca): void {
   forca = f;
@@ -427,8 +431,9 @@ function ajustaForca(f: Forca): void {
   if (sol.shadow.mapSize.x !== p.sombra) { sol.shadow.mapSize.setScalar(p.sombra); sol.shadow.map?.dispose(); sol.shadow.map = null; }
   rend.shadowMap.autoUpdate = p.cada === 1;
   rend.shadowMap.needsUpdate = true;
-  capi.pelagem(p.ela);
+  capi.pelagem(daRua(lugar));
   new Set([...amigos, ...turma.values()]).forEach((a) => a.pelagem(p.amigos));
+  povo?.forca(f);
   enquadra();
 }
 /** Quanto tempo este aparelho leva para desenhar a cena de agora, em milésimos. */
@@ -687,6 +692,8 @@ function vai(l: Lugar): void {
   Object.assign(sol.shadow.camera, { left: -3.6 * k, right: 3.6 * k, top: 4 * k, bottom: -2.8 * k, far: 16 * k });
   sol.shadow.camera.updateProjectionMatrix();
   rua?.chega();
+  povo?.chega();
+  capi.pelagem(daRua(l));
   atelie.chega(l === 'atelie');
   ajuda?.mudou();
   pet?.mudou();
@@ -1288,7 +1295,7 @@ function tocaPredio(): void {
     const z = PREDIOS[k][1], y = PREDIOS[k][2], x = PREDIOS[k][0] - (rua?.longe ?? 0);
     return raio.ray.intersectsBox(new THREE.Box3(new THREE.Vector3(x - 1.2, 0, z - 1), new THREE.Vector3(x + 1.2, y, z + 1)));
   }).sort((a, b) => PREDIOS[b][1] - PREDIOS[a][1])[0];
-  if (festas?.tocaPresente(raio) || surpresas?.toca(raio.ray)) return;
+  if (festas?.tocaPresente(raio) || surpresas?.toca(raio.ray) || povo?.toca(raio.ray)) return;
   if (perto) rua?.segue(perto); else if (naBarraca(raio.ray, rua?.longe ?? 0)) rua?.segue('praia'); else festas?.toca(raio);
 }
 const palcoEscova = () => { if (lugar === 'banho' && !entrando && !mexe.ocupado) { larga(); semEspuma(); void rotina.escovar(piso('banho')); } };
@@ -1677,6 +1684,7 @@ function passo(dt: number): void {
   $('#noite').style.opacity = String(Math.max(escuro, emocoes.sombra));
   if (lugar === 'quarto') ((cenarios.quarto.grupo.getObjectByName('vidro') as THREE.Mesh).material as THREE.MeshBasicMaterial).color.setRGB(1 - escuro * 0.85, 1 - escuro * 0.8, 1 - escuro * 0.55);
   festas?.passo(dt);
+  povo?.passo(dt);
   casinha?.passo(dt);
   if (dormindo || mexe.cochila) {
     zz -= dt;
@@ -1899,6 +1907,12 @@ async function inicia(): Promise<void> {
     soCasa: (sim) => cenarios.vila.soCasa(sim), cidade: cenarios.vila.grupo,
     arruma: (fim) => casinha!.abre(fim), historias: () => historia!.prateleira(), contou: (quem) => historia!.depois(quem),
   });
+  povo = new Povo({
+    som, capi, cam, cidade: cenarios.vila.grupo, ligado: () => lugar === 'vila' && !inicio, rua: () => rua, fala: (id) => fala(id, 'povo'), alegra: (q) => ganha('alegria', q), umaVez,
+    premio: (xp, moedas) => { premio(xp, moedas); pinta(); gravar(e); }, jaFez: (id) => e.hoje.dia === new Date().toLocaleDateString('pt-BR') && e.hoje.feitos.includes(id),
+    solta: (tipo, p) => solta(tipo, p, 0.045 + Math.random() * 0.03, v3(sorte(0.5), 0.6 + Math.random() * 0.4, 0.1), 1.1),
+  });
+  povo.forca(forca);
   casinha = new Casinha({
     cena, cam, rend, sol, tela, cenarios, capi, e, som, fotos, fala: (id) => fala(id as never), aviso, olha: olhaDe, enquadra, pinta, salva: () => gravar(e), soCasa: (sim) => cenarios.vila.soCasa(sim), some: (sim) => rua!.some(sim),
     faisca: (p) => solta('brilho', p.clone(), 0.04 + Math.random() * 0.04, v3(sorte(1.2), 0.7 + Math.random(), 0.4), 0.9, 1.4),
@@ -2007,4 +2021,4 @@ function retrato(id: string, tom = 0xffefcf, lado = 420, alto = 1.3, longe = 6.6
   return url;
 }
 if (import.meta.env.DEV || new URLSearchParams(location.search).has('teste')) Object.assign(window, { __capi: { ajuda: () => ajuda, pet: () => pet, fotos, cortina, aula: (n: number) => aula.comeca(n), preso: () => [!!segurando, entrando, mordidas.length, bebendo.length, mexe.ocupado, dormindo, inicio, e.aprendeu], get mexe() { return mexe; }, festas: () => festas, casinha: () => casinha, get cenarios() { return cenarios; }, festaDoDia, get emocoes() { return emocoes; }, get camarim() { return camarim; }, raioEm: (x: number, y: number) => { mira({ clientX: x, clientY: y } as PointerEvent); return raio.ray; }, giro, comeJa: (id: string) => { comida = COMIDAS.find((c) => c.id === id)!; segurando = modelo(`c_${id}`, 0.42); segurando.rotation.set(0.25, -0.4, 0); cena.add(segurando); come(); }, som, e, capi, cam, passo, vai, amigos, agir: (a: Ato) => capi.agir(a), fala, veste, lojinha, atelie, armario: () => armario, ROUPAS, achaRoupa, daParte, tiraRoupa, chamaAmigos, premio, rua: () => rua, desenha: (v: boolean) => { semDesenho = !v; }, retrato, jogo: () => jogo?.partida, brinca: () => brinca, solta, filme: () => filme, rend, cena } });
-if ('__capi' in window) Object.assign(window.__capi as object, { historia: () => historia, surpresas: () => surpresas, educa, pausa, veste, dupla, pergunta, saber, DEGRAUS, parque: () => parque, academia: () => academia, praia: () => praia, compras: () => compras, caixote: () => caixote });
+if ('__capi' in window) Object.assign(window.__capi as object, { historia: () => historia, surpresas: () => surpresas, educa, pausa, veste, dupla, pergunta, saber, DEGRAUS, parque: () => parque, academia: () => academia, praia: () => praia, compras: () => compras, caixote: () => caixote, povo: () => povo });

@@ -17,6 +17,8 @@ import { PACOTES, arruma, type Conjunto } from './pecas';
 import { painelTemas } from './painel';
 import { Passante } from './passantes';
 import { Presentes } from './presentes';
+import { eMundo, type Mundo as NomeMundo } from '../mundos/lista';
+import { Ambiente, FALA, LUZ_MUNDO, SOM, TINTA, arteMundo, paredeMundo, passanteDo, veu } from '../mundos/mundos';
 import { CLIMAS, escolha, festaAtual, tema, type Clima, type Festa } from './temas';
 
 export interface Mundo {
@@ -122,10 +124,13 @@ export class Festas {
   get enfeitada(): boolean { return !!this.kit; }
   private get kit(): Kit | undefined { return this.festa ? KITS[this.festa] : undefined; }
   private get clima(): Clima { return escolha.clima; }
+  /** Arca, espaço, mar ou neve: o ambiente inteiro muda. */
+  private get mundo(): NomeMundo | '' { return eMundo(this.clima) ? this.clima : ''; }
+  private mundos = new Map<Lugar, Ambiente>();
   private get luz(): Luz | null {
     if (this.folga) return null;
     const f = FORA(this.lugar);
-    if (this.clima !== 'normal') return LUZES[this.clima][f ? 'fora' : 'casa'];
+    if (this.clima !== 'normal') return (eMundo(this.clima) ? LUZ_MUNDO[this.clima] : LUZES[this.clima])[f ? 'fora' : 'casa'];
     return f ? (this.kit?.luz ?? null) : null;
   }
 
@@ -138,7 +143,7 @@ export class Festas {
     this.presentes.chega(l);
     this.noel?.para();
     // feito já na chegada (atrás da tela de carregar), para não engasgar quando ele aparecer
-    if (FORA(l) && this.festa && this.festa !== 'natal' && !this.parado && !this.passante) { this.passante = new Passante(this.festa, (p) => this.m.faisca(p)); this.m.cena.add(this.passante.g); }
+    if (FORA(l) && (this.festa || this.mundo) && this.festa !== 'natal' && !this.parado && !this.passante) { this.passante = this.festa ? new Passante(this.festa, (p) => this.m.faisca(p)) : passanteDo(this.mundo as NomeMundo, (p) => this.m.faisca(p)); this.m.cena.add(this.passante.g); }
     this.passante?.para();
     this.esperaNoel = FORA(l) ? 3 : 9;
     const { cena, sol, cenarios } = this.m;
@@ -164,6 +169,11 @@ export class Festas {
     const [c, grupo] = [this.clima, this.m.cenarios[l].grupo];
     this.nuvens = this.nublados.get(l) ?? null;
     if (c === 'normal') return;
+    if (eMundo(c)) {
+      if (!FORA(l)) climaNaParede(grupo, { map: (this.papel ??= paredeMundo(c)), tinta: TINTA[c] });
+      if (!this.mundos.has(l)) this.mundos.set(l, new Ambiente(c, l, grupo, { leve: this.m.leve(), parado: this.parado, sozinho: !this.kit, claro: this.claro }));
+      return;
+    }
     if (!FORA(l)) {
       this.papel ??= paredeClima(c);
       climaNaParede(grupo, { map: this.papel, tinta: c === 'chuva' ? 0xab93e6 : 0xe4f2ff });
@@ -181,8 +191,11 @@ export class Festas {
     this.climas.set(l, g);
   }
   private limpaClima(): void {
+    this.mundos.forEach((a) => a.solta());
+    this.mundos.clear();
+    this.nublados.forEach((n) => n.solta());
     for (const g of this.climas.values()) { g.removeFromParent(); g.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh && !(m as THREE.InstancedMesh).isInstancedMesh && m.parent !== null && m.geometry.type !== 'PlaneGeometry') m.geometry.dispose(); }); }
-    if (this.papel) for (const l of ['cozinha', 'banho', 'quarto', 'igreja', 'escola', 'mercado'] as Lugar[]) climaNaParede(this.m.cenarios[l].grupo);
+    if (this.papel) for (const l of ['cozinha', 'banho', 'quarto', 'igreja', 'escola', 'mercado', 'atelie'] as Lugar[]) climaNaParede(this.m.cenarios[l].grupo);
     this.papel?.dispose();
     this.papel = null;
     this.climas.clear();
@@ -210,10 +223,13 @@ export class Festas {
   saudacao(): string { return this.kit ? `f_${this.festa}` : 'saudade'; }
   painel(): void {
     const antes = this.festa;
-    painelTemas({ prontas: [...Object.keys(KITS), ...CLIMAS.map((c) => c.id)], som: this.m.som, mudou: () => { this.troca(); this.ceuDeSempre(); this.chega(this.lugar); }, fecha: () => { this.m.fecha(); if (this.kit && this.festa !== antes) void this.m.fala(this.saudacao()); } });
+    let era = this.clima;
+    const comecou = era;
+    const troca = () => { this.troca(); this.ceuDeSempre(); this.chega(this.lugar); };
+    painelTemas({ prontas: [...Object.keys(KITS), ...CLIMAS.map((c) => c.id)], som: this.m.som, mudou: () => { const c = this.clima; if (c !== era && (eMundo(c) || eMundo(era))) veu(eMundo(c) ? LUZ_MUNDO[c][FORA(this.lugar) ? 'fora' : 'casa'].base : this.m.cenarios[this.lugar].ceu, troca); else troca(); era = c; }, fecha: () => { this.m.fecha(); if (this.kit && this.festa !== antes) void this.m.fala(this.saudacao()); else if (this.mundo && this.mundo !== comecou) void this.m.fala(FALA[this.mundo]); } });
   }
   /** Só para gerar public/arte/festa_*.webp. */
-  arteClima(c: Clima): THREE.Object3D { return arteClima(c); }
+  arteClima(c: Clima): THREE.Object3D { return eMundo(c) ? arteMundo(c) : arteClima(c); }
   arte(id: Festa): THREE.Object3D { const o = new Obra(); KITS[id]!.peca(o); return o.fecha(); }
   /** O céu volta ao normal antes de o tema novo pintar o dele. */
   private ceuDeSempre(): void {
@@ -243,6 +259,7 @@ export class Festas {
     if (this.luz) { sol.intensity *= this.luz.forca; ceu.intensity *= this.luz.arForca; ceu.color.multiply(this.arCor); }
     if (this.vidro) { if (this.lugar === 'quarto') this.vidro.color.multiply(this.corVidro); this.claro.value.copy(this.vidro.color); }
     this.nuvens?.passo();
+    this.mundos.get(this.lugar)?.passo();
     // a chuva se ouve de longe dentro de casa (no banho quem canta é o chuveirinho)
     const som = this.clima === 'chuva' && this.lugar !== 'banho' && !this.m.ocupado() ? (FORA(this.lugar) ? 'fora' : 'casa') : '';
     if (som !== this.chove) { this.m.som.continuo('chuva', false, 0, 1, 0.8); this.chove = som; }
@@ -278,15 +295,15 @@ export class Festas {
   /** Fora de casa, nas outras festas: a estrela, a pombinha, os passarinhos, o balão ou o aviãozinho. */
   private passaAlguem(dt: number): void {
     const [m, f] = [this.m, this.festa];
-    if (!f || !this.passante || !FORA(this.lugar)) return;
+    if (!(f || this.mundo) || !this.passante || !FORA(this.lugar)) return;
     const livre = !m.ocupado() && !document.querySelector('#janela.on, #cortina');
     if (this.passante.passando) { if (livre) this.passante.passo(dt, m.camera()); else this.passante.para(); return; }
     if (!livre) return;
     this.esperaNoel -= dt;
     if (this.esperaNoel > 0) return;
     this.esperaNoel = 26;
-    this.passante.sai(this.lugar === 'vila' ? -0.2 : 0.44);
-    this.kit!.canta[0].slice(0, 4).forEach((n, i) => setTimeout(() => m.som.sino(n), i * 260));
+    this.passante.sai(this.lugar === 'vila' ? (f ? -0.2 : -0.08) : 0.44, this.lugar === 'vila' && !f ? 0.6 : 1); // na cidade, os bichos dos mundos passam menores, por cima das casas
+    if (this.kit) this.kit.canta[0].slice(0, 4).forEach((n, i) => setTimeout(() => m.som.sino(n), i * 260)); else m.som.fx(SOM[this.mundo as NomeMundo], 0.3);
     if (!this.viuNoel && !m.capi.ocupada) { this.viuNoel = true; m.capi.agir('palmas'); }
   }
   private tocaPassante(raio: THREE.Raycaster): boolean {
@@ -294,6 +311,7 @@ export class Festas {
     const p = this.passante.g.position.clone();
     for (let i = 0; i < 9; i++) this.m.faisca(p);
     this.m.som.brilho();
+    if (!this.festa) { if (this.m.umaVez(`passa_${this.mundo}`)) { this.m.ganhaMoedas(5); this.m.surpresa(p, '', '5 moedas!'); if (!this.m.capi.ocupada) this.m.capi.agir('comemora'); } void this.m.fala(`${FALA[this.mundo as NomeMundo]}2`); return true; }
     if (this.m.umaVez(`passa_${this.festa}`)) { this.m.ganhaMoedas(10); this.m.surpresa(p, '', '10 moedas!'); if (!this.m.capi.ocupada) this.m.capi.agir('comemora'); }
     void this.m.fala(`f_${this.festa}`);
     return true;
@@ -369,6 +387,7 @@ export class Festas {
   toca(raio: THREE.Raycaster): boolean {
     if (this.caixa?.g.visible && raio.intersectObject(this.caixa.g, true).length) { this.abre(); return true; }
     if (this.tocaPresente(raio)) return true;
+    if (!this.kit && this.tocaMundo(raio)) return true;
     const g = this.prontos.get(this.lugar);
     const p = g && raio.intersectObject(g, true)[0]?.point;
     if (!p || !this.kit) return false;
@@ -377,6 +396,16 @@ export class Festas {
     notas.forEach((f, i) => setTimeout(() => this.m.som.sino(f), i * 330));
     for (let i = 0; i < 7; i++) this.m.faisca(p);
     if (this.nota % 4 === 1 && !this.m.capi.ocupada) void this.m.fala(this.nota % 8 === 1 ? `f_${this.festa}` : `f_${this.festa}2`);
+    return true;
+  }
+  /** Enfeite do mundo: som gostoso, brilho e, de vez em quando, uma frase. */
+  private tocaMundo(raio: THREE.Raycaster): boolean {
+    const p = this.mundos.get(this.lugar)?.toca(raio);
+    if (!p || !this.mundo) return false;
+    alegria.value = 1;
+    this.m.som.fx(SOM[this.mundo], 0.35, 0.95 + (this.nota++ % 4) * 0.06);
+    for (let i = 0; i < 7; i++) this.m.faisca(p);
+    if (this.nota % 4 === 1 && !this.m.capi.ocupada) void this.m.fala(this.nota % 8 === 1 ? FALA[this.mundo] : `${FALA[this.mundo]}2`);
     return true;
   }
   private abre(): void {

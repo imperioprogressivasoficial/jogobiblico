@@ -6,7 +6,8 @@ d=np.load(P+'/reduzida.npz'); V=d['v'].astype(float); F=d['f']; e=1e-3
 g=np.stack([ns['tudo'](V+np.eye(3)[i]*e)-ns['tudo'](V-np.eye(3)[i]*e) for i in range(3)],1); Nn=g/np.linalg.norm(g,axis=1,keepdims=True)
 c,ca,o,b,f,t=ns['campos'](V); x,y,z=V.T; s=np.abs(x); H=lambda q:np.array([int(q[i:i+2],16) for i in (0,2,4)])/255
 sm=lambda a,b_,v:(lambda q:q*q*(3-2*q))(np.clip((v-a)/(b_-a),0,1)); COR=ARG[3] if len(ARG)>3 else ''
-PAL={'capi':{'':'c08350 a96c3e cf9660 f7dcb0 8f5836 3d231b 4a2c20 e2a48c c08350','chocolate':'70442b 57321f 865538 dcb48a 4c2c1e 24130e 2c1810 c98a78 70442b','mel':'eda93f d58f2c f8c264 fff0c4 bd7a35 5c351c 7a4722 f3b08e eda93f','branca':'f3e9dc dccfc0 fbf5ec ffffff dcb9a2 7a5145 b08d7d f5b3a6 f3e9dc','cinza':'8c919e 737886 a3a8b4 e6e8ee 5f6370 2c2e37 3c3f4a d9a3a3 8c919e','rosa':'f08fb0 dc7499 f8abc5 fff0f4 cf6488 6d2b45 a04468 ffc2cf f08fb0'}[COR if E=='capi' else ''],'ovelha':'fff6e8 efe2cf fffaf0 fffdf6 f1c9ac c98a78 6b4a3f f5a99a fffaf0','coelho':'b9c3d6 9aa6bd c9d2e2 ffffff ffffff ffffff ffffff f7a8b4 ffffff','leao':'f2a93c d98d28 f8bb52 ffe2a0 ffe2a0 ffe2a0 e09a35 ffcf9a b4511c','tartaruga':'96bd70 7da35c abcb85 f8eec6 c0dc9c c0dc9c 86ae63 96bd70 a8703a','jumento':'9b8f8a 82766f aca09a efe6dc efe3d6 cbb6a6 4c4341 e8b7a4 4a3d3b'}[E].split()
+PAL={'capi':{'':'c08350 a96c3e cf9660 f7dcb0 8f5836 3d231b 4a2c20 e2a48c c08350','chocolate':'70442b 57321f 865538 dcb48a 4c2c1e 24130e 2c1810 c98a78 70442b','mel':'eda93f d58f2c f8c264 fff0c4 bd7a35 5c351c 7a4722 f3b08e eda93f','branca':'f3e9dc dccfc0 fbf5ec ffffff dcb9a2 7a5145 b08d7d f5b3a6 f3e9dc','cinza':'8c919e 737886 a3a8b4 e6e8ee 5f6370 2c2e37 3c3f4a d9a3a3 8c919e','rosa':'f08fb0 dc7499 f8abc5 fff0f4 cf6488 6d2b45 a04468 ffc2cf f08fb0'}[COR if E=='capi' else ''],'ovelha':'fff6e8 efe2cf fffaf0 fffdf6 f1c9ac c98a78 6b4a3f f5a99a fffaf0','coelho':'b9c3d6 9aa6bd c9d2e2 ffffff ffffff ffffff ffffff f7a8b4 ffffff','leao':'f2a93c d98d28 f8bb52 ffe2a0 ffe2a0 ffe2a0 e09a35 ffcf9a b4511c','tartaruga':'96bd70 7da35c abcb85 f8eec6 c0dc9c c0dc9c 86ae63 96bd70 a8703a','jumento':'9b8f8a 82766f aca09a efe6dc efe3d6 cbb6a6 4c4341 e8b7a4 4a3d3b',
+ 'raposa':'e2813a c4692b ec9750 fff4e4 fff4e4 fff4e4 5b3a30 f7c9ae e2813a','panda':'fbf4ea ece2d4 fffaf2 fffdf8 fffdf8 fffdf8 4a4146 7d6f74 fbf4ea','preguica':'b39a7c 987f63 c4ad8e e2d0b2 eedfc4 eedfc4 8a7359 b39a7c a78d6e','macaco':'8d5f3f 754b30 9f7050 f3d3ac f3d3ac f3d3ac 6e4630 f0b896 8d5f3f'}[E].split()
 C=np.tile(H(PAL[0]),(len(V),1)); mix=lambda cor,w:C*(1-w[:,None])+H(cor)*w[:,None]
 C=mix(PAL[1],sm(-.05,-.45,z)*.8); C=mix(PAL[2],sm(1.5,1.85,y)*.55)                              # costas mais escuras, topo claro
 bar=(1-sm(.86,1.0,np.hypot(x/.41,(y-.56)/.47)))*sm(.12,.34,z)*(1-sm(-.03,.06,-(b)+0*b))*(b>.02); C=mix(PAL[3],bar*(E!='tartaruga'))
@@ -22,6 +23,16 @@ al=((np.stack([s,y,z],1)-[.50,.93,.12])@np.array([.39,-.245,.18]))/np.linalg.nor
 pe=np.maximum(sm(.17,.07,y)*(f<.015),sm(.36,.45,al)*(b<.02)); C=mix(PAL[6],pe*.97)
 C=mix(PAL[8],(1-sm(-.01,.03,t-np.minimum(ca,c)))*(E!='capi'))
 oc_,oa,orr=ns['ORE'][E]; q=ns['rotz'](np.stack([s,y,z],1)-oc_,oa); dentro=np.hypot(q[:,0]/(orr[0]*.74),(q[:,1]-.015)/(orr[1]*.77)); C=mix(PAL[7],(1-sm(.6,1.0,dentro))*(Nn[:,2]>.25)*(o<.02))
+if E=='raposa':  # bochechas e focinho claros, faixa laranja no nariz, pontinha da orelha e meias escuras, ponta do rabo branca
+    lim=1.29+np.clip(s-.07,0,.6)*.42; C=mix(PAL[3],sm(.03,-.03,y-lim)*sm(.02,.16,z+np.clip(s-.35,0,1)*.6)*sm(.93,1.02,y)*sm(-.02,.04,b))
+    C=mix(PAL[6],sm(.05,.17,q[:,1])*(o<.03)*sm(1.80,1.90,y)); C=mix('fff4e4',sm(.74,.82,y+.05*np.sin(x*40))*(t<.03)*(z<-.3))
+if E=='panda':  # orelhas, braços, faixa do ombro, pernas e as manchas dos olhos
+    pt=PAL[6]; om=sm(.76,.82,y)*sm(1.02,.95,y)*sm(-.03,.02,ca); C=mix(pt,np.maximum.reduce([sm(.05,.0,o)*sm(1.72,1.80,y),sm(.03,-.01,b)*1.,om*sm(.18,.30,s+np.clip(-z,0,1)),sm(.05,.0,f)]))
+    u_,v_=(s-.300),(y-1.450); a_=.55; m_=np.hypot((u_*np.cos(a_)-v_*np.sin(a_))/.155,(u_*np.sin(a_)+v_*np.cos(a_))/.205); C=mix(pt,sm(1.05,.82,m_)*sm(.05,.2,z)); C=mix(PAL[0],sm(.03,.0,t)*(z<-.3))
+if E=='preguica':  # rosto claro com a risca escura saindo do olho
+    r_=np.hypot(x/.47,(y-1.41)/.31); C=mix(PAL[4],sm(1.04,.86,r_)*sm(.08,.26,z)*(t>.01)); u_,v_=(s-.37),(y-1.435); a_=-.42; m_=np.hypot((u_*np.cos(a_)+v_*np.sin(a_))/.21,(-u_*np.sin(a_)+v_*np.cos(a_))/.088); C=mix('6b503c',sm(1.1,.8,m_)*sm(.0,.15,z)*(t>.01)*.92)
+if E=='macaco':  # carinha clara em forma de coração
+    r_=np.minimum(np.hypot((s-.205)/.225,(y-1.49)/.20),np.hypot(x/.34,(y-1.22)/.20)); C=mix(PAL[4],sm(1.06,.90,r_)*sm(.08,.24,z)*(o>.03))
 if E=='tartaruga':  # placas do casco mais claras no meio, beirada cor de mel e barriga clarinha
     _,su,rr=ns['casco'](V); dc=ns['casco'](V)[0]; sh=1-sm(-.01,.03,dc-np.minimum(np.minimum(ca,c),b)); C=np.where((dc>.03)[:,None]&(t<.03)[:,None],H(PAL[0]),C); C=C*(1-sh[:,None])+sh[:,None]*(H('8a5527')*(1-sm(.02,.13,su))[:,None]+H('d39a52')*sm(.02,.13,su)[:,None])
     C=mix('e6bf7d',sh*sm(.86,.94,rr)*sm(.02,.06,su)); rb=np.hypot(x/.41,(y-.56)/.46); C=mix(PAL[3],(1-sm(.95,1.0,rb))*(z>.12)*(b>.02)*(f>.012)); C=mix(PAL[0],(1-sm(.03,.05,ns['RABO'](V)))*(z<-.3)*(dc>.0))
