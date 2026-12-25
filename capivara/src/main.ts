@@ -798,8 +798,8 @@ const atelie = new Atelie({
   premio: () => rua!.ganhou('atelie', 10, 10), fechou: () => { bandeja(); enquadra(0.5); pinta(); },
 });
 poeCriadas(() => e.criadas);
-function abreLoja(parte?: Parte): void {
-  if (jogo || inicio || fechando || mexe.ocupado || rua?.andando || casinha?.aberta || ajuda?.ativa || pet?.cuidando) return; // andando na rua, ela chegava ao prédio com a loja aberta
+function abreLoja(parte?: Parte, naCortina = false): void {
+  if (jogo || inicio || (fechando && !naCortina) || mexe.ocupado || rua?.andando || casinha?.aberta || ajuda?.ativa || pet?.cuidando) return; // andando na rua, ela chegava ao prédio com a loja aberta
   if (dormindo) acorda();
   if (entrando) { entrando = 0; capi.raiz.position.x = capi.raiz.rotation.y = 0; }
   lojinha.abre(parte);
@@ -1898,7 +1898,7 @@ async function inicia(): Promise<void> {
   compras = new Shopping({
     e, cena, cam, cenario: cenarios.shopping, som, capi, fotos, bandeja, coracoes, brilhos, enquadra, solta,
     faz: (d, f) => mexe.faz(d, f), ocupa: (s) => { mexe.ocupado = s; }, onde: () => lugar, olha: olhaDe, passa: (f) => cortina(f, 0, 'shopping'),
-    fala: (id) => fala(id), roupas: () => abreLoja(), camarim: () => camarim, corMigalha: (c) => { mats.migalha.color.set(c); },
+    fala: (id) => fala(id), roupas: () => abreLoja(undefined, true), camarim: () => camarim, corMigalha: (c) => { mats.migalha.color.set(c); },
     aviso, pinta, salva: () => gravar(e), sobe, ganha, premio, umaVez, retrata: fotografa, poupa: (segue) => educa.aconselha('gasta', () => {}, segue), doce: () => { educa.doce(); },
     aconselha: (segue) => { const d = dicaDe('sorvete'), l = d === 'doce' ? 'cozinha' : d === 'cheia' ? 'quintal' : 'banho'; return !!d && educa.aconselha(d, () => cortina(() => vai(l), 0, l), segue); },
     leva: (id) => cortina(() => caixote!.leva(id), 0, 'shopping'),
