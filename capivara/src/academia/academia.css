@@ -1,0 +1,25 @@
+#bandeja.academia { flex-wrap: wrap; gap: 8px 6px; padding: 6px 8px 14px; }
+#bandeja.academia button { pointer-events: auto; }
+/* a energia fica em cima; nada de número de peso */
+.energia { position: fixed; left: 50%; top: calc(env(safe-area-inset-top) + 100px); transform: translateX(-50%); width: min(74vw, 290px); display: flex; align-items: center; gap: 7px; padding: 3px 12px 3px 34px; border: var(--traco); border-radius: 14px; background: #fff3d6; box-shadow: 0 3px 0 #0003; pointer-events: none; }
+.energia img { position: absolute; left: -9px; width: 44px; height: 44px; }
+.energia span { font: 400 16px 'Lilita One'; }
+.energia i { flex: 1; height: 13px; border: 2px solid var(--tinta); border-radius: 8px; background: #d9cbb0; overflow: hidden; }
+.energia u { display: block; height: 100%; width: 0; border-radius: 6px; background: linear-gradient(#ffd75a, #f2a52c); transition: width .7s cubic-bezier(.3,1.3,.5,1); }
+.energia.cheia u { background: linear-gradient(#b6e06a, #6fb23c); }
+.no-treino .estrelinhas { top: calc(env(safe-area-inset-top) + 135px); }
+.no-treino #bandeja > * { animation: none; }
+[data-lugar=academia] #fala { top: calc(env(safe-area-inset-top) + 212px); } /* o balão cresce para cima */
+[data-lugar=academia].no-treino #fala { top: calc(env(safe-area-inset-top) + 236px); }
+.brinq.quer img { animation: quer .6s ease-in-out 4; }
+/* no painel dela a barrinha vai de pouca a muita energia */
+.cresce .balanca { background: linear-gradient(90deg, #f6c667, #a8d06a 55%, #6cc355); }
+/* na cidade a placa chama quando ela precisa se mexer */
+.mexer #placas [data-predio=academia] { background: #ffd23f; box-shadow: 0 0 0 4px #fff6c8, 0 4px 0 4px var(--tinta); animation: convida 1.5s ease-in-out infinite; }
+/* de outro bairro, quem chama é a seta que leva até lá */
+.mexer #placas:has([data-predio=academia][hidden]) .rumo.dir { animation: convida 1.5s ease-in-out infinite; }
+.mexer #placas:has([data-predio=academia][hidden]) .rumo.dir path { fill: #f0a51f; }
+@keyframes convida { 50% { scale: 1.12 } }
+@media (max-height: 700px) { #bandeja.academia { padding-block: 4px 10px; gap: 6px; } .energia { top: calc(env(safe-area-inset-top) + 94px); } .no-treino .estrelinhas { top: calc(env(safe-area-inset-top) + 128px); } [data-lugar=academia] #fala { top: calc(env(safe-area-inset-top) + 192px); } [data-lugar=academia].no-treino #fala { top: calc(env(safe-area-inset-top) + 214px); } }
+@media (max-height: 600px) { .energia { top: calc(env(safe-area-inset-top) + 90px); padding-block: 1px; } .energia img { width: 36px; height: 36px; left: -5px; } .no-treino .estrelinhas { top: calc(env(safe-area-inset-top) + 119px); } [data-lugar=academia] #fala { top: calc(env(safe-area-inset-top) + 172px); } [data-lugar=academia].no-treino #fala { top: calc(env(safe-area-inset-top) + 188px); } }
+@media (prefers-reduced-motion: reduce) { .mexer #placas [data-predio=academia], .mexer #placas .rumo.dir, .brinq.quer img { animation: none !important; } }

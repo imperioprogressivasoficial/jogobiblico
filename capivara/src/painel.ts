@@ -1,7 +1,9 @@
 /** "Como eu estou": o que ela precisa agora, o que está sentindo e como está crescendo. */
+import { energia } from './academia/energia';
 import { I } from './icones';
 import { EMOCOES, type Emocao } from './emocoes';
 import type { Lugar } from './cenarios';
+import { telaMapa, telaMissoes, type MesaJornada } from './jornada';
 import { FASES, MEDIDAS, faixa, fase, type Estado, type Medida } from './dados';
 
 interface Mundo {
@@ -15,6 +17,8 @@ interface Mundo {
   vai(l: Lugar): void;
   sente(q: Emocao): void;
   fecha(): void;
+  jornada: MesaJornada;
+  pega(missao: string): void;
 }
 const PRECISA: Record<Medida, { nome: string; lugar: Lugar; bom: string; meio: string; ruim: string }> = {
   fome: { nome: 'Barriguinha', lugar: 'cozinha', bom: 'Cheinha', meio: 'Quero um lanche', ruim: 'Com fome' },
@@ -23,15 +27,18 @@ const PRECISA: Record<Medida, { nome: string; lugar: Lugar; bom: string; meio: s
   alegria: { nome: 'Alegria', lugar: 'quintal', bom: 'Muito feliz', meio: 'Quero brincar', ruim: 'Sem graça' },
   sono: { nome: 'Descanso', lugar: 'quarto', bom: 'Descansada', meio: 'Um soninho vai bem', ruim: 'Com sono' },
 };
-type Aba = 'agora' | 'sentir' | 'crescer';
-const ABAS: [Aba, string][] = [['agora', 'Agora'], ['sentir', 'Sentimentos'], ['crescer', 'Crescer']];
+type Aba = 'missoes' | 'mapa' | 'agora' | 'sentir' | 'crescer';
+/** As abas são desenhos, para quem ainda não lê; o nome fica no título. */
+const ABAS: [Aba, string, string][] = [['missoes', 'Missões de hoje', 'm_estrela'], ['mapa', 'Minha jornada', 'nivel'], ['agora', 'Como eu estou', 'fome'], ['sentir', 'Sentimentos', 'alegria'], ['crescer', 'Estou crescendo', '']];
 
-export function telaPainel(m: Mundo, aba: Aba = 'agora'): void {
+export function telaPainel(m: Mundo, aba: Aba = 'missoes'): void {
   const { e } = m;
   const o = e.sexo === 'menino' ? 'o' : 'a';
   const j = document.querySelector<HTMLElement>('#janela')!;
   const genero = (t: string) => (o === 'o' ? t.replace('Cheirosa', 'Cheiroso').replace('Descansada', 'Descansado') : t);
   const corpo: Record<Aba, () => string> = {
+    missoes: () => telaMissoes(m.jornada),
+    mapa: () => telaMapa(m.jornada),
     agora: () => `<div class="precisa">${MEDIDAS.map((k) => {
       const [v, p] = [Math.round(e[k]), PRECISA[k]];
       return `<button data-ir="${p.lugar}" class="${v < 30 ? 'ruim' : v < 65 ? 'meio' : 'bom'}"><img src="${m.foto(k)}" alt=""><span><strong>${p.nome}</strong><em>${genero(v < 30 ? p.ruim : v < 65 ? p.meio : p.bom)}</em><i><u style="width:${Math.max(6, v)}%"></u></i></span></button>`;
@@ -42,14 +49,17 @@ export function telaPainel(m: Mundo, aba: Aba = 'agora'): void {
       const prox = FASES[f + 1];
       return `<div class="idades">${FASES.map((_, i) => `<div class="${i === f ? 'agora' : i > f ? 'falta' : ''}"><img src="${m.retratoFase(i)}" alt=""><strong>${m.nomeFase(i)}</strong><span>${i > f ? `Nível ${FASES[i].nivel}` : i === f ? 'Agora' : 'Já fui'}</span></div>`).join('')}</div>
         <p>${prox ? `Estou no nível ${m.nivel()}. Falta chegar no nível ${prox.nivel} para eu crescer de novo.` : `Já cresci tudo! Obrigad${o} por cuidar de mim.`}</p>
-        <div class="balanca"><i style="left:${50 + e.peso * 44}%"></i></div><div class="pesos"><span>Magrinh${o}</span><span>No ponto</span><span>Gordinh${o}</span></div>
-        <p>${q > 0 ? 'Comi demais. Pega laranjas comigo no quintal para gastar!' : q < 0 ? 'Comi de menos. Me dá comidinha na cozinha!' : 'Meu peso está ótimo. Me dá comida só quando eu tiver fome!'}</p>`;
+        <div class="balanca"><i style="left:${3 + energia(e) * 0.94}%"></i></div><div class="pesos"><span>Pouquinha</span><span>Minha energia</span><span>Muita</span></div>
+        <p>${q > 0 ? 'Vamos nos mexer? Na academia da praça eu ganho energia!' : q < 0 ? 'Uma comidinha gostosa na cozinha me dá energia!' : 'Estou com muita energia! Me dá comida só quando eu tiver fome!'}</p>`;
     },
   };
   j.className = 'on';
-  j.innerHTML = `<div class="cartao cresce"><button class="redondo fechar" aria-label="Fechar">${I.fechar}</button><h2>Como eu estou</h2><div class="abas" role="tablist">${ABAS.map(([a, n]) => `<button role="tab" data-aba="${a}" aria-selected="${a === aba}">${n}</button>`).join('')}</div>${corpo[aba]()}</div>`;
+  j.innerHTML = `<div class="cartao cresce"><button class="redondo fechar" aria-label="Fechar">${I.fechar}</button><h2>${ABAS.find(([a]) => a === aba)![1]}</h2><div class="abas desenho" role="tablist">${ABAS.map(([a, n, i]) => `<button role="tab" data-aba="${a}" aria-label="${n}" aria-selected="${a === aba}"><img src="${i ? m.jornada.foto(i) : m.retratoFase(0)}" alt=""></button>`).join('')}</div>${corpo[aba]()}</div>`;
   j.querySelector<HTMLElement>('.fechar')!.onclick = m.fecha;
   j.querySelectorAll<HTMLElement>('[data-aba]').forEach((b) => { b.onclick = () => { m.toque(); telaPainel(m, b.dataset.aba as Aba); }; });
+  j.querySelectorAll<HTMLElement>('[data-pega]').forEach((b) => { b.onclick = () => m.pega(b.dataset.pega!); });
+  const mapa = j.querySelector<HTMLElement>('.mapa'), aqui = j.querySelector<HTMLElement>('.passo.aqui');
+  if (mapa && aqui) mapa.scrollTop = aqui.offsetTop - mapa.clientHeight / 2 + 40;
   j.querySelectorAll<HTMLElement>('[data-ir]').forEach((b) => { b.onclick = () => { m.fecha(); m.vai(b.dataset.ir as Lugar); }; });
   j.querySelectorAll<HTMLElement>('[data-sente]').forEach((b) => { b.onclick = () => { m.fecha(); m.sente(b.dataset.sente as Emocao); }; });
 }
