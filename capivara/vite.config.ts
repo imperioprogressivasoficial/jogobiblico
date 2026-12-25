@@ -4,6 +4,7 @@ import { gzipSync } from 'node:zlib';
 import { defineConfig, type Plugin } from 'vite';
 import pacote from './package.json' with { type: 'json' };
 import { SERVIDOR } from './src/dupla/endereco.ts';
+import { aperta as encolhe } from './src/leve/aperto.ts';
 
 /** O jogo em dupla só fala com o servidor dele: o endereço inteiro, sem asterisco. Sem servidor, nada de fora é liberado. */
 if (SERVIDOR && !/^wss:\/\/[a-z0-9-]+(\.[a-z0-9-]+)+(:\d{1,5})?(\/[\w-]+)+$/.test(SERVIDOR)) throw new Error('Em src/dupla/endereco.ts, SERVIDOR precisa ser um endereço exato, como wss://site.com/capivara-dupla');
@@ -27,6 +28,8 @@ const aperta: Plugin = {
       if (certo !== js) writeFileSync(`dist/assets/${f}`, certo);
     }
     for (const d of ['dist/modelos', 'dist/assets']) for (const f of readdirSync(d)) if (/\.(glb|bin|js)$/.test(f)) writeFileSync(`${d}/${f}.z`, gzipSync(readFileSync(`${d}/${f}`), { level: 9 }));
+    // os modelos ainda ganham uma versão bem menor (.y); o .z continua para quem estiver com a página antiga aberta
+    for (const f of readdirSync('dist/modelos')) if (/\.(glb|bin)$/.test(f)) { const m = encolhe(readFileSync(`dist/modelos/${f}`)); if (m) writeFileSync(`dist/modelos/${f}.y`, gzipSync(m, { level: 9 })); }
     const p = 'dist/index.html';
     writeFileSync(p, readFileSync(p, 'utf8').replace(/<script type="module" crossorigin src="([^"]+)"><\/script>/, (_, js) => `<script type="module">
       const js = new URL('${js}', location.href).href;

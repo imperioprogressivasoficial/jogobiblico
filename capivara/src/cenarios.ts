@@ -1,9 +1,9 @@
 import * as THREE from 'three';
 import { baixa } from './baixa';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import { CaixaRedonda as RoundedBoxGeometry } from './leve/caixa';
 
-import { casaPadrao, PAREDES } from './dados';
+import { casaPadrao, PAREDES, type Casa } from './dados';
 import { novaParede } from './casinha/cores';
 import { roupaFesta } from './festas/festas';
 import { parque } from './parque/lugar';
@@ -12,6 +12,7 @@ import { shopping, type Salao } from './shopping/lugar';
 import { praia } from './praia/lugar';
 import * as Vila from './vila';
 import { atelieDentro } from './atelie-lugar';
+import { depois } from './leve/aos-poucos';
 
 export type Lugar = 'cozinha' | 'banho' | 'quarto' | 'quintal' | 'vila' | 'igreja' | 'escola' | 'mercado' | 'parque' | 'academia' | 'atelie' | 'praia' | 'shopping';
 export const LUGARES: Lugar[] = ['cozinha', 'banho', 'quarto', 'quintal', 'vila', 'igreja', 'escola', 'mercado', 'parque', 'academia', 'atelie', 'praia', 'shopping'];
@@ -204,7 +205,7 @@ export function sala(parede: THREE.Texture, chao: THREE.Texture, rodape: number)
   return g;
 }
 
-export interface Cenario { grupo: THREE.Group; ceu: number; anima?: (t: number) => void }
+export interface Cenario { grupo: THREE.Group; ceu: number; anima?: (t: number) => void; /** Monta o recheio, só na primeira visita. */ enche?(): void }
 
 /** A parede da cozinha acompanha a cor da casa. */
 export function pintaCozinha(c: Cenario, parede: string): void {
@@ -267,20 +268,23 @@ export function montar(): Record<Lugar, Cenario> & { vila: ReturnType<typeof Vil
     if (Math.abs(x) < 2.6 && z > -1.7) continue;
     poe(['clover', 'flower_a', 'clover', 'flower_b', 'grass_b'][i % 5], [0.22, 0.17, 0.26, 0.16, 0.15][i % 5], x, z, i + 200);
   }
+  let minha = casaPadrao();
+  const vila = depois(() => Vila.vila(minha), { trocaCasa: (c: Casa) => { minha = c; }, soCasa: () => {} });
   return {
     cozinha: { grupo: coz, ceu: 0xf7bd55 },
     banho: { grupo: ban, ceu: 0x48b7c2, anima: (t) => boia.forEach((o, i) => { o.position.y = 0.68 + Math.sin(t * 1.6 + i * 2) * 0.03; o.rotation.z = Math.sin(t * 1.1 + i) * 0.2; }) },
     quintal: { grupo: qui, ceu: 0x5bbcf2 },
     quarto: { grupo: qua, ceu: 0x6276d6 },
-    vila: Vila.vila(casaPadrao()),
-    igreja: Vila.igreja(),
-    escola: Vila.escola(),
-    mercado: Vila.mercado(),
-    atelie: atelieDentro(),
-    parque: parque(),
-    academia: academia(),
+    // da rua para fora, cada lugar só é montado na primeira visita (`vai` chama `enche`)
+    vila,
+    igreja: depois(Vila.igreja),
+    escola: depois(Vila.escola),
+    mercado: depois(Vila.mercado),
+    atelie: depois(atelieDentro),
+    parque: depois(parque),
+    academia: depois(academia),
     shopping: shopping(),
-    praia: praia(),
+    praia: depois(praia),
   };
 }
 

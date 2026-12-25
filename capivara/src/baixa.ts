@@ -1,4 +1,6 @@
-/** Baixa os arquivos do jogo. Na internet vem a versão apertada (.z, metade do tamanho); no app vem o arquivo normal. */
+import { solta } from './leve/aperto';
+
+/** Baixa os arquivos do jogo. Na internet vem a versão apertada (.y ou .z, menos da metade do tamanho); no app vem o arquivo normal. */
 const NA_WEB = 'DecompressionStream' in window && !location.hostname.startsWith('appassets.');
 const partes = new Map<string, number>();
 let avisa: (q: number) => void = () => {};
@@ -27,7 +29,8 @@ async function pega(url: string, id: string, aperta: boolean): Promise<ArrayBuff
 export async function baixa(url: string): Promise<ArrayBuffer> {
   conta(url, 0);
   let b: ArrayBuffer | null = null;
-  if (NA_WEB) b = await pega(`${url}.z`, url, true).catch(() => null);
+  if (NA_WEB && !/(cor_\w+|povo)\.bin$/.test(url)) b = await pega(`${url}.y`, url, true).then(solta).catch(() => null);
+  if (NA_WEB && !b) b = await pega(`${url}.z`, url, true).catch(() => null);
   // sinal fraco: tenta de novo antes de desistir
   for (let i = 0; !b; i++) {
     try { b = await pega(url, url, false); } catch (e) { if (i === 3) throw e; await new Promise((r) => setTimeout(r, 600 * (i + 1))); }

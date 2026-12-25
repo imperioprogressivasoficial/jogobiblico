@@ -3,7 +3,7 @@ import './moeda.css';
 /** A moeda de ouro (modelo em ferramentas/moeda.py) usada no contador, nos preços e nos prêmios. */
 export const MOEDA = '<img class="moedinha" src="./arte/moeda.webp" alt="" draggable="false">';
 
-new Image().src = './arte/moeda-giro.webp'; // já deixa o giro carregado
+setTimeout(() => { new Image().src = './arte/moeda-giro.webp'; }, 3500); // já deixa o giro carregado, mas sem disputar a abertura com os modelos
 const mola = 'cubic-bezier(.3,1.7,.5,1)';
 let [vista, alvo, voando] = [0, 0, 0];
 const texto = (n: number) => { const b = document.querySelector('#moedas'); if (b) b.textContent = String(n); };

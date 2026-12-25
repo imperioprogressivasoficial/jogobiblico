@@ -113,6 +113,7 @@ interface Fundo { parede?: THREE.Texture | null; piso?: THREE.Texture | null; pa
 const material = (g: THREE.Group, i: number) => (g.children[i] as THREE.Mesh).material as THREE.MeshStandardMaterial;
 /** Quem manda na parede: o papel da criança (tingido pelo clima), depois o clima, depois a de sempre. */
 export function mostraParede(g: THREE.Group): void {
+  if (!g.children.length) return; // lugar que ela ainda não visitou
   const [m, u] = [material(g, 0), g.userData as Fundo];
   if (u.parede === undefined) u.parede = m.map;
   m.map = u.papel ?? u.clima?.map ?? u.parede;

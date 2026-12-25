@@ -1,5 +1,6 @@
 /** O quintal dos joguinhos: céu, morros, árvores, cerca e a casinha dela ao fundo. É montado uma vez e serve para todos. */
 import * as THREE from 'three';
+import { descarrega } from '../leve/aos-poucos';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { modelo } from '../cenarios';
 import type { Casa } from '../dados';
@@ -93,10 +94,11 @@ export function terreiro(): Terreiro {
     if (Math.abs(x) < 3 && z > -4.4) continue;
     poe(['clover', 'flower_a', 'clover', 'flower_b', 'grass_b'][i % 5], [0.24, 0.17, 0.27, 0.16, 0.15][i % 5], x, z, i + 200);
   }
+  let era = '';
   feito = {
     grupo: g,
     passo: (t) => nuvens.forEach((q, i) => { q.position.x += Math.cos(t * 0.05 + i) * 0.002; }),
-    casa: (k) => { lar.clear(); lar.add(casa(k)); },
+    casa: (k) => { if (era === (era = JSON.stringify(k))) return; descarrega(lar); lar.clear(); lar.add(casa(k)); },
   };
   return feito;
 }

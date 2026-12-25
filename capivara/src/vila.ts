@@ -1,6 +1,6 @@
 /** A cidade: prédios, casa da capivara, veículos e o lado de dentro da igreja, da escola e do mercado. */
 import * as THREE from 'three';
-import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import { CaixaRedonda as RoundedBoxGeometry } from './leve/caixa';
 import { atelieFora, varal } from './atelie-lugar';
 import { azulejo, desenho, janela, listras, modelo, sala, tacos, type Cenario } from './cenarios';
 import { terreno, tomJanela, tomPorta } from './casinha/fora';

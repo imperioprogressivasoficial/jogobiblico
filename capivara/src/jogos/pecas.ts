@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { sombreia } from '../cenarios';
+import { economia } from '../festas/obra';
 import { mat } from './terreiro';
 
 const acaso = (a: number, b: number) => a + Math.random() * (b - a);
@@ -10,7 +11,7 @@ const v3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 /** Folhas de verdade, uma por uma, em volta de bolas de galho. */
 export function copa(bolas: [number, number, number, number][], porBola: number, tons = [0x3f8a2c, 0x56a335, 0x74bb43, 0x2f7526], folha = 0.3, simples = false, miolo = 0x2c6a22): THREE.Group {
   const g = new THREE.Group();
-  const geo = new THREE.PlaneGeometry(1, 0.5, simples ? 3 : 5, 2);
+  const geo = new THREE.PlaneGeometry(1, 0.5, (simples ? 3 : 5) - (economia.leve ? (simples ? 1 : 2) : 0), 2);
   const p = geo.getAttribute('position');
   for (let i = 0; i < p.count; i++) {
     const u = p.getX(i) + 0.5;
@@ -27,6 +28,7 @@ export function copa(bolas: [number, number, number, number][], porBola: number,
   for (const [x, y, z, r] of bolas) {
     const dentro = new THREE.Mesh(new THREE.SphereGeometry(r * (simples ? 0.74 : 0.86), 18, 14), mat(miolo, 1));
     dentro.position.set(x, y, z);
+    dentro.castShadow = economia.leve;
     g.add(dentro);
     for (let i = 0; i < porBola; i++, k++) {
       // espalha por igual na bola
@@ -43,7 +45,8 @@ export function copa(bolas: [number, number, number, number][], porBola: number,
       m.setColorAt(k, cor.set(tons[Math.floor(Math.random() * tons.length)]).offsetHSL(0, 0, acaso(-0.03, 0.03) + n.y * 0.03));
     }
   }
-  m.castShadow = m.receiveShadow = true;
+  // no aparelho simples a sombra vem do miolo da copa, que tem quase o mesmo contorno e pesa cem vezes menos
+  m.castShadow = !economia.leve; m.receiveShadow = true;
   g.add(m);
   return g;
 }
@@ -82,7 +85,7 @@ export function cesta(raio = 0.47, alto = 0.4): THREE.Group {
   };
   const aro = (r: number, y: number, tubo: number, onda: number, vezes: number, fase: number, c: number, k = 0) => {
     const pts = Array.from({ length: 96 }, (_, i) => { const a = (i / 96) * Math.PI * 2; const q = r + Math.sin(a * vezes + fase) * onda; return v3(Math.cos(a) * q, y + Math.cos(a * vezes + fase) * onda * 0.3, Math.sin(a) * q); });
-    pinta(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, true), 192, tubo, 7, true), c, k);
+    pinta(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, true), economia.leve ? 96 : 192, tubo, economia.leve ? 4 : 7, true), c, k);
   };
   const raioEm = (u: number) => raio * (0.74 + 0.26 * Math.sin(u * 1.57));
   for (let i = 0; i < aros; i++) { const u = (i + 0.5) / aros; aro(raioEm(u), -alto + u * alto, alto / aros / 1.72, 0.016, 12, i % 2 ? Math.PI : 0, i % 2 ? 0xd9a35a : 0xc98d45, (i / aros) * 0.03); }
@@ -92,7 +95,7 @@ export function cesta(raio = 0.47, alto = 0.4): THREE.Group {
   }
   aro(raio * 1.01, 0.01, 0.034, 0.018, 16, 0, 0xe2b069); aro(raio * 1.01, 0.01, 0.034, 0.018, 16, Math.PI, 0xcc9048);
   pinta(new THREE.CylinderGeometry(raioEm(0.05), raioEm(0) * 0.96, 0.05, 40).translate(0, -alto + 0.02, 0), 0xa86f33);
-  const m = new THREE.Mesh(mergeGeometries(partes.map((b) => (b.index ? b.toNonIndexed() : b)).map((b) => { b.deleteAttribute('uv'); return b; })), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.82 }));
+  const m = new THREE.Mesh(mergeGeometries(partes.map((b) => { b.deleteAttribute('uv'); return b; })), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.82 }));
   m.castShadow = m.receiveShadow = true;
   g.add(m);
   return g;

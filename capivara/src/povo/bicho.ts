@@ -99,7 +99,7 @@ let dados: { buf: ArrayBuffer; h: Record<string, Ficha>; o: number } | null = nu
 let vindo: Promise<void> | null = null;
 /** Busca os moradores (um arquivo só, 300 KB na internet). */
 export function buscaPovo(): Promise<void> {
-  return (vindo ??= baixa('./modelos/povo.bin').then((buf) => { const n = new DataView(buf).getUint32(0, true); dados = { buf, h: JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n))), o: 4 + n }; }));
+  return (vindo ??= baixa('./modelos/povo.bin').then((buf) => { const n = new DataView(buf).getUint32(0, true); dados = { buf, h: JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n))), o: 4 + n }; }).catch((e) => { vindo = null; throw e; }));
 }
 
 /** Prende uma peça num osso só e deixa os atributos do jeito do desenho das peças. */
