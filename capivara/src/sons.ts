@@ -53,6 +53,8 @@ export const SONS = {
   certo: [['kal', 0.45, [7, 12], 0, 0.09], ['gloc', 0.22, [12], 0.09]], errado: [['toc', 0.5, 0.85], ['kal', 0.26, [4, 2], 0.05, 0.13]], giz: [['giz', 0.7]],
   // a dica que aparece, as estrelinhas do fim da aula, subir um degrau, e a idade na entrada
   dica: [['gloc', 0.15, [4, 7], 0.3, 0.12]], estrelinha: [['kal', 0.4, [0]], ['gloc', 0.16, [0], 0.02], ['estrelas', 0.22, 1.1]], avanca: [['kal', 0.45, [0, 4, 7, 12, 16], 0, 0.08], ['estrelas', 0.45, 1, 0.35]], numero: [['pop2', 0.55, 1.1], ['kal', 0.32, [0]]],
+  // o capacete e o cinto: o paninho e o clique da fivela
+  afivela: [['pano1', 0.5], ['chave', 0.8, 1.12, 0.24]],
   magia: [['estrelas', 0.5, 1.08], ['caixinha', 0.2, [0, 7, 12], 0, 0.09]], splash: [['agua2', 0.55, 1.1]],
   // natureza, amigos e portas
   passarinho: [[PASSARO, 0.8]], ovelha: [['ovelha', 0.7]], coelho: [['coelho', 0.8]], leao: [['leao', 0.7]], jumento: [['jumento', 0.65]],
@@ -119,7 +121,7 @@ export const NA_HORA = /_(num|praia_n)\d+$/;
 /** Comentário solto: se alguém está dizendo uma coisa importante, nem o toque faz ele entrar no meio. */
 export const SOLTA = /_(carinho\d|papo\d|comeu\d|sabao|danca|tonta|a|b)$/;
 /** Ensina a brincar, conta história, ora ou comemora: passa na frente das outras falas e espera a vez se precisar. */
-export const IMPORTANTE = /_(tut_.+|h\d|j_(?!ops|quica|nham|desculpa|atchim|embalo|vem).+|[a-z]{2}_licao|(ov|co|le|ju|jo)\d|oracao|oracaozinha|respira\d|calma\d|nivel|cresci\d|amigo|nasceu|recorde|fim|lista|cantar|conta|letra|esc_.+|qualnome|idade|escolhe|cor|batiza|nome|f_.+|at_.+|praia_(?!volta|pulo|molhou).+|(parque|academia)_.+|fe_.+|noel2?|ho|presente|bomdia|boanoite|m_adota)$/;
+export const IMPORTANTE = /_(tut_.+|h\d|j_(?!ops|quica|nham|desculpa|atchim|embalo|vem).+|[a-z]{2}_licao|(ov|co|le|ju|jo)\d|oracao|oracaozinha|respira\d|calma\d|ed_(?!boa|bate2|pausa2).+|nivel|cresci\d|amigo|nasceu|recorde|fim|lista|cantar|conta|letra|esc_.+|qualnome|idade|escolhe|cor|batiza|nome|f_.+|at_.+|praia_(?!volta|pulo|molhou).+|(parque|academia)_.+|fe_.+|noel2?|ho|presente|bomdia|boanoite|m_adota)$/;
 /** Som de cada veículo andando: gravação, volume e afinação. */
 export const RODANDO: Record<string, [string, number, number]> = { bicicleta: ['corrente', 0.8, 1], moto: ['lambreta', 0.7, 1], carro: ['motor', 0.6, 1], van: ['motor', 0.65, 0.82], carrao: ['motor', 0.6, 0.92], corrida: ['turbo', 0.6, 1] };
 /** Notas que sobem a cada laranja seguida (combinam sempre, em qualquer ordem). */
