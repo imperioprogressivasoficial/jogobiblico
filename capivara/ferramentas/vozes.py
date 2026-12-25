@@ -9,15 +9,17 @@ F = json.load(open(R + '/src/falas.json')); F['capim'] = {**F['capi'], **F['capi
 T = json.load(open(A + '/vozes-ref/textos.json'))
 cod = lambda t: hashlib.md5(t.encode()).hexdigest()[:8]
 modo = sys.argv[1]
+ANTES = os.environ.get('ANTES', '').split(',')  # falas que passam na frente da fila
+SO = os.environ.get('SO')  # grava só essas
 if modo == 'grava':
     import torch, soundfile as sf
     from qwen_tts import Qwen3TTSModel
     torch.set_num_threads(int(os.environ.get('FIOS', 3)))
     m = Qwen3TTSModel.from_pretrained(sys.argv[2], device_map='cpu', dtype=torch.bfloat16)
     B = sys.argv[3]; sem = int(sys.argv[5]) if len(sys.argv) > 5 else 1
-    for q in (sys.argv[4].split(',') if len(sys.argv) > 4 else F):
+    for q in (sys.argv[4].split(',') if len(sys.argv) > 4 else [q for q in F if q in T]):
         voz = m.create_voice_clone_prompt(ref_audio=f'{A}/vozes-ref/{q}.flac', ref_text=T[q])
-        faltam = sorted([(k, t) for k, t in F[q].items() if not os.path.exists(f'{B}/{q}_{k}.{cod(t)}.wav')], key=lambda x: len(x[1]))
+        faltam = sorted([(k, t) for k, t in F[q].items() if (not SO or k in ANTES) and not os.path.exists(f'{B}/{q}_{k}.{cod(t)}.wav')], key=lambda x: (x[0] not in ANTES, len(x[1])))
         for i in range(0, len(faltam), 4):
             l = faltam[i:i + 4]; t0 = time.time(); torch.manual_seed(sem)
             w, sr = m.generate_voice_clone(text=[t for _, t in l], language=['Portuguese'] * len(l), voice_clone_prompt=voz * len(l), max_new_tokens=60 + 2 * max(len(t) for _, t in l))
@@ -34,7 +36,7 @@ if modo == 'confere':
             if b in bons or not os.path.exists(f): continue
             y, sr = librosa.load(f, sr=16000); s, _ = m.transcribe(y, beam_size=2, language='pt'); tx = ' '.join(x.text.strip() for x in s)
             igual = difflib.SequenceMatcher(None, n(tx), n(t)).ratio(); dur = len(y) / sr; f0 = librosa.pyin(y, fmin=80, fmax=900, sr=sr, frame_length=1024)[0]; tom = float(np.nanmedian(f0)) if np.any(~np.isnan(f0)) else 0
-            ok = igual >= .78 and .035 * len(t) < dur < 1.6 + .16 * len(t) and tom > 260
+            ok = igual >= .78 and .035 * len(t) < dur < 1.6 + .16 * len(t) and (tom > 260 or q == 'noel')
             print('ok ' if ok else 'RUIM', f'{q}_{k}', f'{igual:.2f} {dur:.1f}s tom {tom:.0f}', '' if ok else f'| {t} | {tx}', flush=True)
             if ok: bons.add(b); json.dump(sorted(bons), open(B + '/bons.json', 'w'))
             else: os.replace(f, f + '.ruim')

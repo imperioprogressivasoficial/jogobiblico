@@ -18,6 +18,7 @@ interface Mundo {
 }
 const PRECISA: Record<Medida, { nome: string; lugar: Lugar; bom: string; meio: string; ruim: string }> = {
   fome: { nome: 'Barriguinha', lugar: 'cozinha', bom: 'Cheinha', meio: 'Quero um lanche', ruim: 'Com fome' },
+  sede: { nome: 'Sede', lugar: 'cozinha', bom: 'Sem sede', meio: 'Um golinho vai bem', ruim: 'Com sede' },
   banho: { nome: 'Banho', lugar: 'banho', bom: 'Cheirosa', meio: 'Quase na hora', ruim: 'Preciso de banho' },
   alegria: { nome: 'Alegria', lugar: 'quintal', bom: 'Muito feliz', meio: 'Quero brincar', ruim: 'Sem graça' },
   sono: { nome: 'Descanso', lugar: 'quarto', bom: 'Descansada', meio: 'Um soninho vai bem', ruim: 'Com sono' },

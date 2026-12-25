@@ -70,7 +70,7 @@ export class Som {
     if ((this.tocando?.faixa ?? '') === quer) return;
     let b: AudioBuffer | null = null;
     if (quer) {
-      try { b = await c.decodeAudioData(await (await fetch(`./som/${quer}.mp3`)).arrayBuffer()); } catch { return; }
+      try { b = await c.decodeAudioData(await this.arquivo(`./som/${quer}.mp3`)); } catch { return; }
       if (vez !== this.pedido) return;
     }
     const velha = this.tocando;
@@ -119,6 +119,14 @@ export class Som {
     return c && this.tocando && this.desde >= 0 ? Math.max(0, c.currentTime - this.desde - (c.outputLatency || 0)) : -1;
   }
   /** Deixa as falas prontas na memória, para saírem na hora certa. */
+  private cedo = new Map<string, Promise<ArrayBuffer>>();
+  /** Começa a baixar antes de a criança tocar na tela (só depois do toque o celular deixa ter som). */
+  adianta(...urls: string[]): void { for (const u of urls) { const p = fetch(u).then((r) => r.arrayBuffer()); p.catch(() => this.cedo.delete(u)); this.cedo.set(u, p); } }
+  private arquivo(u: string): Promise<ArrayBuffer> {
+    const p = this.cedo.get(u);
+    this.cedo.delete(u);
+    return p ?? fetch(u).then((r) => r.arrayBuffer());
+  }
   prepara(...ids: string[]): Promise<unknown> { return this.ctx ? Promise.allSettled(ids.map((i) => this.busca(i))) : Promise.resolve(); }
 
   /** App fora da tela: para tudo. */
@@ -223,7 +231,7 @@ export class Som {
     let p = this.vozes.get(id);
     if (!p) {
       const c = this.ctx!;
-      p = fetch(`./voz/${id}.mp3`).then((r) => r.arrayBuffer()).then((b) => c.decodeAudioData(b));
+      p = this.arquivo(`./voz/${id}.mp3`).then((b) => c.decodeAudioData(b));
       p.catch(() => this.vozes.delete(id));
       this.vozes.set(id, p);
     }

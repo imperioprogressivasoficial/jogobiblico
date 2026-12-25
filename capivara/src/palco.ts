@@ -16,7 +16,7 @@ export interface Mesa {
   e: Estado; som: Som; capi: Capivara; cena: THREE.Scene; cam: THREE.PerspectiveCamera; sol: THREE.DirectionalLight; amigos: Capivara[]; turma: Map<string, Capivara>; fotos: Record<string, string>;
   medida: { l: number; a: number }; fala(id: string, quem: string, semBalao?: boolean): Promise<number>; solta(tipo: 'coracao' | 'brilho' | 'agua' | 'migalha', p: THREE.Vector3, tam: number, v: THREE.Vector3, vida: number, peso?: number): void;
   premio(xp: number, moedas?: number): void; alegra(q: number): void; coracoes(n: number): void; aviso(t: string): void; olhaDe(p: THREE.Vector3, a: THREE.Vector3, seg?: number): void;
-  esconde(ceu: number): void; vai(): void; onde(): string; livre(): boolean; cortina(troca: () => unknown, espera?: number): void; salva(): void; fechaJanela(): void; pinta(): void; leve(): boolean; volta(seg?: number): void; arte(id: string): string; ocupa(sim: boolean): void;
+  esconde(ceu: number): void; vai(): void; onde(): string; livre(): boolean; cortina(troca: () => unknown, espera?: number): void; salva(): void; fechaJanela(): void; pinta(): void; leve(): boolean; pelo(): number; volta(seg?: number): void; arte(id: string): string; ocupa(sim: boolean): void;
 }
 export const $ = <T extends HTMLElement>(q: string) => document.querySelector<T>(q)!;
 export const v3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -38,7 +38,7 @@ export function bicho(m: Mesa, voz: Voz): Promise<Capivara> {
   if (!p) {
     const especie = (voz === 'ovelha2' ? 'ovelha' : voz) as Especie;
     const c = new Capivara(especie);
-    p = c.carregar(`./modelos/${especie}.bin`).then(() => { if (voz === 'ovelha2') c.tinge(0xd9ab7c); if (m.leve()) c.aliviar(); return c; });
+    p = c.carregar(`./modelos/${especie}.bin`).then(() => { if (voz === 'ovelha2') c.tinge(0xd9ab7c); c.pelagem(m.pelo()); return c; });
     p.catch(() => extras.delete(voz));
     extras.set(voz, p);
   }
