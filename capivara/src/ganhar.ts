@@ -2,7 +2,7 @@
 import './ganhar.css';
 import { foto as fotoRoupa } from './foto';
 import { achaRoupa, daParte } from './catalogo';
-import { VEICULOS, nivel, type Estado, type Parte } from './dados';
+import { VEICULOS, fase, nivel, type Estado, type Parte } from './dados';
 import { BAUS, GRUPOS, abreBau, bauPronto, familia, fez, gruposFeitos, quanto, type Grupo } from './dinheiro';
 import { I } from './icones';
 import { aberta, programa } from './relogio';
@@ -18,6 +18,7 @@ const maior = (e: Estado) => e.idade > 0;
 /** `id` é o motivo da tabela de dinheiro.ts. */
 const LISTA: Record<Grupo, Atividade[]> = {
   cuidar: [
+    { id: 'mamou', nome: 'Tomar mamadeira', foto: './fotos/d_mama.webp', lugar: 'cozinha', toca: '#b-mama', tem: (e) => fase(e.xp) === 0 },
     { id: 'limpou', nome: 'Tomar banho', foto: arte('banho'), lugar: 'banho', toca: '[data-ferramenta=esponja]' },
     { id: 'escovou', nome: 'Escovar os dentes', foto: arte('escova'), lugar: 'banho', toca: '#b-escovar', ja: true, uma: true },
     { id: 'pet', nome: 'Cuidar do filhotinho', foto: '', toca: '#b-pet', lugar: 'cozinha', ja: true, uma: true, tem: (e) => !!e.mascote.lista.length },
@@ -59,7 +60,7 @@ const OUTROS: Record<string, [string, string]> = {
   missao: ['Missão', arte('m_estrela')], passo: ['Arrumando', './fotos/d_relogio.webp'], pronta: ['Toda arrumada', arte('m_brilho')], amigonovo: ['Amigo novo', arte('abraco')], emocao: ['Carinho', arte('alegria')], casa: ['Casinha', arte('vila')], leu: ['Leitura', './fe/biblia.webp'], conselho: ['Boa escolha', arte('m_estrela')],
   surpresa: ['Surpresa', arte('m_brilho')], oracao: ['Oração', arte('orar')], versos: ['Versículo', './fe/biblia.webp'], colheita: ['Colheita', './fe/arvore.webp'], festa: ['Presente', './fotos/r_festa_natal.webp'], bau: ['Baú do dia', './fotos/d_bau2.webp'],
 };
-const CURTO: Record<string, string> = { escola: 'Escola', limpou: 'Banho', escovou: 'Dentes', pet: 'Filhotinho', dormiu: 'Soninho', maquiou: 'Pintura', atelie: 'Costura', amigo: 'Ajuda', mercado: 'Compras', povo: 'Conversa', dupla: 'Dupla', jogo: 'Joguinho', brinquedo: 'Brinquedo', parque: 'Parquinho', sorvete: 'Sorvete', orou: 'Oração', historia: 'História', musica: 'Canto', gratidao: 'Gratidão', aula: 'Aula' };
+const CURTO: Record<string, string> = { escola: 'Escola', mamou: 'Mamadeira', limpou: 'Banho', escovou: 'Dentes', pet: 'Filhotinho', dormiu: 'Soninho', maquiou: 'Pintura', atelie: 'Costura', amigo: 'Ajuda', mercado: 'Compras', povo: 'Conversa', dupla: 'Dupla', jogo: 'Joguinho', brinquedo: 'Brinquedo', parque: 'Parquinho', sorvete: 'Sorvete', orou: 'Oração', historia: 'História', musica: 'Canto', gratidao: 'Gratidão', aula: 'Aula' };
 const ABA: Record<Grupo, string> = { cuidar: arte('alegria'), escola: './fotos/d_escola.webp', ajudar: arte('abraco'), brincar: arte('quintal'), fe: arte('orar') };
 
 export interface Banca {

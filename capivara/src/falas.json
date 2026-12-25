@@ -347,7 +347,16 @@
     "ar_farda": "Me ajuda a vestir a farda?",
     "ar_mochila": "Não posso esquecer a mochila!",
     "ar_pronta": "Estou pronta! Vamos para a escola!",
-    "ar_voltei": "Hoje eu aprendi um montão de coisas!"
+    "ar_voltei": "Hoje eu aprendi um montão de coisas!",
+    "tut_mama": "Que fome! Toca na minha mamadeira.",
+    "mm_leite": "Coloca o leitinho!",
+    "mm_tampa": "Agora a tampa.",
+    "mm_balanca": "Balança, balança!",
+    "mm_segura": "Segura na minha boquinha.",
+    "mm_fim": "Hum, que leitinho gostoso!",
+    "mm_cresce": "Essa é pra quando eu crescer! Agora é leitinho e frutinha amassada.",
+    "mm_tchau": "Eu cresci! Tchau, mamadeira, obrigada por tudo!",
+    "ar_mama": "Hora da mamadeira!"
   },
   "capim": {
     "comeu3": "Obrigado, Papai do Céu, pela comidinha!",
@@ -396,7 +405,8 @@
     "fe_or1": "Bom dia, Papai do Céu! Obrigado por mais um dia. Amém!",
     "fe_or2": "Papai do Céu, obrigado por esta comidinha gostosa. Amém!",
     "dupla_fruta": "Obrigado pela frutinha!",
-    "ar_pronta": "Estou pronto! Vamos para a escola!"
+    "ar_pronta": "Estou pronto! Vamos para a escola!",
+    "mm_tchau": "Eu cresci! Tchau, mamadeira, obrigado por tudo!"
   },
   "ovelha": {
     "oi": "Oi! Eu sou a Lãzinha!",

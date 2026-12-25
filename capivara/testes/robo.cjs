@@ -29,6 +29,7 @@ function robo(R, minutos, semente = 1, jeito = 'crianca', dias = 30) {
         if (m.fome < 40 || (seguidas && m.fome < 72)) {
           // come a frutinha que o dinheiro paga; sem dinheiro, a alface é de graça
           seguidas = 1; passa(8);
+          if (R.bebe(e)) { passa(42); m.fome = Math.min(100, m.fome + 34); m.sede = Math.min(100, m.sede + 14); soma(R.mama(e)); sobe(3); continue; }
           const f = R.comida(e, sorte);
           if (e.moedas >= f.preco) { e.moedas -= f.preco; comida += f.preco; m.fome = Math.min(100, m.fome + f.fome); } else { log.fomeSemMoeda++; m.fome = Math.min(100, m.fome + 10); }
           sobe(3); R.viu(e, f.id); continue;
@@ -93,6 +94,7 @@ function regras(D) {
     // um dia novo de verdade: o caderninho do dia zera sozinho, como no jogo
     novoDia: (e) => { e.hoje = { dia: '', feitos: [] }; D.hoje(e); e.missoes = 0; e.escolas = 0; },
     // o relógio do jogo é o de verdade (relogio.ts): cada visita começa de manhã, a noite espera ela dormir
+    bebe: (e) => D.fase(e.xp) === 0, mama: (e) => D.paga(e, 'mamou'),
     chegou: (e) => D.relogio.abriu(e, 8),
     passa: (e, seg) => D.relogio.anda(e, seg),
     hora: (e) => {

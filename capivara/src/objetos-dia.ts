@@ -1,6 +1,7 @@
 /** Os objetos 3D do dia da capibara que viram figura nas telas: o cofrinho de vidro e o baú. */
 import * as THREE from 'three';
 import { coracao, estrela, Obra } from './festas/obra';
+import { mamadeira, papinha, PAPINHAS } from './mamadeira';
 import { escolaFora } from './vila';
 
 const OURO = 0xffc02e;
@@ -78,4 +79,4 @@ export function despertador(): THREE.Group {
   return o.fecha();
 }
 /** As figuras: nome, objeto, quanto ele vira de lado e quanto olha de cima (testes/fotos.cjs grava). */
-export const retratosDia = (): [string, THREE.Object3D, number, number?][] => [['d_relogio', despertador(), 0, 0], ['d_cofre', cofrinho(), 0], ['d_bau', bau(false), -0.5], ['d_bau2', bau(true), -0.5], ['d_escola', escolaFora(), -0.35]];
+export const retratosDia = (): [string, THREE.Object3D, number, number?][] => [['d_relogio', despertador(), 0, 0], ['d_cofre', cofrinho(), 0], ['d_bau', bau(false), -0.5], ['d_bau2', bau(true), -0.5], ['d_escola', escolaFora(), -0.35], ['d_mama', mamadeira(), 0.3, 0.12], ['d_mama_laco', mamadeira(true), 0.12, 0.12], ...PAPINHAS.map((p): [string, THREE.Object3D, number, number] => [`d_papa_${p}`, papinha(p), 0, 0.62])];

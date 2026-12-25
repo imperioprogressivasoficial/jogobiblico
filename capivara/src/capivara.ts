@@ -52,6 +52,8 @@ export class Capivara {
   joelhos = false;
   /** O sentimento que aparece no corpo e no rosto. */
   sente: '' | 'medo' | 'raiva' | 'tristeza' = '';
+  /** As bochechas enchem (até 1) e chupam (abaixo de 0) enquanto o bebê mama. */
+  bochecha = 0;
   /** Enche o peito de ar (0 a 1), no exercício de respirar. */
   respiro = 0;
   /** Bem quietinha, olhando para a frente, enquanto a criança passa a maquiagem. */
@@ -81,7 +83,7 @@ export class Capivara {
   private esq!: THREE.Skeleton;
 
   private ossos: THREE.Bone[] = [];
-  private uni = { uSujo: { value: 0 }, uMolhado: { value: 0 }, uPelo: { value: 0.05 }, uFio: { value: 78 }, uVeste: { value: 0 }, uPeso: { value: 0 }, uEnjoo: { value: 0 }, uCorte: { value: new THREE.Vector4(0.27, 0.33, 0, 0) }, uGola: { value: new THREE.Vector3(0.02, 0.3, 1) }, uCobre: { value: new THREE.Vector4(9, 0, 0, 0) }, uMaq: { value: null as THREE.Texture | null }, uMaqL: { value: 0 } };
+  private uni = { uSujo: { value: 0 }, uMolhado: { value: 0 }, uPelo: { value: 0.05 }, uFio: { value: 78 }, uVeste: { value: 0 }, uPeso: { value: 0 }, uBoch: { value: 0 }, uEnjoo: { value: 0 }, uCorte: { value: new THREE.Vector4(0.27, 0.33, 0, 0) }, uGola: { value: new THREE.Vector3(0.02, 0.3, 1) }, uCobre: { value: new THREE.Vector4(9, 0, 0, 0) }, uMaq: { value: null as THREE.Texture | null }, uMaqL: { value: 0 } };
   private parada!: THREE.Mesh;
   private labios!: THREE.Mesh;
   private olhos: THREE.Group[] = [];
@@ -223,7 +225,7 @@ export class Capivara {
     m.onBeforeCompile = (s) => {
       Object.assign(s.uniforms, uni, { uL: { value: u } });
       s.vertexShader = s.vertexShader
-        .replace('#include <common>', '#include <common>\nattribute float aPelo; attribute vec3 aZona; uniform float uL, uMolhado, uPelo, uVeste, uPeso; uniform vec4 uCobre; varying vec3 vRep; varying float vPelo;' + PANO + CORPO)
+        .replace('#include <common>', '#include <common>\nattribute float aPelo; attribute vec3 aZona; uniform float uL, uMolhado, uPelo, uVeste, uPeso, uBoch; uniform vec4 uCobre; varying vec3 vRep; varying float vPelo;' + PANO + CORPO)
         .replace(
           '#include <begin_vertex>',
           `#include <begin_vertex>
@@ -233,7 +235,7 @@ export class Capivara {
           float topete = uCobre.z * step(0.9, aZona.y) * smoothstep(1.83, 1.87, position.y) * step(abs(position.x), 0.24);
           float comp = uPelo * aPelo * mix(1.0, 0.35, uMolhado) * (1.0 - max(max(pata, topete), uVeste * step(0.0, panoD(position, aZona))));
           transformed.y = mix(transformed.y, min(transformed.y, 1.84), topete);
-          transformed += gordo(position, aZona, uPeso) + normal * (uL * comp - 0.03 * pata - 0.022 * uCobre.y * smoothstep(0.3, 0.6, aZona.z)) + vec3(0.0, -0.55, 0.12) * (uL * uL * comp);`,
+          transformed += gordo(position, aZona, uPeso) + uBoch * aZona.y * exp(-(position.y - 1.2) * (position.y - 1.2) / 0.0256) * smoothstep(0.1, 0.42, abs(position.x)) * vec3(sign(position.x) * 0.085, 0.0, 0.05) + normal * (uL * comp - 0.03 * pata - 0.022 * uCobre.y * smoothstep(0.3, 0.6, aZona.z)) + vec3(0.0, -0.55, 0.12) * (uL * uL * comp);`,
         );
       s.fragmentShader = s.fragmentShader
         .replace(
@@ -557,6 +559,7 @@ export class Capivara {
     corpo.position.z = this.assento.z;
     cabeca.scale.setScalar(cab);
     // a barriga respira, e balança quando ela anda, pula ou ronca de fome
+    this.uni.uBoch.value = this.bochecha;
     this.uni.uPeso.value = w + m.ar + this.respiro * 0.32 + Math.sin(t * 26) * Math.min(1, this.treme * 3) * 0.16 + Math.max(0, w) * (Math.sin(t * 19) * f.andando * 0.12 + Math.sin(t * 25) * Math.min(1, m.altura * 4) * 0.2);
     [brE, brD].forEach((b, i) => { b.scale.setScalar(membro * (1 + w * 0.1)); b.position.x = (i ? -1 : 1) * (this.pivos[4][0] + w * 0.07); });
     [peE, peD].forEach((b) => b.scale.setScalar(1 + w * 0.08));

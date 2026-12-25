@@ -47,6 +47,6 @@ const aperta: Plugin = {
 const vozes = createHash('sha256');
 const gravadas = readdirSync('public/voz').sort();
 for (const f of gravadas) vozes.update(f).update(readFileSync(`public/voz/${f}`));
-/** As falas que ainda não foram gravadas: ficam só no balão, e o jogo nem procura o som delas. */
-const mudas = Object.entries(JSON.parse(readFileSync('src/falas.json', 'utf8')) as Record<string, Record<string, unknown>>).flatMap(([quem, l]) => Object.keys(l).map((id) => `${quem}_${id}`)).filter((id) => !gravadas.includes(`${id}.mp3`));
+/** As falas que ainda não foram gravadas (o menino, `capim`, também fala tudo o que é da `capi`): ficam só no balão, e o jogo nem procura o som delas. */
+const mudas = Object.entries(JSON.parse(readFileSync('src/falas.json', 'utf8')) as Record<string, Record<string, unknown>>).flatMap(([quem, l]) => Object.keys(l).flatMap((id) => (quem === 'capi' ? [`capi_${id}`, `capim_${id}`] : [`${quem}_${id}`]))).filter((id) => !gravadas.includes(`${id}.mp3`));
 export default defineConfig({ base: './', plugins: [aperta], define: { __VERSAO__: JSON.stringify(pacote.version), __VOZES__: JSON.stringify(vozes.digest('hex').slice(0, 8)), __MUDAS__: JSON.stringify(mudas) }, build: { chunkSizeWarningLimit: 900 } });

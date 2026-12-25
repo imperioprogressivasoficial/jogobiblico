@@ -14,7 +14,7 @@ interface Licao {
 }
 export const LICOES: Licao[] = [
   { mostra: 'ela', fala: 'tut_oi', ate: 'carinho', lugar: 'cozinha' },
-  { mostra: '[data-comida=laranja]', fala: 'tut_comer', ate: 'comeu', lugar: 'cozinha', arrasta: true, espera: 1.6 },
+  { mostra: '#b-mama', fala: 'tut_mama', ate: 'mamou', lugar: 'cozinha', espera: 1.6 },
   { mostra: '[data-comida=agua]', fala: 'tut_beber', ate: 'bebeu', lugar: 'cozinha', arrasta: true, espera: 3.4 },
   { mostra: '[data-lugar=banho]', fala: 'tut_banho', ate: 'foi_banho', lugar: 'cozinha', espera: 4.2 },
   { mostra: '[data-ferramenta=esponja]', fala: 'tut_esponja', ate: 'ensaboou', lugar: 'banho', arrasta: true },

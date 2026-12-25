@@ -13,7 +13,7 @@ import { I } from './icones';
 import type { Lugar } from './cenarios';
 import type { Som } from './som';
 
-type Id = 'banho' | 'dentes' | 'cafe' | 'mama' | 'farda' | 'mochila';
+type Id = 'banho' | 'dentes' | 'cafe' | 'farda' | 'mochila';
 interface Passo { id: Id; nome: string; foto: string; fala: string; rumo: Rumo }
 export interface Quarto {
   e: Estado; som: Som; bebe(): boolean; fala(id: string): unknown; onde(): Lugar;
@@ -54,7 +54,8 @@ export class Arrumar {
     if (e.banho < 70) l.push({ id: 'banho', nome: 'Banho', foto: arte('banho'), fala: 'ar_banho', rumo: { lugar: 'banho', toca: '[data-ferramenta=esponja]' } });
     // bebê não escova sozinho: o caminho dele é mais curto
     if (!bebe && !doDia(e).viu?.includes(`dentes_${e.rel.d}`)) l.push({ id: 'dentes', nome: 'Dentes', foto: arte('escova'), fala: 'ar_dentes', rumo: { lugar: 'banho', toca: '#b-escovar', ja: true } });
-    if (e.fome <= 88) l.push({ id: 'cafe', nome: 'Café', foto: arte('fome'), fala: 'ar_cafe', rumo: { lugar: 'cozinha', toca: `[data-comida=${e.moedas < 6 ? 'alface' : 'banana'}]` } });
+    if (e.fome <= 88 && bebe) l.push({ id: 'cafe', nome: 'Mamadeira', foto: './fotos/d_mama.webp', fala: 'ar_mama', rumo: { lugar: 'cozinha', toca: '#b-mama' } });
+    else if (e.fome <= 88) l.push({ id: 'cafe', nome: 'Café', foto: arte('fome'), fala: 'ar_cafe', rumo: { lugar: 'cozinha', toca: `[data-comida=${e.moedas < 6 ? 'alface' : 'banana'}]` } });
     l.push({ id: 'farda', nome: 'Farda', foto: `peca:${this.roupa}`, fala: 'ar_farda', rumo: { lugar: 'quarto', toca: '#b-farda' } });
     l.push({ id: 'mochila', nome: 'Mochila', foto: 'peca:mochila_escola', fala: 'ar_mochila', rumo: { lugar: 'quarto', toca: '#b-mochila' } });
     this.passos = l.map((x) => ({ ...x, feito: false }));
