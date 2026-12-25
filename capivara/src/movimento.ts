@@ -30,7 +30,7 @@ const onde = Object.fromEntries(JUNTAS.map((j, i) => [j, i * 3])) as Record<Junt
 const canal = Object.fromEntries(EXTRA.map((j, i) => [j, JUNTAS.length * 3 + i])) as Record<Extra, number>;
 
 /** Cabeça e tronco como ovos (centro e raios, a partir do osso de cada um): a mão escorrega por fora deles. */
-const CABECA = { c: new THREE.Vector3(0, 0.27, 0.08), r: new THREE.Vector3(0.62, 0.45, 0.62) };
+const CABECA = { c: new THREE.Vector3(0, 0.26, 0.08), r: new THREE.Vector3(0.63, 0.49, 0.65) };
 const TRONCO = { c: new THREE.Vector3(0, 0.14, 0), r: new THREE.Vector3(0.62, 0.6, 0.56) };
 const PALMA = new THREE.Vector3(0.249, -0.167, 0.132);
 const [M, DE, PARA] = [0, 1, 2].map(() => new THREE.Vector3());
