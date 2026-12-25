@@ -8,7 +8,7 @@ import { bola, chapa, cilindro, F, junta, mistura, poe, sup, torno, tubo, v3, ty
 /* O ateliê de costura: a casinha na rua, o lado de dentro e as ferramentas. */
 const { PI, sin, cos, abs } = Math;
 const mat = (color: number, roughness = 0.8) => new THREE.MeshStandardMaterial({ color, roughness });
-const CREME = mat(0xfff5e4), MADEIRA = mat(0xb87a45, 0.6), ESCURA = mat(0x7b4a2a, 0.65), OURO = metal('ouro', 0.3), PRATA = metal('prata', 0.28);
+const CREME = mat(0xfff5e4), MADEIRA = mat(0xb87a45, 0.6), ESCURA = mat(0x7b4a2a, 0.65), OURO = metal('ouro', 0.3), PRATA = metal('prata', 0.28), ACO = massa(0xd9dfe6, { met: 0.35, rug: 0.32 });
 const malha = (g: THREE.Object3D, geo: THREE.BufferGeometry, m: THREE.Material, sombra = true) => { const o = new THREE.Mesh(geo, m); o.castShadow = sombra; o.receiveShadow = true; g.add(o); return o; };
 const caixa = (w: number, h: number, d: number, p: P3, r = 0.04) => new RoundedBoxGeometry(w, h, d, 4, Math.min(r, w / 2.1, h / 2.1, d / 2.1)).translate(p[0], p[1] + h / 2, p[2]);
 const letreiro = (texto: string, w: number, h: number, cor: string) => new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ roughness: 0.7, transparent: true, map: desenho(512, Math.round((512 * h) / w), 1, 1, (c) => { const H = (512 * h) / w; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = `${H * 0.72}px "Lilita One"`; c.fillStyle = cor; c.fillText(texto, 256, H * 0.54, 486); }) }));
@@ -38,7 +38,7 @@ export function tesoura(): { obj: THREE.Group; abre(a: number): void } {
   const obj = new THREE.Group(); const cabo = massa('coral', { rug: 0.28 });
   const lado = (s: number) => {
     const g = new THREE.Group(); const f = new THREE.Shape(); f.moveTo(-0.035, -0.05); f.lineTo(0.035, -0.05); f.quadraticCurveTo(0.052, 0.12, 0.004, 0.36); f.quadraticCurveTo(-0.03, 0.3, -0.035, -0.05);
-    malha(g, poe(chapa(f, 0.022, 0.008), { e: [s, 1, 1], p: [0, 0, s * 0.012] }), PRATA);
+    malha(g, poe(chapa(f, 0.022, 0.008), { e: [s, 1, 1], p: [0, 0, s * 0.012] }), ACO);
     malha(g, junta([tubo([[0, -0.03, s * 0.012], [-s * 0.03, -0.1, 0], [-s * 0.075, -0.15, 0]], 0.026, { n: 16, achata: 0.8 }), poe(new THREE.TorusGeometry(0.078, 0.026, 14, 40), { e: [1, 1.24, 1], p: [-s * 0.10, -0.235, 0] })]), cabo);
     obj.add(g); return g;
   };

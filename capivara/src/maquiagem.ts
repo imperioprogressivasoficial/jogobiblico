@@ -196,4 +196,4 @@ export class Camarim {
   }
 }
 /** O botão que abre o camarim. */
-export const botaoMaquia = (foto: string): string => `<button class="acao rosa" id="b-maquia">${foto ? `<img src="${foto}" alt="">` : I.vida}<span>Maquiar</span></button>`;
+export const botaoMaquia = (foto: string): string => `<button class="item grande" id="b-maquia">${foto ? `<img src="${foto}" alt="">` : I.vida}<span>Maquiar</span></button>`;

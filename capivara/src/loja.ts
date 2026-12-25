@@ -17,7 +17,7 @@ interface Mundo {
 }
 /** Abas: a parte, o desenho (foto de uma peça), altura do foco e quanto do corpo aparece, e para que lado ela vira. */
 const ABAS: [Parte, string, string, number, number, number][] = [
-  ['cabeca', 'Chapéus e laços', 'lacao_c0', 1.7, 1.42, 0], ['rosto', 'Óculos', 'coracao_r0', 1.52, 1.12, 0], ['pescoco', 'Colares e gravatas', 'borboleta_p2', 1.12, 1.3, 0], ['corpo', 'Blusas e vestidos', 'camiseta_c0', 0.9, 1.7, 0], ['maos', 'Luvas', 'mitene_m1', 0.9, 1.6, 0], ['pes', 'Botas e sapatos', 'galocha_p1', 0.4, 1.0, 0], ['costas', 'Mochilas e asas', 'escolar_c0', 0.95, 1.8, Math.PI - 0.62],
+  ['cabeca', 'Chapéus e laços', 'lacao_c0', 1.7, 1.42, 0], ['rosto', 'Óculos', 'coracao_r0', 1.52, 1.12, 0], ['pescoco', 'Colares e gravatas', 'borboleta_p2', 1.12, 1.3, 0], ['corpo', 'Blusas e vestidos', 'camiseta_c0', 0.9, 1.7, 0], ['maos', 'Luvas', 'mitene_m1', 0.9, 1.6, 0], ['pes', 'Botas e sapatos', 'galocha_p1', 0.44, 1.25, 0], ['costas', 'Mochilas e asas', 'escolar_c0', 0.95, 1.8, Math.PI - 0.62],
 ];
 type Filtro = 'todos' | 'menina' | 'menino' | 'meus';
 const FILTROS: [Filtro, string, string][] = [['todos', 'Todos', './arte/i/loja.webp'], ['menina', 'Menina', 'lacao_c2'], ['menino', 'Menino', 'bone_c0'], ['meus', 'Meus', './arte/i/alegria.webp']];
@@ -110,7 +110,7 @@ export class Loja {
     if (!this.aberta) return;
     const { cam, capi } = this.m; const { l, a } = this.m.tela();
     const [, , , y, alto, lado] = ABAS.find((x) => x[0] === this.aba)!;
-    const painel = document.querySelector<HTMLElement>('.balcao')!.offsetTop; const topo = Math.min(76, a * 0.12); const livre = Math.max(110, painel - topo - (a > 640 ? 88 : 46)); // sobra lugar para o botão de comprar
+    const painel = document.querySelector<HTMLElement>('.balcao')!.offsetTop; const topo = Math.min(76, a * 0.12); const livre = Math.max(110, painel - topo - (a > 640 ? 100 : 52)); // sobra lugar para o botão de comprar
     const t = Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)); const k = 0.55 + 0.45 * capi.tamanho;
     const cabe = Math.max((alto * k * a) / livre, (1.75 * k * a) / l); const d = cabe / 2 / t;
     const yy = y * (this.aba === 'cabeca' || this.aba === 'rosto' ? 0.08 + 0.92 * capi.tamanho + (1 - capi.tamanho) * 0.35 : capi.tamanho);
