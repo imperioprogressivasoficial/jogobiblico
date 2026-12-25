@@ -5,7 +5,7 @@ import { economia, estrela, Obra, solta3D } from '../festas/obra';
 import { placa, veiculo, type Veiculo } from '../vila';
 import { Ator, puxa, suave } from './ator';
 import type { Dedo, Jogo, Palco, Partida } from './nucleo';
-import { dados, LUGARES, MEIA, Pista } from './pista';
+import { dados, LUGARES, MEIA, Pista, soltaPlacas } from './pista';
 import { terreiro } from './terreiro';
 
 const v3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -491,7 +491,7 @@ export class Kart implements Partida {
         if (c !== eu) c.c.atualizar(dt, 0);
         const lv = this.leves.get(c.id)!, costas = this.abriu > 0.75;
         lv.rosto(!costas);
-        lv.tosa(economia.leve ? (c === eu ? 2 : d < 5 && costas ? 2 : 1) : c === eu ? 4 : d < 8 ? 3 : 2);
+        lv.tosa(economia.leve ? (c === eu ? 2 : d < 3.4 && costas ? 2 : 1) : c === eu ? 4 : d < 8 ? 3 : 2);
       } else { ob.updateMatrix(); this.sombras.setMatrixAt(i, ob.matrix); }
       ob.scale.setScalar(1);
     });
@@ -601,9 +601,9 @@ export class Kart implements Partida {
     document.body.classList.remove('com-kart', 'no-podio');
     removeEventListener('keydown', this.tecla);
     for (const t in this.filas) this.filas[t as Tipo].i.dispose();
-    for (const o of this.moldes) solta3D(o);
+    for (const o of [...this.moldes, this.eu.carro.obj]) solta3D(o);
     for (const i of [this.sombras, this.fogo, this.podio?.papel]) if (i) { i.dispose(); i.geometry.dispose(); const mt = i.material as THREE.MeshBasicMaterial; mt.map?.dispose(); mt.dispose(); i.removeFromParent(); }
-    if (this.podio) solta3D(this.podio.g);
+    if (this.podio) { soltaPlacas(this.podio.g); solta3D(this.podio.g); }
     this.pista.solta();
   }
 }

@@ -240,6 +240,9 @@ function clarao(n: number): THREE.Points {
   return p;
 }
 
+/** Solta também a pintura das plaquinhas, que é feita na hora. */
+export function soltaPlacas(o: THREE.Object3D): void { o.traverse((q) => { const m = (q as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined; if (m?.map && (m.map as THREE.CanvasTexture).isCanvasTexture) { m.map.dispose(); m.dispose(); } }); }
+
 export class Pista {
   readonly grupo = new THREE.Group();
   readonly rumo: Rumo;
@@ -273,8 +276,8 @@ export class Pista {
   private mata(pes: Pe[], perto: THREE.Object3D, longe?: THREE.Object3D, divisa = 15, sombra = true): void { const m = new Mata(pes, this.VOLTA, divisa, perto, longe, sombra); this.matas.push(m); this.grupo.add(...m.malhas); }
   /** Peça feita aqui, usada muitas vezes. */
   private feita(o: THREE.Object3D): THREE.Object3D { this.feitas.push(o); return o; }
-  private peca(o: THREE.Object3D, s: number, x: number, g = 0, y = 0, boia?: number): void { this.feitas.push(o); o.traverse((q) => { q.raycast = () => {}; }); this.grupo.add(o); this.pecas.push({ o, t: o.scale.x, s, x, y, g, boia }); }
-  private arvores(nomes: string[], n: number, sorte: () => number, t: [number, number], de: number, ate: number, lado = 0): void { const todas = semeia(n, this.VOLTA, sorte, de, ate, t, lado); nomes.forEach((q, i) => this.mata(todas.filter((_, k) => k % nomes.length === i), modelo(`n_${q}`), modelo(`n_${q}_far`), economia.leve ? 9 : 16)); }
+  private peca(o: THREE.Object3D, s: number, x: number, g = 0, y = 0, boia?: number): void { this.feitas.push(o); o.traverse((q) => { q.raycast = () => {}; if (economia.leve) q.castShadow = false; }); this.grupo.add(o); this.pecas.push({ o, t: o.scale.x, s, x, y, g, boia }); }
+  private arvores(nomes: string[], n: number, sorte: () => number, t: [number, number], de: number, ate: number, lado = 0): void { const todas = semeia(n, this.VOLTA, sorte, de, ate, t, lado); nomes.forEach((q, i) => this.mata(todas.filter((_, k) => k % nomes.length === i), modelo(`n_${q}`), modelo(`n_${q}_far`), economia.leve ? 6 : 16)); }
   private campo(sorte: () => number): void {
     const { leve } = economia;
     this.arvores(['tree_a', 'pine_a', 'tree_c'], leve ? 15 : 24, sorte, [0.6, 0.85], 4.6, 8);
@@ -373,7 +376,7 @@ export class Pista {
   }
   solta(): void {
     for (const m of this.matas) for (const i of m.malhas) { i.removeFromParent(); i.dispose(); }
-    for (const o of this.feitas) solta3D(o);
+    for (const o of this.feitas) { soltaPlacas(o); solta3D(o); }
     for (const m of [this.luzes?.material, this.ceu.malha.material]) (m as THREE.Material | undefined)?.dispose();
     this.grupo.clear();
   }
