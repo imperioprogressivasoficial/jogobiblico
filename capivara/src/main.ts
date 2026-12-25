@@ -1557,7 +1557,7 @@ const dupla = ligaDupla({
   olha: (p, a, seg) => olhaDe(p, a, seg), chao: (ev) => { mira(ev); return raio.ray.intersectPlane(gramado, v3()); },
   naTela: (p) => { p.project(cam); return [((p.x + 1) / 2) * medida.l, ((1 - p.y) / 2) * medida.a]; },
   retrato: (tom, alto, longe) => retrato('capi', tom, 224, alto, longe), cortina: (f, onde) => cortina(f, 0, onde), enquadra: (seg) => enquadra(seg),
-  vai: (l) => vai(l), parque: () => parque, brinquedos: BRINQUEDOS, faz: (d) => mexe.faz(d),
+  vai: (l) => vai(l), parque: () => { apronta('parque'); return parque; }, brinquedos: BRINQUEDOS, faz: (d) => mexe.faz(d),
   alegra: (q) => { ganha('alegria', q); pinta(); }, // por dia, no máximo 6 de experiência e 5 moedas, e uma fruta guardada
   premia: () => { if (umaVez('dupla')) premio(6, 5); },
   guarda: (id) => { if (umaVez('dupla_fruta')) { e.despensa[id] = (e.despensa[id] ?? 0) + 1; gravar(e); } },
