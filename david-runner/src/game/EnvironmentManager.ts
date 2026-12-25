@@ -38,7 +38,7 @@ const SEGMENT_COUNT = SEGMENTS_AHEAD + SEGMENTS_BEHIND;
 /** Canteiros de natureza prontos; cada trecho sorteia um (e às vezes gira 180°). */
 const PATCHES = 5;
 /** Até quantos metros à frente o capim e as flores são desenhados. */
-const GROUND_VIEW = 85;
+const GROUND_VIEW = { alta: 85, media: 85, baixa: 45 };
 /** Ovelhas do cenário (o total nunca passa disto) e até onde elas aparecem. */
 const FLOCK_SIZE = 7;
 const FLOCK_VIEW = 70;
@@ -81,6 +81,7 @@ export class EnvironmentManager {
   /** Cenário montado à mão em volta do Davi no lobby e na abertura. */
   private lobby = new LobbySet();
   private lobbyOn = false;
+  private groundView = GROUND_VIEW.alta;
 
   constructor(scene: THREE.Scene) {
     scene.add(this.root);
@@ -392,7 +393,7 @@ export class EnvironmentManager {
         seg.group.position.z -= SEGMENT_COUNT * SEGMENT_LENGTH;
         this.decorate(seg);
       }
-      seg.kitGround.visible = seg.kitNear.visible && seg.group.position.z > -GROUND_VIEW;
+      seg.kitGround.visible = seg.kitNear.visible && seg.group.position.z > -this.groundView;
       if (seg.group.visible) this.updateFlock(seg, dt);
     }
     if (this.lobby.root.visible) this.lobby.update(dt);
@@ -402,6 +403,11 @@ export class EnvironmentManager {
 
   setShadows(enabled: boolean): void {
     this.atmosphere.setShadows(enabled);
+  }
+
+  /** Celular fraco: capim e flores só perto da câmera. */
+  setDetail(q: keyof typeof GROUND_VIEW): void {
+    this.groundView = GROUND_VIEW[q];
   }
 }
 

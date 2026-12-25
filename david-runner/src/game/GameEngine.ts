@@ -17,6 +17,7 @@ import { FireEffect } from './hero/FireEffect';
 import { Opening, type OpeningEvent } from './hero/Opening';
 import { PlayerController } from './PlayerController';
 import { PostFX, colorPipelineReady } from './PostFX';
+import { lowerQuality, rememberQuality, startQuality, type Quality } from './quality';
 import { Rng } from './rng';
 import { ScoreManager, type RunStats } from './ScoreManager';
 import { TrackGenerator } from './TrackGenerator';
@@ -24,7 +25,11 @@ import { StoryProps } from './StoryProps';
 import { GoliasBoss, type BossEvent } from './bosses/GoliasBoss';
 
 export type EngineMode = 'menu' | 'showcase' | 'playing' | 'paused' | 'crashed' | 'over';
-export type Quality = 'alta' | 'media' | 'baixa';
+export type { Quality };
+/** Da linha de chegada até a tela de vitória (s). */
+const FINISH_TIME = 1.7;
+/** Pista livre depois de uma conversa, para a criança voltar a correr sem susto (m). */
+const CALM_AHEAD = 16;
 export type PowerType = 'magnet' | 'double' | 'shield';
 
 export interface RunOptions {
@@ -39,8 +44,8 @@ export interface RunOptions {
   speedScale?: number;
   /** Escala da distância de aceleração (> 1 = acelera mais devagar). Padrão 1. */
   rampScale?: number;
-  /** Fase de herói: tem fim (metros) e, às vezes, um chefe no final. */
-  stage?: { length: number; boss: 'golias' | 'pedras' | null };
+  /** Fase de herói: tem fim (metros) e, às vezes, um chefe no final. Em `calm` (m) há uma parada: a pista fica livre ali. */
+  stage?: { length: number; boss: 'golias' | 'pedras' | null; calm?: number[] };
   /** Música da corrida. */
   music: SongName;
 }
@@ -62,6 +67,8 @@ type EngineEvents = {
   stumble: () => void;
   shieldBreak: () => void;
   mode: (m: EngineMode) => void;
+  /** A criança fez um movimento (ensina os gestos na primeira corrida). */
+  move: (a: GameAction) => void;
   /** Poder ativado (gastou 1 carga). */
   boost: () => void;
   boostEnd: () => void;
@@ -112,6 +119,7 @@ export class GameEngine {
     stumble: [],
     shieldBreak: [],
     mode: [],
+    move: [],
     boost: [],
     boostEnd: [],
     boostDenied: [],
@@ -122,6 +130,9 @@ export class GameEngine {
   private stage: { length: number; boss: 'golias' | 'pedras' | null } | null = null;
   private stagePhase: 'run' | 'boss' | 'done' = 'run';
   private bossEvents: BossEvent[] = [];
+  /** Depois da chegada: tempo (s) até a tela de vitória. */
+  private finishTimer = 0;
+  private finishPickups: PickupEvent[] = [];
   readonly golias: GoliasBoss;
   private readonly bossCam = new THREE.Vector3();
   private readonly bossLook = new THREE.Vector3();
@@ -137,7 +148,9 @@ export class GameEngine {
   };
   private durations: Record<PowerType, number> = { magnet: 10, double: 10, shield: 12 };
   private pickups: PickupEvent[] = [];
-  private quality: Quality = 'alta';
+  /** Nível automático deste aparelho (o último que rodou liso). */
+  autoLevel: Quality = startQuality(navigator as { deviceMemory?: number });
+  private quality: Quality = this.autoLevel;
   private fpsAccum = 0;
   private fpsFrames = 0;
   private lowFpsSeconds = 0;
@@ -204,7 +217,7 @@ export class GameEngine {
     this.input.enabled = false;
 
     this.setMap('jerusalem');
-    this.setQuality('alta');
+    this.setQuality(this.autoLevel);
     this.cameraCtl.setMode('menu', true);
 
     this.resizeObs = new ResizeObserver(() => this.resize());
@@ -258,6 +271,7 @@ export class GameEngine {
     this.renderer.setPixelRatio(Math.min(dpr, cap));
     const shadows = q !== 'baixa';
     this.env.setShadows(shadows);
+    this.env.setDetail(q);
     this.player.setShadowsEnabled(shadows);
     this.env.atmosphere.setShadowQuality(q === 'alta' ? 2048 : 1024, q === 'alta' ? 2.5 : 1.6);
     this.env.atmosphere.setCloudDetail(q === 'alta' ? 16 : q === 'media' ? 12 : 8);
@@ -294,6 +308,7 @@ export class GameEngine {
     this.endOpening();
     this.golias.stop();
     this.stage = null;
+    this.resting = false;
     this.stopChariot();
     this.obstacles.reset();
     this.collectibles.reset();
@@ -336,6 +351,7 @@ export class GameEngine {
     this.chariot.configure(opts.chariot?.charges ?? 0, opts.chariot?.duration ?? CHARIOT.baseDuration, powerDef);
     this.fire.setColor(powerDef.glow);
     this.storyProps.clear();
+    this.resting = false;
     this.stage = opts.stage ?? null;
     this.stagePhase = 'run';
     this.golias.stop();
@@ -358,7 +374,9 @@ export class GameEngine {
     this.score.start(opts.mapId, 'davi', opts.baseMultiplier);
     const rng = new Rng(opts.seed ?? (Date.now() ^ (Math.random() * 1e9)));
     this.generator = new TrackGenerator(this.map!.theme.catalog, rng, {
-      obstacle: (o) => this.obstacles.spawn(o),
+      obstacle: (o) => {
+        if (!opts.stage?.calm?.some((at) => o.d + o.length > at - 3 && o.d < at + CALM_AHEAD)) this.obstacles.spawn(o);
+      },
       collectible: (c) => this.collectibles.spawn(c),
     });
     this.generator.generateUntil(SPAWN_AHEAD, this.speedAt);
@@ -367,7 +385,28 @@ export class GameEngine {
     this.runMusic = opts.music;
     audio.playMusic(opts.music);
     if (opts.stage) audio.music.preload('vitoria');
-    if (opts.stage?.boss === 'golias') audio.music.preload('golias');
+    if (opts.stage?.boss === 'golias') {
+      audio.music.preload('golias');
+      void this.golias.prepare().then(() => this.warm());
+    }
+    this.warm();
+  }
+
+  /**
+   * Prepara na placa de vídeo tudo o que ainda não apareceu (gigante, brilhos, avisos),
+   * para nada engasgar no meio da corrida. O que já está pronto não custa nada.
+   */
+  private warm(): void {
+    if (this.disposed) return;
+    const r = this.renderer;
+    const target = r.getRenderTarget();
+    r.setRenderTarget(this.post.sceneTarget);
+    r.compile(this.scene, this.cameraCtl.camera);
+    r.setRenderTarget(target);
+    this.golias.group.traverse((o) => {
+      const map = ((o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined)?.map;
+      if (map) r.initTexture(map);
+    });
   }
 
   private runMusic: SongName = 'pastor';
@@ -386,9 +425,42 @@ export class GameEngine {
     audio.setPaused(true);
   }
 
+  /** Parada da história: o jogo espera, mas o Davi freia e fica de pé, vivo, durante a conversa. */
+  hold(): void {
+    if (this.mode !== 'playing') return;
+    this.pause();
+    this.resting = true;
+    this.obstacles.clearRange(this.distance - 1, this.distance + 8);
+  }
+
+  private resting = false;
+
+  /** Enquanto a conversa acontece: o mundo freia suave e o Davi respira. */
+  private restStep(dt: number): void {
+    const p = this.player;
+    this.speed *= Math.exp(-dt * 6);
+    if (this.speed < 1 && p.grounded) this.speed = 0;
+    const dd = this.speed * dt;
+    this.distance += dd;
+    p.update(dt);
+    if (!this.speed) p.hero.setState('idle');
+    p.animate(dt, this.speed);
+    this.obstacles.update(this.distance, dt);
+    this.collectibles.update(this.distance, dt, p.x, -100, 0, false, this.finishPickups);
+    this.env.update(dd, dt);
+    this.particles.update(dt, dd);
+    this.cameraCtl.update(dt, p.x, p.y, this.speed);
+  }
+
   resume(): void {
     if (this.mode !== 'paused') return;
     this.clock.update();
+    if (this.resting) {
+      this.resting = false;
+      this.runTime = 0; // volta a acelerar aos poucos, como na largada
+      this.lastStumble = -10;
+      this.player.invulnerable = Math.max(this.player.invulnerable, 1.2);
+    }
     this.setMode('playing');
     audio.setPaused(false);
   }
@@ -429,6 +501,7 @@ export class GameEngine {
     else if (a === 'jump') p.jump();
     else if (a === 'slide') p.slide();
     else if (a === 'boost') this.activateBoost();
+    this.emit('move', a);
   }
 
   // ------------------------------------------------------------- Poderes (Fogo do Céu, Funda, Harpa)
@@ -572,10 +645,14 @@ export class GameEngine {
       this.env.update(0, dt);
       this.particles.update(dt, 0);
     }
-    if (this.mode !== 'paused') {
+    if (this.mode === 'paused') {
+      if (this.resting) this.restStep(dt);
+    } else {
       const running = this.mode === 'playing' || this.mode === 'crashed';
       // no fim da corrida o Davi continua animado (comemora ou fica caído)
-      if (running || this.mode === 'over') this.player.animate(dt, this.mode === 'playing' ? this.speed : 0);
+      const finishing = this.mode === 'over' && this.stagePhase === 'done';
+      if (finishing) this.finishStep(dt);
+      if (running || this.mode === 'over') this.player.animate(dt, this.mode === 'playing' || finishing ? this.speed : 0);
       this.player.setAura(this.chariot.def.glow, this.fire.intensity);
       this.storyProps.update(this.distance, dt);
       this.cameraCtl.boost = this.fire.intensity;
@@ -769,10 +846,29 @@ export class GameEngine {
 
   private clearStage(): void {
     this.stagePhase = 'done';
+    this.finishTimer = FINISH_TIME;
     audio.setBoostLoop(false);
-    this.player.hero.setState('celebrate');
+    audio.play('achievement');
     this.setMode('over');
-    this.emit('stageClear', this.getRunStats());
+  }
+
+  /** Chegada: o Davi termina o pulo, freia, comemora e só então aparece a tela de vitória. */
+  private finishStep(dt: number): void {
+    const p = this.player;
+    this.speed *= Math.exp(-dt * 3.4);
+    if (this.speed < 1.4 && p.grounded) {
+      this.speed = 0;
+      p.hero.setState('celebrate');
+    }
+    const dd = this.speed * dt;
+    this.distance += dd;
+    p.update(dt);
+    this.obstacles.update(this.distance, dt);
+    this.collectibles.update(this.distance, dt, p.x, -100, 0, false, this.finishPickups);
+    this.env.update(dd, dt);
+    this.particles.update(dt, dd);
+    this.fire.update(dt, dd, 0, p.x, p.y, p.sliding, this.speed);
+    if (this.finishTimer > 0 && (this.finishTimer -= dt) <= 0) this.emit('stageClear', this.getRunStats());
   }
 
   private crash(): void {
@@ -863,10 +959,11 @@ export class GameEngine {
       this.fpsFrames = 0;
       if (this.mode === 'playing' && fps < 38) this.lowFpsSeconds++;
       else this.lowFpsSeconds = Math.max(0, this.lowFpsSeconds - 1);
-      if (this.lowFpsSeconds >= 4 && this.autoQuality) {
+      if (this.lowFpsSeconds >= 3 && this.autoQuality && this.quality !== 'baixa') {
         this.lowFpsSeconds = 0;
-        if (this.quality === 'alta') this.setQuality('media');
-        else if (this.quality === 'media') this.setQuality('baixa');
+        this.autoLevel = lowerQuality(this.quality);
+        rememberQuality(this.autoLevel);
+        this.setQuality(this.autoLevel);
       }
       this.lastFps = fps;
     }

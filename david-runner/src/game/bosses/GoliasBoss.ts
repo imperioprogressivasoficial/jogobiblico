@@ -83,8 +83,14 @@ export class GoliasBoss {
   /** 'pedras' = fase do riacho: só juntar as 5 pedras, sem o gigante. */
   private stonesOnly = false;
 
+  /** Deixa o gigante pronto durante a corrida, para ele entrar sem engasgo. */
+  prepare(): Promise<void> {
+    return this.model.load();
+  }
+
   start(mode: 'golias' | 'pedras' = 'golias'): void {
     this.stonesOnly = mode === 'pedras';
+    if (!this.stonesOnly) void this.model.load();
     this.phase = this.stonesOnly ? 'fight' : 'enter';
     this.t = 0;
     this.stones = 0;

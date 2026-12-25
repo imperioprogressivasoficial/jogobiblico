@@ -31,7 +31,13 @@ export class GoliasModel {
 
   constructor() {
     this.root.scale.setScalar(HEIGHT);
-    new GLTFLoader()
+  }
+
+  private loading: Promise<void> | null = null;
+
+  /** Baixa e monta o gigante (só na fase dele: a abertura do jogo fica mais leve). */
+  load(): Promise<void> {
+    this.loading ??= new GLTFLoader()
       .setMeshoptDecoder(MeshoptDecoder)
       .loadAsync(goliasUrl)
       .then((gltf) => {
@@ -57,7 +63,11 @@ export class GoliasModel {
         });
         this.play(...this.pending);
       })
-      .catch((e) => console.warn('modelo do Golias não carregou', e));
+      .catch((e) => {
+        console.warn('modelo do Golias não carregou', e);
+        this.loading = null; // tenta de novo na próxima vez
+      });
+    return this.loading;
   }
 
   play(move: GoliasMove, speed = 1): void {

@@ -4,6 +4,8 @@ import type { StageDef } from '../data/stages';
 
 /** Fases grátis (sem o código de acesso): o começo da jornada de Davi. */
 const FREE_STAGES = ['davi-1-pastor', 'davi-2-uncao'];
+/** Esta fase pede o jogo completo e o aparelho ainda não tem. */
+export const stageNeedsAccess = (id: string): boolean => !progression.hasAccess && !FREE_STAGES.includes(id);
 import { useSyncExternalStore } from 'react';
 import type { GameEngine } from '../game/GameEngine';
 import { DIFFICULTY } from '../data/chariot';
@@ -132,9 +134,19 @@ class UIManagerImpl {
   /** Leva o herói para dentro do cenário da história: corrida no mapa dela, com narração e quiz. */
   startStoryRun(story: StoryEpisode): void {
     // versão grátis: só as primeiras histórias e a história do dia
-    if (!progression.hasAccess && !isFreeStory(story, progression.data.daily.storyId)) return this.go('access');
+    if (!progression.hasAccess && !isFreeStory(story, progression.data.daily.storyId)) return this.askAccess();
     this.storyRun = story;
     this.startRun(story.mapId, true);
+  }
+
+  /** Tela do jogo completo. Vindo de uma corrida, a cena já volta para o campo: "voltar" cai num menu de verdade. */
+  private askAccess(): void {
+    if (this.screen === 'game') {
+      this.stageRun = null;
+      this.storyRun = null;
+      this.showMenuScene();
+    }
+    this.go('access');
   }
 
   /** Fase de herói sendo jogada; null numa corrida normal. */
@@ -142,7 +154,7 @@ class UIManagerImpl {
 
   /** Fase da aventura de Davi, com um final marcante. */
   startStage(stage: StageDef): void {
-    if (!progression.hasAccess && !FREE_STAGES.includes(stage.id)) return this.go('access');
+    if (stageNeedsAccess(stage.id)) return this.askAccess();
     this.storyRun = null;
     this.stageRun = stage;
     this.startRun(stage.mapId, false, stage);
@@ -158,7 +170,7 @@ class UIManagerImpl {
     const diff = DIFFICULTY[d.settings.difficulty] ?? DIFFICULTY.crianca;
     e.startRun({
       mapId: mapOverride ?? d.selectedMap,
-      stage: stage ? { length: stage.length, boss: stage.boss } : undefined,
+      stage: stage ? { length: stage.length, boss: stage.boss, calm: stage.stops?.map((s) => s.at) } : undefined,
       music: songForRun(mapOverride ?? d.selectedMap, stage?.id),
       baseMultiplier: progression.baseMultiplier,
       durations: progression.durations(),
@@ -198,8 +210,8 @@ export function applySettings(): void {
   const e = UIManager.engine;
   if (!e) return;
   e.autoQuality = s.quality === 'auto';
-  const q = s.quality === 'auto' ? 'alta' : s.quality;
-  if (e.getQuality() !== q && !(s.quality === 'auto' && e.getQuality() !== 'alta')) e.setQuality(q);
+  const q = s.quality === 'auto' ? e.autoLevel : s.quality;
+  if (e.getQuality() !== q) e.setQuality(q);
   e.setSwipeThreshold(SENSITIVITY_PX[s.sensitivity]);
   e.vibration = s.vibration;
 }
