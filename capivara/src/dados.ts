@@ -125,8 +125,20 @@ const copia = () => `capivara.copia.${atual}`;
 export function perfis(): Perfil[] {
   try {
     const l = JSON.parse(localStorage.getItem(LISTA) ?? '[]') as Perfil[];
-    return Array.isArray(l) ? l.filter((p) => p && typeof p.id === 'string' && typeof p.jogador === 'string') : [];
-  } catch { return []; }
+    if (Array.isArray(l)) return l.filter((p) => p && typeof p.id === 'string' && typeof p.jogador === 'string');
+  } catch { /* estragou: refaz logo abaixo */ }
+  return achaPerfis();
+}
+/** Se a lista de jogadores estragar, cada um volta pelo próprio salvo, com o nome da capivara dele. */
+function achaPerfis(): Perfil[] {
+  const l: Perfil[] = [];
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i)!;
+      if (k.startsWith(`${ANTIGA}.`)) { const id = k.slice(ANTIGA.length + 1); l.push({ id, jogador: espiar(id).nome || 'Jogador' }); }
+    }
+  } catch { /* navegação privada */ }
+  return l;
 }
 export function novoPerfil(jogador: string): Perfil {
   const p = { id: Date.now().toString(36), jogador };
