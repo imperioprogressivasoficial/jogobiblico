@@ -1,4 +1,5 @@
 /** O filhotinho de estimação: escolher, dar nome, cuidar e deixar ele seguir a capibara pelos cômodos. */
+import { nomeLimpo, seguro as texto } from './texto';
 import * as THREE from 'three';
 import { modelo } from './cenarios';
 import { MINIMO, type Bichinho } from './canil';
@@ -17,7 +18,6 @@ const CUIDADOS: [Cuidado, string][] = [['fome', 'Comida'], ['carinho', 'Carinho'
 /** Quanto cada vontade cai por segundo: bem devagar. */
 const RITMO: Record<Cuidado, number> = { fome: 0.11, banho: 0.06, carinho: 0.13, sono: 0.07 };
 const CRESCE = 36;
-const texto = (t: string) => t.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 
 export function mascote(m: Mesa) {
   const { e, som, cena, capi } = m;
@@ -427,7 +427,7 @@ export function mascote(m: Mesa) {
       ev.preventDefault();
       if (e.moedas < p.preco || e.mascote.lista.some((b) => b.tipo === p.tipo)) return;
       e.moedas -= p.preco;
-      e.mascote.lista.push({ tipo: p.tipo, nome: campo.value.trim().slice(0, 12) || p.nomes[0], fome: 50, banho: 70, carinho: 60, sono: 80, xp: 0 });
+      e.mascote.lista.push({ tipo: p.tipo, nome: nomeLimpo(campo.value, 12) || p.nomes[0], fome: 50, banho: 70, carinho: 60, sono: 80, xp: 0 });
       e.mascote.com = e.mascote.lista.length - 1;
       m.salva(); m.pinta(); m.fechaJanela();
       som.festa(); som.moeda();

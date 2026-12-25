@@ -63,7 +63,7 @@ Só com a autorização do dono. Até lá `SERVIDOR` fica vazio, o botão não a
 
 2. No serviço `uploader`, monte `dr-dupla:/data/dupla` e troque `(site|expo|world)` por `(site|expo|world|dupla)`. Envie os dois arquivos: `tar czf dupla.tgz -C servidor dupla.mjs regras.mjs`, com `PUT` em `/david-runner-upload/dupla`. Numa troca de versão, reinicie o serviço `dupla`.
 3. Confira: `https://srv1969277.hstgr.cloud/capivara-dupla` responde `ok`.
-4. Escreva `wss://srv1969277.hstgr.cloud/capivara-dupla` em `SERVIDOR` (`src/dupla/ligar.ts`), rode `npm run build` e publique o site como sempre.
+4. Escreva `wss://srv1969277.hstgr.cloud/capivara-dupla` em `SERVIDOR` (`src/dupla/endereco.ts`), rode `npm run build` e publique o site como sempre. Essa linha faz duas coisas: mostra o botão e libera só esse endereço na regra de segurança da página (`connect-src`). Com asterisco, sem `wss://` ou sem caminho, o build para e avisa.
 5. Teste com dois celulares, um no Wi-Fi e outro nos dados do celular. Para desligar tudo: deixe `SERVIDOR` vazio e pare o serviço.
 
 ## O que ele garante
@@ -71,6 +71,7 @@ Só com a autorização do dono. Até lá `SERVIDOR` fica vazio, o botão não a
 - Sala só na memória. Vence em 5 minutos sem o segundo celular e em 60 segundos sem sinal. No máximo 2 por sala, e o código serve uma vez.
 - Só passam os recados da lista fechada de `regras.mjs`, todos números. Não existe campo de texto, então não há como conversar nem mandar nome.
 - 1 KB por recado, 15 recados por segundo, 12 códigos errados por endereço a cada 10 minutos.
+- A página só pode falar com o endereço exato que está em `SERVIDOR`; qualquer outro é barrado pelo navegador.
 - Não grava nada e não escreve nome, endereço nem recado em registro. O endereço vira um resumo embaralhado, só na memória, para contar os limites; some uns 10 minutos depois que o celular sai, ou quando o servidor reinicia.
 
-Teste: `node testes/dupla.cjs servidor`.
+Testes nesta máquina, sem internet: `node testes/dupla.cjs servidor` (só o servidor), `regra` (a regra de segurança), `android` (a página como o app abre) e as outras partes listadas no começo do arquivo.

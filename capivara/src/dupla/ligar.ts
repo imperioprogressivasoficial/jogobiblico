@@ -5,14 +5,7 @@ import type { Estado, Parte } from '../dados';
 import type { BRINQUEDOS, Parque } from '../parque/parque';
 import type { Som } from '../som';
 import type { Dupla } from './dupla';
-
-/**
- * Endereço do servidor do jogo em dupla (servidor/LEIAME.md), por exemplo 'wss://site/capivara-dupla'.
- * Vazio: o botão não aparece e o jogo não tenta conectar.
- */
-export const SERVIDOR = '';
-/** O app da loja ainda não tem permissão de internet: lá o botão fica escondido. */
-const NO_APP = false;
+import { NO_APP, SERVIDOR } from './endereco';
 
 /** Endereço em uso. Com `?teste&dupla=ws://localhost:PORTA` vale um servidor desta máquina ou deste Wi-Fi. */
 function endereco(): string {
@@ -46,6 +39,7 @@ export interface Mundo {
   /** Reserva o lugar para a dupla, ou devolve ao jogo normal. */ ocupa(sim: boolean): void;
   enquadra(seg?: number): void;
   idade(): number;
+  /** Com sono ela aconselha dormir antes; se a criança quiser, brinca assim mesmo. */ descansada(joga: () => void): void;
   /** Outra capibara, já carregada. */ nova(): Promise<Capivara>;
   /** Camadas de pelo que este aparelho aguenta em quem não é ela. */ pelos(): number;
   veste(c: Capivara, usa: Partial<Record<Parte, string>>): void;
@@ -69,12 +63,14 @@ export function ligaDupla(m: Mundo) {
       x.id = 'b-dupla';
       x.setAttribute('aria-label', 'Jogar em dupla');
       x.innerHTML = `<img src="${m.arte('abraco')}" alt="" draggable="false"><span>Em dupla</span>`;
-      x.onclick = async () => {
+      x.onclick = () => {
         if (vindo) return;
         m.som.toque();
-        vindo = true;
-        try { d ??= new (await import('./dupla')).Dupla(m, onde); d.menu(); } catch { m.aviso('Sem internet agora. Vamos brincar aqui!'); }
-        vindo = false;
+        m.descansada(async () => {
+          vindo = true;
+          try { d ??= new (await import('./dupla')).Dupla(m, onde); d.menu(); } catch { m.aviso('Sem internet agora. Vamos brincar aqui!'); }
+          vindo = false;
+        });
       };
       b.append(x);
     },

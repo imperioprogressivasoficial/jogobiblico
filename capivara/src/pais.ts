@@ -1,4 +1,5 @@
 /** Só para adultos: senha de quatro números, descanso e o resumo do que a criança aprendeu. Tudo fica no aparelho. */
+import { boasEscolhas } from './educa';
 import type { Estado } from './dados';
 import { DEGRAUS, IDADES, NOME_MATERIA, diaDe, type Materia } from './esperto';
 import { I } from './icones';
@@ -72,10 +73,10 @@ export function porta(p: Porta): void {
   const g = guardada(), intro = p.texto ? `${p.texto}<br>` : '';
   const errou = () => { p.som.nao(); marca(true); porta(p); };
   if (!g) {
-    teclado(p, `${intro}Chame um adulto. Em que ano você nasceu?`, (v) => { if (adulto(v)) { marca(false); p.segue(); } else errou(); }).dataset.mostra = 'sim';
+    teclado(p, `${intro}Chame um adulto. Em que ano você nasceu?`, (v) => { if (adulto(v)) { marca(false); p.som.faz('confirma'); p.segue(); } else errou(); }).dataset.mostra = 'sim';
     return;
   }
-  const j = teclado(p, `${intro}Digite a senha dos pais.`, async (v) => { if ((await embaralha(v, g.sal)) === g.h) { marca(false); p.segue(); } else errou(); }, '<button class="texto" id="b-esqueci" type="button">Esqueci a senha</button>');
+  const j = teclado(p, `${intro}Digite a senha dos pais.`, async (v) => { if ((await embaralha(v, g.sal)) === g.h) { marca(false); p.som.faz('confirma'); p.segue(); } else errou(); }, '<button class="texto" id="b-esqueci" type="button">Esqueci a senha</button>');
   j.querySelector<HTMLElement>('#b-esqueci')!.onclick = () => { p.som.toque(); esqueci(p); };
 }
 /** Esqueceu: ano de nascimento e uma conta grande, e a senha é apagada para criar outra. */
@@ -84,7 +85,7 @@ function esqueci(p: Porta): void {
   const volta = () => porta(p), errou = () => { p.som.nao(); marca(true); porta(p); };
   teclado(p, 'Em que ano você nasceu?', (ano) => {
     if (!adulto(ano)) { errou(); return; }
-    teclado(p, `Quanto é ${a} × ${b}?`, (r) => { if (Number(r) === a * b) { marca(false); tiraSenha(); p.segue(); } else errou(); }, '', volta).dataset.mostra = 'sim';
+    teclado(p, `Quanto é ${a} × ${b}?`, (r) => { if (Number(r) === a * b) { marca(false); tiraSenha(); p.som.faz('confirma'); p.segue(); } else errou(); }, '', volta).dataset.mostra = 'sim';
   }, '', volta).dataset.mostra = 'sim';
 }
 /** Criar ou trocar a senha: digita duas vezes. */
@@ -106,5 +107,6 @@ export function resumo(e: Estado): string {
   const materias = (Object.keys(NOME_MATERIA) as Materia[]).filter((m) => e.escola[m]?.total);
   return `<h3>Tempo de jogo na semana: ${tempo(total)}</h3><div class="semana">${dias.map((d) => `<div><b>${d.s ? tempo(d.s) : ''}</b><i style="height:${Math.round((d.s / maior) * 64)}px"></i><span>${d.nome}</span></div>`).join('')}</div>
     <h3>Na escola</h3>${materias.length ? `<ul class="saberes">${materias.map((m) => { const s = e.escola[m]!, d = DEGRAUS[m]; return `<li><strong>${NOME_MATERIA[m]}</strong><span>${d[s.n]}</span><u><i style="width:${Math.round(((s.n + 1) / d.length) * 100)}%"></i></u><em>${s.certas} de ${s.total} de primeira</em></li>`; }).join('')}</ul>` : '<p class="menor">Ainda não foi à escola. Ela fica em Passear, no Centro.</p>'}
+    ${boasEscolhas(e)}
     <p class="menor">${e.idade >= 0 ? `Idade: ${IDADES[e.idade].toLowerCase()} anos. ` : ''}A dificuldade sobe e desce sozinha com os acertos.</p>`;
 }

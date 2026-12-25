@@ -59,7 +59,7 @@ export class Balanco extends Base {
   hora(): number { return this.ativo && !this.jaFoi[0] && !this.guarda ? this.tempo().q : 0; }
   impulso(i: 0 | 1): void {
     if (!this.ativo) return;
-    this.m.som.fx('sopro', 0.28, 1.2);
+    this.m.som.faz('balanca');
     const { q, passou } = this.tempo();
     const vale = this.jaFoi[i] ? 0.05 : Math.max(0.1, q);
     if (q > 0.5) this.jaFoi[i] = true;
