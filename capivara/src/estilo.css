@@ -12,13 +12,12 @@ svg { display: block; width: 1em; height: 1em; flex: none; }
 #ui button, #ui input { pointer-events: auto; }
 
 /* carregando */
-#abrindo { position: fixed; inset: 0; z-index: 20; display: grid; justify-items: center; align-content: center; background: radial-gradient(120vmax 46vmax at 50% calc(50% + 62vmax), #6cb544 99%, #0000) , #8fd3f0; transition: opacity .35s; }
+#abrindo { position: fixed; inset: 0; z-index: 20; display: grid; justify-items: center; align-content: center; color: #fff6e0; background: linear-gradient(#4b2875, #532c7d 40%, #4b2873); transition: opacity .35s; }
 .pronto #abrindo { opacity: 0; pointer-events: none; }
-#abrindo h1 { display: flex; font: 400 min(17vw, 78px)/1 'Lilita One', 'Arial Black', sans-serif; color: #ff9330; -webkit-text-stroke: 10px var(--tinta); paint-order: stroke fill; }
-#abrindo h1 b { font-weight: 400; margin-right: -.02em; animation: pula 1.5s ease-in-out infinite; } #abrindo h1 b:nth-child(2n) { rotate: 4deg; animation-delay: .12s; } #abrindo h1 b:nth-child(3n) { rotate: -5deg; animation-delay: .24s; } #abrindo h1 b:nth-child(4n) { animation-delay: .36s; }
+#abrindo img { width: min(100vw, 62vh, 460px); height: auto; margin: 0 0 -4px; animation: logoChega .6s cubic-bezier(.2,1.5,.4,1) both, logoVive 2.4s ease-in-out .6s infinite; }
 @keyframes pula { 30% { transform: translateY(-9px) } 55% { transform: none } }
-#abrindo img { width: min(46vw, 30vh, 190px); height: auto; margin: 14px 0 -3px; transform-origin: 50% 100%; animation: gingado 1s ease-in-out infinite alternate; }
-@keyframes gingado { from { transform: rotate(-3deg) scaleY(.985) } to { transform: rotate(3deg) } }
+@keyframes logoChega { from { opacity: 0; transform: scale(.86) } } @keyframes logoVive { 50% { transform: translateY(-6px) scale(1.012) } }
+@media (prefers-reduced-motion: reduce) { #abrindo img { animation: none } }
 .trilho { position: relative; width: min(74vw, 290px); height: 24px; border-radius: 12px; border: 4px solid var(--tinta); background: #fff3d6; }
 .trilho i { position: absolute; inset: 0 auto 0 0; border-radius: 8px; width: calc(var(--q, 0) * 100%); background: #ffb52e; transition: width .3s; }
 .trilho u { position: absolute; top: -12px; left: calc(var(--q, 0) * 100% - 20px); width: 40px; height: 40px; border-radius: 50%; border: 4px solid var(--tinta); background: radial-gradient(circle at 50% 12%, #3f9a3a 0 4px, #0000 5px), #ff8a2b; rotate: calc(var(--q, 0) * 720deg); transition: left .3s, rotate .3s; }
@@ -29,7 +28,7 @@ svg { display: block; width: 1em; height: 1em; flex: none; }
 header { position: absolute; inset: 0 0 auto; padding: calc(env(safe-area-inset-top) + 10px) 12px 0; }
 .linha { display: flex; align-items: center; gap: 8px; }
 .nivel { display: flex; align-items: center; gap: 2px; flex: 1; min-width: 0; text-align: left; }
-.nivel > b { flex: none; position: relative; width: 58px; height: 58px; margin: -4px 0 -6px -6px; } .nivel > b img { width: 100%; height: 100%; scale: 1.42; } .nivel > b span { position: absolute; inset: 6px 0 0; display: grid; place-content: center; font: 400 25px 'Lilita One'; }
+.nivel > b { flex: none; position: relative; width: 58px; height: 58px; margin: -4px 0 -6px -6px; } .nivel > b img { width: 100%; height: 100%; } .nivel > b span { position: absolute; inset: 6px 0 0; display: grid; place-content: center; font: 400 25px 'Lilita One'; }
 .nivel > span { min-width: 0; display: grid; grid-template-columns: auto auto; justify-content: start; align-items: center; gap: 0 6px; }
 .nivel strong { font: 400 20px/1.15 'Lilita One'; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 2px 3px; margin-left: -3px; }
 .nivel em { font: 400 13px/1 'Lilita One'; background: #ffd23f; border: 2px solid var(--tinta); border-radius: 6px; padding: 3px 6px; rotate: -3deg; }
@@ -39,12 +38,12 @@ header { position: absolute; inset: 0 0 auto; padding: calc(env(safe-area-inset-
 .nivel u, .medida u { display: block; height: 100%; background: #ffc72e; box-shadow: inset 0 -4px #0002; transition: width .4s; }
 .moedas { position: relative; display: flex; align-items: center; height: 32px; margin-left: 14px; padding: 0 12px 0 28px; border: var(--traco); border-radius: 10px; background: #7a4a2c; font: 400 21px 'Lilita One'; }
 .moedas svg { position: absolute; left: -17px; font-size: 40px; }
-.redondo { width: 46px; height: 46px; border-radius: 14px; border: var(--traco); background: #ffb52e; box-shadow: 0 4px 0 var(--tinta); display: grid; place-content: center; font-size: 24px; }
-.redondo img { width: 40px; height: 40px; scale: 1.25; }
+.redondo { width: 46px; height: 46px; border-radius: 14px; border: var(--traco); background: #ffb52e; box-shadow: 0 4px 0 var(--tinta); display: grid; place-content: center; font-size: 24px; } header .redondo { background: #fff3d6; }
+.redondo img { width: 40px; height: 40px; }
 .redondo:active, .acao:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--tinta) !important; } .item:active { transform: scale(.94); }
 .medidas { display: flex; gap: 6px; margin-top: 13px; }
 .medida { position: relative; flex: 1; padding-left: 15px; }
-.medida img { position: absolute; left: -5px; top: -9px; width: 39px; height: 39px; scale: 1.2; }
+.medida img { position: absolute; left: -5px; top: -9px; width: 39px; height: 39px; }
 .sobe { position: absolute; right: 2px; top: 6px; font: 400 25px 'Lilita One'; animation: sobe2 .9s ease-out forwards; } @keyframes sobe2 { from { transform: translateY(26px) scale(.5); opacity: 0 } 30% { transform: translateY(8px) scale(1.15); opacity: 1 } to { transform: translateY(-4px); opacity: 0 } }
 .encheu img { animation: pulsa .45s 2; }
 .voa { position: fixed; left: 0; top: 0; z-index: 8; font-size: 34px; pointer-events: none; }
@@ -66,6 +65,7 @@ footer { position: absolute; inset: auto 0 0; padding: 0; }
 .item { width: 82px; flex: none; display: grid; justify-items: center; }
 .cozinha .item { touch-action: pan-x; }
 .banho .item { touch-action: none; }
+.item.grande img { background: #fffdf6 !important; padding: 11px !important; }
 .item img { width: 80px; height: 80px; padding: 2px; border-radius: 50%; border: var(--traco); background: radial-gradient(circle at 50% 46%, #fff 0 24px, #dfe9ee 27px, #fff 30px); box-shadow: 0 4px 0 #0003; pointer-events: none; }
 .item span { display: flex; align-items: center; gap: 4px; margin-top: -12px; z-index: 1; padding: 1px 9px; border: var(--traco); border-radius: 8px; background: #ffd98a; font: 400 16px 'Lilita One'; }
 .item.grande { width: 118px; } .item.grande img { width: 92px; height: 92px; padding: 7px; background: #bfe9fb; }
@@ -73,14 +73,18 @@ footer { position: absolute; inset: auto 0 0; padding: 0; }
 .acao { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 62px; padding: 4px 26px 6px; border: var(--traco); border-radius: 18px; background: #7d69e0; font: 400 25px 'Lilita One' !important; box-shadow: inset 0 -7px 0 #0002, 0 5px 0 var(--tinta) !important; }
 .acao svg { font-size: 28px; } .acao img { width: 46px; height: 46px; margin-left: -12px; }
 .acao.verde { background: var(--verde); }
-nav { display: flex; justify-content: center; padding: 0 6px calc(env(safe-area-inset-bottom) + 8px); background: linear-gradient(#e2a35f 0 9px, var(--tinta) 9px 11px, var(--madeira) 11px 100%); border-top: var(--traco); margin-top: 24px; box-shadow: -50vw 0 0 var(--madeira), 50vw 0 0 var(--madeira); }
-nav button { flex: 1; min-width: 0; height: 64px; display: grid; align-content: end; justify-items: center; position: relative; }
-nav img { width: 66px; height: 66px; margin: -30px 0 -7px; transition: transform .2s cubic-bezier(.2,1.6,.4,1); transform-origin: 50% 90%; }
-nav span { font: 400 16px/1.2 'Lilita One'; }
-nav .ativo span { color: #ffd23f; } nav .ativo img { transform: translateY(-7px) scale(1.24); }
-nav .chama::after { content: '!'; position: absolute; top: -26px; right: 10%; width: 25px; height: 25px; border-radius: 50%; display: grid; place-content: center; background: #f0364f; border: var(--traco); color: #fff; font: 400 17px/1 'Lilita One'; animation: chama .6s infinite; }
+nav { display: flex; justify-content: center; padding: 0 6px calc(env(safe-area-inset-bottom) + 8px); background: linear-gradient(#e2a35f 0 9px, var(--tinta) 9px 11px, var(--madeira) 11px 100%); border-top: var(--traco); margin-top: 34px; box-shadow: -50vw 0 0 var(--madeira), 50vw 0 0 var(--madeira); }
+nav button { flex: 1; min-width: 0; height: 66px; display: grid; align-content: end; justify-items: center; position: relative; }
+nav i { --cor: #ffd9a0; width: 62px; height: 62px; margin: -32px 0 0; border-radius: 50%; border: var(--traco); background: radial-gradient(circle at 50% 26%, #fffdf6 0 18%, var(--cor) 74%); box-shadow: inset 0 0 0 3px #fff8ea, 0 4px 0 var(--tinta); display: grid; place-items: center; transition: transform .28s cubic-bezier(.2,1.6,.4,1), box-shadow .2s; transform-origin: 50% 100%; }
+nav img { width: 50px; height: 50px; display: block; transition: transform .28s cubic-bezier(.2,1.6,.4,1); }
+nav [data-lugar=banho] i { --cor: #a6dce6; } nav [data-lugar=quarto] i { --cor: #cbc3f0; } nav [data-lugar=quintal] i { --cor: #bfdf9f; } nav [data-lugar=vila] i { --cor: #a8d2ee; }
+nav span { font: 400 16px/1.2 'Lilita One'; margin-top: 3px; }
+nav button:active i { transform: translateY(3px) scale(.95); box-shadow: inset 0 0 0 3px #fff8ea, 0 1px 0 var(--tinta); }
+nav .ativo span { color: #ffd23f; } nav .ativo i { transform: translateY(-5px) scale(1.2); box-shadow: inset 0 0 0 4px #ffc93a, 0 4px 0 var(--tinta); } nav .ativo img { transform: scale(1.08); }
+nav .chama::after { content: '!'; position: absolute; z-index: 1; top: -32px; right: calc(50% - 40px); width: 25px; height: 25px; border-radius: 50%; display: grid; place-content: center; background: #f0364f; border: var(--traco); color: #fff; font: 400 17px/1 'Lilita One'; animation: chama .6s infinite; }
 
 #noite { position: fixed; inset: 0; opacity: 0; background: radial-gradient(circle at 50% 48%, #1a1c5a33, #10103fbb); z-index: -1; }
+b.soneca { position: fixed; top: 46%; translate: -28vw 0; z-index: 3; color: #fff; -webkit-text-stroke: 5px var(--tinta); paint-order: stroke fill; font: 400 38px 'Lilita One'; animation: zz 2.2s linear forwards; pointer-events: none; }
 #noite b { position: absolute; top: 33%; color: #fff; font: 400 40px 'Lilita One'; animation: zz 2.6s linear forwards; }
 @keyframes zz { from { opacity: 0; scale: .5 } 25% { opacity: 1 } to { opacity: 0; translate: 34px -110px; scale: 1.3 } }
 #placar { display: none; position: absolute; inset: calc(env(safe-area-inset-top) + 12px) 14px auto; align-items: center; justify-content: space-between; }
@@ -108,7 +112,7 @@ nav .chama::after { content: '!'; position: absolute; top: -26px; right: 10%; wi
 .grade span { display: inline-flex; gap: 5px; align-items: center; margin-top: 7px; padding: 3px 17px; border: 2px solid var(--tinta); border-radius: 9px; background: var(--verde); color: #fff; font: 400 17px 'Lilita One'; } .grade .caro span { background: #b7a48d; }
 .total { display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 8px; font: 400 62px/1 'Lilita One'; } .total img { width: 76px; }
 .texto { margin-top: 14px; min-height: 44px; padding: 0 24px; font-size: 19px; text-decoration: underline; }
-@media (max-height: 640px) { .item { width: 66px } .item img { width: 62px; height: 62px; padding: 7px } .item.grande img { width: 70px; height: 70px } nav button { height: 52px } nav img { width: 52px; height: 52px; margin-top: -24px } .acao { min-height: 54px } #fala { top: calc(env(safe-area-inset-top) + 108px) } }
+@media (max-height: 640px) { .item { width: 66px } .item img { width: 62px; height: 62px; padding: 7px } .item.grande img { width: 70px; height: 70px } nav button { height: 54px } nav i { width: 50px; height: 50px; margin-top: -26px } nav img { width: 40px; height: 40px } .acao { min-height: 54px } #fala { top: calc(env(safe-area-inset-top) + 108px) } }
 @media (prefers-reduced-motion: reduce) { .medida.baixa, .bateu #tela { animation: none } }
 body:has(#janela.on) #aviso { bottom: calc(env(safe-area-inset-bottom) + 18px); }
 #fala { white-space: normal; width: max-content; max-width: 330px; text-align: center; line-height: 1.2; translate: -50% -100%; top: calc(env(safe-area-inset-top) + 178px); }
@@ -223,7 +227,7 @@ body:has(#janela.on.inicio) footer { visibility: hidden; }
 .acao.perigo { background: #e0463b; }
 .leitura { text-align: left; user-select: text; -webkit-user-select: text; } .leitura h1 { font-size: 27px; margin-right: 48px; } .leitura h2 { font: 400 20px 'Lilita One'; margin: 16px 0 4px; } .leitura p, .leitura li { font-size: 17px; line-height: 1.4; margin: 0 0 8px; } .leitura ul { padding-left: 20px; margin: 0; }
 .ajustes .leitura { max-height: calc(100dvh - 150px); overflow: auto; margin-top: 40px; } .ajustes .leitura h2 { margin: 16px 0 4px; font-size: 20px; line-height: 1.2; } .leitura h1 { margin-right: 0 !important; margin-bottom: 8px; }
-@media (max-width: 370px) { .linha { gap: 5px; } .nivel > b { width: 48px; height: 48px; } .nivel em { display: none; } .nivel i { width: 74px; } .redondo { width: 42px; height: 42px; } nav span { font-size: 14px; } #fala { font-size: 17px; padding: 8px 14px; } }
+@media (max-width: 370px) { .linha { gap: 5px; } .nivel > b { width: 48px; height: 48px; } .nivel em { display: none; } .nivel i { width: 74px; } .redondo { width: 42px; height: 42px; } nav i { width: 52px; height: 52px; } nav img { width: 42px; height: 42px; } nav span { font-size: 14px; } #fala { font-size: 17px; padding: 8px 14px; } }
 
 /* crescimento */
 .antes { display: flex; justify-content: center; align-items: end; gap: 10px; } .antes img { width: 118px; border: var(--traco); border-radius: 14px; } .antes img:first-child { width: 88px; filter: saturate(.7); }
@@ -241,3 +245,10 @@ body:has(#janela.on.inicio) footer { visibility: hidden; }
 #janela.batismo { place-items: start center; padding-top: calc(env(safe-area-inset-top) + 9vh); overflow: hidden; } .batismo h1 { display: flex; font: 400 min(19vw, 92px)/1 'Lilita One'; color: #fff; -webkit-text-stroke: 12px var(--tinta); paint-order: stroke fill; }
 .batismo h1 b { font-weight: 400; animation: caiu .55s cubic-bezier(.3,1.7,.5,1) both, pula 1.1s ease-in-out infinite; } .batismo h1 b:nth-child(3n+1) { color: #ffd23f; } .batismo h1 b:nth-child(3n+2) { color: #ff8fb4; } .batismo h1 b:nth-child(3n) { color: #7fd0ff; }
 @keyframes caiu { from { transform: translateY(-46vh) rotate(-40deg) scale(.3); opacity: 0 } } .papel { position: absolute; inset: 0; pointer-events: none; } .papel i { position: absolute; top: -30px; width: 10px; height: 16px; border-radius: 2px; animation: papel 2s linear infinite; } @keyframes papel { to { transform: translateY(110vh) rotate(720deg) rotateX(900deg) } }
+
+/* enjoou da comida repetida: as outras se oferecem */
+.item.quer img { animation: quer .5s ease-in-out 3; } @keyframes quer { 50% { transform: translateY(-9px) scale(1.09) } }
+
+/* escovando os dentes: some a bandeja e aparece a barrinha de limpeza */
+#dentes { position: absolute; left: 50%; translate: -50% 0; bottom: calc(env(safe-area-inset-bottom) + 26px); display: none; gap: 12px; justify-items: center; width: min(320px, 84vw); } .escovando #dentes { display: grid; } .escovando footer { visibility: hidden; }
+#dentes > span { display: block; width: 100%; height: 22px; background: #fff; border: var(--traco); border-radius: 12px; overflow: hidden; } #dentes > span i { display: block; height: 100%; width: 0; background: #59c8ec; border-radius: 8px; transition: width .15s; }

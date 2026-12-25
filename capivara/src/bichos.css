@@ -16,7 +16,7 @@
 .escolhas button { flex: 1 1 0; max-width: 168px; min-width: 0; min-height: 132px; display: grid; justify-items: center; align-content: end; gap: 2px; padding: 6px 6px 12px; border: var(--traco); border-radius: 20px; background: var(--creme); box-shadow: 0 6px 0 var(--tinta); font: 400 19px/1.1 'Lilita One'; animation: sobe .34s cubic-bezier(.2,1.4,.4,1) backwards; }
 .escolhas button:nth-child(2) { animation-delay: 70ms; } .escolhas button:nth-child(3) { animation-delay: 140ms; }
 .acao.grande img { width: 48px; height: 48px; }
-.escolhas img { width: 84px; height: 84px; object-fit: contain; } .escolhas .foi { background: #ffe08a; transform: scale(1.05); } .escolhas button:active { transform: translateY(4px); box-shadow: 0 2px 0 var(--tinta); }
+.escolhas img { width: 84px; height: 84px; object-fit: contain; } .escolhas img[src*=amigos] { border-radius: 50%; border: 2px solid var(--tinta); } .escolhas .foi { background: #ffe08a; transform: scale(1.05); } .escolhas button:active { transform: translateY(4px); box-shadow: 0 2px 0 var(--tinta); }
 #palco .maozinha { position: absolute; font-size: 74px; margin: -10px 0 0 -26px; opacity: 0; pointer-events: none; filter: drop-shadow(0 4px 4px #0004); }
 #palco .maozinha.arrasta { animation: arrasta 2s ease-in-out infinite; } #palco .maozinha.toca { animation: toca 1s ease-in-out infinite; }
 .etiqueta { position: absolute; left: 0; top: 0; min-width: 44px; padding: 0 10px; text-align: center; font: 400 34px/1.25 'Lilita One'; color: #fff; -webkit-text-stroke: 6px var(--tinta); paint-order: stroke fill; pointer-events: none; }
@@ -24,9 +24,9 @@
 #chama { position: absolute; left: 0; top: 0; display: flex; align-items: center; gap: 8px; padding: 5px 14px 5px 5px; background: #fff; border: var(--traco); border-radius: 30px; font: 400 18px 'Lilita One'; opacity: 0; visibility: hidden; z-index: 2; }
 #chama.on { opacity: 1; visibility: visible; animation: pulsa2 1.3s ease-in-out infinite; } #chama.some { visibility: hidden; } @keyframes pulsa2 { 50% { scale: 1.05 } }
 #chama img { width: 46px; height: 46px; border-radius: 50%; border: 2px solid var(--tinta); }
-#lado { position: absolute; top: calc(env(safe-area-inset-top) + 192px); left: 12px; display: grid; gap: 12px; } #lado .redondo { width: 50px; height: 50px; position: relative; }
+#lado { position: absolute; top: calc(env(safe-area-inset-top) + 192px); left: 12px; display: grid; gap: 12px; } #lado .redondo { width: 50px; height: 50px; position: relative; background: #fff3d6; }
 #lado .redondo img { width: 42px; height: 42px; object-fit: contain; }
-#lado.some, .comecando #lado, .jogando #lado, .dormindo #lado, .orando #lado, .comecando #chama, .jogando #chama, body:has(#janela.on.inicio) #lado { display: none; }
+#lado.some, .comecando #lado, .jogando #lado, .dormindo #lado, .orando #lado, .maquiando #lado, .escovando #lado, .sentindo #lado, .maquiando #chama, .escovando #chama, .sentindo #chama, .maquiando #quer-pet, .escovando #quer-pet, .sentindo #quer-pet, .orando #quer-pet, .comecando #chama, .jogando #chama, body:has(#janela.on.inicio) #lado { display: none; }
 .figurinha { display: block; position: relative; width: 104px; height: 104px; padding: 7px; border-radius: 50%; background: conic-gradient(from 20deg, #ffe48a, #f2b32c, #fff0b3, #e09a1d, #ffe48a, #f2b32c, #ffe48a); border: var(--traco); }
 .figurinha img { width: 100% !important; height: 100% !important; border-radius: 50%; display: block; object-fit: cover; border: 2px solid #b9780f; }
 .figurinha.grande { width: 206px; height: 206px; padding: 11px; margin: 0 auto 10px; animation: carimba .55s cubic-bezier(.2,1.6,.4,1) .12s backwards; } @keyframes carimba { from { scale: 1.9; rotate: -18deg; opacity: 0 } }

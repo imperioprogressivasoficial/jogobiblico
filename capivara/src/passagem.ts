@@ -214,7 +214,7 @@ export async function passagem(tema: Tema, som: Som, fotos: Record<string, strin
   document.body.append(c);
   const f = (...n: string[]) => n.map((x) => fotos[x]).filter(Boolean);
   const p: Partes = tema === 'banho' ? agua(c, som)
-    : tema === 'quarto' ? noite(c, som, fotos.i_sono, fotos.p_estrela)
+    : tema === 'quarto' ? noite(c, som, './arte/i/sono.webp', fotos.p_estrela)
     : tema === 'quintal' ? folhas(c, som, f('p_arbusto', 'p_arbusto2'), f('p_flor', 'p_flor2'))
     : tema === 'vila' ? estrada(c, som, fotos[`v_${carro}`] ?? './arte/capi.webp', f('i_quintal', 'p_arbusto', 'p_pinheiro', 'p_arbusto2'), !fotos[`v_${carro}`] || carro === 'bicicleta')
     : tema === 'escola' ? lousa(c, som)

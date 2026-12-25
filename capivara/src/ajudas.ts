@@ -34,7 +34,7 @@ export function ajudas(m: Mesa) {
   let visita: { h: Historia; c: Capivara; t: number; fase: 'vem' | 'espera' | 'vai'; antes: { p: THREE.Vector3; e: number; g: THREE.Euler; pai: THREE.Object3D | null } } | null = null;
   let descanso = 24;
   const ui = $('#ui');
-  ui.insertAdjacentHTML('beforeend', `<div id="palco"></div><button id="chama" aria-label="Ajudar"><img alt=""><span></span></button><div id="lado"><button class="redondo" id="b-album" aria-label="Amigos ajudados"><img src="${m.fotos.p_estrela}" alt=""></button></div>`);
+  ui.insertAdjacentHTML('beforeend', `<div id="palco"></div><button id="chama" aria-label="Ajudar"><img alt=""><span></span></button><div id="lado"><button class="redondo" id="b-album" aria-label="Amigos ajudados"><img src="${m.arte('dividir')}" alt=""></button></div>`);
   $('#b-album').onclick = () => { som.toque(); album(); };
   const chama = $('#chama');
   chama.onclick = () => { if (visita) comeca(visita.h); };
@@ -76,7 +76,7 @@ export function ajudas(m: Mesa) {
     const dia = new Date().toLocaleDateString('pt-BR');
     if (e.hoje.dia !== dia) e.hoje = { dia, feitos: [] };
     const denovo = !nova && !e.hoje.feitos.includes(`ajuda_${h.id}`);
-    e.hoje.feitos.push(`ajuda_${h.id}`);
+    if (!e.hoje.feitos.includes(`ajuda_${h.id}`)) e.hoje.feitos.push(`ajuda_${h.id}`);
     const moedas = nova ? 30 : denovo ? 8 : 0;
     m.salva();
     som.festa();

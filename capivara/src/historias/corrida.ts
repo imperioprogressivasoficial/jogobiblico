@@ -8,7 +8,7 @@ export const corrida: Historia = {
   id: 'corrida', nome: 'A grande corrida', quem: 'coelho', bichos: ['coelho', 'tartaruga'],
   licao: ['Melhor é serem dois do que um.', 'Eclesiastes 4:9'], fala: 'co_licao',
   async conta(p) {
-    const { som, fotos } = p.m;
+    const { som, arte } = p.m;
     p.cenario.trilha.visible = true;
     const FRENTE = [0, 1.0, 0, 2.9, 4.2] as const;
     p.camera(...FRENTE, 0, 0.16);
@@ -64,11 +64,11 @@ export const corrida: Historia = {
     };
     await p.anda('capi', 0.62, 0.25, -0.5, 2.2);
     await p.diz('capi', 'co2');
-    const ideias = [{ foto: './bichos/pena.webp', texto: 'Fazer cosquinha' }, { foto: './bichos/sino.webp', texto: 'Tocar o sininho' }, { foto: fotos.i_sono, texto: 'Deixar dormir' }];
+    const ideias = [{ foto: arte('m_flor'), texto: 'Cosquinha com a flor' }, { foto: arte('cantar'), texto: 'Cantar bem alto' }, { foto: arte('sono'), texto: 'Deixar dormir' }];
     for (;;) {
       const o = ideias[await p.escolhe(ideias)];
       ideias.splice(ideias.indexOf(o), 1);
-      if (o.texto === 'Fazer cosquinha') {
+      if (o.texto.startsWith('Cosquinha')) {
         await p.anda('capi', 0.02, 0.02, -1.1, 1.8);
         eu.c.agir('coca');
         const antes: (dt: number) => void = p.jogo!;
@@ -80,8 +80,9 @@ export const corrida: Historia = {
         await p.espera(1.3);
         dorminhoco();
         await p.anda('capi', 0.62, 0.25, -0.5, 1.8);
-      } else if (o.texto === 'Tocar o sininho') {
-        for (const f of [1046, 1318, 1046, 1318]) { som.sino(f); await p.espera(0.16); }
+      } else if (o.texto.startsWith('Cantar')) {
+        eu.c.falar(1.5); eu.c.agir('danca');
+        for (const f of [523, 659, 784, 1046, 784, 1046]) { som.sino(f); p.brilhos(v3(eu.c.raiz.position.x, 1.5, 0.4), 2); await p.espera(0.24); }
         co.c.humor = 'normal'; co.c.raiz.rotation.x = 0;
         co.c.pular(); som.toing();
         await p.espera(0.45);
@@ -153,9 +154,9 @@ export const corrida: Historia = {
     p.vira('capi', 0.2); p.vira('tartaruga', -0.35);
     await p.diz('capi', 'co3');
     eu.c.careta = ta.c.careta = '';
-    p.dica('Toque o sininho três vezes!');
+    p.dica('Chame três vezes!');
     let toques = 0;
-    const b = p.baixo(`<button class="acao ouro grande"><img src="./bichos/sino.webp" alt=""><span>Chamar o Pulinho</span></button>`);
+    const b = p.baixo(`<button class="acao ouro grande"><img src="${arte('conversar')}" alt=""><span>Chamar o Pulinho</span></button>`);
     b.querySelector('button')!.onclick = () => { som.sino([784, 988, 1175][toques++ % 3]); eu.c.acenar(); };
     await p.ate(() => toques >= 3);
     p.baixo(''); p.dica('');
@@ -217,7 +218,7 @@ async function corre(p: Palco, total: number, passam: THREE.Object3D[], modo: 0 
   const ta = p.a('tartaruga');
   let [feito, vel, x, pegou, gira, respinga] = [0, 2, 0, 0, 0, 0];
   const nomes = modo ? ['capi'] : ['tartaruga', 'capi', 'coelho'];
-  const barra = p.baixo(`<div class="pista">${nomes.map((n) => `<img class="q-${n}" src="${n === 'capi' ? './amigos/capi.webp' : `./amigos/${n}.webp`}" alt="">`).join('')}<b><img src="${p.m.fotos.p_estrela}" alt=""></b></div>`);
+  const barra = p.baixo(`<div class="pista">${nomes.map((n) => `<img class="q-${n}" src="${n === 'capi' ? './amigos/capi.webp' : `./amigos/${n}.webp`}" alt="">`).join('')}<b><img src="${p.m.arte('m_estrela')}" alt=""></b></div>`);
   const marca = (n: string, k: number) => { const o = barra.querySelector<HTMLElement>(`.q-${n}`); if (o) o.style.left = `${Math.min(1, k) * 84}%`; };
   const coisas: { o: THREE.Object3D; tipo: 'cenoura' | 'poca'; x: number; foi: boolean }[] = [];
   const poe = (tipo: 'cenoura' | 'poca', px: number, z: number) => {

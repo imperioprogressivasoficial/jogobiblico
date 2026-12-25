@@ -83,7 +83,7 @@ export const jumento: Historia = {
     p.vira('capi', 0);
 
     /* chamar os amigos */
-    const b = p.baixo(`<button class="acao ouro grande"><img src="./bichos/sino.webp" alt=""><span>Chamar os amigos</span></button>`);
+    const b = p.baixo(`<button class="acao ouro grande"><img src="${p.m.arte('dividir')}" alt=""><span>Chamar os amigos</span></button>`);
     let chamou = false;
     b.querySelector('button')!.onclick = () => { chamou = true; };
     await p.ate(() => chamou);

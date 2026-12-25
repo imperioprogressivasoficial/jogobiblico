@@ -30,7 +30,7 @@ export class Filhote {
   idade = 0;
   sujo = 0;
   molhado = 0;
-  private uni = { uSujo: { value: 0 }, uMolhado: { value: 0 }, uPelo: { value: 0.03 }, uFio: { value: 105 }, uVeste: { value: 0 }, uPeso: { value: 0 } };
+  private uni = { uSujo: { value: 0 }, uMolhado: { value: 0 }, uPelo: { value: 0.03 }, uFio: { value: 105 }, uVeste: { value: 0 }, uPeso: { value: 0 }, uMaq: { value: null }, uMaqL: { value: 0 } };
   private ossos: THREE.Bone[] = [];
   private pivos: number[][];
   private olhos: THREE.Group[] = [];

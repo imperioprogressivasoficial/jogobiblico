@@ -21,7 +21,7 @@ const texto = (t: string) => t.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`
 
 export function mascote(m: Mesa) {
   const { e, som, cena, capi } = m;
-  const figura: Record<Cuidado, string> = { fome: './bichos/q_fome.webp', carinho: m.fotos.i_alegria, banho: m.fotos.esponja, sono: m.fotos.i_sono };
+  const figura: Record<Cuidado, string> = { fome: m.arte('fome'), carinho: m.arte('abraco'), banho: m.arte('m_limpa'), sono: m.arte('sono') };
   const eu = () => e.mascote.lista[e.mascote.com] as Bichinho | undefined;
   const ui = $('#ui');
   $('#lado').insertAdjacentHTML('beforeend', '<button class="redondo" id="b-pet" aria-label="Filhotinho"><img alt=""><i></i></button>');
@@ -61,7 +61,7 @@ export function mascote(m: Mesa) {
     pedido = null;
     void busca().catch(() => 0);
   }
-  const botao = () => { $<HTMLImageElement>('#b-pet img').src = `./bichos/${eu()?.tipo ?? 'cachorrinho'}.webp`; $('#b-pet').classList.toggle('novo', !eu()); };
+  const botao = () => { $<HTMLImageElement>('#b-pet img').src = m.arte(!eu() || eu()!.tipo === 'gatinho' ? 'm_gatinho' : 'abraco'); $('#b-pet').classList.toggle('novo', !eu()); };
   $('#b-pet').onclick = () => { som.toque(); if (eu()) abre(); else loja(); };
   quer.onclick = () => { som.toque(); abre(); };
 
@@ -76,13 +76,19 @@ export function mascote(m: Mesa) {
   const naVila = () => m.onde() === 'vila';
   const tamanho = () => { const b = eu(); return (0.4 + 0.13 * idade(b)) * (naVila() ? 0.6 : 1); };
   const idade = (b?: Bichinho) => Math.min(1, (b?.xp ?? 0) / CRESCE);
+  /** Onde ele fica: ao lado dela, sem ocupar o lugar do presente da festa nem de quem veio pedir ajuda. */
+  function cantinho(outro = false): THREE.Vector3 {
+    const [esq, dir] = [!cena.getObjectByName('presente'), !$('#chama').className];
+    const z = 0.3 + sorte(0.12);
+    return !esq && !dir ? v3(-0.9, 0, 0.95) : v3((outro ? dir : !esq) ? 1.02 : -1.02, 0, z);
+  }
   /** Entra correndo atrás dela quando ela troca de cômodo. */
   function chega(): void {
     if (!f) return;
     const v = naVila();
     pos.set(capi.raiz.position.x - (v ? 0.7 : 2.4), 0, capi.raiz.position.z + (v ? 0.3 : 0.45));
     trilha.length = 0;
-    alvo.set(-1.02, 0, 0.3);
+    alvo.copy(cantinho());
     f.pose = 'pe';
     mudar = 2.4;
     depois = null;
@@ -96,9 +102,8 @@ export function mascote(m: Mesa) {
     const p = f!;
     const r = Math.random();
     mudar = 4 + Math.random() * 4;
-    const visita = !!$('#chama').className; // deixa o lugar livre para quem veio pedir ajuda
-    if (r < 0.28) vaiPara(pos.x < 0 && !visita ? 1.02 : -1.02, 0.25 + sorte(0.15), () => { p.pose = 'senta'; });
-    else if (r < 0.42) { vaiPara(-1 + sorte(0.24), 0.36, () => p.agir('cheira')); }
+    if (r < 0.28) { const c = cantinho(pos.x < 0); vaiPara(c.x, c.z, () => { p.pose = 'senta'; }); }
+    else if (r < 0.42) { const c = cantinho(pos.x > 0); vaiPara(c.x + sorte(0.2), c.z, () => p.agir('cheira')); }
     else if (r < 0.54) { p.pose = 'pe'; p.agir('gira'); som.fx('sopro', 0.18, 1.6); }
     else if (r < 0.66) { p.pose = 'pe'; p.agir(p.pato ? 'pula' : 'empina'); }
     else if (r < 0.78) { p.pose = 'pe'; p.agir('pula'); som.pulo(); }
@@ -153,7 +158,7 @@ export function mascote(m: Mesa) {
       pos.y = c.y;
     } else {
       pos.y = 0;
-      if (dormindo()) { if (f.pose !== 'deita' && !depois) vaiPara(-0.95, 0.35, () => { f!.pose = 'deita'; }); }
+      if (dormindo()) { if (f.pose !== 'deita' && !depois) { const c = cantinho(); vaiPara(c.x, c.z, () => { f!.pose = 'deita'; }); } }
       else if ((mudar -= dt) < 0 && !f.agindo) inventa();
       move(dt, alvo, 1.7);
     }
@@ -202,6 +207,7 @@ export function mascote(m: Mesa) {
     if (cuidando || !f || !m.livre() || naVila()) { if (naVila()) m.aviso('Em casa você cuida dele!'); return; }
     m.fechaJanela();
     cuidando = true;
+    m.ocupa(true);
     faz = 'chega';
     ta = 0;
     pedido = null;
@@ -227,6 +233,7 @@ export function mascote(m: Mesa) {
     if (!cuidando) return;
     if (faz === 'sono') acorda();
     cuidando = false;
+    m.ocupa(false);
     faz = null;
     limpaCena();
     document.body.classList.remove('cuidando');
@@ -234,7 +241,8 @@ export function mascote(m: Mesa) {
     camada.innerHTML = '';
     if (f) { f.molhado = 0; f.pose = 'pe'; }
     mudar = 3;
-    vaiPara(-1.02, 0.3);
+    const c = cantinho();
+    vaiPara(c.x, c.z);
     m.salva();
     m.volta(0.8);
   }
