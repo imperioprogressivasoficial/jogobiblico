@@ -90,7 +90,10 @@ export interface Estado {
   quando: number;
 }
 
-export interface Casa { modelo: string; parede: string; telhado: string }
+/** O que a criança escolheu num cômodo; o que falta fica como veio. */
+export interface Comodo { parede?: string; piso?: string; quadro?: string; canto?: string; cores?: Record<string, string> }
+export type NomeComodo = 'cozinha' | 'banho' | 'quarto';
+export interface Casa { modelo: string; parede: string; telhado: string; porta?: string; janela?: string; cerca?: string; jardim?: string; comodos?: Partial<Record<NomeComodo, Comodo>>; /** papéis e pisos já comprados */ tenho?: string[] }
 export const casaPadrao = (): Casa => ({ modelo: 'casinha', parede: 'amarela', telhado: 'vermelho' });
 export const CASAS = [{ id: 'casinha', nome: 'Casinha' }, { id: 'sobrado', nome: 'Sobrado' }, { id: 'cogumelo', nome: 'Cogumelo' }, { id: 'castelo', nome: 'Castelo' }];
 export const PAREDES = [

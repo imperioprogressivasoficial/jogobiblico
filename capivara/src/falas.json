@@ -140,7 +140,23 @@
     "parque_roda": "Gira, gira, gira-gira!",
     "parque_dez": "Dez! Que brincadeira gostosa!",
     "parque_cinco": "Cinco vezes! De novo, de novo!",
-    "parque_fim": "Obrigada por brincar comigo!"
+    "parque_fim": "Obrigada por brincar comigo!",
+    "casa_dentro": "Olha a nossa casinha por dentro!",
+    "casa_comodo": "Escolhe as cores! Eu ajudo!",
+    "casa_amei": "Ficou lindo! Eu amei!",
+    "casa_obrigada": "Obrigada, Deus, pela nossa casinha!",
+    "f_anonovo": "Feliz Ano Novo! Deus cuida de mim!",
+    "f_anonovo2": "Obrigada, Deus, por mais um ano!",
+    "f_pascoa": "Feliz Páscoa! Jesus está vivo!",
+    "f_pascoa2": "Olha a cruz! Jesus me ama muito!",
+    "f_maes": "Feliz Dia das Mães! Eu amo a mamãe!",
+    "f_maes2": "Vamos dar um abraço na mamãe?",
+    "f_saojoao": "Oba, São João! Tem milho e bandeirinha!",
+    "f_saojoao2": "Olha a fogueira! Que quentinho!",
+    "f_pais": "Feliz Dia dos Pais! Eu amo o papai!",
+    "f_pais2": "O Papai do Céu também me ama!",
+    "f_criancas": "Feliz Dia das Crianças! Vamos brincar?",
+    "f_criancas2": "Deus me fez! E Deus fez você também!"
   },
   "capim": {
     "comeu3": "Obrigado, Papai do Céu, pela comidinha!",
@@ -175,7 +191,9 @@
     "conversa": "Às vezes eu fico assim. Obrigado por me ouvir!",
     "maquia2": "Uau! Olha como eu fiquei lindo!",
     "noel2": "Obrigado, Papai Noel!",
-    "parque_fim": "Obrigado por brincar comigo!"
+    "parque_fim": "Obrigado por brincar comigo!",
+    "f_anonovo2": "Obrigado, Deus, por mais um ano!",
+    "casa_obrigada": "Obrigado, Deus, pela nossa casinha!"
   },
   "ovelha": {
     "oi": "Oi! Eu sou a Lãzinha!",

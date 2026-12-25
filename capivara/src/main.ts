@@ -11,6 +11,7 @@ import { lerAjustes, porAdulto, telaAjustes } from './ajustes';
 import FALAS from './falas.json';
 import { aoBaixar } from './baixa';
 import { Estudio } from './estudio';
+import { Casinha } from './casinha/casinha';
 import { Festas } from './festas/festas';
 import { festaDoDia } from './festas/temas';
 import { Filme } from './filme';
@@ -89,6 +90,7 @@ let camarim: Camarim;
 const CASA: Lugar[] = ['cozinha', 'banho', 'quarto', 'quintal'];
 const teste = new URLSearchParams(location.search).has('teste');
 let festas: Festas | null = null;
+let casinha: Casinha | null = null;
 let lugar: Lugar = 'cozinha';
 let dormindo = false;
 let escuro = 0;
@@ -584,6 +586,7 @@ function vai(l: Lugar): void {
   rotina.larga();
   emocoes.larga();
   if (camarim.aberto) camarim.fecha();
+  casinha?.fecha();
   document.body.dataset.lugar = l;
   semEspuma();
   for (const x of LUGARES) cenarios[x].grupo.visible = x === l;
@@ -830,6 +833,7 @@ async function entra(id: string): Promise<void> {
   faixaDita = faixa(e.peso);
   cenarios.vila.trocaCasa(e.casa);
   pintaCozinha(cenarios.cozinha, e.casa.parede);
+  casinha?.aplica();
   cena.background = new THREE.Color(cenarios.cozinha.ceu);
   bandeja();
   pinta();
@@ -1157,6 +1161,7 @@ function solto(ev: PointerEvent): void {
     som.faz('devolve');
     return;
   }
+  if (toque && casinha?.aberta && (ev.target as HTMLElement).id === 'tela') { casinha.toca(raio.ray); return; }
   if (!toque || jogo || dormindo || (ev.target as HTMLElement).id !== 'tela') return;
   if (lugar === 'vila') { tocaPredio(); return; }
   if (mexe.ocupado) return;
@@ -1384,12 +1389,13 @@ function enquadra(seg = 0): void {
   cam.aspect = a;
   rend.setSize(medida.l, medida.a, false);
   if (filme) { filme.mede(a); return; }
+  if (casinha?.aberta) { casinha.enquadra(); return; }
   if (lugar === 'vila') {
     // vista de cima: a cidade toda, ou só a casa na hora de arrumar
     const perto = rua?.editando;
     const t = Math.tan(THREE.MathUtils.degToRad(cam.fov / 2));
-    const d = perto ? Math.max(6.4, 3.5 / a) / 2 / t : Math.max(9.2, 7.2 / a) / 2 / t;
-    const alvo = perto ? new THREE.Vector3(-1.72, -0.55, 0.2) : new THREE.Vector3(0, 1.05, 0.2);
+    const d = perto ? Math.max(7, 3.8 / a) / 2 / t : Math.max(9.2, 7.2 / a) / 2 / t;
+    const alvo = perto ? new THREE.Vector3(-1.78, -0.92, 0.2) : new THREE.Vector3(0, 1.05, 0.2);
     const inclina = perto ? 0.2 : 0.52;
     olhaDe(v3(alvo.x, alvo.y + Math.sin(inclina) * d, alvo.z + Math.cos(inclina) * d), alvo);
     cam.updateProjectionMatrix();
@@ -1458,7 +1464,7 @@ function passo(dt: number): void {
   if (estudio.grupo.visible) estudio.passo(dt);
   const agora = performance.now();
   if (!jogo && !inicio && e.aprendeu) gastar(e, dt, dormindo);
-  const andando = jogo ? jogando(dt) : entrando && lugar !== 'banho' ? THREE.MathUtils.smoothstep(entrando, 0.14, 0.4) : Math.max(mexe.andando, rua?.anda(dt) ?? 0, parque?.anda ?? 0);
+  const andando = jogo ? jogando(dt) : entrando && lugar !== 'banho' ? THREE.MathUtils.smoothstep(entrando, 0.14, 0.4) : casinha?.aberta ? 0 : Math.max(mexe.andando, rua?.anda(dt) ?? 0, parque?.anda ?? 0);
 
   if (segurando && !voando) segurando.position.lerp(naMao, 1 - Math.exp(-dt * 28));
   if (comida && segurando) {
@@ -1557,6 +1563,7 @@ function passo(dt: number): void {
   $('#noite').style.opacity = String(Math.max(escuro, emocoes.sombra));
   if (lugar === 'quarto') ((cenarios.quarto.grupo.getObjectByName('vidro') as THREE.Mesh).material as THREE.MeshBasicMaterial).color.setRGB(1 - escuro * 0.85, 1 - escuro * 0.8, 1 - escuro * 0.55);
   festas?.passo(dt);
+  casinha?.passo(dt);
   if (dormindo || mexe.cochila) {
     zz -= dt;
     if (zz <= 0) {
@@ -1762,6 +1769,11 @@ async function inicia(): Promise<void> {
     e, som, capi, cena, cam, amigos, fotos, premio, coracoes, aviso, vai, passa: (f: () => unknown, l: Lugar) => cortina(f, 0, l), bandeja, pinta, fechaJanela, enquadra, ora, abreLoja,
     fala: (id, quem, semBalao) => fala(id, quem as Quem, semBalao), alegra: (q) => ganha('alegria', q), onde: () => lugar, salva: () => gravar(e),
     soCasa: (sim) => cenarios.vila.soCasa(sim),
+    arruma: (fim) => casinha!.abre(fim),
+  });
+  casinha = new Casinha({
+    cena, cam, rend, sol, tela, cenarios, capi, e, som, fotos, fala: (id) => fala(id as never), aviso, olha: olhaDe, enquadra, pinta, salva: () => gravar(e), soCasa: (sim) => cenarios.vila.soCasa(sim), some: (sim) => rua!.some(sim),
+    faisca: (p) => solta('brilho', p.clone(), 0.04 + Math.random() * 0.04, v3(sorte(1.2), 0.7 + Math.random(), 0.4), 0.9, 1.4),
     trocaCasa: () => { cenarios.vila.trocaCasa(e.casa); pintaCozinha(cenarios.cozinha, e.casa.parede); },
   });
   parque = new Parque({
@@ -1814,5 +1826,5 @@ function retrato(id: string, tom = 0xffefcf, lado = 420, alto = 1.3, longe = 6.6
   enquadra();
   return url;
 }
-if (import.meta.env.DEV || new URLSearchParams(location.search).has('teste')) Object.assign(window, { __capi: { fotos, cortina, aula: (n: number) => aula.comeca(n), preso: () => [!!segurando, entrando, mordidas.length, bebendo.length, mexe.ocupado, dormindo, inicio, e.aprendeu], get mexe() { return mexe; }, festas: () => festas, festaDoDia, get emocoes() { return emocoes; }, get camarim() { return camarim; }, raioEm: (x: number, y: number) => { mira({ clientX: x, clientY: y } as PointerEvent); return raio.ray; }, giro, comeJa: (id: string) => { comida = COMIDAS.find((c) => c.id === id)!; segurando = modelo(`c_${id}`, 0.42); segurando.rotation.set(0.25, -0.4, 0); cena.add(segurando); come(); }, som, e, capi, cam, passo, vai, amigos, agir: (a: Ato) => capi.agir(a), fala, veste, chamaAmigos, premio, rua: () => rua, desenha: (v: boolean) => { semDesenho = !v; }, retrato, jogo: () => jogo, filme: () => filme, rend, cena } });
+if (import.meta.env.DEV || new URLSearchParams(location.search).has('teste')) Object.assign(window, { __capi: { fotos, cortina, aula: (n: number) => aula.comeca(n), preso: () => [!!segurando, entrando, mordidas.length, bebendo.length, mexe.ocupado, dormindo, inicio, e.aprendeu], get mexe() { return mexe; }, festas: () => festas, casinha: () => casinha, get cenarios() { return cenarios; }, festaDoDia, get emocoes() { return emocoes; }, get camarim() { return camarim; }, raioEm: (x: number, y: number) => { mira({ clientX: x, clientY: y } as PointerEvent); return raio.ray; }, giro, comeJa: (id: string) => { comida = COMIDAS.find((c) => c.id === id)!; segurando = modelo(`c_${id}`, 0.42); segurando.rotation.set(0.25, -0.4, 0); cena.add(segurando); come(); }, som, e, capi, cam, passo, vai, amigos, agir: (a: Ato) => capi.agir(a), fala, veste, chamaAmigos, premio, rua: () => rua, desenha: (v: boolean) => { semDesenho = !v; }, retrato, jogo: () => jogo, filme: () => filme, rend, cena } });
 if ('__capi' in window) Object.assign(window.__capi as object, { parque: () => parque });

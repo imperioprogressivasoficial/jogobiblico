@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import type { Capivara } from './capivara';
 import type { Lugar } from './cenarios';
-import { AMIGOS, CASAS, COMIDAS, HISTORIAS, PAREDES, TELHADOS, VEICULOS, nivel, type Estado } from './dados';
+import { AMIGOS, COMIDAS, HISTORIAS, VEICULOS, nivel, type Estado } from './dados';
 import FALAS from './falas.json';
 import { I } from './icones';
 import type { Som } from './som';
@@ -12,7 +12,7 @@ export interface Mesa {
   e: Estado; som: Som; capi: Capivara; cena: THREE.Scene; cam: THREE.PerspectiveCamera; amigos: Capivara[]; fotos: Record<string, string>;
   fala(id: string, quem?: never | string, semBalao?: boolean): Promise<number>;
   premio(xp: number, moedas?: number): void; alegra(q: number): void; coracoes(n: number): void; aviso(t: string): void;
-  vai(l: Lugar): void; passa(troca: () => unknown, l: Lugar): void; onde(): Lugar; bandeja(): void; pinta(): void; salva(): void; fechaJanela(): void; enquadra(): void; trocaCasa(): void; soCasa(sim: boolean): void; ora(): void; abreLoja(): void;
+  vai(l: Lugar): void; passa(troca: () => unknown, l: Lugar): void; onde(): Lugar; bandeja(): void; pinta(): void; salva(): void; fechaJanela(): void; enquadra(): void; soCasa(sim: boolean): void; /** O painel da casinha, por fora e por dentro. */ arruma(fim: (dentro: boolean) => void): void; ora(): void; abreLoja(): void;
 }
 const $ = <T extends HTMLElement>(q: string) => document.querySelector<T>(q)!;
 const um = <T>(l: readonly T[]) => l[Math.floor(Math.random() * l.length)];
@@ -171,27 +171,16 @@ export function passeio(m: Mesa) {
     $('#placas').className = '';
     m.enquadra();
     void m.fala('casa');
-    const mostra = () => {
-      const cor = (l: typeof PAREDES, campo: 'parede' | 'telhado') => l.map((c) => `<button data-${campo}="${c.id}" class="${e.casa[campo] === c.id ? 'ativo' : ''}" aria-label="${c.nome}"><i style="background:${c.tom}"></i></button>`).join('');
-      const j = $('#janela');
-      const novo = !j.classList.contains('obra');
-      j.className = 'on inicio obra';
-      j.innerHTML = `<div class="cartao ${novo ? '' : 'parado'}"><div class="modelos">${CASAS.map((c) => `<button data-modelo="${c.id}" class="${e.casa.modelo === c.id ? 'ativo' : ''}"><img src="${m.fotos[`casa_${c.id}`]}" alt=""><span>${c.nome}</span></button>`).join('')}</div><h3>Parede</h3><div class="tintas">${cor(PAREDES, 'parede')}</div><h3>Telhado</h3><div class="tintas">${cor(TELHADOS, 'telhado')}</div><button class="acao verde" id="b-pronta"><span>Pronto</span></button></div>`;
-      for (const k of ['modelo', 'parede', 'telhado'] as const) j.querySelectorAll<HTMLElement>(`[data-${k}]`).forEach((b) => { b.onclick = () => { e.casa[k] = b.dataset[k]!; som.toque(); m.trocaCasa(); mostra(); }; });
-      $('#b-pronta').onclick = () => {
-        editando = false;
-        document.body.classList.remove('comecando');
-        m.soCasa(false);
-        m.fechaJanela();
-        m.enquadra();
-        $('#placas').className = 'on';
-        som.festa();
-        m.salva();
-        void m.fala('casa2');
-        ganhou('casa', 6, 5);
-      };
-    };
-    mostra();
+    m.arruma((dentro) => {
+      editando = false;
+      document.body.classList.remove('comecando');
+      m.fechaJanela();
+      m.enquadra();
+      $('#placas').className = 'on';
+      som.festa();
+      void m.fala(dentro ? 'casa_obrigada' : 'casa2');
+      ganhou('casa', 6, 5);
+    });
   }
 
   /* ---------- igreja ---------- */
@@ -342,5 +331,5 @@ export function passeio(m: Mesa) {
 
   $('#placas').innerHTML = (Object.keys(PREDIOS) as Predio[]).map((p) => `<button data-predio="${p}">${NOME_PREDIO[p]}</button>`).join('');
   document.querySelectorAll<HTMLElement>('#placas button').forEach((b) => { b.onclick = () => segue(b.dataset.predio as Predio); });
-  return { anda, placas, chega, botoes, segue, get editando() { return editando; }, get andando() { return rota !== null; }, amigosDe: AMIGOS };
+  return { anda, placas, chega, botoes, segue, some(sim: boolean) { if (carro) carro.obj.visible = !sim; }, get editando() { return editando; }, get andando() { return rota !== null; }, amigosDe: AMIGOS };
 }
