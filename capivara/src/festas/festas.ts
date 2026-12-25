@@ -8,6 +8,7 @@ import type { Som } from '../som';
 import { ar, type Vao, type Voa } from './ar';
 import { Ceu, type Luz } from './ceu';
 import { natal, pecaNatal, PRESENTES_NATAL, tiaraNatal } from './natal';
+import { Noel } from './noel';
 import { Obra, alegria, laco, medeHalo, solta3D, tempo } from './obra';
 import { painelTemas } from './painel';
 import { Presentes } from './presentes';
@@ -15,7 +16,7 @@ import { festaAtual, tema, type Festa } from './temas';
 
 export interface Mundo {
   cena: THREE.Scene; tela: HTMLCanvasElement; cenarios: Record<Lugar, Cenario>; capi: Capivara; e: Estado; som: Som; sol: THREE.DirectionalLight; ceu: THREE.HemisphereLight; fotos: Record<string, string>;
-  fala(id: string): Promise<number>; brilhos(n: number): void; faisca(p: THREE.Vector3): void; veste(): void; salva(): void; bandeja(): void; fecha(): void; leve(): boolean; ocupado(): boolean;
+  fala(id: string, quem?: 'noel'): Promise<number>; camera(): THREE.PerspectiveCamera; brilhos(n: number): void; faisca(p: THREE.Vector3): void; veste(): void; salva(): void; bandeja(): void; fecha(): void; leve(): boolean; ocupado(): boolean;
   /** Presente aberto hoje? E marca o que abriu. */
   feito(id: string): boolean; umaVez(id: string): boolean; ganhaMoedas(n: number): void; ganhaComida(id: string): void; surpresa(p: THREE.Vector3, foto: string, texto: string): void;
 }
@@ -67,6 +68,10 @@ export class Festas {
   private parado = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   private presentes: Presentes;
+  private noel: Noel | null = null;
+  /** Segundos até ele passar de novo. */
+  private esperaNoel = 0;
+  private viuNoel = false;
 
   constructor(private m: Mundo) {
     m.cena.add(this.ceu.malha);
@@ -85,6 +90,8 @@ export class Festas {
     this.lugar = l;
     this.monta(l);
     this.presentes.chega(l);
+    this.noel?.para();
+    this.esperaNoel = FORA(l) ? 3 : 9;
     const { cena, sol, cenarios } = this.m;
     this.ceu.pinta(this.luz);
     this.sol.set(this.luz?.sol ?? 0xfff1dc);
@@ -138,6 +145,7 @@ export class Festas {
     if (this.luz) { sol.intensity *= this.luz.forca; ceu.intensity *= this.luz.arForca; ceu.color.multiply(this.arCor); }
     if (this.vidro && this.lugar === 'quarto') this.vidro.color.multiply(this.corVidro);
     this.presentes.passo(dt, this.lugar);
+    this.passaNoel(dt);
     const c = this.caixa;
     if (c) {
       c.t += dt;
@@ -148,6 +156,55 @@ export class Festas {
       c.tampa.rotation.z = Math.sin(k * 18) * 0.12 * y;
       c.g.visible = !this.m.ocupado();
     }
+  }
+
+  /** Papai Noel cruza o céu do quintal e da cidade, e lá longe pela janela dos cômodos. */
+  private passaNoel(dt: number): void {
+    if (this.festa !== 'natal' || this.parado) { this.noel?.para(); return; }
+    const m = this.m;
+    this.trazNoel();
+    if (this.noel!.passando) { if (m.ocupado()) this.noel!.para(); else this.noel!.passo(dt, m.camera()); return; }
+    if (m.ocupado() || document.querySelector('#janela.on, #cortina') || !(FORA(this.lugar) || this.vidro)) return;
+    this.esperaNoel -= dt;
+    if (this.esperaNoel > 0) return;
+    this.esperaNoel = 34;
+    m.som.fx('guizos', FORA(this.lugar) ? 0.55 : 0.25);
+    this.noel!.sai(FORA(this.lugar) ? { modo: 'fora', alto: this.lugar === 'vila' ? -0.2 : 0.46, sobe: this.lugar === 'vila' ? 0.02 : 0.08 } : { modo: 'janela', v: this.m.cenarios[this.lugar].grupo.getObjectByName('vidro') as THREE.Mesh });
+    if (FORA(this.lugar) && !this.viuNoel && !m.capi.ocupada) { this.viuNoel = true; void m.fala('noel'); m.capi.agir('palmas'); }
+  }
+  /** No filme de abertura ele cruza o céu durante o passeio de carro. */
+  noFilme(b: number, dt: number, cam: THREE.PerspectiveCamera): void {
+    if (this.festa !== 'natal' || this.parado) return;
+    const n = this.trazNoel();
+    const k = (b - 15.4) / 8;
+    if (k <= 0 || k >= 1) { n.g.visible = false; this.guizoFilme = false; return; }
+    if (dt && !this.guizoFilme) { this.guizoFilme = true; this.m.som.fx('guizos', 0.4); }
+    n.aponta({ modo: 'fora', alto: 0.5, sobe: 0.08 });
+    n.poe(k, dt, cam, false);
+  }
+  private guizoFilme = false;
+  /** Monta o trenó uma vez só. */
+  trazNoel(): Noel {
+    if (!this.noel) {
+      this.noel = new Noel({ faisca: (p) => this.m.faisca(p), meio: () => { if (FORA(this.lugar)) void this.m.fala('ho', 'noel'); } });
+      this.m.cena.add(this.noel.g);
+    }
+    return this.noel;
+  }
+  get natal(): boolean { return this.festa === 'natal' && !this.parado; }
+  /** Tocou no Papai Noel: ele acena e, uma vez por dia, manda um presente. */
+  private tocaNoel(raio: THREE.Raycaster): boolean {
+    if (!this.noel?.toca(raio.ray)) return false;
+    const p = this.noel.g.position.clone();
+    for (let i = 0; i < 9; i++) this.m.faisca(p);
+    this.m.som.brilho();
+    if (this.m.umaVez('noel')) {
+      void this.m.fala('presente', 'noel');
+      this.m.ganhaMoedas(25);
+      this.m.surpresa(p, '', '25 moedas!');
+      setTimeout(() => { if (!this.m.capi.ocupada) this.m.capi.agir('comemora'); void this.m.fala('noel2'); }, 4200);
+    } else void this.m.fala('ho', 'noel');
+    return true;
   }
 
   /** A caixa de presente aparece até a criança abrir. */
@@ -172,6 +229,7 @@ export class Festas {
 
   /** Toque num presente fechado: abre. */
   tocaPresente(raio: THREE.Raycaster): boolean {
+    if (this.tocaNoel(raio)) return true;
     const c = this.presentes.acha(raio.ray, this.lugar);
     if (!c) return false;
     this.presentes.abre(c);
