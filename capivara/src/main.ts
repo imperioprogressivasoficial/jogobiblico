@@ -1611,11 +1611,12 @@ $('#b-ajustes').onclick = () => {
 (window as unknown as { __voltar: () => boolean }).__voltar = () => {
   const j = $('#janela');
   if (j.classList.contains('on')) {
-    const b = j.querySelector<HTMLElement>('.fechar, #b-chega, #b-oba, #b-amem');
+    const b = j.querySelector<HTMLElement>('.fechar, #b-cima, #b-pronta, #b-guarda, #b-chega, #b-oba, #b-amem');
     if (b) { b.click(); return true; }
-    return false;
+    return pronto && !inicio && !j.querySelector('form');
   }
   if (inicio || !pronto) return false;
+  if (fechando) return true; // no meio da passagem ainda não dá para saber de onde ela sai
   if (jogo) { jogo.sai(); return true; }
   if (ajuda?.ativa) { ajuda.volta(); return true; }
   if (pet?.cuidando) { pet.fecha(); return true; }
