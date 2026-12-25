@@ -13,7 +13,7 @@ export function parque(): Cenario {
   pracinha(o);
   const longe: [string, number, number, number][] = [];
   // fileira de árvores no fundo e dos lados, para a pracinha ficar aconchegante
-  for (let i = 0; i < 19; i++) { const a = -1.32 + (i / 18) * 2.64; const r = 20 + (i % 3) * 2.6; longe.push([['tree_a_far', 'tree_b_far', 'pine_a_far', 'tree_c_far', 'tree_d_far'][i % 5], 0.72 + (i % 4) * 0.09, Math.sin(a) * r, -Math.cos(a) * r + 2]); }
+  for (let i = 0; i < 19; i++) { const a = -1.32 + (i / 18) * 2.64; const r = 20 + (i % 3) * 2.6; longe.push([['tree_a_far', 'tree_b_far', 'pine_a_far', 'tree_c_far', 'pine_b_far'][i % 5], 0.72 + (i % 4) * 0.09, Math.sin(a) * r, -Math.cos(a) * r + 2]); }
   const perto: [string, number, number, number][] = [
     ['tree_a', 0.62, -8.8, -7.2], ['tree_c', 0.62, 9.2, -6.4],
     ['bush_a', 0.75, -6.4, -9.4], ['bush_b', 0.7, 6.6, -9.4], ['bush_a', 0.62, -2.9, -9.6], ['bush_b', 0.62, 3.4, -9.6], ['bush_a', 0.7, 6.2, -1.2], ['bush_b', 0.66, -7.4, -0.8], ['bush_b', 0.6, 5.6, 1.6],

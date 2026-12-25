@@ -144,9 +144,10 @@ export class Parque implements Contrato {
     const b = this.brincando;
     const v = b?.vista() ?? { alvo: new THREE.Vector3(0, 1.2 + 0.75 * this.m.capi.tamanho, 0.4), vira: 0, inclina: 0.17, largo: 4.3, alto: 7.2 };
     // sobra lugar em cima (barrinhas) e embaixo (botões)
-    const d = Math.max(v.alto * 1.42, (v.largo / cam.aspect) * 1.04) / 2 / TAN;
+    const cabe = Math.max(v.alto * 1.42, (v.largo / cam.aspect) * 1.04);
+    const d = cabe / 2 / TAN;
     const alvo = v.alvo.clone();
-    if (b) alvo.y -= 0.1;
+    alvo.y -= cabe * (b ? 0.045 : 0.105); // tudo um pouco acima do meio: os botões ficam embaixo
     this.m.olha(new THREE.Vector3(alvo.x + Math.sin(v.vira) * Math.cos(v.inclina) * d, alvo.y + Math.sin(v.inclina) * d, alvo.z + Math.cos(v.vira) * Math.cos(v.inclina) * d), alvo, seg);
     cam.updateProjectionMatrix();
   }
