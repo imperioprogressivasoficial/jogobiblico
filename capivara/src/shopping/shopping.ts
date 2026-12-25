@@ -105,7 +105,7 @@ export class Shopping {
     this.passada = 0;
     this.naPorta = false;
     this.onde = PRACA;
-    document.body.classList.remove('na-loja');
+    document.body.classList.remove('em-sala');
   }
   private poe(x: number): void { this.x = x; this.m.cenario.salao.position.x = -x; }
 
@@ -150,9 +150,15 @@ export class Shopping {
     await faz(0.95, (k) => { r.rotation.y = de + (Math.PI - de) * meia(k, 0, 0.35); r.position.z = -1.75 * meia(k, 0.12, 1); this.passada = Math.min(1, k * 6, (1 - k) * 5); });
     this.passada = 0;
     if (id === 'roupas') {
-      this.m.ocupa(false);
-      this.m.roupas();
-      await this.volta();
+      this.m.passa(() => {
+        if (!this.aqui) return;
+        r.position.set(0, 0, 0); r.rotation.set(0, 0, 0);
+        this.naPorta = false;
+        this.entra = null;
+        this.m.ocupa(false);
+        this.pinta();
+        this.m.roupas();
+      });
       return;
     }
     const s = this.salas[id];
@@ -163,7 +169,7 @@ export class Shopping {
       this.naPorta = false;
       this.m.cenario.salao.visible = false;
       r.position.set(0, 0, 0); r.rotation.set(0, 0, 0);
-      document.body.classList.add('na-loja');
+      document.body.classList.add('em-sala');
       this.m.ocupa(false);
       s.abre();
       this.entra = null;
@@ -190,7 +196,7 @@ export class Shopping {
       if (this.dentro !== id || !this.aqui) return;
       this.salas[id]!.fecha();
       this.dentro = null;
-      document.body.classList.remove('na-loja');
+      document.body.classList.remove('em-sala');
       this.m.cenario.salao.visible = true;
       this.m.capi.raiz.position.set(0, 0, 0);
       this.m.capi.raiz.rotation.set(0, 0, 0);

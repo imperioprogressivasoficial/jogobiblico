@@ -85,7 +85,7 @@ export class LojaBrinquedos implements Sala {
   botoes(el: HTMLElement): void {
     const { e, fotos, som } = this.m, nv = nivel(e.xp), b = BRINQUEDOS[this.escolhido], tem = e.brinquedos.includes(b.id), preso = !tem && b.nivel > nv, paginas = Math.ceil(BRINQUEDOS.length / POR);
     const seta = (d: number) => `<button class="redondo" data-pag="${d}" aria-label="${d < 0 ? 'Brinquedos de antes' : 'Mais brinquedos'}"${this.pagina + d < 0 || this.pagina + d >= paginas ? ' disabled' : ''}>${I.volta}</button>`;
-    el.innerHTML = `<div class="lojinha"><div class="opta">${seta(-1)}${BRINQUEDOS.slice(this.pagina * POR, (this.pagina + 1) * POR).map((x) => {
+    el.innerHTML = `<div class="prateleiras"><div class="opta">${seta(-1)}${BRINQUEDOS.slice(this.pagina * POR, (this.pagina + 1) * POR).map((x) => {
       const t = e.brinquedos.includes(x.id), p = !t && x.nivel > nv;
       return `<button class="brinq ${x.id === b.id ? 'usa' : ''} ${p ? 'preso' : ''}" data-br="${x.id}" aria-label="${x.nome}"><img src="${fotos[`br_${x.id}`]}" alt="" draggable="false"><span>${t ? 'Seu' : p ? `Nível ${x.nivel}` : `${I.moeda}${x.preco}`}</span></button>`;
     }).join('')}${seta(1)}</div><div class="opta"><strong>${b.nome}</strong><button class="acao ${tem ? 'azul' : 'verde'} ${preso ? 'preso' : ''}" id="b-leva"><span>${tem ? 'Brincar' : preso ? `Nível ${b.nivel}` : `Comprar ${I.moeda}${b.preco}`}</span></button></div></div>`;

@@ -71,8 +71,8 @@ const LOGOS: Festa[] = ['natal'];
     if (LOGOS.includes(t.id)) f.src = `./arte/logo_${t.id}.webp`;
   }
 }
-const FORA = (l: Lugar) => l === 'quintal' || l === 'vila' || l === 'parque' || l === 'academia';
-const VAO = (l: Lugar): Vao => (l === 'quintal' || l === 'parque' || l === 'academia' ? [3.6, 0, 6.2, -7, 1.6] : l === 'vila' ? [4.4, 0, 5.4, -7, 3] : [1.9, 0.1, 4.2, -2.4, 1]);
+const FORA = (l: Lugar) => l === 'quintal' || l === 'vila' || l === 'parque' || l === 'academia' || l === 'praia';
+const VAO = (l: Lugar): Vao => (l === 'quintal' || l === 'parque' || l === 'academia' || l === 'praia' ? [3.6, 0, 6.2, -7, 1.6] : l === 'vila' ? [4.4, 0, 5.4, -7, 3] : [1.9, 0.1, 4.2, -2.4, 1]);
 
 const guardaChuva2 = (o: Obra, l: Lugar) => (l === 'quintal' ? o.em(1.95, 0.5, -1.2, () => guardaChuva(o, 1.05), 0.3, 1, 0.5, 0.75) : l === 'parque' ? o.em(2.7, 0.62, -1.9, () => guardaChuva(o, 1.3), 0.3, 1, 0.5, 0.75) : o.em(-0.75, 0.16, 1.5, () => guardaChuva(o, 0.42), 0.4, 1, 0.5, 0.75));
 /** Roupas de presente (`festa_...`), feitas aqui e vestidas como as outras. */
@@ -123,6 +123,7 @@ export class Festas {
   private get kit(): Kit | undefined { return this.festa ? KITS[this.festa] : undefined; }
   private get clima(): Clima { return escolha.clima; }
   private get luz(): Luz | null {
+    if (this.folga) return null;
     const f = FORA(this.lugar);
     if (this.clima !== 'normal') return LUZES[this.clima][f ? 'fora' : 'casa'];
     return f ? (this.kit?.luz ?? null) : null;
@@ -131,6 +132,7 @@ export class Festas {
   /** Chamado toda vez que ela chega num lugar. */
   chega(l: Lugar): void {
     this.lugar = l;
+    this.folga = false;
     this.monta(l);
     this.nubla(l);
     this.presentes.chega(l);
@@ -154,6 +156,9 @@ export class Festas {
     if (this.vidro) this.vidro.color.copy(this.corVidro);
     this.oferece();
   }
+  /** Nos joguinhos é sempre dia claro, sem festa nem chuva; ao voltar, `chega` acende tudo de novo. */
+  descansa(): void { this.folga = true; this.noel?.para(); this.passante?.para(); this.ceu.pinta(null); this.sol.set(0xfff1dc); this.m.sol.color.copy(this.sol); this.arCor.set(0xffffff); }
+  private folga = false;
   /** Nuvens, chuva, poças e a parede do clima. */
   private nubla(l: Lugar): void {
     const [c, grupo] = [this.clima, this.m.cenarios[l].grupo];
@@ -168,7 +173,7 @@ export class Festas {
     g.name = 'clima';
     if (c === 'nuvens' || FORA(l)) { this.nuvens = new Nublado(l, c === 'chuva'); this.nublados.set(l, this.nuvens); g.add(this.nuvens.g); }
     if (c === 'chuva') {
-      if (FORA(l)) { if (!this.parado) g.add(chuva(l, this.m.leve())); if (!this.kit) { const o = new Obra(); guardaChuva2(o, l); g.add(o.fecha()); } }
+      if (FORA(l)) { if (!this.parado) g.add(chuva(l, this.m.leve())); if (!this.kit && l !== 'praia') { const o = new Obra(); guardaChuva2(o, l); g.add(o.fecha()); } }
       const v = grupo.getObjectByName('vidro') as THREE.Mesh | undefined;
       if (v) g.add(vidroMolhado(v, this.claro));
     }
