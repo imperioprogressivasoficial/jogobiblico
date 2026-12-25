@@ -64,5 +64,5 @@ export class Mordida {
   arranca(): void { this.cortes[this.dadas].copy(this.plano[this.dadas]); this.dadas++; }
   segue(): void { this.o.updateWorldMatrix(true, false); this.volta.value.copy(this.o.matrixWorld).invert(); }
   /** O último pedacinho entra na boca. */
-  solta(): void { some(this.o, 0.1, () => { this.o.removeFromParent(); for (const m of this.feitos) m.dispose(); }); }
+  solta(): void { some(this.o, 0.17, () => { this.o.removeFromParent(); for (const m of this.feitos) m.dispose(); }); }
 }

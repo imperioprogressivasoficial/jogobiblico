@@ -12,7 +12,7 @@ exports.PODE = [
   ['aparece', /./, /com um toque|^bebe$|esponja|chuveiro/, 0.2], // sai da bandeja debaixo do dedo, já do tamanho da figura
   ['câmera', /vista/, /filme/], ['aparece', /ela/, /filme/], // cortes do filme de abertura
   ['', /coberta/, /deita|acorda/], // a coberta abre e fecha rente ao colchão
-  ['aparece', /5a1a1c/, /./], // a boca abre a partir de um risquinho
+  ['aparece', /5a1a1c/, /./], ['some', /5a1a1c/, /./], // a boca abre a partir de um risquinho, e fecha nele
   ['', /./, /: começa/, 0.2], // aqui o teste entra no joguinho sem a cortina; no jogo de verdade ela está fechada
   ['some', /1b0f0c/, /./], ['aparece', /1b0f0c/, /./], // olho do passarinho e do mascote que pisca
 ];

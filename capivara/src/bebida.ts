@@ -45,7 +45,7 @@ export class Goles {
   passo(dt: number, boca: THREE.Vector3): boolean {
     this.t += dt;
     const { o, t } = this;
-    const chega = s(t / 0.4);
+    const chega = s(t / 0.5);
     const vira = s((t - 0.3) / 1.5) * (1 - s((t - DURA + 0.3) / 0.3));
     // a beira do copo encosta na boquinha e o copo vai virando em volta dela
     const a = -0.28 - vira * 0.85;

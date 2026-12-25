@@ -109,7 +109,7 @@ function dentro() {
       let b = g.bichos.get(s);
       if (!b) { const quem = s === k.capi.corpo.skeleton ? 'ela' : (k.amigos.find((a) => a.corpo?.skeleton === s)?.especie ?? `bicho${g.bichos.size}`); b = { quem, pts: {}, raiz: malha.parent, ini: i }; g.bichos.set(s, b); for (const [n, [os, x, y, z]] of Object.entries(PONTOS)) if (s.bones[os]) b.pts[n] = []; }
       b.ate = i;
-      for (const [n, [os, x, y, z]] of Object.entries(PONTOS)) if (b.pts[n]) b.pts[n][i] = naTela(s.bones[os].matrixWorld, x, y, z);
+      for (const [n, [os, x, y, z]] of Object.entries(PONTOS)) if (b.pts[n]) b.pts[n][i] = s.bones[10] || !n.startsWith('pe') ? naTela(s.bones[os].matrixWorld, x, y, z) : naTela(s.bones[os].matrixWorld, 0, s.boneInverses[os].elements[13], 0); // o mascote tem perna curta: a sola é embaixo do quadril dele
       const e = b.raiz.matrixWorld.elements;
       (b.chao ??= [])[i] = [e[12] + g.longe[i], e[13], e[14], Math.atan2(e[8], e[10])];
     };

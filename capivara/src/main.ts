@@ -1670,7 +1670,7 @@ function passo(dt: number): void {
     const falta = vem - m.t;
     capi.abrirBoca(falta < 0.24 && falta > 0 ? 1 : 0);
     // a comida vai até a boca em cada dentada e volta um pouquinho
-    const ida = Math.max(0, 1 - Math.abs(falta) / 0.16);
+    const ida = THREE.MathUtils.smoothstep(1 - Math.min(...[...DENTADAS, ACABA].map((d) => Math.abs(d - m.t))) / 0.22, 0, 1);
     m.o.position.copy(capi.pontoBoca(v3())).add(new THREE.Vector3(Math.sin(m.t * 5) * 0.012, -0.15 + ida * 0.05, 0.2 - ida * 0.07));
     m.o.rotation.z = Math.sin(m.t * 6.5) * 0.09;
     m.segue();
