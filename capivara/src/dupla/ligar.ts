@@ -1,5 +1,6 @@
 import type * as THREE from 'three';
 import type { Capivara } from '../capivara';
+import type { Roupa } from '../catalogo';
 import type { Estado, Parte } from '../dados';
 import type { BRINQUEDOS, Parque } from '../parque/parque';
 import type { Som } from '../som';
@@ -48,7 +49,7 @@ export interface Mundo {
   /** Outra capibara, já carregada. */ nova(): Promise<Capivara>;
   /** Camadas de pelo que este aparelho aguenta em quem não é ela. */ pelos(): number;
   veste(c: Capivara, usa: Partial<Record<Parte, string>>): void;
-  roupas(): readonly { id: string; parte: Parte }[];
+  /** Tudo o que existe na loja. */ roupas(): readonly Roupa[]; /** Uma roupa pelo nome, também as que a criança criou. */ acha(id: string): Roupa | undefined;
   cores(): string[];
 }
 

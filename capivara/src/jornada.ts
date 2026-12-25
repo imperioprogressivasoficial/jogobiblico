@@ -18,6 +18,7 @@ const MISSOES: Missao[] = [
   { id: 'aula', nome: 'Aprender na escola', quantas: 1, foto: 'luz', conta: /^(conta|letra)$/ },
   { id: 'parque', nome: 'Ir em 2 brinquedos do parque', quantas: 2, foto: 'q_gangorra', conta: /^parque_/, desde: 2 },
   { id: 'treino', nome: 'Treinar na academia', quantas: 1, foto: 'a_esteira', conta: /^academia_/, desde: 2 },
+  { id: 'praia', nome: 'Fazer 2 brincadeiras na praia', quantas: 2, foto: 'q_castelo', conta: /^praia_/, desde: 2 },
   { id: 'ajudar', nome: 'Ajudar um amigo', quantas: 1, foto: 'abraco', conta: /^ajuda_/, desde: 3 },
   { id: 'passear', nome: 'Visitar 3 lugares da cidade', quantas: 3, foto: 'vila', conta: /^foi_(?!cozinha|banho|quarto|quintal|vila)/ },
   { id: 'bonita', nome: 'Me maquiar', quantas: 1, foto: 'm_batom', conta: /^maquiou$/, desde: 4 },
@@ -49,7 +50,7 @@ const CAPITULOS = ['Primeiros passos', 'Nossa rua', 'Coração que ajuda', 'Gran
 /** Um versículo no fim de cada capítulo do mapa. */
 const LUZ = [6, 0, 5, 4, 3, 1].map((i) => VERSICULOS[i]);
 
-export interface MesaJornada { e: Estado; foto(id: string): string; fotos: Record<string, string>; retratoFase(i: number): string; roupas(n: number): { nome: string; foto?: string }[]; moeda: string }
+export interface MesaJornada { e: Estado; foto(id: string): string; fotos: Record<string, string>; retratoFase(i: number): string; roupas(n: number): { nome: string; foto?: string }[]; /** Joguinhos que abrem neste nível. */ jogos?(n: number): { nome: string; foto: string }[]; moeda: string; /** Põe a foto das roupas do mapa conforme elas aparecem na tela. */ veste(j: HTMLElement): void }
 export function telaMissoes({ e, foto, fotos, moeda }: MesaJornada): string {
   const l = deHoje(e), n = e.estrelas, alvo = TROFEUS.find((t) => t > n), de = [0, ...TROFEUS].filter((t) => t <= n).pop()!;
   return `<div class="jornada"><div class="missoes">${l.map((m) => { const v = Math.min(m.quantas, vistos(e, m)), ok = feita(e, m), ja = pegou(e, m);
@@ -59,7 +60,7 @@ export function telaMissoes({ e, foto, fotos, moeda }: MesaJornada): string {
 }
 const ALTO = 86;
 const lado = (n: number) => 48 + Math.round(17 * Math.sin(n * 1.05));
-export function telaMapa({ e, fotos, retratoFase, roupas }: MesaJornada): string {
+export function telaMapa({ e, fotos, retratoFase, roupas, jogos }: MesaJornada): string {
   const eu = nivel(e.xp), fim = Math.max(30, eu + 3);
   let y = 0, risco = '', html = '';
   for (let n = 1; n <= fim; n++) {
@@ -69,12 +70,13 @@ export function telaMapa({ e, fotos, retratoFase, roupas }: MesaJornada): string
     if (f > 0) chega.push([retratoFase(f), FASES[f][e.sexo]]);
     for (const a of AMIGOS) if (a.nivel === n) chega.push([`./amigos/${a.id}.webp`, a.nome]);
     for (const v of VEICULOS) if (v.nivel === n) chega.push([fotos[`v_${v.id}`] ?? '', v.nome]);
+    for (const q of jogos?.(n) ?? []) chega.push([q.foto, q.nome]);
     const r = roupas(n);
     if (r.length && (chega.length || r.length > 3)) chega.push([r.find((x) => x.foto)?.foto ?? '', r.length > 1 ? `${r.length} roupas` : r[0].nome]);
     else for (const x of r) chega.push([x.foto ?? '', x.nome]);
     const x = lado(n), m = y + ALTO / 2 - 6;
     risco += `${n === 1 ? 'M' : 'L'}${x} ${m}`;
-    html += `<div class="passo ${n < eu ? 'foi' : n === eu ? 'aqui' : 'vem'}" style="top:${y}px;--x:${x}px"><b>${n}</b><span>${chega.slice(0, 3).map(([i, t]) => `<i>${i ? `<img src="${i}" alt="" loading="lazy">` : ''}<small>${t}</small></i>`).join('') || `<i class="so"><small>${n === 1 ? 'Começo da jornada' : `+ ${20 + n * 5} moedas`}</small></i>`}</span></div>`;
+    html += `<div class="passo ${n < eu ? 'foi' : n === eu ? 'aqui' : 'vem'}" style="top:${y}px;--x:${x}px"><b>${n}</b><span>${chega.slice(0, 3).map(([i, t]) => `<i>${i.startsWith('peca:') ? `<img data-peca="${i.slice(5)}" alt="">` : i ? `<img src="${i}" alt="" loading="lazy">` : ''}<small>${t}</small></i>`).join('') || `<i class="so"><small>${n === 1 ? 'Começo da jornada' : `+ ${20 + n * 5} moedas`}</small></i>`}</span></div>`;
     y += ALTO;
     if (n % 5 === 0 && LUZ[n / 5 - 1]) { const [t, ref] = LUZ[n / 5 - 1]; html += `<blockquote class="${n < eu ? '' : 'vem'}" style="top:${y}px">${n < eu ? `${t} <cite>${ref}</cite>` : 'Um versículo espera aqui'}</blockquote>`; y += 72; }
   }

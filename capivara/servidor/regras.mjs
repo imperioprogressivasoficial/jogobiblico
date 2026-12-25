@@ -13,12 +13,12 @@ export const TAMANHO = 1024;
 export const DESENHOS = 12;
 export const CODIGO = 4;
 const codigo = lista(int(0, DESENHOS - 1), CODIGO, CODIGO);
-const id16 = int(0, 65535);
+const id = int(0, 0xffffffff);
 
 /** De um celular para o outro. */
 export const ENTRE = {
   /** Como ela é: cor e roupas vão como número (ver `cifra`); `a` é o apelido da lista do jogo. */
-  ficha: { cor: id16, sexo: int(0, 1), idade: int(0, 2), roupa: lista(id16, 0, 8), batom: int(0, 6), peso: int(-10, 10), a: int(0, 7) },
+  ficha: { cor: id, sexo: int(0, 1), idade: int(0, 2), roupa: lista(id, 0, 8), batom: int(0, 6), peso: int(-10, 10), a: int(0, 7) },
   anda: { x: num(-3, 3), z: num(-3, 3) },
   /** oi, dança, pulo, coração, palmas, gira */
   gesto: { g: int(0, 5) },
@@ -59,10 +59,10 @@ export function le(tipos, texto) {
   if (typeof texto !== 'string' || texto.length > TAMANHO) return null;
   try { return limpa(tipos, JSON.parse(texto)); } catch { return null; }
 }
-/** Transforma o nome de uma cor ou roupa do jogo num número pequeno: assim nenhum texto viaja. */
+/** Transforma o nome de uma cor ou roupa do jogo num número: assim nenhum texto viaja. São centenas de roupas, então 32 bits para duas não darem o mesmo número. */
 export function cifra(id) {
   if (!id) return 0;
   let h = 0x811c9dc5;
   for (let i = 0; i < id.length; i++) h = Math.imul(h ^ id.charCodeAt(i), 0x01000193) >>> 0;
-  return ((h >>> 16) ^ (h & 0xffff)) || 1;
+  return h || 1;
 }

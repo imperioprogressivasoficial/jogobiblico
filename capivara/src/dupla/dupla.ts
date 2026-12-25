@@ -178,7 +178,15 @@ export class Dupla {
   /* ---------- as duas juntas ---------- */
   private minhaFicha(): Ficha {
     const { e } = this.m;
-    return { t: 'ficha', cor: cifra(e.cor), sexo: e.sexo === 'menino' ? 1 : 0, idade: this.m.idade(), roupa: Object.values(e.usa).filter(Boolean).slice(0, 8).map(cifra), batom: BATONS.indexOf(e.maquiagem.batom) + 1, peso: Math.round(Math.max(-1, Math.min(1, e.peso)) * 10), a: this.apelido };
+    return { t: 'ficha', cor: cifra(e.cor), sexo: e.sexo === 'menino' ? 1 : 0, idade: this.m.idade(), roupa: Object.values(e.usa).filter(Boolean).map((id) => cifra(this.daLoja(id))).slice(0, 8), batom: BATONS.indexOf(e.maquiagem.batom) + 1, peso: Math.round(Math.max(-1, Math.min(1, e.peso)) * 10), a: this.apelido };
+  }
+  /** A roupa que a criança criou no ateliê não viaja: o amigo vê a da loja mais parecida. */
+  private daLoja(id: string): string {
+    const r = this.m.acha(id);
+    if (r?.forma !== 'criada') return id;
+    const tipo = (r.extra as { tipo?: string } | undefined)?.tipo;
+    const nota = (x: typeof r) => +(x.forma === tipo) * 8 + +(x.a === r.a) * 4 + +(x.est === r.est) * 2 + +(x.b === r.b);
+    return this.m.roupas().filter((x) => x.parte === r.parte && x.forma !== 'objeto').reduce((m, x) => (nota(x) > nota(m) ? x : m)).id;
   }
   private recebeFicha(f: Ficha): void {
     const nova = JSON.stringify(f) !== JSON.stringify(this.ficha);

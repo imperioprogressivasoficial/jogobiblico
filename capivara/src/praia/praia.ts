@@ -1,0 +1,285 @@
+/** A praia: chegar com os amigos, escolher a brincadeira, brincar, fazer festa e voltar para a areia. */
+import * as THREE from 'three';
+import type { Capivara } from '../capivara';
+import type { Lugar } from '../cenarios';
+import { AMIGOS } from '../dados';
+import { I } from '../icones';
+import { Castelo } from './castelo';
+import { Conchinhas } from './conchas';
+import { Historia } from './historia';
+import type { Jogo, Mesa, NomeJogo, Regras, Vista } from './jogo';
+import { mar } from './lugar';
+import { CALMO, areiaEm } from './mar';
+import { Ondas } from './ondas';
+import { Protetor } from './protetor';
+import './praia.css';
+
+const $ = <T extends HTMLElement>(q: string) => document.querySelector<T>(q)!;
+const TAN = Math.tan((17 * Math.PI) / 180);
+export const JOGOS: { id: NomeJogo; nome: string; cria: (m: Mesa, r: Regras) => Jogo }[] = [
+  { id: 'castelo', nome: 'Castelo', cria: (m, r) => new Castelo(m, r) },
+  { id: 'conchas', nome: 'Conchas', cria: (m, r) => new Conchinhas(m, r) },
+  { id: 'ondas', nome: 'Ondas', cria: (m, r) => new Ondas(m, r) },
+  { id: 'protetor', nome: 'Protetor', cria: (m, r) => new Protetor(m, r) },
+  { id: 'historia', nome: 'História', cria: (m, r) => new Historia(m, r) },
+];
+/** O jeito de cada amigo: maior ou menor que ela. */
+const PORTE: Record<string, number> = { ovelha: 0.98, coelho: 0.95, leao: 1.05, jumento: 1.06 };
+/** Onde cada um fica na areia [x, z, giro]; ela é a primeira. */
+const CASA: [number, number, number][] = [[-0.62, 1.8, 0.14], [0.86, 1.72, -0.2], [1.86, 0.75, -0.32], [-1.98, 0.8, 0.3], [0.12, 0.2, 0]];
+
+/** Quem conta a história no lugar de uma foto de brinquedo. */
+const FILO = './amigos/tartaruga.webp';
+
+export class Praia {
+  readonly mar = mar;
+  brincando: Jogo | null = null;
+  readonly jogos: Partial<Record<NomeJogo, Jogo>> = {};
+  /** Já acabou: a festa está na tela, com "De novo" e "Sair". */
+  fim = false;
+  private n = 0;
+  private chegando = 0;
+  private antes = new Map<Capivara, { p: THREE.Vector3; r: number; s: number }>();
+  private hora = -1;
+  private onda = 0;
+  private dedo = false;
+
+  constructor(private m: Mesa) {
+    const r: Regras = { conta: () => this.conta(), acaba: () => this.acaba(), botoes: () => m.bandeja() };
+    for (const j of JOGOS) m.cenario.grupo.add((this.jogos[j.id] = j.cria(m, r)).grupo);
+    const naTela = (ev: PointerEvent) => this.brincando && !this.fim && (ev.target as HTMLElement).id === 'tela';
+    addEventListener('pointerdown', (ev) => { if (naTela(ev)) { this.dedo = true; this.brincando!.toca({ x: ev.clientX, y: ev.clientY }); } });
+    addEventListener('pointermove', (ev) => { if (this.dedo && naTela(ev)) this.brincando!.arrasta({ x: ev.clientX, y: ev.clientY }); });
+    for (const t of ['pointerup', 'pointercancel'] as const) addEventListener(t, () => { this.dedo = false; });
+  }
+  /** Ela está chegando correndo. */
+  get anda(): number { return this.chegando; }
+
+  /* ---------- amigos ---------- */
+  private get turma(): Capivara[] { const l = this.m.amigos.filter((a) => AMIGOS.some((x) => x.id === a.especie)); return l.length ? l : [this.m.turma.get('ovelha')!].filter(Boolean); }
+  private arruma(): void {
+    const { capi, cena } = this.m;
+    const porte = 0.35 + 0.53 * capi.tamanho;
+    const [x, z, r] = CASA[0];
+    if (!this.chegando) { capi.raiz.position.set(x, 0, z); capi.raiz.rotation.set(0, r, 0); }
+    capi.raiz.scale.setScalar(1);
+    this.turma.forEach((a, i) => {
+      if (!this.antes.has(a)) this.antes.set(a, { p: a.raiz.position.clone(), r: a.raiz.rotation.y, s: a.raiz.scale.x });
+      const [ax, az, ar] = CASA[i + 1];
+      a.raiz.position.set(ax, areiaEm(ax, az), az);
+      a.raiz.rotation.set(0, ar, 0);
+      a.raiz.scale.setScalar(porte * (PORTE[a.especie] ?? 1));
+      a.raiz.visible = true;
+      a.humor = 'feliz';
+      if (!a.raiz.parent) cena.add(a.raiz);
+    });
+  }
+
+  /* ---------- chegar e sair do lugar ---------- */
+  chega(l: Lugar): void {
+    this.solta();
+    if (l !== 'praia') {
+      this.m.sol.target.position.set(0, 0.8, 0);
+      this.m.sol.target.updateMatrixWorld();
+      for (const [a, q] of this.antes) { a.raiz.position.copy(q.p); a.raiz.rotation.set(0, q.r, 0); a.raiz.scale.setScalar(q.s); if (!this.m.amigos.includes(a)) a.raiz.visible = false; }
+      this.antes.clear();
+      return;
+    }
+    this.arruma();
+    this.luz(new THREE.Vector3(0, 0.8, 0.4), 1.35);
+    // ela entra correndo pela areia
+    const r = this.m.capi.raiz;
+    const [x, z, giro] = CASA[0];
+    this.chegando = 1;
+    r.position.set(x - 2.3, 0, z + 0.5);
+    r.rotation.y = 1.4;
+    void this.m.faz(1.15, (k) => {
+      r.position.set(x - 2.3 * (1 - k), 0, z + 0.5 * (1 - k));
+      r.rotation.y = 1.4 + (giro - 1.4) * THREE.MathUtils.smoothstep(k, 0.72, 1);
+      this.chegando = Math.max(0.0001, 1 - THREE.MathUtils.smoothstep(k, 0.86, 1));
+    }).then(() => { this.chegando = 0; this.m.capi.freia(0.8); });
+    this.turma[0]?.acenar();
+  }
+  private solta(): void {
+    this.brincando?.larga();
+    this.brincando = null;
+    this.fim = false;
+    this.dedo = false;
+    this.chegando = 0;
+    this.n = 0;
+    mar.manda = null;
+    mar.vaivem = { ...CALMO };
+    document.body.classList.remove('no-mar');
+  }
+  /** O sol acompanha a brincadeira: a sombra fica nítida e não some. */
+  private luz(p: THREE.Vector3, k: number): void {
+    const { sol } = this.m;
+    sol.target.position.copy(p);
+    sol.target.updateMatrixWorld();
+    sol.position.set(p.x - 2.6 * k, p.y + 4.4 * k, p.z + 4.6 * k);
+    Object.assign(sol.shadow.camera, { left: -3.6 * k, right: 3.6 * k, top: 3.9 * k, bottom: -3.4 * k, far: 16 * k });
+    sol.shadow.camera.updateProjectionMatrix();
+  }
+
+  /* ---------- a câmera ---------- */
+  enquadra(seg = 0): void {
+    const { cam } = this.m;
+    const b = this.brincando;
+    if (b) { this.encaixa(b.vista(), seg); return; }
+    const v = { alvo: new THREE.Vector3(0, 1.25 + 0.75 * this.m.capi.tamanho, 0.4), vira: 0, inclina: 0.19, largo: this.turma.length > 2 ? 5 : 4.3, alto: 7.2 };
+    // sobra lugar em cima (barrinhas) e embaixo (botões)
+    const cabe = Math.max(v.alto * 1.42, (v.largo / cam.aspect) * 1.04);
+    const d = cabe / 2 / TAN;
+    const alvo = v.alvo.clone();
+    alvo.y -= cabe * 0.105;
+    this.m.olha(new THREE.Vector3(alvo.x + Math.sin(v.vira) * Math.cos(v.inclina) * d, alvo.y + Math.sin(v.inclina) * d, alvo.z + Math.cos(v.vira) * Math.cos(v.inclina) * d), alvo, seg);
+    cam.updateProjectionMatrix();
+  }
+
+  /** Na brincadeira, tudo cabe entre as estrelinhas e os botões: nada tapa o rosto dela nem o que ela faz. */
+  private encaixa(v: Vista, seg: number): void {
+    const h = $('#tela').clientHeight || innerHeight;
+    const topo = (document.querySelector('.praia .estrelinhas')?.getBoundingClientRect().bottom ?? 104) + 20;
+    const base = Math.max(topo + 120, (document.querySelector('.praia .embalo, .praia .pr-conto')?.getBoundingClientRect().top ?? h * 0.7) - 8);
+    const cabe = Math.max((v.alto * h) / (base - topo), (v.largo / this.m.cam.aspect) * 1.02);
+    const d = cabe / 2 / TAN, desce = ((h / 2 - (topo + base) / 2) / h) * cabe;
+    // desce pelo eixo da câmera, para o meio do quadro cair no meio do espaço livre
+    const a = v.alvo.clone().add(new THREE.Vector3(Math.sin(v.vira) * Math.sin(v.inclina), -Math.cos(v.inclina), Math.cos(v.vira) * Math.sin(v.inclina)).multiplyScalar(desce));
+    this.m.olha(new THREE.Vector3(a.x + Math.sin(v.vira) * Math.cos(v.inclina) * d, a.y + Math.sin(v.inclina) * d, a.z + Math.cos(v.vira) * Math.cos(v.inclina) * d), a, seg);
+    this.m.cam.updateProjectionMatrix();
+  }
+
+  /* ---------- botões ---------- */
+  botoes(l: Lugar): boolean {
+    if (l !== 'praia') return false;
+    const b = $('#bandeja');
+    const { fotos, som } = this.m;
+    const j = this.brincando;
+    if (j) {
+      const estrelas = `<div class="estrelinhas" aria-live="polite"><b>${this.n}</b>${`<img src="${fotos.p_estrela}" alt="">`.repeat(j.total)}</div>`;
+      const sai = `<button class="lado" id="b-desce"><i>${I.volta}</i><span>Sair</span></button>`;
+      const meio = this.fim ? `<button id="b-denovo"><img src="${fotos[`q_${j.id}`] ?? FILO}" alt="" draggable="false"><span>De novo</span></button>`
+        : j.escolhas.length ? j.escolhas.map((x) => `<button class="lado" data-escolha="${x.id}"><img src="${x.foto}" alt="" draggable="false"><span>${x.nome}</span></button>`).join('')
+          : j.toque ? `<button id="b-impulso"><img src="${fotos[j.foto || `q_${j.id}`]}" alt="" draggable="false"><span>${j.toque}</span></button>` : '';
+      const conto = this.fim ? '' : j.cartao();
+      b.innerHTML = conto ? `<button class="pr-sai" id="b-desce" aria-label="Sair">${I.volta}</button>${conto}` : `${estrelas}<div class="embalo${j.escolhas.length && !this.fim ? ' varios' : meio ? '' : ' so'}">${sai}${meio}${meio && !j.escolhas.length ? '<i class="lado vago"></i>' : ''}</div>`;
+      $('#b-desce').onclick = () => { som.toque(); this.sair(); };
+      const g = document.querySelector<HTMLElement>('#b-impulso');
+      if (g) {
+        g.onpointerdown = (ev) => { ev.preventDefault(); this.aperta(g); };
+        g.onclick = (ev) => { if (!ev.detail) this.aperta(g); };
+      }
+      const d = document.querySelector<HTMLElement>('#b-denovo');
+      if (d) d.onclick = () => { som.toque(); this.comeca(j); };
+      const c = document.querySelector<HTMLElement>('#b-segue');
+      if (c) c.onclick = () => j.segue();
+      b.querySelectorAll<HTMLElement>('[data-escolha]').forEach((x) => { x.onclick = () => j.escolhe(x.dataset.escolha!); });
+      this.hora = -1;
+      this.pinta();
+      return true;
+    }
+    b.innerHTML = JOGOS.map((x) => `<button class="brinq" data-jogo="${x.id}"><img src="${fotos[`q_${x.id}`] ?? FILO}" alt="" draggable="false"><span>${x.nome}</span></button>`).join('');
+    b.querySelectorAll<HTMLElement>('[data-jogo]').forEach((x) => { x.onclick = () => { som.toque(); this.brinca(x.dataset.jogo as NomeJogo); }; });
+    return true;
+  }
+  private aperta(g: HTMLElement): void {
+    if (!this.brincando || this.fim) return;
+    g.classList.remove('foi'); void g.offsetWidth; g.classList.add('foi');
+    this.brincando.toca();
+  }
+
+  /* ---------- brincar ---------- */
+  brinca(id: NomeJogo): void {
+    const j = this.jogos[id];
+    if (!j || this.brincando || this.m.onde() !== 'praia') return;
+    this.m.passa(() => { if (this.m.onde() === 'praia' && !this.brincando) this.comeca(j); });
+  }
+  private comeca(j: Jogo): void {
+    this.solta();
+    this.arruma();
+    this.brincando = j;
+    this.m.ocupa(true);
+    document.body.classList.add('no-mar');
+    for (const a of this.turma) a.raiz.visible = false;
+    j.grupo.visible = true;
+    j.comeca();
+    this.luz(j.vista().alvo.clone().setY(0.8), 1.2);
+    this.m.bandeja();
+    this.m.enquadra(0);
+    j.abre();
+  }
+  /** Sai da brincadeira (botão, placa ou o voltar do aparelho) e volta para a areia. */
+  sair(): boolean {
+    const j = this.brincando;
+    if (!j) return false;
+    const [fim, n] = [this.fim, this.n];
+    this.m.passa(() => {
+      if (this.brincando !== j) return;
+      this.solta();
+      this.m.ocupa(false);
+      this.arruma();
+      this.luz(new THREE.Vector3(0, 0.8, 0.4), 1.35);
+      this.m.bandeja();
+      this.m.enquadra(0);
+      if (!fim && n > 2) void this.m.fala('praia_volta');
+      this.m.salva();
+    });
+    return true;
+  }
+  private conta(): number {
+    if (!this.brincando || this.fim) return this.n;
+    this.n++;
+    this.m.alegra(1.5);
+    this.pinta();
+    return this.n;
+  }
+  /** Terminou: festa, prêmio (inteiro só na primeira vez do dia) e o convite para brincar de novo. */
+  private acaba(): void {
+    const j = this.brincando;
+    if (!j || this.fim) return;
+    this.fim = true;
+    this.n = Math.max(this.n, j.total);
+    this.m.alegra(6);
+    this.m.som.festa();
+    this.m.brilhos(14);
+    this.m.coracoes(6);
+    this.m.capi.agir('comemora');
+    if (this.m.umaVez(`praia_${j.id}`)) this.m.premio(6, 5); else this.m.premio(2);
+    void this.m.fala(`praia_${j.id}_fim`);
+    this.m.salva();
+    this.m.bandeja();
+  }
+  private pinta(): void {
+    const c = document.querySelector<HTMLElement>('.praia .estrelinhas');
+    if (!c || !this.brincando) return;
+    const { total } = this.brincando;
+    c.querySelector('b')!.textContent = String(this.n);
+    c.classList.toggle('festa', this.n >= total);
+    c.querySelectorAll('img').forEach((x, i) => x.classList.toggle('tem', i < this.n));
+  }
+
+  /* ---------- cada quadro (depois da pose normal dela) ---------- */
+  passo(dt: number): void {
+    if (this.m.onde() !== 'praia') return;
+    const { cenario, som } = this.m;
+    const t = performance.now() / 1000;
+    const antes = mar.fase;
+    mar.passo(dt);
+    // cada onda que quebra na areia faz o seu chiadinho
+    if (!mar.manda && mar.fase < antes && t - this.onda > 2) { this.onda = t; som.fx('sopro', 0.16, 0.5 + Math.random() * 0.08); som.fx('agua3', 0.07, 0.6, 0.25); }
+    // quando a festa ou a chuva troca o céu, o da praia dá licença
+    const ceu = cenario.grupo.getObjectByName('ceu');
+    if (ceu) ceu.visible = this.m.dia();
+    const b = cenario.grupo.userData.barco as THREE.Object3D;
+    b.position.set(-4.6 + Math.sin(t * 0.05) * 1.6, -0.1 + Math.sin(t * 0.9) * 0.06, -42);
+    b.rotation.set(Math.sin(t * 0.7) * 0.03, 0.25, Math.sin(t * 0.8 + 1) * 0.04);
+    const j = this.brincando;
+    (cenario.grupo.userData.soltos as THREE.Object3D).visible = !j;
+    const festa = cenario.grupo.getObjectByName('festa');
+    if (festa) festa.visible = !j; // o varal ficaria na frente dela lá no mar
+    if (!j) return;
+    j.passo(dt, t);
+    const h = this.fim ? 0 : Math.round(j.hora() * 10) / 10;
+    if (h !== this.hora) { this.hora = h; document.querySelector<HTMLElement>('#b-impulso')?.style.setProperty('--h', String(h)); }
+  }
+}
