@@ -628,7 +628,7 @@ function crescimento(): void {
     e, retratoFase, retratoEmocao, nomeFase, vai, fecha: () => { fechaEstudio(); fechaJanela(); }, nivel: () => nivel(e.xp), toque: () => som.toque(),
     foto: (m) => arte(m === 'sede' ? 'agua' : m),
     pega: pegaMissao,
-    jornada: { e, foto: arte, fotos, retratoFase, moeda: I.moeda, jogos: (n) => JOGOS.filter((q) => q.abre === n).map((q) => ({ nome: q.nome, foto: `./jogos/${q.id}.webp` })), roupas: (n) => ROUPAS.filter((r) => r.nivel === n && !r.festa).sort((a, b) => b.preco - a.preco).map((r) => ({ nome: r.nome, foto: `peca:${r.id}` })), veste: (j) => j.querySelectorAll<HTMLImageElement>('[data-peca]').forEach((i) => foto(i, achaRoupa(i.dataset.peca!)!)) },
+    jornada: { e, foto: arte, fotos, retratoFase, moeda: I.moeda, jogos: (n) => JOGOS.filter((q) => q.abre === n && !q.natal).map((q) => ({ nome: q.nome, foto: `./jogos/${q.id}.webp` })), roupas: (n) => ROUPAS.filter((r) => r.nivel === n && !r.festa).sort((a, b) => b.preco - a.preco).map((r) => ({ nome: r.nome, foto: `peca:${r.id}` })), veste: (j) => j.querySelectorAll<HTMLImageElement>('[data-peca]').forEach((i) => foto(i, achaRoupa(i.dataset.peca!)!)) },
     sente: (q) => { if (!CASA.includes(lugar)) vai('cozinha'); giro.alvo = 0; setTimeout(() => void emocoes.sente(q), 350); },
   });
 }
@@ -1585,7 +1585,7 @@ const dupla = ligaDupla({
   olha: (p, a, seg) => olhaDe(p, a, seg), chao: (ev) => { mira(ev); return raio.ray.intersectPlane(gramado, v3()); },
   naTela: (p) => { p.project(cam); return [((p.x + 1) / 2) * medida.l, ((1 - p.y) / 2) * medida.a]; },
   retrato: (tom, alto, longe) => retrato('capi', tom, 224, alto, longe), cortina: (f, onde) => cortina(f, 0, onde), enquadra: (seg) => enquadra(seg),
-  vai: (l) => vai(l), parque: () => parque, brinquedos: BRINQUEDOS, faz: (d) => mexe.faz(d),
+  vai: (l) => vai(l), parque: () => { apronta('parque'); return parque; }, brinquedos: BRINQUEDOS, faz: (d) => mexe.faz(d),
   alegra: (q) => { ganha('alegria', q); pinta(); }, // por dia, no máximo 6 de experiência e 5 moedas, e uma fruta guardada
   premia: () => { if (umaVez('dupla')) premio(6, 5); },
   guarda: (id) => { if (umaVez('dupla_fruta')) { e.despensa[id] = (e.despensa[id] ?? 0) + 1; gravar(e); } },
@@ -2020,7 +2020,11 @@ async function inicia(): Promise<void> {
   ajuda = ajudas(mesa);
   historia = fe({ ...mesa, ganhou: (o, xp, q) => rua!.ganhou(o, xp, q), conta: (i) => rua!.conta(i) });
   surpresas = esconde({ ...mesa, grupo: (l) => cenarios[l].grupo, surpresa });
-  pet = mascote(mesa);
+  pet = mascote({ ...mesa, forca: () => forca, rumo: () => ({
+    onde: lugar, longe: lugar === 'vila' ? rua!.longe : lugar === 'shopping' ? -cenarios.shopping.salao.position.x : 0, veiculo: e.veiculo, andou: (academia?.agora as { andou?: number } | null | undefined)?.andou ?? 0,
+    brinca: lugar === 'parque' ? parque?.brincando?.id ?? '' : lugar === 'academia' ? academia?.agora?.id ?? '' : lugar === 'praia' ? praia?.brincando?.id ?? '' : lugar === 'shopping' ? compras?.dentro ?? '' : '',
+    peca: lugar === 'parque' ? parque?.brincando?.grupo ?? null : lugar === 'academia' ? academia?.agora?.grupo ?? null : null,
+  }) });
   nasce.parque = () => {  parque = new Parque({
     cena, cam, sol, cenario: cenarios.parque, som, capi, amigos, turma, fotos, bandeja, premio, umaVez, coracoes, brilhos, enquadra,
     faz: (d, f) => mexe.faz(d, f), ocupa: (s) => { mexe.ocupado = s; }, onde: () => lugar, olha: olhaDe, passa: (f) => cortina(f, 0, 'parque'),

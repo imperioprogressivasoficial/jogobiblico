@@ -104,6 +104,8 @@ export class Movimento {
   quem = 'capi';
   private batia = 0;
   private acenava = false;
+  /** Paradinha de verdade: nem respira nem troca o peso (na maquiagem, para o dedo da criança acertar o rosto). */
+  quieta = false;
   /** Altura do pulo neste quadro. */
   altura = 0;
   /** Quanto a barriga enche de ar. */
@@ -129,7 +131,8 @@ export class Movimento {
   ja(f: Fazendo): void { this.pose(f, 0); this.x.set(this.alvo); this.v.fill(0); }
 
   passo(f: Fazendo, dt: number, velocidade: number): void {
-    this.t += dt * (f.dorme > 0.5 ? 0.6 : 1);
+    // no instante zero todos os balanços da pose estão no meio: as molas levam até lá devagar e ela para
+    this.t = this.quieta ? 0 : this.t + dt * (f.dorme > 0.5 ? 0.6 : 1);
     const meia = Math.floor(this.fase / Math.PI);
     this.vel += (velocidade - this.vel) * (f.andando > 0.1 ? 1 - Math.exp(-dt * 22) : 1);
     if (f.andando > 0.02) this.fase += dt * marcha(this.vel).cadencia;
@@ -165,9 +168,9 @@ export class Movimento {
     this.ocupa += (+!!f.ato - this.ocupa) * k;
 
     /* parada: respira, troca o peso de um pé para o outro, olha em volta */
-    const resp = Math.sin((this.folego += dt * (f.dorme > 0.5 ? 1.38 : 2.1)));
+    const resp = Math.sin((this.folego = this.quieta ? 0 : this.folego + dt * (f.dorme > 0.5 ? 1.38 : 2.1)));
     const resp2 = Math.sin(t * 2.1 - 0.7);
-    this.ar = resp * (0.045 + 0.05 * f.dorme);
+    this.ar += (resp * (0.045 + 0.05 * f.dorme) - this.ar) * (dt > 0 ? 1 - Math.exp(-dt * 20) : 1);
     const peso = Math.tanh(2.2 * Math.sin(t * 0.62)) * acorda * (1 - f.andando) * (1 - f.sentada);
     a[E.qx] += peso * 0.035;
     this.gira(a, 'peito', -resp * 0.018, f.olharX * 0.14 * acorda, peso * 0.045);

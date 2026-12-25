@@ -187,6 +187,19 @@ exports.lugares = { faz: async (j) => {
 } };
 
 /* ---------- bichos: amigos que pedem ajuda, histórias e o mascote ---------- */
+/** Os bichinhos que seguem ela: na casa, na rua e de carona. */
+exports.turma = { estado: { mascote: { lista: ['cachorrinho', 'gatinho', 'patinho', 'coelhinho'].map((tipo, i) => ({ tipo, nome: `Bibi${i}`, fome: 90, banho: 90, carinho: 90, sono: 90, xp: 12 })), com: 0, visto: Date.now(), junto: ['cachorrinho', 'gatinho', 'patinho'] } }, faz: async (j) => {
+  const { cena, anda, ev, vai } = j;
+  const chegam = async () => { await j.ate(() => __capi.pet()?.turma?.lista.length > 1, 30); await anda(2); };
+  await vai('quintal'); await chegam();
+  await cena('turma no quintal', () => anda(12));
+  await naRua(j); await chegam();
+  await cena('turma vai ao bairro do lado', async () => { await j.clica('#placas .rumo.dir'); await anda(9); });
+  await cena('turma vai até o prédio', async () => { await ev(() => __capi.rua().segue('mercado')); await anda(5); }, () => naRua(j));
+  await cena('turma na carretinha', async () => { await j.clica('#placas .rumo.esq'); await anda(7); }, () => ev(() => { __capi.e.garagem = ['bicicleta']; __capi.e.veiculo = 'bicicleta'; __capi.vai('vila'); }).then(() => anda(2)));
+  await ev(() => { __capi.e.veiculo = ''; });
+  await cena('loja de roupas pela rua', async () => { await ev(() => __capi.rua().segue('roupas')); await anda(9); }, () => naRua(j));
+} };
 exports.bichos = { estado: { mascote: { lista: [{ tipo: 'gatinho', nome: 'Mingau', fome: 30, banho: 30, carinho: 30, sono: 40, xp: 11 }], com: 0, visto: Date.now() } }, faz: async (j) => {
   const { cena, anda, ev, vai } = j;
   await vai('cozinha');

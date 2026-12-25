@@ -50,6 +50,9 @@ export function sombreia<M extends THREE.Material>(m: M, tipo: keyof typeof TIPO
 export async function carregarModelos(): Promise<void> {
   const l = new GLTFLoader();
   const [m, c, n, k, w] = await Promise.all(['moveis', 'comidas', 'natureza', 'coroa', 'mundo'].map((x) => baixa(`./modelos/${x}.glb`).then((b) => l.parseAsync(b, './modelos/'))));
+  // o recorte das folhas vem num desenho à parte (ferramentas/folhas.py): junto da cor, o Safari pintava as folhas de preto
+  const recorte = await new THREE.TextureLoader().loadAsync('./modelos/folhas.webp');
+  recorte.flipY = false;
   const guarda = (g: THREE.Object3D, pre: string) => g.children.slice().forEach((o) => moldes.set(pre + o.name, o));
   for (const g of [m.scene, c.scene, n.scene, k.scene, w.scene]) {
     g.traverse((o) => {
@@ -59,6 +62,7 @@ export async function carregarModelos(): Promise<void> {
         const s = mt as THREE.MeshStandardMaterial;
         if (g === c.scene) { s.metalness = 0; s.envMapIntensity = 1; if (s.map) s.map.anisotropy = 4; continue; } // comida já vem com textura e brilho certos
         s.metalness = Math.min(s.metalness ?? 0, 0.1);
+        if (g === n.scene) { s.alphaMap = recorte; s.alphaTest = 0.42; s.color.setScalar(1.4); }
         s.roughness = 0.7;
         const cor = MOVEIS[s.name.split('.')[0]];
         if ((g === m.scene || g === w.scene) && cor) s.color.set(cor);
