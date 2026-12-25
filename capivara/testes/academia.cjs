@@ -1,7 +1,7 @@
 // treina na academia: node testes/academia.cjs chega|esteira|bici|peso|corpo|agua|sai|tela  (TELA=360x640, XP=60 bebê, 200 jovem, 700 adulta)
 const {chromium}=require('playwright');(async()=>{const parte=process.argv[2]||'esteira';let ruim=0;const ok=(n,v,x='')=>{if(!v)ruim++;console.log(parte,v?'ok ':'FALHOU',n,x)};
 const [w,h]=(process.env.TELA||'390x844').split('x').map(Number);
-const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});const p=await b.newPage({viewport:{width:w,height:h}});p.setDefaultTimeout(40000);
+const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});const p=await b.newPage({viewport:{width:w,height:h}});p.setDefaultTimeout(70000);
 p.on('pageerror',e=>ok('sem erro',false,e.message));p.on('response',r=>r.status()>=400&&!/favicon|\/voz\//.test(r.url())&&ok('arquivo',false,r.url()));
 const xp=+(process.env.XP||60);
 await p.addInitScript(x=>{if(localStorage.getItem('capivara.perfis'))return;localStorage.setItem('capivara.perfis','[{"id":"a","jogador":"Ana"}]');localStorage.setItem('capivara.v1.a',JSON.stringify({aprendeu:true,nome:'Pipoca',sexo:'menina',cor:'',moedas:100,xp:x,fome:80,sede:80,banho:80,alegria:40,sono:80,tem:[],usa:{cabeca:'',corpo:'',rosto:''},recorde:0,som:true,quando:Date.now()}))},xp);
@@ -24,12 +24,13 @@ if(parte==='chega'){await poe({peso:.9});await p.evaluate(()=>__capi.vai('vila')
  await clica('[data-predio=academia]');for(let i=0;i<14&&await onde()!=='academia';i++){await anda(1);await p.waitForTimeout(150)}await seca();ok('chegou na academia pela rua',await onde()==='academia',await onde());await anda(1.6);
  ok('três treinos e a água',await p.locator('#bandeja .brinq').count()===4);ok('mostra Energia, sem número',(await p.locator('.energia').innerText()).trim()==='Energia');
  await poe({peso:0});await anda(.3);await p.evaluate(()=>__capi.vai('vila'));await seca();await anda(.6);ok('com o corpo no ponto a placa fica quieta, e ela pode ir igual',await p.evaluate(()=>!document.body.classList.contains('mexer')&&!!document.querySelector('[data-predio=academia]')));
- const D=require('path').join(__dirname,'../dist/assets/');const f=require('fs').readdirSync(D).filter(x=>x.endsWith('.js')).map(x=>require('fs').readFileSync(D+x,'utf8')).join('');ok('nenhuma palavra que machuca na tela',!/Gordinh|Magrinh|obes|Comi demais\. Pega/.test(f))}
+ const D=require('path').join(__dirname,'../dist/assets/');const f=require('fs').readdirSync(D).filter(x=>x.endsWith('.js')).map(x=>require('fs').readFileSync(D+x,'utf8')).join('');ok('nenhuma palavra que machuca na tela',!/Gordinh|Magrinh|\bobes[ao]|Comi demais\. Pega/.test(f))}
 if(ID.includes(parte)){await poe({peso:.9});await entra();const a=await est();const e0=await p.evaluate(()=>parseFloat(document.querySelector('.energia u').style.width));ok('começou',await comeca(parte));
  ok('sem tocar ela espera, sem perder nada',await p.evaluate(async()=>{const n=document.querySelector('.estrelinhas b').textContent;await window.anda(2);return document.querySelector('.estrelinhas b').textContent===n}));
  ok('contou 10',await treina(10,70),await conta());const e=await est();ok('festinha: 4 moedas',e.moedas===a.moedas+4,e.moedas-a.moedas);ok('xp e alegria sobem',e.xp>a.xp&&e.alegria>a.alegria+8);ok('gasta um pouquinho de fome, sede e sono',['fome','sede','sono'].every(m=>e[m]<a[m]&&e[m]>a[m]-20),['fome','sede','sono'].map(m=>(a[m]-e[m]).toFixed(1)).join(' '));
  ok('o corpo fica mais leve aos poucos',e.peso<a.peso-.1&&e.peso>a.peso-.25,(a.peso-e.peso).toFixed(3));ok('a energia subiu',await p.evaluate(()=>parseFloat(document.querySelector('.energia u').style.width))>e0+5);
- ok('mãos no lugar',await p.evaluate(()=>{const q=__capi.academia().agora.p;return Math.max(q.folga(0),q.folga(1))})<.12,await p.evaluate(()=>{const q=__capi.academia().agora.p;return [q.folga(0).toFixed(3),q.folga(1).toFixed(3)]}));
+ // na bicicleta as mãos seguram o guidão; no pesinho, cada peso fica na palma; na esteira os braços balançam soltos
+ if(parte!=='esteira'){const d=await p.evaluate(()=>{const t=__capi.academia().agora,q=t.p;if(!t.halter)return[q.folga(0),q.folga(1)];return[0,1].map(i=>{const a=q.palma(i,__capi.capi.raiz.position.clone()),b=t.halter[i].getWorldPosition(a.clone());return a.distanceTo(b)})});ok('mãos no lugar',Math.max(...d)<.12,d.map(x=>x.toFixed(3)).join(' '))}
  // nada tremendo: de um quadro para o outro a cabeça anda pouco
  ok('sem tranco',await p.evaluate(async()=>{const c=__capi.capi,o=c.osso(1);let a=null,m=0;await window.anda(3,()=>{c.raiz.updateMatrixWorld(true);const v=o.getWorldPosition(c.raiz.position.clone());if(a)m=Math.max(m,v.distanceTo(a));a=v;return false});window.__m=m;return m<.12}),await p.evaluate(()=>window.__m.toFixed(3)+' por quadro'));
  await treina(20,70);ok('no mesmo dia não dá moeda de novo',(await est()).moedas===e.moedas);

@@ -115,7 +115,7 @@ export class Academia {
   }
   enquadra(seg = 0): void {
     const { cam, capi } = this.m;
-    const v = this.agora?.vista() ?? { alvo: new THREE.Vector3(0, 0.72 + 0.62 * capi.tamanho, 0.4), vira: 0, inclina: 0.13, largo: 5, alto: 1.5 + 1.3 * capi.tamanho };
+    const v = this.agora?.vista() ?? { alvo: new THREE.Vector3(-0.22 * capi.tamanho, 0.5 + 0.56 * capi.tamanho, 0.4), vira: 0, inclina: 0.13, largo: 5.1, alto: 1.5 + 1.3 * capi.tamanho };
     const [de, ate] = this.vao();
     // quanto cada pixel vale, para caber na largura e na altura do vão
     const px = Math.max(v.largo / (innerWidth - 10), v.alto / (ate - de));
