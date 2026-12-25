@@ -257,12 +257,12 @@ function blocos(o: Obra): void {
   const b = (x: number, y: number, z: number, t: number, c: number, ry: number, f: number) => o.em(x, y, z, () => { o.cor(c, 0.7, 'madeira').cubo(1, 1, 1, 0, 0, 0, 0, 0, 0, 0.09); for (const q of [0, Math.PI / 2, -Math.PI / 2]) o.em(0, 0.5, 0, () => { o.cor(CREME, 0.7).cubo(0.74, 0.74, 0.03, 0, -0.37, 0.5, 0, 0, 0, 0.05); if (f === 0) estrelinha(o, 0, 0, 0.53, 0.25, c); else if (f === 1) coracaozinho(o, 0, 0, 0.53, 0.2, c); else o.cor(c, 0.6).tubo(0.23, 0.23, 0.08, 0, 0, 0.5, Math.PI / 2, 0, 0, 20); }, q); }, ry, t);
   b(-0.24, 0, 0, 0.42, FESTA[2], 0.25, 0); b(0.24, 0, 0.05, 0.42, FESTA[0], -0.2, 1); b(0, 0.42, 0.02, 0.4, FESTA[1], 0.1, 2);
 }
-export function balaoCesto(o: Obra, t: number): void {
+export function balaoCesto(o: Obra, t: number, cores = FESTA): void {
   o.em(0, 0, 0, () => {
     const g = new THREE.LatheGeometry([[0.17, 0.62], [0.32, 0.86], [0.62, 1.28], [0.7, 1.62], [0.62, 1.98], [0.36, 2.26], [0.001, 2.36]].map(([a, b]) => new THREE.Vector2(a, b)), 48).toNonIndexed();
     const p = g.attributes.position, q = g.attributes.normal, n: [number[], number[]][] = FESTA.map(() => [[], []]);
     for (let i = 0; i < p.count; i += 3) { const x = p.getX(i) + p.getX(i + 1) + p.getX(i + 2), z = p.getZ(i) + p.getZ(i + 1) + p.getZ(i + 2); const s = Math.floor(((Math.atan2(z, x) + Math.PI) / 6.2832) * 12) % 6; for (let k = 0; k < 3; k++) { n[s][0].push(p.getX(i + k), p.getY(i + k), p.getZ(i + k)); n[s][1].push(q.getX(i + k), q.getY(i + k), q.getZ(i + k)); } }
-    n.forEach(([v, w], i) => { const h = new THREE.BufferGeometry(); h.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); h.setAttribute('normal', new THREE.Float32BufferAttribute(w, 3)); o.cor(FESTA[i], 0.6, 'liso', 0.05).geo(h, new THREE.Matrix4()); });
+    n.forEach(([v, w], i) => { const h = new THREE.BufferGeometry(); h.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); h.setAttribute('normal', new THREE.Float32BufferAttribute(w, 3)); o.cor(cores[i], 0.6, 'liso', 0.05).geo(h, new THREE.Matrix4()); });
     for (const [x, z] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) o.cor(0xefe2c8, 0.8).barra([x * 0.15, 0.3, z * 0.15], [x * 0.13, 0.68, z * 0.13], 0.01, 0.01, 4);
     o.cor(0xb97f45, 0.9, 'palha').cubo(0.4, 0.32, 0.4, 0, 0, 0, 0, 0, 0, 0.05).cor(0x8a5a2e, 0.9, 'palha').cubo(0.45, 0.06, 0.45, 0, 0.29, 0, 0, 0, 0, 0.03);
   }, 0.13, t, 0, 0, 0.35);

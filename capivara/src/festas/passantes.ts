@@ -79,7 +79,7 @@ const MONTA: Record<Exclude<Festa, 'natal'>, (g: THREE.Group) => Peca> = {
   },
   saojoao: (g) => {
     g.add(peca((o) => o.em(0, -1.22, 0, () => {
-      balaoCesto(o, 1);
+      balaoCesto(o, 1, [0xd9483b, 0xf6c23c, 0xe07a2c, 0xfff0cf, 0x3f7fc0, 0xf6c23c]);
       o.halo(0, 0.75, 0.3, 0xffb14d, 1.7, 0.3, 0.55).aquece(0, 0.9, 0, 1.1, 0.34);
       for (const l of [-1, 1]) for (let i = 0; i < 3; i++) o.em(l * (0.22 + i * 0.09), 0.3 - i * 0.02, 0.24, () => bandeirinha(o, [0xd9483b, 0xf6c23c, 0x3f7fc0][i], 0.09));
       pisca(o, [[-0.68, 1.62, 0.2], [0, 1.45, 0.7], [0.68, 1.62, 0.2]], 0.06, 9, [0xffd77a, 0xff9a5a], 0.035, 0x8a5a2e, 0.9);
