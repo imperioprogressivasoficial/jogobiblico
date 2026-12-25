@@ -725,6 +725,7 @@ async function ora(): Promise<void> {
   if (quarto) { giro.alvo = 0; await rotina.ajoelha(); }
   capi.orar(9);
   const d = await fala('oracao');
+  if (!document.body.classList.contains('orando')) return; // saiu do quarto enquanto a voz carregava
   capi.orar(d + 0.3);
   setTimeout(() => {
     if (quarto && lugar === 'quarto') void rotina.ergue();
@@ -1636,7 +1637,7 @@ $('#b-ajustes').onclick = () => {
   if (j.classList.contains('on')) {
     const b = j.querySelector<HTMLElement>('.fechar, #b-cima, #b-pronta, #b-guarda, #b-chega, #b-oba, #b-amem');
     if (b) { b.click(); return true; }
-    return pronto && !inicio && !j.querySelector('form');
+    return pronto && !inicio && !j.querySelector('form, .senha, #falta'); // na hora do descanso, voltar sai do jogo
   }
   if (inicio || !pronto) return false;
   if (fechando) return true; // no meio da passagem ainda não dá para saber de onde ela sai
