@@ -14,11 +14,11 @@ import { foto, fechaEstudio, usaCorpo, tira as tiraRoupa } from './foto';
 import { Loja } from './loja';
 import { Atelie } from './atelie';
 import { costura } from './atelie-lugar';
-import { AMIGOS, CASAS, COMIDAS, CORES, VEICULOS, MEDIDAS, SEDE, VERSICULOS, entrar, espiar, faltaNivel, gastar, gravar, ler, nivel, novoPerfil, perfis, type Medida, type Parte, FASES, engorda, faixa, fase, rende } from './dados';
+import { AMIGOS, CASAS, COMIDAS, CORES, VEICULOS, MEDIDAS, SEDE, VERSICULOS, entrar, espiar, faltaNivel, gastar, gravar, ler, nivel, novoPerfil, perfis, renomeia, type Medida, type Parte, FASES, engorda, faixa, fase, rende } from './dados';
 import { ajudas } from './ajudas';
 import { mascote } from './mascote';
 import type { Mesa } from './palco';
-import { lerAjustes, porAdulto, telaAjustes } from './ajustes';
+import { lerAjustes, telaAjustes } from './ajustes';
 import FALAS from './falas.json';
 import { aoBaixar } from './baixa';
 import { Estudio } from './estudio';
@@ -34,6 +34,10 @@ import { telaPainel } from './painel';
 import { Camarim, botaoMaquia } from './maquiagem';
 import { Aula } from './aula';
 import { copo, ehBebida, Goles } from './bebida';
+import { figurinhas, ligaFigurinhas, nomeLimpo, perguntaIdade, retratoDe, telaJogador } from './entrada';
+import { pergunta } from './escola/perguntas';
+import { DEGRAUS, FIGURAS, contaUso, saber } from './esperto';
+import { porta } from './pais';
 import { lembra, palpite, PERFIS, type Forca } from './forca';
 import { contaTempo, opcoes, treme, zeraTempo } from './opcoes';
 import './sentir.css';
@@ -818,7 +822,7 @@ function quem(): void {
   const l = perfis();
   const j = cartaoBaixo(`<h2>Quem vai jogar?</h2><div class="perfis">${l.map((p) => {
     const s = espiar(p.id);
-    return `<button data-p="${p.id}"><i style="background:${CORES.find((c) => c.id === s.cor)?.tom ?? '#c08350'}">${seguro(p.jogador.slice(0, 1).toUpperCase())}</i><strong>${seguro(p.jogador)}</strong><span>${s.nome ? `${seguro(s.nome)}, nível ${nivel(s.xp)}` : 'Começar'}</span></button>`;
+    return `<button data-p="${p.id}"><i style="background:${CORES.find((c) => c.id === s.cor)?.tom ?? '#c08350'}">${s.foto ? `<img src="${retratoDe(s.foto)}" alt="">` : seguro(p.jogador.slice(0, 1).toUpperCase())}</i><strong>${seguro(p.jogador)}</strong><span>${s.nome ? `${seguro(s.nome)}, nível ${nivel(s.xp)}` : 'Começar'}</span></button>`;
   }).join('')}${l.length < 6 ? '<button id="b-novo"><i class="mais">+</i><strong>Novo jogador</strong></button>' : ''}</div>`);
   j.querySelectorAll<HTMLElement>('[data-p]').forEach((b) => { b.onclick = () => { som.toque(); cortina(() => entra(b.dataset.p!), 250); }; });
   const n = j.querySelector<HTMLElement>('#b-novo');
@@ -833,7 +837,11 @@ function vitrine(sim: boolean): void {
   cenarios.cozinha.grupo.visible = !sim && lugar === 'cozinha';
 }
 function cadastro(): void {
-  const j = cartaoBaixo(`<form><h2>Como você se chama?</h2><input maxlength="14" autocomplete="off" aria-label="Seu nome" placeholder="Seu nome"><button class="acao verde" type="submit"><span>Entrar</span></button></form>`);
+  let foto = '';
+  const outros = perfis().length;
+  const j = cartaoBaixo(`<form><h2>Como você se chama?</h2>${figurinhas('')}<input maxlength="14" autocomplete="off" aria-label="Seu nome" placeholder="Seu nome">${outros ? '<div class="passos"><button class="texto" type="button" id="b-volta">Voltar</button>' : ''}<button class="acao verde" type="submit"><span>Entrar</span></button>${outros ? '</div>' : ''}</form>`);
+  ligaFigurinhas(j, som, (f) => { foto = f; });
+  if (outros) $('#b-volta').onclick = () => { som.toque(); vitrine(false); quem(); };
   capi.idade = 0;
   capi.ajusta();
   capi.atualizar(0.001);
@@ -843,14 +851,22 @@ function cadastro(): void {
   j.querySelector('form')!.onsubmit = (ev) => {
     ev.preventDefault();
     const campo = j.querySelector('input')!;
-    const nome = campo.value.trim();
-    if (!nome) { campo.focus(); aviso('Escreva o seu nome'); som.nao(); return; }
+    // quem ainda não escreve pode entrar só com a figurinha
+    const nome = nomeLimpo(campo.value, 14) || (foto ? `Jogador ${outros + 1}` : '');
+    if (!nome) { campo.focus(); aviso('Escreva o nome ou escolha a figurinha'); som.nao(); return; }
     som.toque();
-    void entra(novoPerfil(nome).id);
+    void entra(novoPerfil(nome).id, foto || FIGURAS[outros % FIGURAS.length]);
   };
 }
-async function entra(id: string): Promise<void> {
+/** Na festa ela fala da festa; ficou muito tempo fora, sente saudade; de manhã dá bom dia. */
+function comoChega(horas: number): string {
+  const f = festas?.saudacao(), h = new Date().getHours();
+  return f && f !== 'saudade' ? f : horas > 16 ? 'saudade' : h >= 5 && h < 11 ? 'bomdia' : 'oi';
+}
+async function entra(id: string, foto = ''): Promise<void> {
   Object.assign(e, entrar(id));
+  const fora = (Date.now() - e.quando) / 36e5;
+  if (foto) { e.foto = foto; gravar(e); }
   jogador = id;
   capi.menina = e.sexo === 'menina';
   await capi.pintar(e.cor);
@@ -865,9 +881,9 @@ async function entra(id: string): Promise<void> {
   cena.background = new THREE.Color(cenarios.cozinha.ceu);
   bandeja();
   pinta();
-  if (!e.nome) { escolheSexo(); return; }
+  if (!e.nome) { if (e.idade < 0) { vitrine(true); enquadra(0.5); void fala('idade'); perguntaIdade(som, e, () => { gravar(e); escolheSexo(); }); } else escolheSexo(); return; }
   comecaJogo();
-  void fala((festas?.saudacao() ?? 'saudade') as never);
+  void fala(comoChega(fora) as never);
 }
 function escolheSexo(): void {
   const j = cartaoBaixo(`<h2>Menina ou menino?</h2><div class="dois"><button data-s="menina" class="menina">Menina</button><button data-s="menino" class="menino">Menino</button></div><button class="acao verde" id="b-seguir"><span>Continuar</span></button>`);
@@ -920,7 +936,7 @@ function batiza(): void {
   j.querySelector('form')!.onsubmit = (ev) => {
     ev.preventDefault();
     const campo = j.querySelector('input')!;
-    e.nome = campo.value.trim().slice(0, 12) || campo.placeholder;
+    e.nome = nomeLimpo(campo.value, 12) || campo.placeholder;
     gravar(e);
     aceitaNome();
   };
@@ -1375,17 +1391,18 @@ const delta = () => { const a = performance.now(); const d = (a - antes) / 1000;
 let semDesenho = false; // só para testes
 let salva = 0;
 let pede = 7;
+let pediu = { m: '', n: 0 };
 let atoEm = 5;
 let lentos = 0;
 /** Os pais marcaram um tempo de brincar: ela se despede e só um adulto continua. */
 function descansa(): void {
   if (parque?.sair() || academia?.sair() || praia?.sair()) return; // desce do brinquedo antes de se despedir
   if (jogo || mexe.ocupado || $('#janela').className) return;
-  zeraTempo();
   void fala('boanoite');
   capi.agir('boceja');
   gravar(e);
-  porAdulto(som, 'Hora de descansar!', 'Já brincamos bastante. Volte mais tarde!', fechaJanela);
+  // o tempo só recomeça quando um adulto libera (ou depois de meia hora de descanso)
+  porta({ som, titulo: 'Hora de descansar!', texto: 'Já brincamos bastante. Volte mais tarde!', segue: () => { zeraTempo(); fechaJanela(); } });
 }
 let zz = 0;
 function voaGotas(dt: number): void {
@@ -1403,7 +1420,9 @@ function passo(dt: number): void {
   if (filme) { filme.passo(dt); return; }
   desliza(dt);
   aula.passo(dt);
-  const acabou = !inicio && !jogo && contaTempo(dt);
+  // o tempo no joguinho também conta; ela só se despede quando a partida acaba
+  const passou = !inicio && contaTempo(dt), acabou = passou && !jogo;
+  if (!inicio) contaUso(e, dt);
   if (ajuda?.ativa) { ajuda.passo(dt); voaGotas(dt); return; }
   if (!inicio && !jogo) { if (acabou) descansa(); mexe.passo(dt); emocoes.passo(dt); rotina.esfrega(raio.ray, dt, apertado); rotina.respira(performance.now() / 1000); }
   if (estudio.grupo.visible) estudio.passo(dt);
@@ -1524,8 +1543,10 @@ function passo(dt: number): void {
   if (falaFim && agora > falaFim) { $('#fala').classList.remove('on'); falaFim = 0; }
   pede -= dt;
   if (pede <= 0 && e.aprendeu && !mexe.ocupado && !dormindo && !jogo && !segurando && !$('#janela').classList.contains('on')) {
-    pede = 11;
     const m = MEDIDAS.reduce((a, b) => (e[a] < e[b] ? a : b));
+    // pediu a mesma coisa três vezes e ninguém veio: espera mais, para não virar ladainha
+    pediu = pediu.m === m ? { m, n: pediu.n + 1 } : { m, n: 1 };
+    pede = pediu.n > 3 ? 26 : 11;
     if (m === 'fome' && e.fome < 45) { som.ronco(); capi.balanca(); } else if (e[m] < 45) som.falta(m);
     if (faixa(e.peso) && Math.random() < 0.35) void fala(e.peso > 0 ? um('mexer1', 'mexer2') : 'magra');
     else if (e[m] < 45) { void fala({ fome: um('fome1', 'fome1', 'fome2'), sede: um('sede1', 'sede2'), banho: um('banho1', 'banho2'), alegria: um('brincar1', 'brincar2'), sono: um('sono1', 'sono2') }[m]); }
@@ -1593,6 +1614,8 @@ $('#b-ajustes').onclick = () => {
     troca: () => { if (!recomeca) gravar(e); location.reload(); },
     apagou: (id) => { if (id === jogador) recomeca = true; },
     temas: () => { if (recomeca) location.reload(); else festas?.painel(); },
+    salva: () => { if (!recomeca) gravar(e); },
+    jogador: (volta) => { if (recomeca) { location.reload(); return; } telaJogador(som, e, perfis().find((p) => p.id === jogador)?.jogador ?? '', (nome) => { renomeia(jogador, nome); gravar(e); bandeja(); pinta(); volta(); }, volta); },
   });
 };
 /** Botão "voltar" do Android. Devolve falso quando já é hora de sair do jogo. */
@@ -1806,4 +1829,4 @@ function retrato(id: string, tom = 0xffefcf, lado = 420, alto = 1.3, longe = 6.6
   return url;
 }
 if (import.meta.env.DEV || new URLSearchParams(location.search).has('teste')) Object.assign(window, { __capi: { ajuda: () => ajuda, pet: () => pet, fotos, cortina, aula: (n: number) => aula.comeca(n), preso: () => [!!segurando, entrando, mordidas.length, bebendo.length, mexe.ocupado, dormindo, inicio, e.aprendeu], get mexe() { return mexe; }, festas: () => festas, casinha: () => casinha, get cenarios() { return cenarios; }, festaDoDia, get emocoes() { return emocoes; }, get camarim() { return camarim; }, raioEm: (x: number, y: number) => { mira({ clientX: x, clientY: y } as PointerEvent); return raio.ray; }, giro, comeJa: (id: string) => { comida = COMIDAS.find((c) => c.id === id)!; segurando = modelo(`c_${id}`, 0.42); segurando.rotation.set(0.25, -0.4, 0); cena.add(segurando); come(); }, som, e, capi, cam, passo, vai, amigos, agir: (a: Ato) => capi.agir(a), fala, veste, lojinha, atelie, armario: () => armario, ROUPAS, achaRoupa, daParte, tiraRoupa, chamaAmigos, premio, rua: () => rua, desenha: (v: boolean) => { semDesenho = !v; }, retrato, jogo: () => jogo?.partida, brinca: () => brinca, solta, filme: () => filme, rend, cena } });
-if ('__capi' in window) Object.assign(window.__capi as object, { parque: () => parque, academia: () => academia, praia: () => praia });
+if ('__capi' in window) Object.assign(window.__capi as object, { pergunta, saber, DEGRAUS, parque: () => parque, academia: () => academia, praia: () => praia });
