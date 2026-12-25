@@ -1,12 +1,11 @@
 /** O filhotinho de estimação: escolher, dar nome, cuidar e deixar ele seguir a capibara pelos cômodos. */
 import * as THREE from 'three';
 import { modelo } from './cenarios';
+import { MINIMO, type Bichinho } from './canil';
 import { Filhote, type Pet } from './filhote';
 import { I } from './icones';
 import { $, coisa, liso, malha, sorte, v3, type Mesa } from './palco';
 
-export interface Bichinho { tipo: Pet; nome: string; fome: number; banho: number; carinho: number; sono: number; xp: number }
-export interface Canil { lista: Bichinho[]; com: number; visto: number }
 type Cuidado = 'fome' | 'banho' | 'carinho' | 'sono';
 const PETS: { tipo: Pet; nome: string; preco: number; nomes: string[] }[] = [
   { tipo: 'cachorrinho', nome: 'Cachorrinho', preco: 60, nomes: ['Caramelo', 'Bolinha', 'Biscoito'] },
@@ -15,24 +14,15 @@ const PETS: { tipo: Pet; nome: string; preco: number; nomes: string[] }[] = [
   { tipo: 'coelhinho', nome: 'Coelhinho', preco: 60, nomes: ['Algodão', 'Floquinho', 'Fofinho'] },
 ];
 const CUIDADOS: [Cuidado, string][] = [['fome', 'Comida'], ['carinho', 'Carinho'], ['banho', 'Banho'], ['sono', 'Dormir']];
-/** Vontades: caem bem devagar e nunca passam do mínimo, porque ele nunca fica doente. */
-const MINIMO = 15;
+/** Quanto cada vontade cai por segundo: bem devagar. */
 const RITMO: Record<Cuidado, number> = { fome: 0.11, banho: 0.06, carinho: 0.13, sono: 0.07 };
 const CRESCE = 36;
 const texto = (t: string) => t.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 
-export function lerCanil(c: unknown): Canil {
-  const o = (c ?? {}) as Partial<Canil>;
-  const n = (v: unknown, p: number) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(100, Math.max(MINIMO, v)) : p);
-  const lista = (Array.isArray(o.lista) ? o.lista : []).filter((b) => PETS.some((p) => p.tipo === b?.tipo)).map((b) => ({ tipo: b.tipo, nome: String(b.nome ?? '').slice(0, 12) || 'Fofinho', fome: n(b.fome, 80), banho: n(b.banho, 80), carinho: n(b.carinho, 80), sono: n(b.sono, 80), xp: Math.max(0, Number(b.xp) || 0) }));
-  return { lista, com: lista.length ? Math.min(lista.length - 1, Math.max(0, Number(o.com) || 0)) : -1, visto: Number(o.visto) || 0 };
-}
-
 export function mascote(m: Mesa) {
   const { e, som, cena, capi } = m;
-  const canil = (e.mascote = lerCanil(e.mascote));
   const figura: Record<Cuidado, string> = { fome: './bichos/q_fome.webp', carinho: m.fotos.i_alegria, banho: m.fotos.esponja, sono: m.fotos.i_sono };
-  const eu = () => canil.lista[canil.com] as Bichinho | undefined;
+  const eu = () => e.mascote.lista[e.mascote.com] as Bichinho | undefined;
   const ui = $('#ui');
   $('#lado').insertAdjacentHTML('beforeend', '<button class="redondo" id="b-pet" aria-label="Filhotinho"><img alt=""><i></i></button>');
   ui.insertAdjacentHTML('beforeend', '<button id="quer-pet" aria-label="O filhotinho quer alguma coisa"><img alt=""></button><div id="cuida"></div>');
@@ -52,7 +42,8 @@ export function mascote(m: Mesa) {
     if (!b) { caixa.clear(); f = null; return; }
     if (f?.especie === b.tipo || vindo === b.tipo) return;
     vindo = b.tipo;
-    const novo = await new Filhote(b.tipo).carregar(m.leve());
+    let novo: Filhote;
+    try { novo = await new Filhote(b.tipo).carregar(m.leve()); } catch (x) { vindo = null; throw x; }
     if (vindo !== b.tipo) return;
     vindo = null;
     novo.poeColeira();
@@ -60,6 +51,15 @@ export function mascote(m: Mesa) {
     caixa.add(novo.raiz);
     f = novo;
     chega();
+  }
+  /** Entrou um jogador (ou o jogo voltou): se ficou um tempão longe, o filhotinho só estava com saudade. */
+  let dono: unknown = null;
+  function entrou(): void {
+    dono = e.mascote;
+    const fora = e.mascote.visto ? (Date.now() - e.mascote.visto) / 36e5 : 0;
+    if (eu() && fora > 5) { for (const b of e.mascote.lista) for (const k of Object.keys(RITMO) as Cuidado[]) b[k] = Math.min(b[k], Math.max(30, b[k] - fora * 2.5)); eu()!.carinho = 25; saudade = 1; calma = 5; } else saudade = 0;
+    pedido = null;
+    void busca().catch(() => 0);
   }
   const botao = () => { $<HTMLImageElement>('#b-pet img').src = `./bichos/${eu()?.tipo ?? 'cachorrinho'}.webp`; $('#b-pet').classList.toggle('novo', !eu()); };
   $('#b-pet').onclick = () => { som.toque(); if (eu()) abre(); else loja(); };
@@ -132,7 +132,8 @@ export function mascote(m: Mesa) {
   function passo(dt: number): void {
     const b = eu();
     t += dt;
-    canil.visto = Date.now();
+    if (dono !== e.mascote) entrou();
+    e.mascote.visto = Date.now();
     $('#lado').classList.toggle('some', !e.aprendeu);
     if (!b || !f) { caixa.visible = false; quer.className = ''; return; }
     for (const k of Object.keys(RITMO) as Cuidado[]) b[k] = Math.max(MINIMO, b[k] - RITMO[k] * dt * 0.35);
@@ -372,17 +373,17 @@ export function mascote(m: Mesa) {
   function loja(): void {
     const j = $('#janela');
     j.className = 'on';
-    j.innerHTML = `<div class="cartao filhotes"><button class="redondo fechar" aria-label="Fechar">${I.fechar}</button><h2>${canil.lista.length ? 'Seus filhotinhos' : 'Escolha um filhotinho'}</h2><div class="folha">${PETS.map((p) => {
-      const i = canil.lista.findIndex((b) => b.tipo === p.tipo);
+    j.innerHTML = `<div class="cartao filhotes"><button class="redondo fechar" aria-label="Fechar">${I.fechar}</button><h2>${e.mascote.lista.length ? 'Seus filhotinhos' : 'Escolha um filhotinho'}</h2><div class="folha">${PETS.map((p) => {
+      const i = e.mascote.lista.findIndex((b) => b.tipo === p.tipo);
       const caro = i < 0 && e.moedas < p.preco;
-      return `<button data-t="${p.tipo}" class="${i >= 0 ? 'tem' : caro ? 'caro' : 'falta'}"><img src="./bichos/${p.tipo}.webp" alt=""><strong>${i >= 0 ? texto(canil.lista[i].nome) : p.nome}</strong><span>${i < 0 ? `${I.moeda}${p.preco}` : i === canil.com ? 'Está com você' : 'Brincar com ele'}</span></button>`;
+      return `<button data-t="${p.tipo}" class="${i >= 0 ? 'tem' : caro ? 'caro' : 'falta'}"><img src="./bichos/${p.tipo}.webp" alt=""><strong>${i >= 0 ? texto(e.mascote.lista[i].nome) : p.nome}</strong><span>${i < 0 ? `${I.moeda}${p.preco}` : i === e.mascote.com ? 'Está com você' : 'Brincar com ele'}</span></button>`;
     }).join('')}</div></div>`;
     j.querySelector<HTMLElement>('.fechar')!.onclick = () => { som.toque(); m.fechaJanela(); };
     j.querySelectorAll<HTMLElement>('[data-t]').forEach((x) => {
       x.onclick = () => {
         const p = PETS.find((q) => q.tipo === x.dataset.t)!;
-        const i = canil.lista.findIndex((b) => b.tipo === p.tipo);
-        if (i >= 0) { som.cuic(); canil.com = i; m.salva(); m.fechaJanela(); void busca().catch(() => m.aviso('A internet falhou. Tente de novo!')); return; }
+        const i = e.mascote.lista.findIndex((b) => b.tipo === p.tipo);
+        if (i >= 0) { som.cuic(); e.mascote.com = i; m.salva(); m.fechaJanela(); void busca().catch(() => m.aviso('A internet falhou. Tente de novo!')); return; }
         if (e.moedas < p.preco) { som.nao(); x.animate([{ translate: '-6px' }, { translate: '6px' }, { translate: 0 }], 220); m.aviso(`Faltam ${p.preco - e.moedas} moedas. Ajude um amigo para ganhar!`); return; }
         som.cuic();
         batiza(p);
@@ -397,20 +398,16 @@ export function mascote(m: Mesa) {
     j.querySelectorAll<HTMLElement>('.nomes button').forEach((b) => { b.onclick = () => { som.toque(); campo.value = b.textContent!; }; });
     j.querySelector('form')!.onsubmit = (ev) => {
       ev.preventDefault();
-      if (e.moedas < p.preco || canil.lista.some((b) => b.tipo === p.tipo)) return;
+      if (e.moedas < p.preco || e.mascote.lista.some((b) => b.tipo === p.tipo)) return;
       e.moedas -= p.preco;
-      canil.lista.push({ tipo: p.tipo, nome: campo.value.trim().slice(0, 12) || p.nomes[0], fome: 50, banho: 70, carinho: 60, sono: 80, xp: 0 });
-      canil.com = canil.lista.length - 1;
+      e.mascote.lista.push({ tipo: p.tipo, nome: campo.value.trim().slice(0, 12) || p.nomes[0], fome: 50, banho: 70, carinho: 60, sono: 80, xp: 0 });
+      e.mascote.com = e.mascote.lista.length - 1;
       m.salva(); m.pinta(); m.fechaJanela();
       som.festa(); som.moeda();
       void busca().then(() => { void m.fala('m_adota', 'capi'); m.coracoes(6); calma = 9; }).catch(() => m.aviso('A internet falhou. Tente de novo!'));
     };
   }
 
-  // ficou um tempão longe: ele só estava com saudade
-  const fora = canil.visto ? (Date.now() - canil.visto) / 36e5 : 0;
-  if (eu() && fora > 5) { for (const b of canil.lista) for (const k of Object.keys(RITMO) as Cuidado[]) b[k] = Math.max(30, b[k] - Math.min(45, fora * 2.5)); eu()!.carinho = 25; saudade = 1; calma = 5; }
-  void busca().catch(() => 0);
 
   return {
     passo, loja, abre, fecha, comeca, enquadra,

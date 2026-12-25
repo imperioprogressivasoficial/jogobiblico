@@ -13,7 +13,7 @@ window.joga = async (h, para = () => false, escolhas = []) => {
     const v = (n) => P.a(n).c.raiz.position.clone();
     const meio = (n) => { const p = v(n); p.y += 0.55; return P.naTela(p); };
     if (q('#palco .fala.on')) { if (Math.random() < 0.5) { dedo('down', 200, 70); dedo('up', 200, 70); } }
-    const l = [...document.querySelectorAll('.escolhas button:not(.foi)')];
+    const l = q('.escolhas .foi') ? [] : [...document.querySelectorAll('.escolhas button')];
     if (l.length) { l[Math.min(l.length - 1, escolhas.shift() ?? l.length - 1)].click(); continue; }
     q('#palco .acao.grande')?.click();
     const b = q('.forca button');
