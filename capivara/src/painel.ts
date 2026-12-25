@@ -58,6 +58,7 @@ export function telaPainel(m: Mundo, aba: Aba = 'missoes'): void {
   j.querySelector<HTMLElement>('.fechar')!.onclick = m.fecha;
   j.querySelectorAll<HTMLElement>('[data-aba]').forEach((b) => { b.onclick = () => { m.toque(); telaPainel(m, b.dataset.aba as Aba); }; });
   j.querySelectorAll<HTMLElement>('[data-pega]').forEach((b) => { b.onclick = () => m.pega(b.dataset.pega!); });
+  m.jornada.veste(j);
   const mapa = j.querySelector<HTMLElement>('.mapa'), aqui = j.querySelector<HTMLElement>('.passo.aqui');
   if (mapa && aqui) mapa.scrollTop = aqui.offsetTop - mapa.clientHeight / 2 + 40;
   j.querySelectorAll<HTMLElement>('[data-ir]').forEach((b) => { b.onclick = () => { m.fecha(); m.vai(b.dataset.ir as Lugar); }; });

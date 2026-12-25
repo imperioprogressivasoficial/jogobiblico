@@ -1,0 +1,112 @@
+import * as THREE from 'three';
+import { anel, bola, BRACO, BU, BV, chapa, cola, F, fita, flor, junta, laco, liso, mistura, noBraco, poe, sup, torno, tubo, v3, type P3 } from './modela';
+import { massa, metal, pano } from './estampas';
+import type { Faz, Pedaco } from './pecas';
+
+/* Luvas e calçados: feitos para a pata esquerda; a direita é o espelho. */
+const { PI, sin, cos, abs, max, min } = Math;
+const L = (g: THREE.BufferGeometry, m: THREE.Material, cobre?: number): Pedaco => ({ g, m, em: 'mao', cobre });
+const S = (g: THREE.BufferGeometry, m: THREE.Material): Pedaco => ({ g, m, em: 'pe' });
+
+/** Luva inteira, do punho (t0) até a ponta, com polegar. */
+function luva(t0: number, gordo = 1, o: { ru?: number; polegar?: boolean; fim?: number } = {}): THREE.BufferGeometry {
+  const fim = o.fim ?? 0.815;
+  const g = sup(36, 30, (u, v) => {
+    const j = v < 0.72 ? mistura(t0, 0.66, v / 0.72) : 0.66 + (fim - 0.66) * sin(((v - 0.72) / 0.28) * PI * 0.5);
+    const base = mistura(0.142, 0.158 * gordo, liso(t0, 0.6, j)); const r = v < 0.72 ? base : base * cos(((v - 0.72) / 0.28) * PI * 0.5) ** 0.75;
+    const a = u * 2 * PI; return noBraco(j, a, 1).sub(noBraco(j)).multiplyScalar(max(0.0005, r)).multiply(v3(1, 1, 1)).add(noBraco(j)).addScaledVector(BV, -0.12 * r * sin(a));
+  }, { fecha: true, ru: o.ru ?? 5, rv: 3, vira: true });
+  if (o.polegar === false) return g;
+  const p = noBraco(0.52, 0.45, 0.10); const d = noBraco(0.67, 0.5, 0.245);
+  return junta([g, tubo([p, p.clone().lerp(d, 0.55), d], (t) => (0.066 - 0.012 * t) * gordo, { n: 16, ru: 1.6, rv: 1 })]);
+}
+const punhoL = (t: number, larg: number, r: number, g: number, onda?: (a: number) => number) => sup(40, 12, (u, v) => { const a = v * 2 * PI; const b = u * 2 * PI; return noBraco(t + cos(a) * larg * 0.5, b, (r + sin(a) * g) * (1 + (onda?.(b) ?? 0))); }, { fecha: true, ru: 6, rv: 1, vira: false });
+/** Coisinha colada nas costas da mão, virada para cima e para a frente. */
+const naMao = (g: THREE.BufferGeometry, t = 0.6, a = 0.95, r = 0.155, giro = 0) => cola(g, noBraco(t, a, r), noBraco(t, a, 1).sub(noBraco(t)), giro);
+const pelinho = (n: number, onde: (i: number) => THREE.Vector3, r: number) => junta(Array.from({ length: n }, (_, i) => bola(r * (1 + 0.16 * sin(i * 2.4)), { p: onde(i).toArray() as P3, n: 10 })));
+/** Dedos gordinhos separados. */
+const dedos = (gordo = 1) => junta([[-0.075, 0.0], [0, 0.02], [0.075, 0.0]].map(([x, f]) => { const p = noBraco(0.58).addScaledVector(BU, x); return tubo([p, p.clone().addScaledVector(BRACO, 0.12), p.clone().addScaledVector(BRACO, 0.215 + f).addScaledVector(BV, -0.015)], (t) => (0.056 - 0.007 * t) * gordo, { n: 14, ru: 1.4, rv: 1.4 }); }));
+const palma = (t0: number, gordo = 1) => junta([sup(36, 24, (u, v) => { const j = mistura(t0, 0.68, sin(v * PI * 0.5)); const r = mistura(0.142, 0.152 * gordo, liso(t0, 0.58, j)) * (v > 0.75 ? Math.sqrt(max(0, 1 - ((v - 0.75) / 0.25) ** 2.4)) : 1); return noBraco(j, u * 2 * PI, max(0.0005, r)); }, { fecha: true, ru: 5, rv: 2, vira: true }), dedos(gordo), (() => { const p = noBraco(0.5, 0.45, 0.10); const d = noBraco(0.64, 0.5, 0.235); return tubo([p, p.clone().lerp(d, 0.5), d], (t) => (0.058 - 0.008 * t) * gordo, { n: 14, ru: 1.4, rv: 1 }); })()]);
+
+export const MAOS: Record<string, Faz> = {
+  mitene: (t) => [L(luva(0.44), pano({ ...t, tec: 'trico', rep: 0.8 }), 0.4), L(punhoL(0.44, 0.13, 0.148, 0.026, (a) => 0.02 * abs(cos(a * 9))), pano({ a: t.b, tec: 'trico' }))],
+  dedos: (t) => [L(palma(0.45), pano({ ...t }), 0.42), L(punhoL(0.44, 0.08, 0.146, 0.022), pano({ a: t.b })), L(naMao(chapa(F.redondo(0.035), 0.02), 0.5, 0.95, 0.16), massa(t.c, { rug: 0.3 }))],
+  pelinho: (t) => [L(luva(0.46, 1.03), pano({ ...t, tec: t.est === 'liso' ? 'couro' : 'algodao' }), 0.4), L(pelinho(34, (i) => noBraco(0.425 + 0.05 * (i % 2), (i / 17) * PI, 0.152), 0.05), pano({ a: t.b, tec: 'veludo' }))],
+  longa: (t) => { const l = laco(0.075); return [L(junta([palma(0.18, 0.95)]), pano({ ...t, tec: 'cetim' }), 0.14), L(punhoL(0.18, 0.05, 0.148, 0.02, (a) => 0.05 * cos(a * 10)), pano({ a: t.b, tec: 'cetim' })), L(junta([naMao(l.fita, 0.27, 0.7, 0.165), naMao(l.no, 0.27, 0.7, 0.165)]), pano({ a: t.b, tec: 'cetim', lado: THREE.DoubleSide }))]; },
+  semdedo: (t) => [L(sup(36, 16, (u, v) => { const j = mistura(0.40, 0.62, v); return noBraco(j, u * 2 * PI, 0.143 + 0.008 * sin(v * PI)); }, { fecha: true, ru: 5, rv: 1.6, vira: true }), pano({ ...t, tec: 'trico', rep: 0.8 }), 9), L(junta([punhoL(0.40, 0.09, 0.143, 0.024), punhoL(0.625, 0.035, 0.143, 0.016)]), pano({ a: t.b, tec: 'trico' }))],
+  goleiro: (t) => [L(palma(0.45, 1.16), pano({ ...t, tec: 'couro' }), 0.42), L(punhoL(0.43, 0.13, 0.150, 0.026), pano({ a: t.b, tec: 'couro' })), L(junta([-0.075, 0, 0.075].map((x) => cola(chapa(F.caixa(0.062, 0.13, 0.025), 0.03), noBraco(0.71).addScaledVector(BU, x).addScaledVector(BV, 0.063), BV.clone(), 0.0))), massa(t.b, { rug: 0.6 })), L(naMao(chapa(F.estrela(0.062), 0.025), 0.555, 1.3, 0.172), massa(t.c, { rug: 0.4 }))],
+  forno: (t) => [L(luva(0.40, 1.16), pano({ ...t, rep: 0.8 }), 0.38), L(punhoL(0.40, 0.09, 0.158, 0.026), pano({ a: t.b })), L(naMao(chapa(F.coracao(0.065), 0.028), 0.6, 1.0, 0.18), pano({ a: t.b })), L(naMao(anel(0.03, 0.008).rotateX(PI / 2), 0.36, -1.2, 0.175), pano({ a: t.b }))],
+  patinha: (t) => {
+    const almof = (t_: number, x: number, r: number) => cola(bola(r, { e: [1, 1.1, 0.4], n: 16 }), noBraco(t_).addScaledVector(BU, x).addScaledVector(BV, -0.163 * Math.sqrt(max(0.2, 1 - (x / 0.19) ** 2)) - 0.012), BV.clone().negate());
+    const topo_ = (t_: number, x: number, r: number) => cola(bola(r, { e: [1, 1.1, 0.4], n: 16 }), noBraco(t_).addScaledVector(BU, x).addScaledVector(BV, 0.142 * Math.sqrt(max(0.2, 1 - (x / 0.19) ** 2))), BV.clone());
+    return [L(luva(0.44, 1.08, { polegar: false }), pano({ a: t.a, tec: 'veludo' }), 0.4), L(junta([almof(0.56, 0, 0.075), ...[-0.095, -0.032, 0.032, 0.095].map((x) => almof(0.70 - abs(x) * 0.4, x, 0.034)), topo_(0.56, 0, 0.07), ...[-0.095, -0.032, 0.032, 0.095].map((x) => topo_(0.70 - abs(x) * 0.4, x, 0.032))]), pano({ a: t.b, tec: 'veludo' })), L(punhoL(0.44, 0.1, 0.146, 0.03), pano({ a: t.c, tec: 'veludo' }))];
+  },
+  fantoche: (t) => {
+    const p = (x: number, tt: number, f = 0) => noBraco(tt).addScaledVector(BU, x).addScaledVector(BV, 0.138 * Math.sqrt(max(0.1, 1 - (x / 0.185) ** 2)) + f);
+    const orelha = (s: number): THREE.BufferGeometry => (t.est === 'coelho' ? cola(bola(1, { e: [0.036, 0.11, 0.024], n: 16 }).translate(0, 0.09, 0), p(0.06 * s, 0.5, 0), v3(0.35 * s, 0.35, 0.9), -0.2 * s) : bola(0.052, { p: p(0.115 * s, 0.52, 0.02).toArray() as P3, n: 16 }));
+    return [L(luva(0.44, 1.04, { polegar: false }), pano({ a: t.a, tec: 'veludo' }), 0.4), L(junta([orelha(1), orelha(-1)]), pano({ a: t.est === 'panda' ? 'preto' : t.a, tec: 'veludo' })), L(cola(bola(0.062, { e: [1.2, 0.85, 0.5] }), p(0, 0.70, -0.005), BV.clone().add(BRACO).normalize()), pano({ a: t.b, tec: 'veludo' })), L(junta([...[1, -1].map((s) => bola(0.021, { p: p(0.058 * s, 0.63, 0.008).toArray() as P3, n: 12 })), bola(0.019, { p: p(0, 0.70, 0.02).addScaledVector(BRACO, 0.02).toArray() as P3, n: 12 })]), massa('preto', { rug: 0.12 })), L(punhoL(0.44, 0.09, 0.146, 0.026), pano({ a: t.b, tec: 'veludo' }))];
+  },
+  jardineiro: (t) => { const f = flor(0.062, 6); return [L(palma(0.47, 1.05), pano({ ...t }), 0.4), L(sup(36, 12, (u, v) => noBraco(mistura(0.49, 0.36, v), u * 2 * PI, 0.145 + 0.045 * v ** 1.5), { fecha: true, ru: 5, rv: 1 }), pano({ a: t.b, lado: THREE.DoubleSide })), L(naMao(f.petalas, 0.545, 1.0, 0.17), pano({ a: t.c })), L(naMao(f.miolo, 0.545, 1.0, 0.17), pano({ a: 'amarelo' }))]; },
+  pulseira: (t) => {
+    const n = 16; const l = [t.a, t.b, t.c, 'amarelo'].map((c, k) => L(junta(Array.from({ length: n }, (_, i) => i).filter((i) => i % 4 === k).map((i) => bola(0.034, { p: noBraco(0.47, (i / n) * 2 * PI, 0.145).toArray() as P3, n: 14 }))), massa(c, { rug: 0.22, brilho: 1.8 }), 9));
+    const p = ({ coracoes: F.coracao(0.05), estrelas: F.estrela(0.058), cruzes: F.cruz(0.06), flores: F.flor(0.055) } as Record<string, THREE.Shape>)[t.est] ?? F.coracao(0.05);
+    return [...l, L(naMao(chapa(p, 0.028), 0.47, 0.8, 0.185), metal()), L(tubo(Array.from({ length: 24 }, (_, i) => noBraco(0.39, (i / 24) * 2 * PI, 0.142)), 0.014, { fecha: true, n: 48 }), metal())];
+  },
+  munhequeira: (t) => [L(punhoL(0.47, 0.17, 0.140, 0.03), pano({ ...t, tec: 'veludo' }), 9), L(naMao(chapa(t.est === 'liso' ? F.estrela(0.055) : F.coracao(0.05), 0.02), 0.47, 0.9, 0.172), pano({ a: t.b }))],
+  heroi: (t) => [L(luva(0.48), pano({ a: t.a, tec: 'couro' }), 0.4), L(sup(40, 14, (u, v) => { const a = u * 2 * PI; return noBraco(mistura(0.5, 0.30 - 0.03 * cos(a * 3), v), a, 0.146 + 0.06 * v ** 1.4); }, { fecha: true, ru: 5, rv: 1 }), pano({ ...t, a: t.b === 'caramelo' || t.b === 'marrom' ? 'creme' : t.b, b: t.a, tec: 'couro', lado: THREE.DoubleSide })), L(punhoL(0.495, 0.045, 0.15, 0.02), pano({ a: t.c, tec: 'couro' })), L(naMao(chapa(F.estrela(0.06), 0.025), 0.6, 1.0, 0.165), metal())],
+};
+
+/* ---------- calçados ---------- */
+/** Contorno do pé esquerdo no chão: u de 0 a 1 em volta (0 = bico). */
+const GIRO = -0.16; const PX = 0.348; const PZ = 0.285;
+function pegada(u: number, fora = 0, bico = 0): THREE.Vector3 {
+  const a = u * 2 * PI; const z = cos(a); const x = sin(a);
+  const w = (0.222 + 0.028 * z + fora) * Math.sign(x) * abs(x) ** 0.82; const l = (z > 0 ? 0.445 + bico : 0.43) + fora;
+  const c = Math.sign(z) * abs(z) ** 0.82 * l;
+  return v3(PX + w * cos(GIRO) + c * sin(GIRO), 0, PZ - w * sin(GIRO) * 1 + c * cos(GIRO));
+}
+const local = (x: number, y: number, z: number) => v3(PX + x * cos(GIRO) + z * sin(GIRO), y, PZ - x * sin(GIRO) + z * cos(GIRO));
+/** Sola: placa redonda em volta da pegada. */
+const sola = (h = 0.055, fora = 0.02, y = 0) => sup(56, 11, (u, v) => { const [k, yy] = ([[0, 0], [0.7, 0], [0.96, 0], [0.99, 0.12], [1, 0.4], [1, 0.7], [0.985, 0.95], [0.94, 1], [0.7, 1], [0.4, 1], [0.01, 1], [0, 1]] as const)[Math.round(v * 11)]; const p = pegada(u, fora); return v3(mistura(PX, p.x, k), y + yy * h, mistura(PZ, p.z, k)); }, { fecha: true, vira: false, ru: 8, rv: 1 });
+interface Cabedal { boca?: [number, number, number, number]; alto?: number; tomba?: number; de?: number; bico?: number; bojo?: number; ru?: number; rv?: number }
+/** Parte de cima: sobe da sola e fecha em volta do tornozelo. boca: [x, z, raio x, raio z]. */
+function cabedal(o: Cabedal = {}): THREE.BufferGeometry {
+  const [bx, bz, rx, rz] = o.boca ?? [0.02, 0.03, 0.175, 0.2]; const alto = o.alto ?? 0.33; const y0 = o.de ?? 0.035;
+  return sup(56, 24, (u, v) => {
+    const a = u * 2 * PI; const p = pegada(u, 0.004, o.bico); const b = local(bx + sin(a) * rx, 0, bz + cos(a) * rz);
+    const s = v * PI * 0.5; const k = 1 - cos(s) ** (o.bojo ?? 1.25); const yb = alto + (o.tomba ?? 0) * -cos(a);
+    return v3(mistura(p.x, b.x, k), mistura(y0, yb, sin(s) ** 0.92), mistura(p.z, b.z, k));
+  }, { fecha: true, ru: o.ru ?? 7, rv: o.rv ?? 2.4, vira: false });
+}
+/** Cano que sobe do tornozelo, inclinado para a frente para aparecer junto da barriga. */
+const cano = (y0: number, y1: number, o: { frente?: number; r0?: number; r1?: number } = {}) => sup(44, 12, (u, v) => { const a = u * 2 * PI; const r = mistura(o.r0 ?? 0.185, o.r1 ?? 0.205, v); const f = (o.frente ?? 0.11) * v; return local(0.02 + sin(a) * r, mistura(y0, y1, v), 0.05 + f + cos(a) * r * 1.12); }, { fecha: true, ru: 6, rv: 1.6, vira: false });
+const bocaAnel = (y: number, g: number, o: { r?: number; z?: number; tomba?: number; onda?: (a: number) => number } = {}) => tubo(Array.from({ length: 36 }, (_, i) => { const a = (i / 36) * 2 * PI; const r = (o.r ?? 0.18) * (1 + (o.onda?.(a) ?? 0)); return local(0.02 + sin(a) * r, y - (o.tomba ?? 0) * cos(a), (o.z ?? 0.05) + cos(a) * r * 1.13); }), g, { fecha: true, n: 60, ru: 1, rv: 6 });
+/** Ponto em cima do bico do pé: x para o lado, z para a frente (0.1 a 0.42). */
+const noPe = (x: number, z: number, fora = 0) => { const h = 0.30 * Math.sqrt(max(0.02, 1 - (max(0, z - 0.02) / 0.47) ** 2.2)) * Math.sqrt(max(0.05, 1 - (x / 0.262) ** 2)); return local(x, h + 0.012 + fora, z); };
+const normalPe = (z: number) => v3(-0.1, 0.75, 0.25 + max(0, z) * 1.6).normalize();
+const cadarco = (zs: number[], fora = 0.012) => junta([...zs.map((z) => tubo([noPe(-0.085, z, fora - 0.006), noPe(0, z, fora + 0.012), noPe(0.085, z, fora - 0.006)], 0.0135, { n: 12, l: 8 })), ...(() => { const z = zs[0]; const p = noPe(0, z, fora + 0.03); return [1, -1].map((s) => tubo([p, p.clone().add(v3(0.07 * s, 0.035, 0.02)), p.clone().add(v3(0.105 * s, 0.0, 0.03)), p.clone().add(v3(0.05 * s, -0.012, 0.03)), p], 0.011, { n: 20, l: 8 })); })()]);
+const tira = (z: number, larg: number, fora = 0.014, ate = 0.235) => fita(Array.from({ length: 22 }, (_, i) => { const x = mistura(-ate, ate, i / 21); const p = noPe(x, z, fora); return { p, n: v3((x / 0.26) * 0.9, 0.7, 0.2).normalize() }; }), larg, 0.026, { rv: 3, ru: 0.7 });
+const enfeitePe = (g: THREE.BufferGeometry, z = 0.27, fora = 0.03, x = 0) => cola(g, noPe(x, z, fora), normalPe(z));
+const carinha = (t: Parameters<Faz>[0]) => {
+  const o = (s: number): THREE.BufferGeometry => (t.est === 'coelho' ? cola(bola(1, { e: [0.045, 0.14, 0.028], n: 18 }).translate(0, 0.12, 0), noPe(0.085 * s, 0.10, 0.0), v3(0.2 * s, 0.35, 1), -0.25 * s) : t.est === 'gato' ? cola(torno([[0, 0.1], [0.06, 0], [0.06, -0.03]], { n: 18, ez: 0.5 }), noPe(0.14 * s, 0.14, 0.0), v3(0.2 * s, 0.3, 1), -0.3 * s) : t.est === 'sapo' ? bola(0.066, { p: noPe(0.11 * s, 0.17, 0.02).toArray() as P3, n: 18 }) : bola(0.066, { p: noPe(0.15 * s, 0.15, 0.02).toArray() as P3, e: [1, 1, 1], n: 18 }));
+  const base = t.est === 'panda' ? 'preto' : t.a;
+  return [S(junta([o(1), o(-1)]), pano({ a: base, tec: 'veludo' })), S(enfeitePe(bola(0.075, { e: [1.25, 0.85, 0.5] }), 0.385, 0.0), pano({ a: t.b, tec: 'veludo' })), S(junta([...[1, -1].map((s) => (t.est === 'sapo' ? bola(0.03, { p: noPe(0.11 * s, 0.17, 0.02).add(v3(0, 0.02, 0.05)).toArray() as P3, n: 12 }) : enfeitePe(bola(0.026, { e: [1, 1.1, 0.6], n: 14 }), 0.30, 0.008, 0.082 * s))), enfeitePe(bola(0.024, { e: [1.3, 1, 0.7], n: 14 }), 0.40, 0.034)]), massa('preto', { rug: 0.12 }))];
+};
+
+export const PES: Record<string, Faz> = {
+  tenis: (t) => [S(cabedal({ alto: 0.29, tomba: -0.03 }), pano({ ...t, tec: 'couro' })), S(junta([sola(0.075, 0.022), enfeitePe(poe(bola(0.15, { e: [1.15, 0.8, 0.42] }), {}), 0.40, -0.045)]), massa('branco', { rug: 0.5 })), S(cadarco([0.13, 0.19, 0.25]), pano({ a: 'branco' })), S(bocaAnel(0.29, 0.034, { z: 0.03 }), pano({ a: t.b, tec: 'veludo' })), S(junta([1, -1].map((s) => cola(chapa(F.estrela(0.06), 0.02), local(0.235 * s, 0.15, 0.03), local(s, 0.15, 0.03).sub(local(0, 0.15, 0.03))))), pano({ a: t.c }))],
+  canoalto: (t) => [S(cabedal({ alto: 0.30 }), pano({ ...t })), S(cano(0.28, 0.42, { frente: 0.12 }), pano({ ...t, lado: THREE.DoubleSide })), S(junta([sola(0.07, 0.02), enfeitePe(bola(0.16, { e: [1.15, 0.85, 0.45] }), 0.40, -0.05)]), massa('branco', { rug: 0.5 })), S(cadarco([0.15, 0.2, 0.25, 0.3]), pano({ a: 'branco' })), S(bocaAnel(0.42, 0.026, { r: 0.205, z: 0.17 }), pano({ a: t.b })), S(cola(chapa(F.redondo(0.062), 0.02), local(0.226, 0.29, 0.10), local(1, 0.29, 0.1).sub(local(0, 0.29, 0.1))), pano({ a: t.b })), S(cola(chapa(F.estrela(0.04), 0.02), local(0.24, 0.29, 0.10), local(1, 0.29, 0.1).sub(local(0, 0.29, 0.1))), pano({ a: t.c }))],
+  galocha: (t) => [S(junta([cabedal({ alto: 0.30, bojo: 1.1 }), cano(0.27, 0.45, { frente: 0.14, r1: 0.215 })]), pano({ ...t, tec: 'borracha', lado: THREE.DoubleSide })), S(sola(0.065, 0.026), massa(t.b, { rug: 0.35 })), S(bocaAnel(0.45, 0.03, { r: 0.215, z: 0.19 }), massa(t.b, { rug: 0.25 })), S(enfeitePe(bola(0.022, { n: 12 }), 0.12, 0.05), massa(t.b, { rug: 0.25 }))],
+  boneca: (t) => { const f = flor(0.06, 6); return [S(cabedal({ alto: 0.17, boca: [0.0, 0.0, 0.185, 0.27], bojo: 1.7 }), massa(t.a, { rug: 0.16, brilho: 2 })), S(sola(0.05, 0.014), massa(t.b, { rug: 0.4 })), S(tira(0.09, 0.055, 0.004), massa(t.a, { rug: 0.18, brilho: 2 })), S(sup(40, 10, (u, v) => { const a = u * 2 * PI; const r = 0.178 - 0.01 * v; return local(sin(a) * r, 0.13 + v * 0.11, cos(a) * r * 1.35 * (1 - v * 0.25)); }, { fecha: true, ru: 6, rv: 1, vira: false }), pano({ a: 'branco', b: t.b, est: t.est, lado: THREE.DoubleSide })), S(enfeitePe(f.petalas, 0.29, 0.02), pano({ a: t.b })), S(enfeitePe(f.miolo, 0.29, 0.02), pano({ a: 'amarelo' }))]; },
+  sandalia: (t) => [S(sola(0.05, 0.02), pano({ a: 'caramelo', tec: 'palha' })), S(junta([tira(0.30, 0.07, 0.0, 0.22), tira(0.17, 0.07, 0.0), tira(0.04, 0.065, 0.0)]), pano({ ...t, tec: t.est === 'liso' ? 'couro' : 'algodao' })), S(fita(Array.from({ length: 14 }, (_, i) => { const z = mistura(0.36, 0.02, i / 13); return { p: noPe(0, z, 0.022), n: normalPe(z) }; }), 0.05, 0.02), pano({ a: t.b, tec: 'couro' })), S(junta([0.30, 0.17, 0.04].map((z) => enfeitePe(torno([[0, 0.014], [0.02, 0.012], [0.026, 0]], { n: 16 }).rotateX(PI / 2), z, 0.034))), metal())],
+  pantufa: (t) => [S(cabedal({ alto: 0.30, bojo: 1.05 }), pano({ a: t.a, tec: 'veludo' })), S(sola(0.045, 0.012), pano({ a: t.b, tec: 'veludo' })), S(pelinho(22, (i) => { const a = (i / 22) * 2 * PI; return local(0.02 + sin(a) * 0.18, 0.30, 0.04 + cos(a) * 0.2); }, 0.05), pano({ a: t.b, tec: 'veludo' })), ...carinha(t)],
+  vaqueira: (t) => [S(cabedal({ alto: 0.29, bico: 0.05, bojo: 1.45 }), pano({ a: t.a, tec: 'couro' })), S(sup(44, 12, (u, v) => { const a = u * 2 * PI; const r = mistura(0.185, 0.212, v); return local(0.02 + sin(a) * r, mistura(0.27, 0.46 + 0.045 * cos(a) ** 2 * (cos(a) > 0 ? 1 : 0.4), v), 0.05 + 0.13 * v + cos(a) * r * 1.12); }, { fecha: true, ru: 6, rv: 1.6, vira: false }), pano({ ...t, tec: 'couro', lado: THREE.DoubleSide })), S(junta([sola(0.035, 0.014, 0.012), poe(torno([[0, 0.03], [0.13, 0.03], [0.14, 0], [0, 0]], { n: 28, ez: 0.8 }), { p: local(0, 0.0, -0.27).toArray() as P3 })]), massa('marrom', { rug: 0.5 })), S(enfeitePe(chapa(F.estrela(0.075), 0.03), 0.27, 0.022), pano({ a: t.b, tec: 'couro' })), S(junta([tira(0.02, 0.05, 0.03)]), pano({ a: t.b, tec: 'couro' }))],
+  neve: (t) => [S(junta([cabedal({ alto: 0.31, bojo: 1.0 }), cano(0.28, 0.43, { frente: 0.13, r0: 0.2, r1: 0.215 })]), pano({ ...t, tec: t.est === 'liso' ? 'veludo' : 'algodao', lado: THREE.DoubleSide })), S(sola(0.085, 0.034), massa(t.c, { rug: 0.6 })), S(pelinho(30, (i) => { const a = (i / 15) * PI; return local(0.02 + sin(a) * 0.215, 0.425 + 0.035 * (i % 2), 0.175 + cos(a) * 0.235); }, 0.058), pano({ a: t.b, tec: 'veludo' })), S(junta([0.2, 0.28].map((z) => tira(z, 0.03, 0.012, 0.2))), pano({ a: t.b }))],
+  chinelo: (t) => [S(sola(0.06, 0.022), pano({ ...t, tec: 'borracha' })), S(sola(0.012, 0.012, 0.058), pano({ ...t, a: t.b, b: t.a, tec: 'borracha' })), S(junta([1, -1].map((s) => fita(Array.from({ length: 18 }, (_, i) => { const u = i / 17; const x = s * mistura(0.012, 0.235, u ** 0.8); const z = mistura(0.33, 0.02, u); return { p: noPe(x, z, 0.006 - 0.02 * u), n: v3(x * 2, 1, 0.5).normalize() }; }), 0.055, 0.03))), massa(t.c, { rug: 0.3 })), S(enfeitePe(chapa(t.est === 'flores' ? F.flor(0.07) : F.estrela(0.062), 0.03), 0.33, 0.032), massa(t.b, { rug: 0.3 }))],
+  bailarina: (t) => { const l = laco(0.07); return [S(cabedal({ alto: 0.15, boca: [0, -0.01, 0.19, 0.29], bojo: 1.9 }), pano({ ...t, tec: 'cetim' })), S(sola(0.028, 0.004), pano({ a: t.b })), S(junta([fita(Array.from({ length: 20 }, (_, i) => { const u = i / 19; const p = noPe(mistura(-0.23, 0.22, u), mistura(0.2, 0.02, u), 0.008); return { p, n: v3((u - 0.5) * 1.6, 0.8, 0.3).normalize() }; }), 0.036, 0.014), fita(Array.from({ length: 20 }, (_, i) => { const u = i / 19; const p = noPe(mistura(0.23, -0.22, u), mistura(0.2, 0.02, u), 0.014); return { p, n: v3((0.5 - u) * 1.6, 0.8, 0.3).normalize() }; }), 0.036, 0.014)]), pano({ a: t.a, tec: 'cetim' })), S(junta([enfeitePe(l.fita, 0.30, 0.03), enfeitePe(l.no, 0.30, 0.03)]), pano({ a: t.b, tec: 'cetim', lado: THREE.DoubleSide }))]; },
+  social: (t) => [S(cabedal({ alto: 0.27, bico: 0.03, bojo: 1.35 }), massa(t.a, { rug: 0.2, brilho: 1.8 })), S(sola(0.045, 0.02), massa('marrom', { rug: 0.5 })), S(cadarco([0.14, 0.2]), pano({ a: t.c })), S(tira(0.30, 0.025, 0.004, 0.2), massa(t.b, { rug: 0.3 })), S(bocaAnel(0.275, 0.03, { z: 0.03 }), massa(t.b, { rug: 0.35 })), S(cano(0.25, 0.36, { frente: 0.08, r0: 0.165, r1: 0.17 }), pano({ a: 'branco', b: t.b, est: t.est, lado: THREE.DoubleSide }))],
+  meia: (t) => [S(junta([cabedal({ alto: 0.27, de: 0.0, bojo: 1.0, ru: 7, rv: 2.4 }), sola(0.03, -0.006)]), pano({ ...t, tec: 'trico', rep: 0.85 })), S(cano(0.24, 0.40, { frente: 0.12, r0: 0.18, r1: 0.19 }), pano({ ...t, tec: 'trico', rep: 0.85, lado: THREE.DoubleSide })), S(enfeitePe(bola(0.2, { e: [1.05, 0.72, 0.36] }), 0.37, -0.072), pano({ a: t.b, tec: 'trico' })), S(bocaAnel(0.4, 0.034, { r: 0.19, z: 0.17 }), pano({ a: t.b, tec: 'trico' }))],
+  lua: (t) => [S(junta([0, 1, 2].map((i) => sup(48, 10, (u, v) => { const a = u * 2 * PI; const b = v * PI * 2; const k = [0, 0.18, 0.42][i]; const p = pegada(u, -0.005 - 0.02 * i); const c = local(0.02, 0, 0.08); const r = 0.055; const q = v3(mistura(p.x, c.x + sin(a) * 0.12, k), 0.115 + i * 0.092, mistura(p.z, c.z + cos(a) * 0.14, k)); const d = q.clone().sub(v3(c.x, q.y, c.z)).normalize(); return q.addScaledVector(d, cos(b) * r * 0.7).add(v3(0, sin(b) * r, 0)); }, { fecha: true, ru: 8, rv: 1, vira: false })).concat(cabedal({ alto: 0.33 }))), pano({ ...t, tec: 'cetim' })), S(sola(0.08, 0.034), massa(t.b, { rug: 0.45 })), S(junta([tira(0.21, 0.08, 0.036, 0.2)]), pano({ a: t.b, tec: 'couro' })), S(enfeitePe(chapa(F.estrela(0.06), 0.028), 0.21, 0.06), massa(t.c, { rug: 0.3 })), S(bocaAnel(0.38, 0.045, { r: 0.18, z: 0.09 }), pano({ a: t.b, tec: 'veludo' }))],
+  patins: (t) => [S(cabedal({ alto: 0.32, de: 0.13 }), massa(t.a, { rug: 0.25 })), S(cano(0.3, 0.42, { frente: 0.12 }), massa(t.a, { rug: 0.25 })), S(junta([sola(0.035, 0.014, 0.105)]), massa(t.b, { rug: 0.3 })), S(junta([[0.13, 0.27], [-0.13, 0.27], [0.13, -0.24], [-0.13, -0.24]].map(([x, z]) => torno([[0, 0.036], [0.045, 0.036], [0.06, 0.02], [0.06, -0.02], [0.045, -0.036], [0, -0.036]], { n: 24 }).rotateZ(PI / 2).rotateY(GIRO).translate(...(local(x, 0.058, z).toArray() as P3)))), massa(t.c, { rug: 0.3 })), S(cadarco([0.15, 0.21, 0.27]), pano({ a: 'branco' })), S(bocaAnel(0.42, 0.032, { r: 0.2, z: 0.17 }), pano({ a: t.b, tec: 'veludo' }))],
+};
+void min;

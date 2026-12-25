@@ -1,6 +1,6 @@
 import type { FichaJogo } from './jogos/nucleo';
 import { lerCanil, type Canil } from './canil';
-import { ROUPAS_FESTA } from './festas/temas';
+import type { Roupa } from './catalogo';
 
 export const COMIDAS = [
   { id: 'agua', nome: 'Água', preco: 0, fome: 0, alegria: 1, som: 'bebe' },
@@ -16,26 +16,7 @@ export const COMIDAS = [
   { id: 'bolinho', nome: 'Bolinho', preco: 12, fome: 18, alegria: 22, som: 'mole' },
 ] as const;
 
-export type Parte = 'cabeca' | 'corpo' | 'rosto';
-/** `nivel`: a partir de quando aparece para comprar. */
-export const ROUPAS: { id: string; parte: Parte; nome: string; preco: number; nivel: number; festa?: boolean }[] = [
-  { id: 'passadeira_laco', parte: 'cabeca', nome: 'Passadeira de laço', preco: 25, nivel: 1 },
-  { id: 'passadeira_flor', parte: 'cabeca', nome: 'Passadeira de flor', preco: 40, nivel: 2 },
-  { id: 'toalha', parte: 'cabeca', nome: 'Toalhinha', preco: 30, nivel: 2 },
-  { id: 'passadeira_estrela', parte: 'cabeca', nome: 'Passadeira de estrela', preco: 60, nivel: 3 },
-  { id: 'chapeu', parte: 'cabeca', nome: 'Chapéu de palha', preco: 80, nivel: 4 },
-  { id: 'passadeira_perola', parte: 'cabeca', nome: 'Passadeira de pérola', preco: 110, nivel: 5 },
-  { id: 'coroa', parte: 'cabeca', nome: 'Coroa', preco: 180, nivel: 6 },
-  { id: 'listras', parte: 'corpo', nome: 'Camiseta listrada', preco: 30, nivel: 1 },
-  { id: 'bolinhas', parte: 'corpo', nome: 'Camiseta de bolinha', preco: 50, nivel: 2 },
-  { id: 'coracao', parte: 'corpo', nome: 'Camiseta de coração', preco: 70, nivel: 3 },
-  { id: 'estrela', parte: 'corpo', nome: 'Camiseta de estrela', preco: 90, nivel: 4 },
-  { id: 'cruz', parte: 'corpo', nome: 'Camiseta da cruz', preco: 110, nivel: 5 },
-  { id: 'oculos', parte: 'rosto', nome: 'Óculos rosa', preco: 50, nivel: 2 },
-  { id: 'oculos_azul', parte: 'rosto', nome: 'Óculos azul', preco: 70, nivel: 3 },
-  ...ROUPAS_FESTA,
-];
-
+export type Parte = 'cabeca' | 'rosto' | 'pescoco' | 'corpo' | 'maos' | 'pes' | 'costas';
 /** Amigos que chegam conforme o nível. */
 export const AMIGOS = [
   { id: 'ovelha', nome: 'Lãzinha', nivel: 1 },
@@ -74,6 +55,8 @@ export interface Estado {
   peso: number;
   tem: string[];
   usa: Record<Parte, string>;
+  /** Roupas que a criança criou no ateliê. */
+  criadas: Roupa[];
   orou: string;
   casa: Casa;
   garagem: string[];
@@ -180,7 +163,7 @@ export const FASES = [{ nivel: 1, menina: 'Bebê', menino: 'Bebê' }, { nivel: 5
 export const fase = (xp: number) => (nivel(xp) >= FASES[2].nivel ? 2 : nivel(xp) >= FASES[1].nivel ? 1 : 0);
 export const MEDIDAS: Medida[] = ['fome', 'sede', 'banho', 'alegria', 'sono'];
 
-const novo = (): Estado => ({ nome: '', sexo: 'menina', cor: '', aprendeu: false, moedas: 40, xp: 0, regua: 2, estrelas: 0, fome: 45, sede: 55, banho: 40, alegria: 60, sono: 70, peso: 0, tem: [], repete: { id: '', n: 0 }, sentiu: {}, maquiagem: { folha: '', batom: '' }, usa: { cabeca: '', corpo: '', rosto: '' }, orou: '', casa: casaPadrao(), garagem: [], veiculo: '', despensa: {}, ajudou: [], mascote: lerCanil(null), hoje: { dia: '', feitos: [] }, recorde: 0, jogos: {}, quando: Date.now() });
+const novo = (): Estado => ({ nome: '', sexo: 'menina', cor: '', aprendeu: false, moedas: 40, xp: 0, regua: 2, estrelas: 0, fome: 45, sede: 55, banho: 40, alegria: 60, sono: 70, peso: 0, tem: [], repete: { id: '', n: 0 }, sentiu: {}, maquiagem: { folha: '', batom: '' }, usa: { cabeca: '', rosto: '', pescoco: '', corpo: '', maos: '', pes: '', costas: '' }, criadas: [], jogos: {}, orou: '', casa: casaPadrao(), garagem: [], veiculo: '', despensa: {}, ajudou: [], mascote: lerCanil(null), hoje: { dia: '', feitos: [] }, recorde: 0, quando: Date.now() });
 
 export function ler(): Estado {
   try {
@@ -193,9 +176,10 @@ export function ler(): Estado {
     if (!Number.isFinite(e.estrelas)) e.estrelas = 0;
     if (s.regua !== 2) { e.xp = paraRegua2(e.xp); e.regua = 2; }
     if (!Array.isArray(e.tem)) e.tem = [];
-    if (!e.usa || typeof e.usa !== 'object') e.usa = novo().usa;
+    e.usa = { ...novo().usa, ...(e.usa && typeof e.usa === 'object' ? e.usa : {}) }; // quem jogava antes ganha as partes novas
     e.tem = e.tem.filter((x) => x !== 'laranja');
     if (e.usa.cabeca === 'laranja') e.usa.cabeca = ''; // a laranja saiu da cabeça de vez
+    e.criadas = Array.isArray(e.criadas) ? e.criadas.filter((r) => r && typeof r.id === 'string' && r.forma === 'criada' && !!r.extra) : [];
     e.casa = { ...casaPadrao(), ...(s.casa ?? {}) };
     if (!Array.isArray(e.garagem)) e.garagem = [];
     if (!e.jogos || typeof e.jogos !== 'object') e.jogos = {};

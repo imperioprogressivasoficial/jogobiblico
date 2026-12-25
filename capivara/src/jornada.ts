@@ -49,7 +49,7 @@ const CAPITULOS = ['Primeiros passos', 'Nossa rua', 'Coração que ajuda', 'Gran
 /** Um versículo no fim de cada capítulo do mapa. */
 const LUZ = [6, 0, 5, 4, 3, 1].map((i) => VERSICULOS[i]);
 
-export interface MesaJornada { e: Estado; foto(id: string): string; fotos: Record<string, string>; retratoFase(i: number): string; roupas(n: number): { nome: string; foto?: string }[]; /** Joguinhos que abrem neste nível. */ jogos?(n: number): { nome: string; foto: string }[]; moeda: string }
+export interface MesaJornada { e: Estado; foto(id: string): string; fotos: Record<string, string>; retratoFase(i: number): string; roupas(n: number): { nome: string; foto?: string }[]; /** Joguinhos que abrem neste nível. */ jogos?(n: number): { nome: string; foto: string }[]; moeda: string; /** Põe a foto das roupas do mapa conforme elas aparecem na tela. */ veste(j: HTMLElement): void }
 export function telaMissoes({ e, foto, fotos, moeda }: MesaJornada): string {
   const l = deHoje(e), n = e.estrelas, alvo = TROFEUS.find((t) => t > n), de = [0, ...TROFEUS].filter((t) => t <= n).pop()!;
   return `<div class="jornada"><div class="missoes">${l.map((m) => { const v = Math.min(m.quantas, vistos(e, m)), ok = feita(e, m), ja = pegou(e, m);
@@ -75,7 +75,7 @@ export function telaMapa({ e, fotos, retratoFase, roupas, jogos }: MesaJornada):
     else for (const x of r) chega.push([x.foto ?? '', x.nome]);
     const x = lado(n), m = y + ALTO / 2 - 6;
     risco += `${n === 1 ? 'M' : 'L'}${x} ${m}`;
-    html += `<div class="passo ${n < eu ? 'foi' : n === eu ? 'aqui' : 'vem'}" style="top:${y}px;--x:${x}px"><b>${n}</b><span>${chega.slice(0, 3).map(([i, t]) => `<i>${i ? `<img src="${i}" alt="" loading="lazy">` : ''}<small>${t}</small></i>`).join('') || `<i class="so"><small>${n === 1 ? 'Começo da jornada' : `+ ${20 + n * 5} moedas`}</small></i>`}</span></div>`;
+    html += `<div class="passo ${n < eu ? 'foi' : n === eu ? 'aqui' : 'vem'}" style="top:${y}px;--x:${x}px"><b>${n}</b><span>${chega.slice(0, 3).map(([i, t]) => `<i>${i.startsWith('peca:') ? `<img data-peca="${i.slice(5)}" alt="">` : i ? `<img src="${i}" alt="" loading="lazy">` : ''}<small>${t}</small></i>`).join('') || `<i class="so"><small>${n === 1 ? 'Começo da jornada' : `+ ${20 + n * 5} moedas`}</small></i>`}</span></div>`;
     y += ALTO;
     if (n % 5 === 0 && LUZ[n / 5 - 1]) { const [t, ref] = LUZ[n / 5 - 1]; html += `<blockquote class="${n < eu ? '' : 'vem'}" style="top:${y}px">${n < eu ? `${t} <cite>${ref}</cite>` : 'Um versículo espera aqui'}</blockquote>`; y += 72; }
   }

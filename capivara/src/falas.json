@@ -220,7 +220,13 @@
   "j_presa": "Ops! Essa está presa!",
   "j_presa2": "Opa! O monte balançou!",
   "j_preta": "Uau! A pretinha vale dez!",
-  "j_var_fim": "Tiramos todas!"
+  "j_var_fim": "Tiramos todas!",
+  "atelie": "Oba! Vamos criar uma roupa?",
+  "at_corta": "Arrasta a tesoura pra cortar!",
+  "at_costura": "Passa o dedo na linha!",
+  "at_enfeita": "Agora os enfeites! Toca na roupa!",
+  "at_nome": "Que nome ela vai ter?",
+  "at_desfile": "Olha eu! A roupa que você fez é linda!"
  },
  "capim": {
   "comeu3": "Obrigado, Papai do Céu, pela comidinha!",
