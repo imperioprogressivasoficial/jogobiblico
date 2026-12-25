@@ -412,6 +412,8 @@ function tocaAmigo(): boolean {
   return true;
 }
 const visita: Record<string, number> = {};
+/** Na rua ela aparece pequena: menos camadas de pelo, e a cidade fica leve. */
+const daRua = (l: Lugar): number => Math.ceil(PERFIS[forca].ela * (l === 'vila' ? 0.6 : 1));
 /** Troca a qualidade do desenho na hora. */
 function ajustaForca(f: Forca): void {
   forca = f;
@@ -421,7 +423,7 @@ function ajustaForca(f: Forca): void {
   if (sol.shadow.mapSize.x !== p.sombra) { sol.shadow.mapSize.setScalar(p.sombra); sol.shadow.map?.dispose(); sol.shadow.map = null; }
   rend.shadowMap.autoUpdate = p.cada === 1;
   rend.shadowMap.needsUpdate = true;
-  capi.pelagem(p.ela);
+  capi.pelagem(daRua(lugar));
   new Set([...amigos, ...turma.values()]).forEach((a) => a.pelagem(p.amigos));
   povo?.forca(f);
   enquadra();
@@ -675,6 +677,7 @@ function vai(l: Lugar): void {
   sol.shadow.camera.updateProjectionMatrix();
   rua?.chega();
   povo?.chega();
+  capi.pelagem(daRua(l));
   atelie.chega(l === 'atelie');
   ajuda?.mudou();
   pet?.mudou();

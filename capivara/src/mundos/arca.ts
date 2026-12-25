@@ -68,7 +68,7 @@ export const conjuntoArca: Conjunto = {
   parede: (o) => o.em(0, -0.4, 0, () => arcoiris(o), 0, 1.06),
   mesa: (o) => o.em(0, 0, 0, () => arca(o, false), -0.25, 0.2),
   chao: (o) => { o.em(0, 0, 0, () => girafa(o), 0.45, 0.92); o.em(0.42, 0, 0.5, () => elefante(o), -0.2, 0.42); },
-  cena: (o) => { o.em(0, 0.02, 0, () => arca(o), 0, 0.98); o.em(-1.75, -0.12, 0.5, () => elefante(o), 0.6, 0.6); o.em(1.62, -0.1, 0.45, () => girafa(o), -0.6, 0.52); },
+  cena: (o) => { o.em(0, 0.02, 0, () => arca(o), 0, 0.98); o.em(-2.0, -0.25, -1.8, () => elefante(o), 0.5, 0.72); o.em(1.95, -0.22, -1.8, () => girafa(o), -0.5, 0.62); },
   canto: (o) => { o.em(-0.1, 0, 0, () => girafa(o), 0.3, 1.12); o.em(-0.62, 0, 0.42, () => elefante(o), 0.5, 0.62); ovelhinha(o, 0.36, -0.02, 0.62, 0.95); },
   praca: (o) => { mar(o, 1.02); o.em(0, 0.12, 0, () => arca(o), 0.12, 0.72); },
   papel: [[0x8db6d6, 0xfff4dc]],

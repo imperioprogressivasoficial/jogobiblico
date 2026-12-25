@@ -66,6 +66,9 @@ export class Obra {
   private halos: { p: THREE.Vector3; c: THREE.Color; t: number; f: number; k: number }[] = [];
   private t: Tinta = { cor: new THREE.Color(), asp: 0.85, luz: 0, fase: 0, bal: 0, tipo: 0 };
   private semente = 7;
+  /** Abaixo de 1, as formas redondas saem com menos lados (peça pequena ou de longe). */
+  poupa = 1;
+  private lados(n: number): number { return Math.max(6, Math.round(n * this.poupa)); }
   /** Sorte que dá sempre o mesmo resultado. */
   s = (a = 0, b = 1) => { this.semente = (this.semente * 16807) % 2147483647; return a + ((this.semente % 10007) / 10007) * (b - a); };
   um = <T>(l: readonly T[]) => l[Math.floor(this.s(0, 0.9999) * l.length)];
@@ -114,7 +117,7 @@ export class Obra {
     this.partes.push(g);
     return this;
   }
-  bola(r: number, x = 0, y = 0, z = 0, sx = 1, sy = 1, sz = 1, rx = 0, ry = 0, rz = 0, lados = 16): this { return this.geo(new THREE.SphereGeometry(r, lados, Math.round(lados * 0.7)), poeM(x, y, z, rx, ry, rz, sx, sy, sz)); }
+  bola(r: number, x = 0, y = 0, z = 0, sx = 1, sy = 1, sz = 1, rx = 0, ry = 0, rz = 0, lados = 16): this { lados = this.lados(lados); return this.geo(new THREE.SphereGeometry(r, lados, Math.round(lados * 0.7)), poeM(x, y, z, rx, ry, rz, sx, sy, sz)); }
   /** `y` é a base da caixa. */
   cubo(w: number, h: number, d: number, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, r = 0.03): this { return this.geo(new RoundedBoxGeometry(w, h, d, 2, Math.min(r, w / 2.1, h / 2.1, d / 2.1)), poeM(x, y, z, rx, ry, rz).multiply(M().makeTranslation(0, h / 2, 0)), w > h); }
   tubo(r1: number, r2: number, h: number, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, lados = 16): this { return this.geo(new THREE.CylinderGeometry(r1, r2, h, lados), poeM(x, y, z, rx, ry, rz).multiply(M().makeTranslation(0, h / 2, 0))); }
@@ -126,8 +129,8 @@ export class Obra {
     qua.setFromUnitVectors(new THREE.Vector3(0, 1, 0), B.clone().sub(A).normalize());
     return this.geo(new THREE.CylinderGeometry(r2, r, h, lados), M().compose(A.add(B).multiplyScalar(0.5), qua, new THREE.Vector3(1, 1, 1)));
   }
-  torno(pts: [number, number][], x = 0, y = 0, z = 0, lados = 24, tam = 1, rx = 0, ry = 0, rz = 0): this { return this.geo(new THREE.LatheGeometry(pts.map(([a, b]) => new THREE.Vector2(a, b)), lados), poeM(x, y, z, rx, ry, rz, tam)); }
-  aro(r: number, t: number, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, arco = Math.PI * 2, seg = 28, sx = 1, sy = 1, sz = 1): this { return this.geo(new THREE.TorusGeometry(r, t, 8, seg, arco), poeM(x, y, z, rx, ry, rz, sx, sy, sz)); }
+  torno(pts: [number, number][], x = 0, y = 0, z = 0, lados = 24, tam = 1, rx = 0, ry = 0, rz = 0): this { return this.geo(new THREE.LatheGeometry(pts.map(([a, b]) => new THREE.Vector2(a, b)), this.lados(lados)), poeM(x, y, z, rx, ry, rz, tam)); }
+  aro(r: number, t: number, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, arco = Math.PI * 2, seg = 28, sx = 1, sy = 1, sz = 1): this { return this.geo(new THREE.TorusGeometry(r, t, this.lados(8), this.lados(seg), arco), poeM(x, y, z, rx, ry, rz, sx, sy, sz)); }
   /** Touca: esfera aberta na frente (o rosto fica de fora). */
   geoMeia(r: number, x: number, y: number, z: number, rx = 0): this { return this.geo(new THREE.SphereGeometry(r, 26, 14, Math.PI * 0.0, Math.PI * 2, 0, Math.PI * 0.62), poeM(x, y, z, -0.82 + rx, 0, 0)); }
   forma(s: THREE.Shape, fundo: number, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, tam = 1, bisel = 0.02, curva = 10): this {
@@ -135,7 +138,7 @@ export class Obra {
     g.translate(0, 0, -fundo / 2);
     return this.geo(g, poeM(x, y, z, rx, ry, rz, tam));
   }
-  fio(pts: P3[], r: number, seg = pts.length * 4): this { return this.geo(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(...p))), seg, r, 6), M()); }
+  fio(pts: P3[], r: number, seg = pts.length * 4): this { return this.geo(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(...p))), this.lados(seg), r, 6), M()); }
   /** Brilho macio em volta de uma luz. */
   halo(x: number, y: number, z: number, c: THREE.ColorRepresentation, tam: number, fase = 0, forca = 0.5): this { this.halos.push({ p: new THREE.Vector3(x, y, z), c: new THREE.Color(c), t: tam, f: fase, k: forca }); return this; }
 

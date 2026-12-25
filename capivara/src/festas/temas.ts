@@ -1,6 +1,7 @@
 /** As festas do ano e o clima do jogo: quando entram, o que dizem e o que a criança escolheu. */
+import { eMundo, type Mundo } from '../mundos/lista';
 export type Festa = 'natal' | 'anonovo' | 'pascoa' | 'maes' | 'saojoao' | 'pais' | 'criancas';
-export type Clima = 'normal' | 'nuvens' | 'chuva';
+export type Clima = 'normal' | 'nuvens' | 'chuva' | Mundo;
 
 /** Domingo de Páscoa (conta de Meeus). */
 export function pascoa(ano: number): Date {
@@ -36,11 +37,11 @@ export const escolha: Escolha = (() => {
   try {
     const s = JSON.parse(localStorage.getItem(CHAVE) ?? '{}') as Partial<Escolha>;
     if (s.festa === '' || FESTAS.some((f) => f.id === s.festa)) c.festa = s.festa!;
-    if (CLIMAS.some((x) => x.id === s.clima)) c.clima = s.clima!;
+    if (CLIMAS.some((x) => x.id === s.clima) || eMundo(String(s.clima))) c.clima = s.clima!;
   } catch { /* usa o padrão */ }
   // só para testar: ?festa=natal, ?festa=nenhuma, ?clima=chuva
   if (deTeste !== null) c.festa = FESTAS.find((f) => f.id === deTeste)?.id ?? (deTeste === 'auto' ? 'auto' : '');
-  if (url.has('clima')) c.clima = CLIMAS.find((x) => x.id === url.get('clima'))?.id ?? 'normal';
+  if (url.has('clima')) { const q = url.get('clima')!; c.clima = eMundo(q) ? q : CLIMAS.find((x) => x.id === q)?.id ?? 'normal'; }
   return c;
 })();
 export function escolhe(e: Partial<Escolha>): void {

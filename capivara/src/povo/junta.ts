@@ -65,5 +65,5 @@ export function junta<T extends THREE.Object3D>(raiz: T, fica: (o: THREE.Object3
 export function juntaMato(g: THREE.Object3D, soltos: THREE.Object3D[], centros: number[]): void {
   const caixas = centros.map(() => new THREE.Group());
   for (const o of soltos) caixas[centros.reduce((a, x, i) => (Math.abs(x - o.position.x) < Math.abs(centros[a] - o.position.x) ? i : a), 0)].add(o);
-  for (const c of caixas) if (c.children.length) g.add(junta(c));
+  for (const c of caixas) if (c.children.length) { c.name = 'mato'; g.add(junta(c)); }
 }

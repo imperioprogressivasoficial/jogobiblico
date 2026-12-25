@@ -33,10 +33,17 @@ export function paredeMundo(m: Mundo): THREE.Texture {
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
 /** Cor do chão lá fora; sem cor, a grama fica. */
-export const CHAO: Partial<Record<Mundo, number>> = { espaco: 0x8f8cae, mar: 0xd8c79c, neve: 0xe6eef7 };
+export const CHAO: Partial<Record<Mundo, number>> = { espaco: 0x9a99ab, mar: 0xd8c79c, neve: 0xe6eef7 };
 const CONJ: Record<Mundo, Conjunto> = { arca: conjuntoArca, espaco: conjuntoEspaco, mar: conjuntoMar, neve: conjuntoNeve };
 export const SOM: Record<Mundo, string> = { arca: 'passaro2', espaco: 'estrelas', mar: 'bolhas', neve: 'guizos' };
+/** O que ela diz em cada mundo (com `2`, a outra frase). */
+export const FALA: Record<Mundo, string> = { arca: 'mundo_arca', espaco: 'mundo_espaco', mar: 'mundo_mar', neve: 'mundo_neve' };
 const cs = '#include <colorspace_fragment>';
+/** O que é só deste mundo é jogado fora com ele. */
+const meu = <T extends THREE.Object3D>(m: T): T => { m.userData.meu = true; return m; };
+
+/** As pecinhas do varal são muitas e pequenas: menos lados nelas. */
+const miudo = (c: Conjunto): Conjunto => ({ ...c, varal: (o, ...r) => { const p = o.poupa; o.poupa *= 0.7; c.varal(o, ...r); o.poupa = p; } });
 
 /* ---------- lá longe ---------- */
 /** Arco-íris clarinho no céu: some nas pontas. */
@@ -45,7 +52,7 @@ function arcoNoCeu(r: number): THREE.Mesh {
     vertexShader: 'varying vec2 q; void main() { q = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
     fragmentShader: `varying vec2 q; uniform vec3 uC[6]; uniform float uR; void main() { float k = clamp((length(q) / uR - .74) / .26, 0., 1.); vec3 c = uC[0]; for (int i = 1; i < 6; i++) c = mix(c, uC[i], smoothstep(-.11, .11, k - float(i) / 6.));
       float a = smoothstep(0., .1, k) * smoothstep(1., .9, k) * smoothstep(.02, .55, q.y / uR) * .72; gl_FragColor = vec4(mix(c, vec3(1.), .12), a); \n${cs}\n }` }));
-  m.renderOrder = -5; m.frustumCulled = false; m.raycast = () => {}; return m;
+  m.renderOrder = -5; m.frustumCulled = false; m.raycast = () => {}; return meu(m);
 }
 /** Raios de luz descendo pela água, bem de leve. */
 function raios(): THREE.Mesh {
@@ -53,7 +60,7 @@ function raios(): THREE.Mesh {
   const m = new THREE.Mesh(mergeGeometries(l), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, fog: false, blending: THREE.AdditiveBlending, uniforms: { uT: tempo },
     vertexShader: 'attribute float aF; varying vec2 u; varying float f; uniform float uT; void main() { u = uv; f = .55 + .45 * sin(uT * .45 + aF * 17.); vec3 p = position; p.x += sin(uT * .22 + aF * 9.) * .25 * (1. - uv.y); gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.); }',
     fragmentShader: `varying vec2 u; varying float f; void main() { float a = smoothstep(0., .5, u.x) * smoothstep(1., .5, u.x) * smoothstep(.02, .9, u.y); gl_FragColor = vec4(vec3(.78, .95, .95), a * f * .2); \n${cs}\n }` }));
-  l.forEach((g) => g.dispose()); m.frustumCulled = false; m.renderOrder = 52; m.raycast = () => {}; return m;
+  l.forEach((g) => g.dispose()); m.frustumCulled = false; m.renderOrder = 52; m.raycast = () => {}; return meu(m);
 }
 /** Peixinhos nadando em bando: um desenho só, e quem nada é a placa de vídeo. `vao` é [meia largura, y de baixo, y do alto, z do fundo, z da frente]. */
 function cardume(n: number, vao: Vao, tam: number): THREE.Mesh {
@@ -76,7 +83,7 @@ function cardume(n: number, vao: Vao, tam: number): THREE.Mesh {
       p.x *= l; p.z *= l; vec3 n = normal; n.x *= l; n.z *= l; float some = smoothstep(0., .5, uX - abs(x)); vec3 q = vec3(x, mix(uY.x, uY.y, aS.y) + sin(uT * .6 * (.6 + aS.w) + aS.x * 20.) * .14, mix(uY.z, uY.w, aS.w)) + p * e * some;
       vC = (color.r + color.g + color.b < .01 ? aC : color) * (.7 + .22 * n.y + .24 * max(0., n.z)); gl_Position = projectionMatrix * modelViewMatrix * vec4(q, 1.); }`,
     fragmentShader: `varying vec3 vC; void main() { gl_FragColor = vec4(vC, 1.); \n${cs}\n }` }));
-  b.dispose(); m.frustumCulled = false; m.raycast = () => {}; return m;
+  b.dispose(); m.frustumCulled = false; m.raycast = () => {}; return meu(m);
 }
 
 /* ---------- a janela dos cômodos ---------- */
@@ -95,7 +102,7 @@ function janela(v: THREE.Mesh, m: Mundo, claro: { value: THREE.Color }): THREE.M
   const { width: w, height: h } = (v.geometry as THREE.PlaneGeometry).parameters;
   const x = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.ShaderMaterial({ uniforms: { uT: tempo, uR: { value: w / h }, uE: claro }, vertexShader: 'varying vec2 u; void main() { u = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
     fragmentShader: `varying vec2 u; uniform float uT, uR; uniform vec3 uE; float h(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 45758.5453); } void main() { vec2 p = vec2(u.x * uR, u.y); vec3 c; ${VISTA[m]} gl_FragColor = vec4(c * uE, 1.); }` }));
-  x.position.copy(v.position); x.position.z += 0.008; x.raycast = () => {}; return x;
+  x.position.copy(v.position); x.position.z += 0.008; x.raycast = () => {}; return meu(x);
 }
 
 /* ---------- quem passa ---------- */
@@ -111,8 +118,9 @@ const PASSA: Record<Exclude<Mundo, 'arca'>, (g: THREE.Group) => Peca> = {
 };
 
 const FORA = (l: Lugar) => l === 'quintal' || l === 'vila' || l === 'parque' || l === 'academia' || l === 'praia';
-const VAO = (l: Lugar): Vao => (l === 'vila' ? [4.4, 0, 5.4, -7, 3] : FORA(l) ? [3.6, 0, 6.2, -7, 1.6] : [1.9, 0.1, 4.2, -2.4, 1]);
-const VOA: Record<Mundo, { casa?: Voa; fora?: Voa; tam: number }> = { arca: { tam: 1 }, espaco: { casa: 'poeira', fora: 'poeira', tam: 0.8 }, mar: { casa: 'bolha', fora: 'bolha', tam: 0.85 }, neve: { casa: 'neve', fora: 'neve', tam: 1 } };
+/** Dentro de casa nada flutua na frente do rostinho dela. */
+const VAO = (l: Lugar): Vao => (l === 'vila' ? [4.4, 0, 5.4, -7, 3] : FORA(l) ? [3.6, 0, 6.2, -7, 1.6] : [1.9, 0.1, 4.2, -2.4, -0.7]);
+const VOA: Record<Mundo, { casa?: Voa; fora?: Voa; tam: number }> = { arca: { tam: 1 }, espaco: { casa: 'poeira', fora: 'poeira', tam: 0.8 }, mar: { casa: 'bolha', fora: 'bolha', tam: 0.85 }, neve: { fora: 'neve', tam: 1 } };
 /** Do céu do quintal para o de cada lugar: tamanho e altura. */
 const LONGE: Partial<Record<Lugar, [number, number]>> = { quintal: [1, 0], parque: [1.05, 1.5], academia: [1.05, 1.5], vila: [0.6, 0.3], praia: [1.3, -0.6] };
 
@@ -128,10 +136,10 @@ export class Ambiente {
     const fora = FORA(l), { g, fundo } = this;
     g.name = 'clima'; g.add(fundo);
     // os enfeites grandes dão lugar aos da festa, quando tem festa
-    if (o.sozinho) { const q = new Obra(); q.soltos = []; arruma(CONJ[mundo])(q, l); this.enfeites = q.fecha(); g.add(this.enfeites); }
+    if (o.sozinho) { const q = new Obra(); q.soltos = []; q.poupa = o.leve ? 0.6 : 0.72; const chao = CHAO[mundo]; if (l === 'quintal' && chao !== undefined) q.cor(chao, 1).bola(4.66, 0, -2.85, -8.4, 1.25, 1, 0.8, 0, 0, 0, 40); arruma(miudo(CONJ[mundo]))(q, l); this.enfeites = q.fecha(); g.add(this.enfeites); }
     if (fora) this.longe(mundo, l);
     if (!o.parado) {
-      const v = VOA[mundo], qual = fora ? v.fora : v.casa; if (qual) fundo.add(ar(qual, VAO(l), o.leve, (fora ? 1.6 : 1) * v.tam));
+      const v = VOA[mundo], qual = fora ? v.fora : v.casa; if (qual) fundo.add(meu(ar(qual, VAO(l), o.leve, (fora ? 1.6 : 1) * v.tam)));
       if (mundo === 'mar' && l !== 'praia') fundo.add(fora ? cardume(o.leve ? 9 : 16, l === 'vila' ? [3.4, 1.9, 4.3, -6.5, -1.2] : [4.2, 1.6, 5.4, -7.5, -2.4], l === 'vila' ? 0.75 : 1) : cardume(o.leve ? 5 : 8, [2.3, 2.15, 3.75, -2.35, -1.7], 0.5));
     }
     const vidro = grupo.getObjectByName('vidro') as THREE.Mesh | undefined;
@@ -141,20 +149,42 @@ export class Ambiente {
   private longe(m: Mundo, l: Lugar): void {
     const [e, y] = LONGE[l] ?? [1, 0], ceu = new THREE.Group(); ceu.scale.setScalar(e); ceu.position.y = y; this.fundo.add(ceu);
     const pinta = (f: (o: Obra) => void) => { const o = new Obra(); f(o); const q = o.fecha(); q.traverse((x) => { x.castShadow = x.receiveShadow = false; x.raycast = () => {}; }); ceu.add(q); };
-    if (m === 'arca') { const a = arcoNoCeu(6.2); a.position.set(0.7, 1.4, -19.5); ceu.add(a); this.nuvens = new Nublado(l, false); this.fundo.add(this.nuvens.g); }
+    if (m === 'arca') { const a = arcoNoCeu(6.2); a.position.set(0.7, 1.4, -19.5); ceu.add(a); this.nuvens = new Nublado(l === 'academia' ? 'parque' : l, false, true); this.fundo.add(this.nuvens.g); }
     if (m === 'espaco') pinta((o) => { o.em(-2.5, 6.4, -15, () => planeta(o, 0, 0.18), 0.3, 0.95); o.em(2.7, 7.5, -16, () => planeta(o, 1, 0.18), 0, 0.5); o.em(2.3, 5.2, -14, () => planeta(o, 3, 0.2), -0.3, 0.72); o.em(0.3, 7.9, -17, () => planeta(o, 2, 0.18), 0, 0.34); o.em(-4.6, 4.4, -16, () => planeta(o, 4, 0.18), 0, 0.45); });
     if (m === 'mar') { const r = raios(); r.position.set(0, 0, -9); ceu.add(r); if (l !== 'praia') pinta((o) => { for (const [x, z, t] of [[-5.5, -15, 2.4], [-2.2, -17, 1.9], [1.6, -17.5, 2.1], [5.4, -15.5, 2.6]]) o.cor(0x7fb4bf, 1, 'pedra').bola(t, x, -0.4, z, 1.5, 0.62, 0.7, 0, x, 0, 22); }); }
     if (m === 'neve' && l !== 'praia') pinta((o) => { for (const [x, z, t] of [[-6, -16, 3], [-1.8, -19, 2.6], [2.6, -18.5, 3], [7, -16, 3.2]]) monte(o, x, z, t, 0.5); });
     // o chão ganha a cor do mundo, e as plantas saem quando não combinam
     const cor = CHAO[m];
     if (cor !== undefined && l !== 'praia') this.grupo.traverse((x) => { const q = x as THREE.Mesh, r = q.isMesh && q.geometry.type === 'CircleGeometry' ? (q.geometry as THREE.CircleGeometry).parameters.radius : 0; if (r < 39) return; const antes = q.material as THREE.MeshStandardMaterial, novo = antes.clone(); novo.color.set(cor); q.material = novo; this.volta.push(() => { q.material = antes; novo.dispose(); }); });
+    if (m === 'neve') this.neva();
     const sai = m === 'mar' || m === 'espaco' ? /^(tree|pine|bush|grass|flower|clover|plant|arvores$|mato$)/ : m === 'neve' ? /^(grass|flower|clover|mato$)/ : null;
     if (sai && l !== 'praia') this.grupo.traverse((x) => { if (x.visible && x.name && sai.test(x.name)) { x.visible = false; this.volta.push(() => { x.visible = true; }); } });
+  }
+  /** Neve por cima do que olha para o céu: telhado, árvore, banco. */
+  private neva(): void {
+    const novos = new Map<THREE.Material, THREE.Material>();
+    const olha = (x: THREE.Object3D): void => {
+      if (/^(povo|clima|festa|asfalto|patinha)$/.test(x.name)) return;
+      const q = x as THREE.Mesh, a = q.material as THREE.MeshStandardMaterial;
+      if (q.isMesh && !(q as THREE.SkinnedMesh).isSkinnedMesh && !Array.isArray(a) && a.isMeshStandardMaterial && !a.transparent && q.geometry.type !== 'CircleGeometry') {
+        let n = novos.get(a);
+        if (!n) {
+          n = a.clone();
+          n.onBeforeCompile = (s, r) => { a.onBeforeCompile(s, r); s.fragmentShader = s.fragmentShader.replace('#include <lights_physical_fragment>', 'diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.8, .86, .93), .9 * smoothstep(.3, .75, dot(normal, normalize((viewMatrix * vec4(0., 1., 0., 0.)).xyz))));\n#include <lights_physical_fragment>'); };
+          n.customProgramCacheKey = () => `${a.customProgramCacheKey()}|neve`;
+          novos.set(a, n);
+        }
+        q.material = n; this.volta.push(() => { q.material = a; });
+      }
+      x.children.forEach(olha);
+    };
+    olha(this.grupo);
+    this.volta.push(() => novos.forEach((n) => n.dispose()));
   }
   passo(): void { this.nuvens?.passo(); if (this.l === 'vila') this.fundo.position.x = -this.grupo.position.x; }
   /** Tocou num enfeite? Devolve o ponto. */
   toca(raio: THREE.Raycaster): THREE.Vector3 | null { return (this.enfeites && raio.intersectObject(this.enfeites, true)[0]?.point) || null; }
-  solta(): void { this.volta.forEach((f) => f()); this.volta = []; this.nuvens?.solta(); solta3D(this.g); this.g.traverse((x) => { const m = (x as THREE.Mesh).material as THREE.ShaderMaterial | undefined; if (m?.isShaderMaterial && m.userData.dono) m.dispose(); }); }
+  solta(): void { this.volta.forEach((f) => f()); this.volta = []; this.nuvens?.solta(); this.g.traverse((x) => { if (x.userData.meu) ((x as THREE.Mesh).material as THREE.Material).dispose(); }); solta3D(this.g); }
 }
 export const passanteDo = (m: Mundo, faisca: (p: THREE.Vector3) => void): Passante => new Passante(m === 'arca' ? 'pascoa' : PASSA[m], faisca);
 /** A troca vem com um véu da cor do mundo novo, para não dar tranco. */

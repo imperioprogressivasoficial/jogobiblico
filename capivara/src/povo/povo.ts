@@ -18,6 +18,8 @@ export interface MesaPovo {
   /** Coração, brilho e afins a partir de um ponto. */ solta(tipo: 'coracao' | 'brilho', p: THREE.Vector3): void;
 }
 const POSES: Partial<Record<Faz, keyof typeof POSE>> = { varre: 'cabo', rastela: 'cabo', rega: 'regador', segura: 'abraca', le: 'abraca' };
+/** O que ela e o morador fazem juntos. */
+const JUNTOS: Ato[] = ['danca', 'palmas', 'gira', 'comemora'];
 const DESCE = new THREE.Vector3(1.35, 2.2, 1.2);
 /** Pontos livres do chão onde uma coisa pode cair [x, z]. */
 const CHAO: [number, number][] = [[-1.05, 3.62], [1.05, 3.62], [-0.33, 1.15], [0.3, 0.35], [-0.3, -0.45], [-2.1, 2.45], [2.1, 2.45], [-1.25, 2.3], [1.3, 2.35], [0.3, -1.5], [-0.32, -2.4], [-2.0, 3.65], [2.0, 3.65]];
@@ -67,6 +69,8 @@ export class Vizinho {
     if (!this.pose) this.b.acenar(); else if (this.pose === POSE.abraca) this.b.pular();
     this.b.reza = false;
   }
+  /** Mãos livres para dançar e bater palmas. */
+  get livre(): boolean { return !this.pose && this.turno.faz !== 'senta'; }
   olhaPara(x: number, z: number): number { const p = this.b.raiz.position; return Math.atan2(x - p.x, z - p.z); }
   passo(dt: number, capi: THREE.Vector3, par: Vizinho | undefined): void {
     const { b, turno } = this, r = b.raiz; this.t += dt;
@@ -123,7 +127,7 @@ export class Povo {
     void buscaPovo().then(() => { this.pronto = true; }).catch(() => { /* sem sinal: a cidade fica como era */ });
   }
   /** Menos gente e menos pelo no celular simples. */
-  forca(f: 0 | 1 | 2): void { this.quantos = [3, 4, 5][f]; pelagemDaRua([3, 4, 6][f]); this.arruma(); }
+  forca(f: 0 | 1 | 2): void { this.quantos = [3, 4, 5][f]; pelagemDaRua([2, 3, 4][f]); this.arruma(); }
   /** O jogo está esperando a criança achar alguma coisa? */
   get ajudando(): boolean { return !!this.busca; }
   get gente(): { id: string; raiz: THREE.Object3D; visivel: boolean }[] { return [...this.vindo.values()].map((v) => ({ id: v.m.id, raiz: v.b.raiz, visivel: v.b.raiz.visible })); }
@@ -240,7 +244,9 @@ export class Povo {
     const { id, ajuda, raca } = quem.m, n = (this.vezes[id] = (this.vezes[id] ?? -1) + 1);
     this.m.som.amigo(raca === 'coelho' || raca === 'ovelha' || raca === 'leao' || raca === 'jumento' ? raca : 'oi', 0.6); this.m.alegra(2);
     if (!n) this.m.solta('coracao', this.cabeca(quem, new THREE.Vector3()));
-    this.m.capi.acenar();
+    // na terceira vez os dois brincam juntos; quem está de mão cheia dá pulinhos
+    const junto = !this.busca && n % 3 === 2 && !this.m.capi.ocupada, ato = JUNTOS[(n + id.length) % JUNTOS.length];
+    if (junto) { this.m.capi.agir(ato); if (quem.livre) setTimeout(() => quem.b.agir(ato), 250); else quem.b.pular(); this.m.alegra(4); } else this.m.capi.acenar();
     if (this.busca?.v === quem) this.diz(quem, 'p');
     else if (ajuda && !this.busca && !this.m.jaFez(`povo_${id}`)) this.pede(quem);
     else this.diz(quem, n % 3 === 0 && this.h === 'noite' ? 'n' : ['oi', 'a', 'b'][n % 3]);

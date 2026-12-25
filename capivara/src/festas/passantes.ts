@@ -7,13 +7,13 @@ import type { Festa } from './temas';
 
 /** Um pouquinho de luz própria, para não sumir no céu da noite. */
 const L = 0.14;
-type Mexe = (t: number, contente: number) => void;
-interface Peca { mexe?: Mexe; /** meia largura e meia altura */ l: number; a: number; dur: number; balanca: number }
+export type Mexe = (t: number, contente: number) => void;
+export interface Peca { mexe?: Mexe; /** meia largura e meia altura */ l: number; a: number; dur: number; balanca: number }
 
-const peca = (f: (o: Obra) => void) => { const o = new Obra(); f(o); const g = o.fecha(); g.traverse((m) => { m.castShadow = m.receiveShadow = false; m.frustumCulled = false; }); return g; };
+export const peca = (f: (o: Obra) => void) => { const o = new Obra(); f(o); const g = o.fecha(); g.traverse((m) => { m.castShadow = m.receiveShadow = false; m.frustumCulled = false; }); return g; };
 
 /** Passarinho de lado, voando para a direita. Devolve o bater das asas. */
-function ave(pai: THREE.Group, x: number, y: number, t: number, cor: number, barriga: number, bico: number, enfeite?: (o: Obra) => void): Mexe {
+export function ave(pai: THREE.Group, x: number, y: number, t: number, cor: number, barriga: number, bico: number, enfeite?: (o: Obra) => void): Mexe {
   const g = new THREE.Group();
   g.position.set(x, y, 0);
   g.scale.setScalar(t);
@@ -118,14 +118,15 @@ export class Passante {
   private t = 0;
   private contente = 0;
   private alto = 0.5;
+  private tam = 1;
   private p: Peca;
-  constructor(festa: Exclude<Festa, 'natal'>, private faisca: (p: THREE.Vector3) => void) {
-    this.p = MONTA[festa](this.g);
+  constructor(festa: Exclude<Festa, 'natal'> | ((g: THREE.Group) => Peca), private faisca: (p: THREE.Vector3) => void) {
+    this.p = (typeof festa === 'function' ? festa : MONTA[festa])(this.g);
     this.g.visible = false;
     this.g.name = 'passante';
   }
   get passando(): boolean { return this.k >= 0; }
-  sai(alto: number): void { this.k = 0; this.alto = alto; this.contente = 0; }
+  sai(alto: number, tam = 1): void { this.k = 0; this.alto = alto; this.tam = tam; this.contente = 0; }
   para(): void { this.k = -1; this.g.visible = false; }
   solta(): void { solta3D(this.g); }
   toca(raio: THREE.Ray): boolean {
@@ -145,7 +146,7 @@ export class Passante {
     this.k += (dt / p.dur) * (this.contente ? 0.45 : 1);
     if (this.k >= 1) { this.para(); return; }
     const D = 6.4, meia = Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)) * D, largo = meia * cam.aspect;
-    const s = Math.min(0.62, (largo * 0.82) / p.l, (meia * 0.24) / p.a);
+    const s = Math.min(0.62, (largo * 0.82) / p.l, (meia * 0.24) / p.a) * this.tam;
     const u = this.k * 2 - 1;
     g.position.set((0.62 * u + 0.38 * u ** 3) * (largo + (p.l + 0.3) * s), meia * (this.alto + 0.05 * u) + Math.sin(this.t * 1.5) * p.balanca + (this.contente ? Math.abs(Math.sin(this.t * 7)) * 0.08 : 0), -D).applyMatrix4(cam.matrixWorld);
     g.scale.setScalar(s);
