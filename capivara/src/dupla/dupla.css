@@ -1,6 +1,8 @@
 /* Jogar em dupla: painel de gestos, plaquinhas e as telas de chamar e entrar. */
-.em-dupla header, .em-dupla footer, .em-dupla #placas, .em-dupla #lado, .em-dupla #chama, .em-dupla #quer-pet { display: none; }
+.em-dupla header, .em-dupla footer, .em-dupla #placas, .em-dupla #lado, .em-dupla #chama, .em-dupla #quer-pet, body.em-dupla.em-dupla #b-surpresas { display: none; }
 .em-dupla #fala { top: calc(env(safe-area-inset-top) + 142px); max-width: 250px; }
+/* esperando o amigo: sem as barrinhas, o balão sobe e não cobre o rosto dela */
+body:has(#janela.dupla.inicio) :is(header, #placas, #lado, #chama, #quer-pet, #b-surpresas) { visibility: hidden; } body:has(#janela.dupla.inicio) #fala { top: calc(env(safe-area-inset-top) + 84px); }
 .em-dupla #aviso { bottom: calc(env(safe-area-inset-bottom) + var(--painel, 230px) + 8px); }
 #dupla { position: absolute; inset: 0; }
 #dupla .placa { position: absolute; left: 0; top: 0; white-space: nowrap; padding: 1px 11px 2px; border: var(--traco); border-radius: 99px; background: #fff8ea; font: 400 16px 'Lilita One'; will-change: transform; transition: opacity .3s; }
