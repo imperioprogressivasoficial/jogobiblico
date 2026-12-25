@@ -1,8 +1,10 @@
 import { ROUPAS_FESTA } from './festas/temas';
 
 export const COMIDAS = [
+  { id: 'agua', nome: 'Água', preco: 0, fome: 0, alegria: 1, som: 'bebe' },
   { id: 'alface', nome: 'Alface', preco: 0, fome: 10, alegria: 0, som: 'folha' },
   { id: 'laranja', nome: 'Laranja', preco: 3, fome: 14, alegria: 4, som: 'suco' },
+  { id: 'suco', nome: 'Suco de laranja', preco: 4, fome: 3, alegria: 6, som: 'bebe' },
   { id: 'cenoura', nome: 'Cenoura', preco: 3, fome: 16, alegria: 1, som: 'croc' },
   { id: 'maca', nome: 'Maçã', preco: 4, fome: 16, alegria: 3, som: 'croc' },
   { id: 'banana', nome: 'Banana', preco: 4, fome: 18, alegria: 3, som: 'mole' },
@@ -51,7 +53,9 @@ export const VERSICULOS = [
   ['Deixai vir os pequeninos a mim.', 'Marcos 10:14'],
 ];
 
-export type Medida = 'fome' | 'banho' | 'alegria' | 'sono';
+/** Quanto cada bebida mata a sede. */
+export const SEDE: Record<string, number> = { agua: 45, suco: 32 };
+export type Medida = 'fome' | 'sede' | 'banho' | 'alegria' | 'sono';
 export interface Estado {
   nome: string;
   sexo: 'menina' | 'menino';
@@ -60,6 +64,7 @@ export interface Estado {
   moedas: number;
   xp: number;
   fome: number;
+  sede: number;
   banho: number;
   alegria: number;
   sono: number;
@@ -148,7 +153,7 @@ export function apagarPerfil(id: string): void {
 /** Lê só para mostrar no cartão do perfil. */
 export function espiar(id: string): Estado { const a = atual; atual = id; const e = ler(); atual = a; return e; }
 /** Quanto cada medida cai por hora (com o jogo aberto ou fechado). */
-const QUEDA: Record<Medida, number> = { fome: 22, banho: 13, alegria: 18, sono: 12 };
+const QUEDA: Record<Medida, number> = { fome: 22, sede: 20, banho: 13, alegria: 18, sono: 12 };
 /** Abaixo disto ela começa a emagrecer. */
 const FAMINTA = 25;
 /** Comer sem fome engorda; comer depois de emagrecer recupera. Doce engorda um pouco mais. */
@@ -161,9 +166,9 @@ export const faixa = (peso: number) => (peso > 0.35 ? 1 : peso < -0.35 ? -1 : 0)
 export const FASES = [{ nivel: 1, menina: 'Bebê', menino: 'Bebê' }, { nivel: 3, menina: 'Jovem', menino: 'Jovem' }, { nivel: 6, menina: 'Adulta', menino: 'Adulto' }] as const;
 /** 0 bebê, 1 jovem, 2 adulta. */
 export const fase = (xp: number) => (nivel(xp) >= FASES[2].nivel ? 2 : nivel(xp) >= FASES[1].nivel ? 1 : 0);
-export const MEDIDAS: Medida[] = ['fome', 'banho', 'alegria', 'sono'];
+export const MEDIDAS: Medida[] = ['fome', 'sede', 'banho', 'alegria', 'sono'];
 
-const novo = (): Estado => ({ nome: '', sexo: 'menina', cor: '', aprendeu: false, moedas: 40, xp: 0, fome: 45, banho: 40, alegria: 60, sono: 70, peso: 0, tem: [], repete: { id: '', n: 0 }, sentiu: {}, maquiagem: { folha: '', batom: '' }, usa: { cabeca: '', corpo: '', rosto: '' }, orou: '', casa: casaPadrao(), garagem: [], veiculo: '', despensa: {}, hoje: { dia: '', feitos: [] }, recorde: 0, quando: Date.now() });
+const novo = (): Estado => ({ nome: '', sexo: 'menina', cor: '', aprendeu: false, moedas: 40, xp: 0, fome: 45, sede: 55, banho: 40, alegria: 60, sono: 70, peso: 0, tem: [], repete: { id: '', n: 0 }, sentiu: {}, maquiagem: { folha: '', batom: '' }, usa: { cabeca: '', corpo: '', rosto: '' }, orou: '', casa: casaPadrao(), garagem: [], veiculo: '', despensa: {}, hoje: { dia: '', feitos: [] }, recorde: 0, quando: Date.now() });
 
 export function ler(): Estado {
   try {

@@ -22,6 +22,9 @@ export interface Palco {
   olha(p: THREE.Vector3, a: THREE.Vector3, seg: number): void;
   enquadra(seg: number): void;
   dorme(): void;
+  /** Bebeu no laguinho. Devolve falso se estiver sem sede. */
+  temSede(): boolean;
+  bebeu(): void;
   escova(): void;
 }
 interface Coisa { o: THREE.Object3D; acao: () => unknown; caixa: THREE.Box3; tocada: boolean }
@@ -124,7 +127,7 @@ export class Mexe {
       if (/tree|twisted|pine/.test(n) && o.position.z > -12) this.poe('quintal', o, () => this.arvore(o));
       else if (/bush/.test(n) && o.position.z > -6) this.poe('quintal', o, () => this.arbusto(o));
     }
-    this.poe('quintal', this.lago.grupo, () => this.pesca());
+    this.poe('quintal', this.lago.grupo, () => (p.temSede() ? this.bebe() : this.pesca()));
   }
 
   /* ---------- toque ---------- */
@@ -432,6 +435,44 @@ export class Mexe {
       });
     }
     if (!this.p.capi.ocupada) void this.p.fala('borboleta');
+  }
+  /** Vai até a beira do laguinho, debruça e bebe aos goles, como capivara de verdade. */
+  async bebe(): Promise<void> {
+    if (this.ocupado) return;
+    if (!this.p.temSede()) { void this.p.fala('semsede'); this.lago.pula(this.p); return; }
+    this.ocupado = true;
+    document.body.classList.add('bebendo');
+    const { capi, som } = this.p;
+    const [r, s] = [capi.raiz, capi.tamanho];
+    const deita = 1.29;
+    const z = 1.6 - 1.42 * s;
+    this.p.olha(V(0.75, 0.55 + 0.35 * s, 4.6 + 0.9 * s), V(0.04, 0.3 + 0.2 * s, 1.3), 0.9);
+    await this.faz(0.75, (k, t) => { r.position.z = z * suave(k); this.andando = Math.min(1, t * 6, (1 - k) * 6); });
+    this.andando = 0;
+    capi.agir('bebe');
+    await this.faz(0.7, (k) => { r.rotation.x = deita * suave(k); r.position.y = 0.05 * s * suave(k); });
+    let prox = 0.05;
+    await this.faz(2.7, (_, t) => {
+      if (t < prox) return;
+      prox += 0.62;
+      const b = capi.pontoBoca(V());
+      this.lago.gole(this.p, b.z - this.lago.grupo.position.z);
+      som.fx('engole', 0.55, 1.15 + Math.random() * 0.15);
+      som.fx(`agua${1 + Math.floor(Math.random() * 3)}`, 0.16, 1.5);
+    });
+    await this.faz(0.6, (k) => { r.rotation.x = deita * (1 - suave(k)); r.position.y = 0.05 * s * (1 - suave(k)); });
+    r.rotation.x = r.position.y = 0;
+    // balança a cabeça, respinga e agradece
+    const b = capi.pontoBoca(V());
+    for (let i = 0; i < 8; i++) this.p.solta('agua', b.clone(), 0.014 + Math.random() * 0.012, V(sorte(1.8), 0.6 + Math.random() * 0.5, 0.4), 0.6, 5);
+    this.p.bebeu();
+    document.body.classList.remove('bebendo');
+    this.p.enquadra(0.9);
+    await this.faz(0.7, (k, t) => { r.position.z = z * (1 - suave(k)); this.andando = Math.min(1, t * 6, (1 - k) * 6); });
+    this.andando = 0;
+    r.position.z = 0;
+    this.ocupado = false;
+    this.lago.pula(this.p);
   }
   private pesca(): void {
     this.lago.pula(this.p);
