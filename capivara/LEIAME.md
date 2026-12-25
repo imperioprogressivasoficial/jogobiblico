@@ -12,7 +12,7 @@ Jogo de cuidar de uma capivara 3D (comida, banho, carinho, sono), com um joguinh
 - Cidade (`src/vila.ts` monta, `src/passeio.ts` faz funcionar): casa com formato e cores à escolha, igreja (4 histórias, música dos sininhos, oração), escola (123 e ABC), mercado (lista de compras) e garagem com 6 veículos.
 - Moedas de cada atividade: cheias na primeira vez do dia. O mercado paga sempre. O que se compra lá vai para a cozinha.
 - Modelos da rua (`public/modelos/mundo.glb`): Kenney Car Kit, Mini Shop e Furniture Kit (CC0), juntados com `ferramentas/junta.py`. Casas, igreja, escola, mercado, bicicleta e moto são feitos em código.
-- Testes automáticos: com `npx vite preview --port 4330` ligado, `node testes/cuidar.cjs inicio|comer|roupa|banho|jogo|nivel` e `node testes/cidade.cjs rua|igreja|escola|mercado` e `node testes/som.cjs musica|ajustes` e `node testes/abertura.cjs filme|pular|nocelular` e `node testes/efeitos.cjs arquivos|comeco|casa|corpo|banho|gestos|rua|cidade|jogo|mistura`.
+- Testes automáticos: com `npx vite preview --port 4330` ligado, `node testes/cuidar.cjs inicio|comer|roupa|banho|jogo|nivel` e `node testes/cidade.cjs rua|igreja|escola|mercado` e `node testes/som.cjs musica|ajustes|fila|volta|limite` e `node testes/abertura.cjs filme|pular|nocelular` e `node testes/efeitos.cjs arquivos|comeco|casa|corpo|banho|gestos|rua|cidade|jogo|novos|mistura`.
 - Configurações (`src/ajustes.ts`): música, sons e voz separados, trocar de jogador e área dos pais (apagar jogador, privacidade, créditos). Valem para o aparelho todo (`capivara.ajustes`).
 - App Android e Google Play: `android/`, `loja/` e o guia `LOJA.md`.
 
@@ -37,7 +37,11 @@ Todas em domínio público (CC0 1.0), com o grave cortado e volume igualado. `sr
 | Quarto | quarto.mp3 | Piano Magic Motive | FreePD.com |
 | Igreja | igreja.mp3 | Amazing Grace | FreePD.com |
 | Escola | escola.mp3 | Children's March Theme | opengameart.org/content/childrens-march-theme |
-| Mercado | mercado.mp3 | Funshine | FreePD.com |
+| Mercado, shopping e ateliê | mercado.mp3 | Funshine | FreePD.com |
+| Praia | praia.mp3 | Cumbish (Kevin MacLeod) | FreePD.com |
+| Academia | academia.mp3 | And Just Like That (Bryan Teoh) | FreePD.com |
+
+A música nova só entra quando está pronta: a antiga vai sumindo enquanto a nova aparece, e cada uma continua de onde parou na última visita.
 
 O FreePD.com saiu do ar; as cópias vieram do espelho `a.ocv.me/pub/stuff/music/freepd`, que guarda a licença.
 
@@ -46,7 +50,18 @@ O FreePD.com saiu do ar; as cópias vieram do espelho `a.ocv.me/pub/stuff/music/
 - `src/sons.ts` é a tabela: cada acontecimento tem suas camadas (gravação, volume, afinação, atraso). Para mudar um som, mexa só ali. `som.faz('nome')` toca.
 - `src/toques.ts` liga o que acontece na tela (botões, janelas, letras, medidas baixas, dormir, orar) e os gestos dela, que `src/movimento.ts` avisa no instante certo. Botão novo já sai com som.
 - As notinhas (kalimba, caixinha de música e sininho) seguem o tom da música que está tocando (`TOM`, em `src/som.ts`).
-- Cada lugar tem um som de fundo bem baixinho (`amb_*.mp3`) que troca com suavidade, para junto com o app e abaixa quando alguém fala.
+- `LUGARES` diz a música, o som de fundo e o chão (passos) de cada lugar. Lugar novo: uma linha ali e `som.lugar('nome')` na chegada; sem a linha ele soa como a rua, sem erro.
+- Cada lugar tem um som de fundo bem baixinho (`amb_*.mp3`) que troca com suavidade, para junto com o app e abaixa quando alguém fala. Na praia passa uma gaivota de vez em quando (`SOLTOS`).
+- Para não enjoar: `IRMAS` são gravações irmãs (sopro, vupt), `OUTRAS` são outros jeitos do mesmo som (festa, brilho, certo), e todo efeito varia um tiquinho na afinação, menos os instrumentos.
+- Som contínuo (`som.continuo`): ao trocar de lugar, param todos sozinhos, menos a chuva. Desligar a chave ou sair do app cala tudo; na volta, só retoma o que ainda devia estar tocando.
+- No fim da linha há uma trava e um teto: com tudo no volume máximo o pico fica abaixo de -1 dBTP (`testes/som.cjs limite` mede).
+
+## Falas (voz)
+
+- `som.fala()` é a fila, e quem chama é `fala()` em `main.ts`. Quem veio de um toque ou é importante (`IMPORTANTE`, em `sons.ts`: ensinar, contar história, orar, comemorar) entra na hora e a outra some em 70 ms; a que aparece sozinha espera a vez, uma só, e desiste se passar do ponto. A contagem (`NA_HORA`) nunca espera.
+- O balão aparece junto com a voz. Fala sem mp3 fica só com o balão e não trava a fila.
+- A boca segue o volume da voz de verdade (`som.boca()`, usado em `capivara.ts`), e cada gravação é nivelada ao carregar.
+- No iPhone o som liga quando o dedo solta a tela. Se ele travar depois de uma ligação, o próximo toque monta tudo de novo.
 - Joguinho de pegar: `contagem(n)`, `cai()`, `pegou()` (a nota sobe a cada seguida), `bonus()`, `ai()`, `escapou()`, `acelera()` e `fimDeJogo(recorde)`.
 - Gravações em domínio público (CC0) do Freesound, cortadas e niveladas por `ferramentas/efeitos.py`, que guarda a origem de cada uma (`--creditos` escreve a lista de `public/creditos.html`). Regra: trecho mais forte perto de -25 dBFS, pico até -12.
 

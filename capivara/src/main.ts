@@ -345,17 +345,20 @@ const um = (...ids: string[]) => ids[Math.floor(Math.random() * ids.length)];
 /** Mostra o balão, fala com voz e mexe a boquinha. */
 function fala(id: string, quem: Quem = 'capi', semBalao = false): Promise<number> {
   const t = (quem === 'capi' && e.sexo === 'menino' && (FALAS.capim as Record<string, string>)[id]) || (FALAS[quem] as Record<string, string>)[id];
-  const b = $('#fala');
-  b.textContent = t;
-  b.className = semBalao ? '' : `on ${quem}`;
   const lido = 1.3 + t.length * 0.062;
   const boca = quem === 'capi' ? capi : amigos.find((a) => a.especie === quem) ?? turma.get(quem);
-  capi.falar(0);
-  amigos.forEach((a) => a.falar(0));
-  falaFim = performance.now() + lido * 1000;
-  boca?.falar(lido - 0.8);
   pede = Math.max(pede, 9);
-  return som.diz(`${quem === 'capi' && e.sexo === 'menino' ? 'capim' : quem}_${id}`, quem === 'capi' && !filme && e.nome ? [1.13, 1.05, 1][fase(e.xp)] : 1).then((d) => {
+  // se alguém ainda está falando, o balão espera junto com a voz (a fila é do som.ts)
+  const comeca = () => {
+    const b = $('#fala');
+    b.textContent = t;
+    b.className = semBalao ? '' : `on ${quem}`;
+    capi.falar(0);
+    amigos.forEach((a) => a.falar(0));
+    falaFim = performance.now() + lido * 1000;
+    boca?.falar(lido - 0.8);
+  };
+  return som.fala(`${quem === 'capi' && e.sexo === 'menino' ? 'capim' : quem}_${id}`, quem === 'capi' && !filme && e.nome ? [1.13, 1.05, 1][fase(e.xp)] : 1, comeca).then((d) => {
     if (d) { falaFim = performance.now() + (d + 0.7) * 1000; boca?.falar(d); }
     return d || lido;
   });
@@ -678,7 +681,7 @@ function vai(l: Lugar): void {
   capi.molhado = 0;
   veste();
   ensina(`foi_${l}`);
-  som.toca(l === 'cozinha' ? 'casa' : l === 'parque' || l === 'academia' || l === 'praia' ? 'quintal' : l === 'atelie' ? 'mercado' : l);
+  som.lugar(l);
   bandeja();
   enquadra();
   pinta();
@@ -1029,7 +1032,7 @@ const protegida = () => !e.veiculo || !!doDia(e).viu?.includes(`seguro_${e.veicu
 function protege(depois?: () => void): boolean {
   veste();
   if (protegida() || !e.aprendeu) return false;
-  return educa.aconselha(DUAS_RODAS.test(e.veiculo) ? 'capacete' : 'cinto', () => { viu(e, `seguro_${e.veiculo}`); veste(); som.toing(); gravar(e); depois?.(); void fala('ed_seguro'); });
+  return educa.aconselha(DUAS_RODAS.test(e.veiculo) ? 'capacete' : 'cinto', () => { viu(e, `seguro_${e.veiculo}`); veste(); som.faz('afivela'); gravar(e); depois?.(); void fala('ed_seguro'); });
 }
 /** Com muito sono ela pede para descansar antes de jogar. */
 function descansada(joga: () => void): void {
@@ -1637,7 +1640,7 @@ function passo(dt: number): void {
 
   cenarios[lugar].anima?.(agora / 1000);
   if (falaFim && agora > falaFim) { $('#fala').classList.remove('on'); falaFim = 0; }
-  pede -= dt;
+  pede = som.conversando() ? Math.max(pede - dt, 3) : pede - dt; // a conversa à toa não entra em cima de uma fala
   if (pede <= 0 && e.aprendeu && !mexe.ocupado && !dormindo && !jogo && !segurando && !$('#janela').classList.contains('on')) {
     const m = MEDIDAS.reduce((a, b) => (e[a] < e[b] ? a : b));
     // pediu a mesma coisa três vezes e ninguém veio: espera mais, para não virar ladainha

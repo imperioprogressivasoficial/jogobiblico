@@ -475,6 +475,8 @@ export class Capivara {
   /** Barriga roncando ou balançando. */
   balanca(seg = 0.9): void { this.treme = seg; }
   falar(seg: number): void { this.falando = seg; }
+  /** Quanto a voz de quem fala abre a boca agora (0 a 1), ou -1 se for só o balão. Quem sabe é som.ts. */
+  static voz: () => number = () => -1;
   orar(seg: number): void { this.orando = seg; this.ato = null; }
   get ocupada(): boolean { return this.falando > 0 || this.orando > 0; }
   comer(): void { this.mastigando = 2.2; }
@@ -583,7 +585,8 @@ export class Capivara {
       s.position.y += (s.userData.y + sobe - s.position.y) * k(12);
       s.rotation.z += (gira - s.rotation.z) * k(12);
     });
-    const conversa = this.falando > 0 ? 0.18 + 0.5 * Math.abs(Math.sin(t * 9.5) * Math.sin(t * 5.3 + 1)) : 0;
+    const voz = this.falando > 0 ? Capivara.voz() : 0;
+    const conversa = voz < 0 ? 0.18 + 0.5 * Math.abs(Math.sin(t * 9.5) * Math.sin(t * 5.3 + 1)) : 0.72 * voz;
     const alvo = Math.max(conversa, bocao, this.abrindo, mast * 0.55, arco > 0.1 ? 0.8 : 0, this.rindo * (0.62 + 0.18 * Math.sin(t * 13)), this.carinho > 0 ? 0.3 : 0);
     this.bocaAberta += (alvo - this.bocaAberta) * k(20);
     this.boca.visible = this.bocaAberta > 0.05;
