@@ -44,7 +44,7 @@ export const BRINQUEDOS: Record<NomeBrinquedo, { nome: string; toque: string; fe
 /** O jeito de cada amigo no parquinho: maior ou menor que ela. */
 const PORTE: Record<string, number> = { ovelha: 0.98, coelho: 0.95, leao: 1.05, jumento: 1.06 };
 /** Onde cada um espera, na calçadinha. */
-const CASA: [number, number, number][] = [[-0.72, 1.75, 0.16], [0.82, 1.7, -0.2], [1.86, 0.8, -0.34], [-1.95, 0.7, 0.3], [2.4, -0.25, -0.44]];
+const CASA: [number, number, number][] = [[-0.72, 1.75, 0.16], [0.82, 1.7, -0.2], [1.86, 0.8, -0.34], [-1.95, 0.7, 0.3], [0.06, 0.25, 0]];
 
 export class Parque implements Contrato {
   brincando: Base | null = null;
@@ -142,7 +142,7 @@ export class Parque implements Contrato {
   enquadra(seg = 0): void {
     const { cam } = this.m;
     const b = this.brincando;
-    const v = b?.vista() ?? { alvo: new THREE.Vector3(0, 1.2 + 0.75 * this.m.capi.tamanho, 0.4), vira: 0, inclina: 0.17, largo: this.turma.length > 3 ? 5.5 : 4.3, alto: 7.2 };
+    const v = b?.vista() ?? { alvo: new THREE.Vector3(0, 1.2 + 0.75 * this.m.capi.tamanho, 0.4), vira: 0, inclina: 0.17, largo: this.turma.length > 2 ? 5 : 4.3, alto: 7.2 };
     // sobra lugar em cima (barrinhas) e embaixo (botões)
     const cabe = Math.max(v.alto * 1.42, (v.largo / cam.aspect) * 1.04);
     const d = cabe / 2 / TAN;
