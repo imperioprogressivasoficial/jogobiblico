@@ -149,7 +149,7 @@ export function mascote(m: Mesa) {
     $('#lado').classList.toggle('some', !e.aprendeu);
     if (!b || !f) { caixa.visible = false; quer.className = ''; return; }
     for (const k of Object.keys(RITMO) as Cuidado[]) b[k] = Math.max(MINIMO, b[k] - RITMO[k] * dt * 0.35);
-    const esconde = document.body.classList.contains('jogando') || document.body.classList.contains('comecando') || document.body.classList.contains('na-loja') || (naVila() && (capi.assento.y > 0 || document.body.classList.contains('dentro'))) || !['cozinha', 'banho', 'quarto', 'quintal', 'vila'].includes(m.onde());
+    const esconde = document.body.classList.contains('jogando') || document.body.classList.contains('comecando') || document.body.classList.contains('na-loja') || document.body.classList.contains('em-dupla') || (naVila() && (capi.assento.y > 0 || document.body.classList.contains('dentro'))) || !['cozinha', 'banho', 'quarto', 'quintal', 'vila'].includes(m.onde());
     caixa.visible = !esconde;
     if (esconde) { quer.className = ''; trilha.length = 0; pos.copy(capi.raiz.position).x -= 0.4; return; }
     if (cuidando) cuida(dt, b);

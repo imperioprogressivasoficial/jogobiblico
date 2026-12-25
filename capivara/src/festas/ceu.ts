@@ -9,7 +9,8 @@ export class Ceu {
   constructor() {
     this.malha = new THREE.Mesh(new THREE.SphereGeometry(70, 32, 20), new THREE.ShaderMaterial({
       uniforms: this.u, side: THREE.BackSide, depthWrite: false, fog: false,
-      vertexShader: 'varying vec3 d; void main() { d = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+      // 'xyww': sempre no fundo de tudo, sem ser cortado quando a câmera se afasta (tela alta, jogo em dupla)
+      vertexShader: 'varying vec3 d; void main() { d = position; gl_Position = (projectionMatrix * modelViewMatrix * vec4(position, 1.)).xyww; }',
       fragmentShader: `varying vec3 d; uniform vec3 a, b; uniform float e, uT;
         float h(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
         void main() { vec3 n = normalize(d); vec3 c = mix(b, a, smoothstep(-.02, .42, n.y));

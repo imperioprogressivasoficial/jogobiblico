@@ -1,0 +1,53 @@
+/* Jogar em dupla: painel de gestos, plaquinhas e as telas de chamar e entrar. */
+.em-dupla header, .em-dupla footer, .em-dupla #placas, .em-dupla #lado, .em-dupla #chama, .em-dupla #quer-pet, body.em-dupla.em-dupla #b-surpresas { display: none; }
+.em-dupla #fala { top: calc(env(safe-area-inset-top) + 142px); max-width: 250px; }
+/* esperando o amigo: sem as barrinhas, o balão sobe e não cobre o rosto dela */
+body:has(#janela.dupla.inicio) :is(header, #placas, #lado, #chama, #quer-pet, #b-surpresas) { visibility: hidden; } body:has(#janela.dupla.inicio) #fala { top: calc(env(safe-area-inset-top) + 84px); }
+.em-dupla #aviso { bottom: calc(env(safe-area-inset-bottom) + var(--painel, 230px) + 8px); }
+#dupla { position: absolute; inset: 0; }
+#dupla .placa { position: absolute; left: 0; top: 0; white-space: nowrap; padding: 1px 11px 2px; border: var(--traco); border-radius: 99px; background: #fff8ea; font: 400 16px 'Lilita One'; will-change: transform; transition: opacity .3s; }
+#dupla .placa.eu { background: #bfdf9f; } #dupla .placa.some { opacity: 0; }
+#dupla .placa.zzz::after { content: ' zzz'; color: #6f5fb0; }
+#dupla .sai { position: absolute; top: calc(env(safe-area-inset-top) + 12px); right: 12px; background: #fff3d6; }
+#dupla .placar { position: absolute; top: calc(env(safe-area-inset-top) + 8px); left: 14px; display: none; align-items: center; gap: 6px; font: 400 54px/1 'Lilita One'; color: #fff; -webkit-text-stroke: 7px var(--tinta); paint-order: stroke fill; }
+#dupla .placar img { width: 48px; height: 48px; } #dupla.jogo .placar { display: flex; }
+#dupla .placar b { font-weight: 400; display: inline-block; } #dupla .placar b.subiu { animation: placarSobe .35s cubic-bezier(.2,1.6,.4,1); }
+@keyframes placarSobe { 40% { transform: scale(1.35) } }
+#dupla .painel { position: absolute; inset: auto 0 0; padding: 0 8px calc(env(safe-area-inset-bottom) + 14px); display: grid; grid-template-columns: repeat(4, 1fr); gap: 9px 4px; justify-items: center; }
+#dupla .item { position: relative; width: 100%; max-width: 104px; padding: 0; transition: transform .12s; }
+#dupla .item img { width: min(100%, 88px); height: auto; aspect-ratio: 1; padding: 0 !important; background: #fff3d6 !important; }
+#dupla .item.fruta img { padding: 9px !important; background: #fffdf6 !important; }
+#dupla .item i { position: absolute; right: 2px; bottom: 20px; width: 34px; height: 34px; } #dupla .item i img { width: 100%; height: 100%; border: 0; box-shadow: none; background: none !important; }
+#dupla .item span { font-size: 15px; white-space: nowrap; } #dupla .item.jogo span { background: #a9dc8f; }
+#dupla .item.foi img { animation: gestoFoi .4s cubic-bezier(.2,1.6,.4,1); } @keyframes gestoFoi { 35% { transform: scale(1.13) rotate(-4deg) } }
+#dupla .bola { grid-column: 1 / -1; width: min(100%, 330px); min-height: 118px; font-size: 42px !important; background: #cdbfa6; transition: background .15s; }
+#dupla .bola img { width: 74px; height: 74px; margin: 0; } #dupla .bola.vai { background: var(--verde); animation: bolaPulsa .9s ease-in-out infinite; } @keyframes bolaPulsa { 50% { transform: scale(1.045) } }
+#dupla .painel .texto { grid-column: 1 / -1; margin: 0; min-height: 44px; font: 400 20px 'Lilita One'; text-decoration: none; padding: 0 22px; background: #fff8ea; border: var(--traco); border-radius: 99px; }
+#dupla.soneca:not(.montadas) .painel { opacity: .55; }
+/* ir juntas ao parquinho, e o botão grande do brinquedo (o desenho dele vem de parque.css) */
+#dupla .passeio { position: absolute; top: calc(env(safe-area-inset-top) + 10px); left: 10px; width: 92px; display: grid; justify-items: center; }
+#dupla .passeio img { width: 74px; height: 74px; padding: 5px; border-radius: 50%; border: var(--traco); background: #fffdf6; box-shadow: 0 4px 0 #0003; } #dupla .passeio span { margin-top: -11px; z-index: 1; padding: 1px 8px; border: var(--traco); border-radius: 8px; background: #a9dc8f; font: 400 15px 'Lilita One'; white-space: nowrap; } #dupla .passeio:active { transform: scale(.94); }
+#dupla .item.parque img { padding: 4px !important; } #dupla .item.parque span { background: #ffd98a; }
+#dupla.jogo .passeio, #dupla.montadas .passeio, #dupla.montadas .sai, #dupla.montadas .placa { display: none; }
+#dupla .embalo { grid-column: 1 / -1; width: 100%; } #dupla .estrelinhas { top: calc(env(safe-area-inset-top) + 14px); } #dupla.montadas .rede { top: calc(env(safe-area-inset-top) + 52px); }
+#dupla .rede { position: absolute; top: calc(env(safe-area-inset-top) + 16px); left: 50%; translate: -50% 0; display: none; width: max-content; padding: 5px 16px 6px; border: var(--traco); border-radius: 99px; background: #fff8ea; font: 400 18px 'Lilita One'; } #dupla.soneca .rede { display: block; } #dupla.jogo .rede { top: calc(env(safe-area-inset-top) + 72px); }
+
+.dupla .cartao { padding-bottom: 16px; }
+.dupla .duas { display: flex; justify-content: center; gap: 14px; margin-bottom: 12px; }
+.dupla .duas button { flex: 1; max-width: 150px; padding: 12px 4px 10px; border: var(--traco); border-radius: 20px; background: #fff; box-shadow: 0 5px 0 var(--tinta); font: 400 21px 'Lilita One'; } .dupla .duas button:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--tinta); }
+.dupla .duas button:first-child { background: #ffe7ae; } .dupla .duas button:last-child { background: #cdeaf6; }
+.dupla .duas img { display: block; width: 92px; height: 92px; margin: 0 auto 4px; object-fit: contain; }
+.dupla .pais { margin: 4px 0 0; font-size: 14.5px !important; line-height: 1.3 !important; color: #8a5a22; }
+.dupla .codigo { display: flex; justify-content: center; gap: 8px; margin: 0 0 10px; }
+.dupla .codigo b { width: min(22%, 74px); aspect-ratio: 1; display: grid; place-items: center; border: var(--traco); border-radius: 18px; background: #fff; box-shadow: inset 0 -5px 0 #0001; }
+.dupla .codigo b, .dupla .teclas button { overflow: hidden; padding: 0; } .dupla .codigo img, .dupla .teclas img { width: 116%; height: 116%; max-width: none; object-fit: contain; } .dupla .codigo img[src*=amigos], .dupla .teclas img[src*=amigos] { width: 100%; height: 100%; object-fit: cover; } .dupla .codigo b img { animation: duplaCarimba .3s cubic-bezier(.2,1.7,.4,1); } @keyframes duplaCarimba { from { transform: scale(.3) } }
+.dupla .codigo.errou { animation: errou .45s; } @keyframes errou { 20%, 60% { transform: translateX(-9px) } 40%, 80% { transform: translateX(9px) } }
+.dupla .codigo.vez b:not(:has(img)):first-of-type, .dupla .codigo b.agora { border-color: #ff8a2b; background: #fff1dc; }
+.dupla .teclas { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; } .dupla .teclas button { min-height: 0; aspect-ratio: 1; display: grid; place-items: center; border: var(--traco); border-radius: 16px; background: #fffdf6; box-shadow: 0 3px 0 var(--tinta); } .dupla .teclas button:active { transform: translateY(3px) scale(.96); box-shadow: none; }
+.dupla .teclas.indo { opacity: .5; pointer-events: none; }
+.dupla .texto { margin-top: 8px; }
+.dupla .espera { display: inline-flex; gap: 6px; margin-left: 6px; } .dupla .espera i { width: 9px; height: 9px; border-radius: 50%; background: #ff8a2b; animation: ponto 1.2s ease-in-out infinite; } .dupla .espera i:nth-child(2) { animation-delay: .2s } .dupla .espera i:nth-child(3) { animation-delay: .4s } @keyframes ponto { 0%, 60%, 100% { transform: none; opacity: .4 } 30% { transform: translateY(-6px); opacity: 1 } }
+.dupla .acao { margin-top: 10px; }
+@media (max-height: 640px) { #dupla .item img { width: min(100%, 72px); } #dupla .item i { width: 28px; height: 28px; } #dupla .painel { gap: 5px 2px; padding-bottom: calc(env(safe-area-inset-bottom) + 8px); } #dupla .bola { min-height: 78px; font-size: 32px !important; } .dupla .duas img { width: 74px; height: 74px; } .dupla .cartao > h2 { margin-bottom: 10px !important; } .dupla .teclas { gap: 5px; } .dupla .codigo b { width: min(18%, 60px); border-radius: 14px; } }
+@media (max-width: 335px) { #dupla .item span { font-size: 13px; padding-inline: 6px; } }
+@media (min-width: 540px) { #dupla .painel { max-width: 460px; margin: auto; } }
