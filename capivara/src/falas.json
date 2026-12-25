@@ -254,7 +254,13 @@
   "at_costura": "Passa o dedo na linha!",
   "at_enfeita": "Agora os enfeites! Toca na roupa!",
   "at_nome": "Que nome ela vai ter?",
-  "at_desfile": "Olha eu! A roupa que você fez é linda!"
+  "at_desfile": "Olha eu! A roupa que você fez é linda!",
+  "fe_grato": "Obrigada, Papai do Céu, por tudo isso!",
+  "fe_fruto": "Olha! Nasceu fruto novo na nossa árvore!",
+  "fe_or1": "Bom dia, Papai do Céu! Obrigada por mais um dia. Amém!",
+  "fe_or2": "Papai do Céu, obrigada por esta comidinha gostosa. Amém!",
+  "fe_or3": "Papai do Céu, me dá coragem. Eu sei que você tá comigo. Amém!",
+  "fe_or4": "Papai do Céu, me abraça bem forte hoje. Amém!"
  },
  "capim": {
   "comeu3": "Obrigado, Papai do Céu, pela comidinha!",
@@ -294,7 +300,10 @@
   "f_anonovo2": "Obrigado, Deus, por mais um ano!",
   "casa_obrigada": "Obrigado, Deus, pela nossa casinha!",
   "praia_castelo_fim": "Que castelo lindo! A gente fez juntos!",
-  "praia_molhou": "Hihihi! Me molhei todo!"
+  "praia_molhou": "Hihihi! Me molhei todo!",
+  "fe_grato": "Obrigado, Papai do Céu, por tudo isso!",
+  "fe_or1": "Bom dia, Papai do Céu! Obrigado por mais um dia. Amém!",
+  "fe_or2": "Papai do Céu, obrigado por esta comidinha gostosa. Amém!"
  },
  "ovelha": {
   "oi": "Oi! Eu sou a Lãzinha!",
@@ -319,7 +328,13 @@
   "j_devagar": "Agora devagarinho!",
   "j_rapido": "Agora rapidinho!",
   "j_foguinho": "Foguinho!",
-  "j_vez": "Agora é a minha vez!"
+  "j_vez": "Agora é a minha vez!",
+  "fe_no1": "Deus pediu pro Noé fazer um barco bem grandão: a arca!",
+  "fe_no2": "Os bichos entraram de dois em dois. Me ajuda?",
+  "fe_no3": "Choveu, choveu... e Deus cuidou de todo mundo lá dentro!",
+  "fe_no4": "A pombinha achou uma folhinha! A água já baixou!",
+  "fe_no5": "O arco-íris é a promessa de Deus! Ele cuida da gente.",
+  "fe_noq": "Quem trouxe a folhinha no bico?"
  },
  "coelho": {
   "oi": "Oi! Eu sou o Pulinho!",
@@ -343,7 +358,11 @@
   "j_devagar": "Agora devagarinho!",
   "j_rapido": "Agora rapidinho!",
   "j_foguinho": "Foguinho!",
-  "j_vez": "Agora é a minha vez!"
+  "j_vez": "Agora é a minha vez!",
+  "fe_da1": "Davi era pequeno e cuidava das ovelhinhas. Eu vou ser o Davi!",
+  "fe_da2": "Você é grandão, mas eu não tô sozinho: Deus tá comigo!",
+  "fe_da3": "Deus não olha o tamanho. Ele olha o coração!",
+  "fe_daq": "De quais bichinhos o Davi cuidava?"
  },
  "leao": {
   "oi": "Oi! Eu sou o Judá!",
@@ -366,7 +385,12 @@
   "j_devagar": "Agora devagarinho!",
   "j_rapido": "Agora rapidinho!",
   "j_foguinho": "Foguinho!",
-  "j_vez": "Agora é a minha vez!"
+  "j_vez": "Agora é a minha vez!",
+  "fe_pa1": "Tinha muita gente com fome. E um menino deu o lanche dele: cinco pães e dois peixinhos!",
+  "fe_pa2": "Jesus agradeceu a Deus pelo pão.",
+  "fe_pa3": "E repartiu com todo mundo! Reparte também?",
+  "fe_pa4": "Todos comeram, e ainda sobraram doze cestos cheios!",
+  "fe_paq": "O que tinha no lanche do menino?"
  },
  "jumento": {
   "oi": "Oi! Eu sou o Tobias!",
@@ -389,7 +413,14 @@
   "j_devagar": "Agora devagarinho!",
   "j_rapido": "Agora rapidinho!",
   "j_foguinho": "Foguinho!",
-  "j_vez": "Agora é a minha vez!"
+  "j_vez": "Agora é a minha vez!",
+  "fe_da1": "Eu faço o gigante Golias, de brincadeira! Ninguém é maior que eu!",
+  "fe_da2": "Opa! Escorreguei! O pequenino ganhou!",
+  "fe_be1": "Numa noite, lá em Belém, Jesus nasceu! E dormiu na manjedoura.",
+  "fe_be2": "Uma estrela mostrou o caminho até ele. Leva ela até lá?",
+  "fe_be3": "Os anjos contaram pros pastores, e eles foram correndo ver o bebê!",
+  "fe_be4": "Vamos cantar bem baixinho pra ele?",
+  "fe_beq": "Onde o bebê Jesus dormiu?"
  },
  "noel": {
   "ho": "Ho, ho, ho! Feliz Natal!",
