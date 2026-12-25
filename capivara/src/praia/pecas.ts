@@ -17,12 +17,11 @@ const avesso = (g: THREE.BufferGeometry): THREE.BufferGeometry => { const n = g.
 
 /* ---------- coqueiro ---------- */
 /** Uma folha: a nervura faz um arco e as folhinhas caem dos dois lados. */
-function folhona(comp: number, cai: number, r: (a: number, b: number) => number): THREE.BufferGeometry {
+function folhona(comp: number, cai: number, r: (a: number, b: number) => number, n = 19): THREE.BufferGeometry {
   const [p, nm, ix]: number[][] = [[], [], []];
   const em = (u: number): P3 => [0, comp * (0.42 * u - cai * u * u), comp * u * (1 - 0.16 * cai * u)];
-  const n = 19;
   for (let i = 0; i < n; i++) {
-    const u = 0.1 + (i / (n - 1)) * 0.9, a = em(u), b = em(Math.min(1.02, u + 0.075));
+    const u = 0.1 + (i / (n - 1)) * 0.9, a = em(u), b = em(Math.min(1.02, u + 1.425 / n));
     const l = comp * 0.3 * Math.sin(Math.PI * (0.16 + 0.78 * u)) ** 0.8 * r(0.88, 1.1);
     for (const s of [-1, 1]) {
       const k = p.length / 3, q = r(0.75, 1.15);
@@ -36,9 +35,10 @@ function folhona(comp: number, cai: number, r: (a: number, b: number) => number)
   }
   return malha(p, ix, nm);
 }
-export function coqueiro(o: Obra, x: number, z: number, alto: number, ry = 0, curva = 0.2, y = 0): void {
+/** `det` menor faz um coqueiro mais simples, para ver de longe. */
+export function coqueiro(o: Obra, x: number, z: number, alto: number, ry = 0, curva = 0.2, y = 0, det = 1): void {
   o.em(x, y, z, () => {
-    const n = 15, em = (u: number): P3 => [alto * curva * u * u, alto * u, 0];
+    const n = Math.max(5, Math.round(15 * det)), [F, V] = det < 0.4 ? [9, 5] : [13, 7], em = (u: number): P3 => [alto * curva * u * u, alto * u, 0];
     for (let i = 0; i < n; i++) {
       const [a, b] = [em(i / n), em((i + 1) / n)], r = 0.036 * alto * (1.5 - 0.72 * (i / n) + 0.75 * (1 - i / n) ** 7);
       o.cor(i % 2 ? 0xa58763 : 0x967753, 0.95, 'madeira').varia(0.05).barra([a[0], a[1] - 0.02, a[2]], b, r * 0.9, r * 1.06, 11);
@@ -47,10 +47,10 @@ export function coqueiro(o: Obra, x: number, z: number, alto: number, ry = 0, cu
     o.cor(0x7c6a3c, 0.95, 'palha').bola(alto * 0.05, t[0], t[1], t[2], 1, 1.2, 1);
     for (const [a, c] of [[0.4, 0x6f8a3a], [2.3, 0x82702f], [3.9, 0x7a9440], [5.3, 0x6f8a3a]]) o.cor(c, 0.6).bola(alto * 0.042, t[0] + Math.cos(a) * alto * 0.05, t[1] - alto * 0.045, t[2] + Math.sin(a) * alto * 0.05, 1, 1.15, 1, 0, 0, 0, 12);
     // duas rodas de folhas: as de baixo mais velhas e caídas, as de cima mais novas
-    for (let i = 0; i < 13; i++) {
-      const novo = i > 7, a = (i / (novo ? 5 : 8)) * 6.283 + (novo ? 0.4 : 0) + o.s(-0.12, 0.12);
+    for (let i = 0; i < F; i++) {
+      const novo = i > V, a = (i / (novo ? F - V - 1 : V + 1)) * 6.283 + (novo ? 0.4 : 0) + o.s(-0.12, 0.12);
       o.cor(novo ? 0x6fa043 : o.um([0x5b8c3a, 0x4f8036, 0x669243]), 0.75, 'liso', 0, 0, 0.55).varia(0.08);
-      o.geo(folhona(alto * (novo ? 0.44 : 0.52) * o.s(0.92, 1.06), novo ? 0.42 : o.s(0.66, 0.86), (p, q) => o.s(p, q)), M(t[0], t[1] + alto * 0.02, t[2], novo ? -0.3 : 0, a, 0));
+      o.geo(folhona(alto * (novo ? 0.44 : 0.52) * o.s(0.92, 1.06), novo ? 0.42 : o.s(0.66, 0.86), (p, q) => o.s(p, q), Math.max(5, Math.round(19 * det))), M(t[0], t[1] + alto * 0.02, t[2], novo ? -0.3 : 0, a, 0));
     }
   }, ry);
 }
@@ -66,7 +66,8 @@ export function guardaSol(o: Obra, x: number, z: number, tam = 1, inclina = 0.16
       const p = g.attributes.position;
       for (let k = 0; k < p.count; k++) { const u = (k % 6) / 5, v = Math.floor(k / 6) / 6; p.setY(k, (p.getY(k) - r) * 0.86 + 0.09 * v ** 4 * Math.sin(u * Math.PI)); }
       g.computeVertexNormals();
-      o.cor(i % 2 ? c2 : c1, 0.9, 'pano').geo(g, M(0, 2.56, 0)).cor(i % 2 ? 0xd9ccb2 : new THREE.Color(c1).multiplyScalar(0.72), 0.95, 'pano').geo(avesso(g), M(0, 2.545, 0));
+      const dentro = avesso(g); // antes de `geo`, que leva a própria forma para o lugar
+      o.cor(i % 2 ? c2 : c1, 0.9, 'pano').geo(g, M(0, 2.56, 0)).cor(i % 2 ? 0xd9ccb2 : new THREE.Color(c1).multiplyScalar(0.72), 0.95, 'pano').geo(dentro, M(0, 2.545, 0));
     }
     for (let i = 0; i < n; i++) { const a = (i / n) * 6.283; o.cor(0xd8cbb0, 0.7).barra([0, 2.1, 0], [Math.sin(a) * 0.72, 2.36, Math.cos(a) * 0.72], 0.012, 0.012, 5); }
     o.cor(T.mostarda, 0.5).bola(0.065, 0, 2.6, 0, 1, 1.2, 1).cor(0xd3b47e, 1, 'pedra').bola(0.3, 0, -0.04, 0, 1, 0.42, 1);
