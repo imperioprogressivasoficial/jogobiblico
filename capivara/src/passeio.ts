@@ -29,6 +29,7 @@ export function passeio(m: Mesa) {
   let carro: Veiculo | null = null;
   let rota: { pts: THREE.Vector3[]; destino: Predio } | null = null;
   let editando = false;
+  som.veiculo = () => e.veiculo;
 
   /** Moedas da atividade: cheias na primeira vez do dia, só experiência depois. */
   function ganhou(o: string, xp: number, moedas: number): number {
@@ -70,6 +71,7 @@ export function passeio(m: Mesa) {
   const PARADA = new THREE.Vector3(0, 0, 3.3);
   function chega(): void {
     rota = null;
+    som.roda(false);
     editando = false;
     if (m.onde() === 'vila') { capi.raiz.position.copy(PARADA); capi.raiz.rotation.set(0, 0.35, 0); }
     monta();
@@ -81,7 +83,8 @@ export function passeio(m: Mesa) {
     const [x, z] = PREDIOS[p];
     const rua = p === 'parque' ? 3.1 : z + 2.3; // o parquinho fica do lado de cá da rua
     rota = { destino: p, pts: [new THREE.Vector3(0, 0, rua), new THREE.Vector3(x * 0.86, 0, rua), p === 'parque' ? new THREE.Vector3(x * 0.8, 0, 3.5) : new THREE.Vector3(x * 0.97, 0, z + 1.25)] };
-    if (e.veiculo) { som.motor(e.veiculo === 'bicicleta'); void m.fala('carro'); }
+    som.motor();
+    if (e.veiculo) { som.roda(true); void m.fala('carro'); }
     $('#placas').className = '';
   }
   /** Anda pela rua até a porta. Devolve quanto as perninhas mexem. */
@@ -97,7 +100,7 @@ export function passeio(m: Mesa) {
       if (falta < v * dt + 0.02) {
         r.position.set(a.x, 0, a.z);
         rota.pts.shift();
-        if (!rota.pts.length) { const p = rota.destino; rota = null; const l = p === 'casa' ? 'cozinha' : p; m.passa(() => m.vai(l), l); return 0; }
+        if (!rota.pts.length) { const p = rota.destino; rota = null; som.chega(p); const l = p === 'casa' ? 'cozinha' : p; m.passa(() => m.vai(l), l); return 0; }
       } else {
         r.position.addScaledVector(d, (v * dt) / falta);
         const g = Math.atan2(d.x, d.z);
@@ -148,14 +151,14 @@ export function passeio(m: Mesa) {
           if (e.moedas < r.preco) { som.nao(); m.aviso(`Faltam ${r.preco - e.moedas} moedas. Faça comprinhas ou pegue laranjas!`); return; }
           e.moedas -= r.preco;
           e.garagem.push(r.id);
-          som.festa();
+          som.faz('compra');
         } else som.toque();
         e.veiculo = r.id;
         monta();
         m.pinta();
         m.salva();
         m.fechaJanela();
-        if (r.id) { som.motor(r.id === 'bicicleta'); void m.fala('carro'); m.coracoes(4); }
+        if (r.id) { som.motor(); void m.fala('carro'); m.coracoes(4); }
       };
     });
   }
@@ -246,7 +249,7 @@ export function passeio(m: Mesa) {
       void m.fala('licao', undefined, true);
       return;
     }
-    const f = um(COMIDAS.filter((c) => c.id !== ultima));
+    const f = um(COMIDAS.filter((c) => c.id !== ultima && (tipo === 'conta' || !c.nome.includes(' '))));
     let certo: string, opcoes: string[], meio: string;
     if (tipo === 'conta') {
       const max = Math.min(9, 4 + n + Math.floor(nivel(e.xp) / 3));
@@ -255,21 +258,22 @@ export function passeio(m: Mesa) {
       opcoes = mistura([q, ...mistura([q - 2, q - 1, q + 1, q + 2].filter((x) => x > 0)).slice(0, 2)]).map(String);
       meio = `<div class="conta n${q > 6 ? 'g' : q > 3 ? 'm' : 'p'}">${foto(f.id).repeat(q)}</div>`;
     } else {
-      certo = f.nome[0];
+      certo = f.nome.normalize('NFD')[0]; // Água começa com a letra A
       opcoes = mistura([certo, ...mistura([...'ABCLMPRSTVDEFG'].filter((x) => x !== certo)).slice(0, 2)]);
       meio = `<div class="letra">${foto(f.id)}<b><u>?</u>${f.nome.slice(1)}</b></div>`;
     }
     const j = cartao(`<div class="bolinhas">${[0, 1, 2, 3, 4].map((k) => `<i class="${k < n ? 'foi' : ''}"></i>`).join('')}</div>${meio}<div class="opcoes">${opcoes.map((o) => `<button data-o="${o}">${o}</button>`).join('')}</div>`, 'aula');
+    som.faz('giz');
     void m.fala(tipo);
     let primeira = true, feito = false;
     j.querySelectorAll<HTMLElement>('[data-o]').forEach((b) => {
       b.onclick = () => {
         if (feito) return;
-        if (b.dataset.o !== certo) { primeira = false; b.classList.add('errou'); som.nao(); capi.negar(); void m.fala('quase'); return; }
+        if (b.dataset.o !== certo) { primeira = false; b.classList.add('errou'); som.faz('errado'); capi.negar(); void m.fala('quase'); return; }
         feito = true;
         b.classList.add('acertou');
-        const u = j.querySelector('u'); if (u) u.textContent = certo;
-        som.moeda();
+        const u = j.querySelector('u'); if (u) u.textContent = f.nome[0];
+        som.faz('certo');
         capi.agir(um(['palmas', 'gira', 'comemora'] as const));
         void m.fala(um(['certo1', 'certo2']));
         setTimeout(() => { if (j.classList.contains('aula') && m.onde() === 'escola') aula(tipo, n + 1, certas + (primeira ? 1 : 0), f.id); }, 1500);
@@ -282,13 +286,14 @@ export function passeio(m: Mesa) {
     const lista = mistura(COMIDAS).slice(0, 3).map((c) => ({ c, q: 1 + Math.floor(Math.random() * 2), tem: 0 }));
     const linha = () => lista.map((l) => `<div class="${l.tem >= l.q ? 'ok' : ''}">${foto(l.c.id)}<b>${l.tem}/${l.q}</b></div>`).join('');
     const j = cartao(`<h2>Lista de compras</h2><div class="lista">${linha()}</div><div class="prateleira">${mistura(COMIDAS).map((c) => `<button data-c="${c.id}" aria-label="${c.nome}">${foto(c.id)}<span>${c.nome}</span></button>`).join('')}</div>`, 'compras');
+    som.faz('carrinho');
     void m.fala('lista');
     j.querySelectorAll<HTMLElement>('[data-c]').forEach((b) => {
       b.onclick = () => {
         const l = lista.find((x) => x.c.id === b.dataset.c);
         if (!l || l.tem >= l.q) { som.nao(); b.classList.remove('errou'); void b.offsetWidth; b.classList.add('errou'); if (!l) void m.fala('foralista'); return; }
         l.tem++;
-        som.moeda();
+        som.faz('leitor');
         b.classList.remove('pegou'); void b.offsetWidth; b.classList.add('pegou');
         j.querySelector('.lista')!.innerHTML = linha();
         if (lista.some((x) => x.tem < x.q)) return;
@@ -297,6 +302,7 @@ export function passeio(m: Mesa) {
         setTimeout(() => {
           if (!j.classList.contains('compras')) { m.salva(); return; }
           m.fechaJanela();
+          som.faz('registra');
           capi.agir('comemora');
           m.coracoes(6);
           m.alegra(8);
