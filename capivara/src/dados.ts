@@ -1,3 +1,4 @@
+import { lerEsperto, type Materia, type Saber } from './esperto';
 import type { FichaJogo } from './jogos/nucleo';
 import { lerCanil, type Canil } from './canil';
 import type { Roupa } from './catalogo';
@@ -82,6 +83,14 @@ export interface Estado {
   recorde: number;
   /** Estrelas e recordes dos joguinhos. */
   jogos: Record<string, FichaJogo>;
+  /** Faixa de idade: 0 até 5, 1 de 6 a 8, 2 de 9 a 12 (-1 ainda não perguntou). */
+  idade: number;
+  /** Figurinha do jogador na tela de entrada. */
+  foto: string;
+  /** O que já sabe em cada matéria da escola. */
+  escola: Partial<Record<Materia, Saber>>;
+  /** Segundos de jogo por dia, só para o adulto ver. */
+  uso: Record<string, number>;
   quando: number;
 }
 
@@ -119,13 +128,14 @@ export interface Perfil { id: string; jogador: string }
 const LISTA = 'capivara.perfis';
 const ANTIGA = 'capivara.v1';
 let atual = '';
+const ID = /^[\w-]{1,24}$/;
 const chave = () => `${ANTIGA}.${atual}`;
 /** Guardada uma vez a cada entrada: salva a criança se o salvo de verdade estragar. */
 const copia = () => `capivara.copia.${atual}`;
 export function perfis(): Perfil[] {
   try {
     const l = JSON.parse(localStorage.getItem(LISTA) ?? '[]') as Perfil[];
-    if (Array.isArray(l)) return l.filter((p) => p && typeof p.id === 'string' && typeof p.jogador === 'string');
+    if (Array.isArray(l)) return l.filter((p) => p && typeof p.id === 'string' && ID.test(p.id) && typeof p.jogador === 'string');
   } catch { /* estragou: refaz logo abaixo */ }
   return achaPerfis();
 }
@@ -135,7 +145,7 @@ function achaPerfis(): Perfil[] {
   try {
     for (let i = 0; i < localStorage.length; i++) {
       const k = localStorage.key(i)!;
-      if (k.startsWith(`${ANTIGA}.`)) { const id = k.slice(ANTIGA.length + 1); l.push({ id, jogador: espiar(id).nome || 'Jogador' }); }
+      if (k.startsWith(`${ANTIGA}.`)) { const id = k.slice(ANTIGA.length + 1); if (ID.test(id)) l.push({ id, jogador: espiar(id).nome || 'Jogador' }); }
     }
   } catch { /* navegação privada */ }
   return l;
@@ -151,9 +161,12 @@ export function novoPerfil(jogador: string): Perfil {
   } catch { /* navegação privada */ }
   return p;
 }
+export function renomeia(id: string, jogador: string): void {
+  try { localStorage.setItem(LISTA, JSON.stringify(perfis().map((p) => (p.id === id ? { ...p, jogador } : p)))); } catch { /* navegação privada */ }
+}
 export function entrar(id: string): Estado {
   atual = id; const e = ler();
-  try { if (e.nome) localStorage.setItem(copia(), JSON.stringify(e)); } catch { /* sem lugar para a cópia */ }
+  try { if (e.nome) localStorage.setItem(copia(), JSON.stringify({ ...e, quando: Date.now() })); } catch { /* sem lugar para a cópia */ }
   return e;
 }
 export function apagarPerfil(id: string): void {
@@ -181,7 +194,7 @@ export const FASES = [{ nivel: 1, menina: 'Bebê', menino: 'Bebê' }, { nivel: 5
 export const fase = (xp: number) => (nivel(xp) >= FASES[2].nivel ? 2 : nivel(xp) >= FASES[1].nivel ? 1 : 0);
 export const MEDIDAS: Medida[] = ['fome', 'sede', 'banho', 'alegria', 'sono'];
 
-const novo = (): Estado => ({ nome: '', sexo: 'menina', cor: '', aprendeu: false, moedas: 40, xp: 0, regua: 2, estrelas: 0, fome: 45, sede: 55, banho: 40, alegria: 60, sono: 70, peso: 0, tem: [], repete: { id: '', n: 0 }, sentiu: {}, maquiagem: { folha: '', batom: '' }, usa: { cabeca: '', rosto: '', pescoco: '', corpo: '', maos: '', pes: '', costas: '' }, criadas: [], jogos: {}, orou: '', casa: casaPadrao(), garagem: [], veiculo: '', despensa: {}, ajudou: [], mascote: lerCanil(null), hoje: { dia: '', feitos: [] }, recorde: 0, quando: Date.now() });
+const novo = (): Estado => ({ nome: '', sexo: 'menina', cor: '', aprendeu: false, moedas: 40, xp: 0, regua: 2, estrelas: 0, fome: 45, sede: 55, banho: 40, alegria: 60, sono: 70, peso: 0, tem: [], repete: { id: '', n: 0 }, sentiu: {}, maquiagem: { folha: '', batom: '' }, usa: { cabeca: '', rosto: '', pescoco: '', corpo: '', maos: '', pes: '', costas: '' }, criadas: [], jogos: {}, orou: '', casa: casaPadrao(), garagem: [], veiculo: '', despensa: {}, ajudou: [], mascote: lerCanil(null), hoje: { dia: '', feitos: [] }, recorde: 0, idade: -1, foto: '', escola: {}, uso: {}, quando: Date.now() });
 
 /* Um salvo estragado (campo faltando, texto no lugar de número, valor absurdo) não pode travar nem zerar o jogo. */
 const numero = (v: unknown, p: number, a = 0, b = 100): number => { const n = typeof v === 'string' && v.trim() ? Number(v) : v; return typeof n === 'number' && Number.isFinite(n) ? Math.min(b, Math.max(a, n)) : p; };
@@ -213,7 +226,7 @@ export function ler(): Estado {
   let s: Partial<Estado> | null = null;
   try { s = salvo(); } catch { /* navegação privada */ }
   if (!s) return novo();
-  const n = novo(), e = { ...n, ...s };
+  const n = novo(), e = { ...n, ...s, ...lerEsperto(s) };
   e.nome = texto(s.nome).slice(0, 12); e.sexo = s.sexo === 'menino' ? 'menino' : 'menina'; e.cor = daLista(s.cor, CORES, ''); e.aprendeu = s.aprendeu === true; e.orou = texto(s.orou);
   for (const m of MEDIDAS) e[m] = numero(s[m], 50);
   e.peso = numero(s.peso, 0, -1, 1);
@@ -251,7 +264,6 @@ export function passou(e: Estado): void {
   e.peso = Math.max(Math.min(e.peso, -0.75), e.peso - comFome * 0.12);
   // ela nunca chega a zero sozinha: fica com saudade, não sofre
   for (const m of MEDIDAS) e[m] = Math.max(Math.min(e[m], 12), e[m] - QUEDA[m] * horas);
-  e.quando = Date.now();
 }
 
 export function gravar(e: Estado): void {
