@@ -1,5 +1,7 @@
 /** O que todos os joguinhos têm em comum: tela de escolher, dificuldade, fases, estrelas, moedas, recorde, mãozinha e câmera. */
 import * as THREE from 'three';
+import { economia } from '../festas/obra';
+import { descarrega } from '../leve/aos-poucos';
 import type { Capivara } from '../capivara';
 import type { Estado } from '../dados';
 import { maisUmaPartida, nivel as nivelDe, sobeCom } from '../dados';
@@ -186,6 +188,8 @@ export function joguinhos(m: Mesa, lista: Jogo[]) {
     palco.acabou = true;
     palco.mao(null);
     m.cena.remove(palco.grupo, terreiro().grupo);
+    descarrega(palco.grupo);
+    if (economia.leve) descarrega(terreiro().grupo);
     for (const g of guardado) {
       g.c.jeito = null;
       g.c.abrirBoca(0);

@@ -29,6 +29,11 @@ export async function aquece(rend: THREE.WebGLRenderer, cena: THREE.Scene, cam: 
   await Promise.race([p, new Promise((r) => setTimeout(r, 5000))]);
 }
 
+/** Tira da placa de vídeo as malhas de `raiz` (o que for mostrado de novo volta sozinho). */
+export function descarrega(raiz: THREE.Object3D): void {
+  raiz.traverse((o) => { const m = o as THREE.InstancedMesh; m.geometry?.dispose(); if (m.isInstancedMesh) m.dispose(); });
+}
+
 type Peca = THREE.BufferGeometry | THREE.Texture;
 const junta = (raiz: THREE.Object3D, para: Set<Peca>): Set<Peca> => {
   raiz.traverse((o) => {
@@ -55,7 +60,11 @@ export class Faxina {
     for (const o of this.fixos) junta(o, usa);
     const solta = new Set<Peca>();
     for (const o of saem) junta(o, solta);
-    for (const o of saem) o.traverse((x) => (x as THREE.Object3D & { getRenderTarget?(): THREE.WebGLRenderTarget }).getRenderTarget?.().dispose()); // o espelho do ateliê
+    for (const o of saem) o.traverse((x) => {
+      const m = x as THREE.InstancedMesh & { getRenderTarget?(): THREE.WebGLRenderTarget };
+      m.getRenderTarget?.().dispose(); // o espelho do ateliê
+      if (m.isInstancedMesh) m.dispose();
+    });
     let n = 0;
     for (const p of solta) if (!usa.has(p)) { p.dispose(); n++; }
     return n;
