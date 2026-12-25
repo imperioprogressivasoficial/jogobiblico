@@ -85,7 +85,7 @@ function porta(o: Obra, x: number, z: number, cor: number): void {
   // guirlanda na porta e um degrau de neve
   o.cor(0x2f7a45, 0.95, 'palha', 0.05).aro(0.13, 0.048, x, 0.84, z + 0.11, 0, 0, 0, Math.PI * 2, 14);
   for (let i = 0; i < 6; i++) o.cor(i % 2 ? OURO : 0xd3303a, 0.3, 'liso', 0.15).bola(0.024, x + Math.cos(i * 1.05 + 0.3) * 0.13, 0.84 + Math.sin(i * 1.05 + 0.3) * 0.13, z + 0.155, 1, 1, 1, 0, 0, 0, 5);
-  o.poupa = 0.45; laco(o, x, 0.7, z + 0.16, 0.085, VINHO); o.poupa = 0.7;
+  o.poupa = 0.45; laco(o, x, 0.7, z + 0.16, 0.085, VINHO); o.poupa = 0.62;
   o.cor(NEVE, 1, 'pedra', 0.05).cubo(0.8, 0.12, 0.42, x, 0, z + 0.2, 0, 0, 0, 0.05);
 }
 /** Telhado de duas águas com o bico virado para nós. */
@@ -99,7 +99,7 @@ function bico(o: Obra, w: number, e: number, r: number, zf: number, zt: number, 
 
 function planta(q: Desenho): Planta {
   const o = new Obra();
-  o.poupa = 0.7;
+  o.poupa = 0.62;
   const { w, cor, telha, lado } = q;
   const m = w / 2;
   const frente = lado ? 1.0 : 0.96;
@@ -260,7 +260,7 @@ function poste(o: Obra, x: number, z: number): void {
 }
 function paisagem(): THREE.Group {
   const o = new Obra();
-  o.poupa = 0.55;
+  o.poupa = 0.48;
   const P = PEDACO;
   const onda = (x: number, z: number) => { const a = (x / P) * Math.PI * 2; const longe = THREE.MathUtils.smoothstep(Math.abs(z) - 1.6, 0, 4); return (Math.sin(a * 2 + z * 0.35) * 0.16 + Math.sin(a * 3 - z * 0.6) * 0.1) * longe - 0.02; };
   const chao = new THREE.PlaneGeometry(P, 44, 26, 22).rotateX(-Math.PI / 2).translate(0, 0, -12);
@@ -282,6 +282,31 @@ function paisagem(): THREE.Group {
     o.cor(0xe9e2dc, 0.85, 'madeira', 0.03).geo(new THREE.BoxGeometry(1.5, 0.07, 0.04), new THREE.Matrix4().makeTranslation(x0 + 0.64, 0.275, 1.92));
   }
   return o.fecha();
+}
+
+/** Reparte a malha: o longe numa só, e o perto em faixas lado a lado, para desenhar só as que aparecem. Os vértices são os mesmos para todas. */
+const [FAIXAS, LONGE] = [4, -17];
+function emFaixas(g: THREE.Group): void {
+  const m = g.children.find((o): o is THREE.Mesh => (o as THREE.Mesh).isMesh)!;
+  const { geometry: geo, material } = m;
+  const pos = geo.attributes.position;
+  const ix = geo.index ? geo.index.array : Uint32Array.from({ length: pos.count }, (_, i) => i);
+  const partes: number[][] = Array.from({ length: FAIXAS + 1 }, () => []);
+  for (let i = 0; i < ix.length; i += 3) {
+    const v = [ix[i], ix[i + 1], ix[i + 2]];
+    const x = v.reduce((a, k) => a + pos.getX(k), 0) / 3;
+    const longe = v.some((k) => pos.getZ(k) < LONGE);
+    partes[longe ? FAIXAS : THREE.MathUtils.clamp(Math.floor((x / PEDACO + 0.5) * FAIXAS), 0, FAIXAS - 1)].push(...v);
+  }
+  partes.forEach((f, i) => {
+    const q = new THREE.BufferGeometry();
+    for (const k in geo.attributes) q.setAttribute(k, geo.attributes[k]);
+    q.setIndex(f);
+    const o = new THREE.Mesh(q, material);
+    if (i < FAIXAS) o.userData.x = ((i + 0.5) / FAIXAS - 0.5) * PEDACO;
+    g.add(o);
+  });
+  g.remove(m);
 }
 
 /* ---------- lua e neve ---------- */
@@ -407,11 +432,20 @@ export class Vila {
     // o rastro de estrelas do trenó começa atrás da capibara, e não em cima dela
     this.noel.g.traverse((m) => { const q = (m as THREE.Points).isPoints && m.parent && ((m as THREE.Points).geometry.attributes.position as THREE.BufferAttribute); if (q) for (let i = 0; i < q.count; i++) if (q.getX(i) < -1) { q.setX(i, q.getX(i) - 1); const h = (m as THREE.Points).geometry.attributes.aH; h.setW(i, h.getW(i) * 0.36); } });
     const a = paisagem();
+    emFaixas(a);
     this.fundo = [a, a.clone()];
     for (const g of this.fundo) g.traverse((m) => { m.castShadow = m.receiveShadow = false; m.frustumCulled = false; });
     this.ceu.pinta({ topo: 0x101a4c, base: 0x5b6bc0, estrelas: 1, sol: 0, forca: 1, ar: 0, arForca: 1 });
   }
   cano(w: number): THREE.BufferGeometry { let g = this.canos.get(w); if (!g) this.canos.set(w, (g = chamine(w))); return g; }
+  /** Põe a paisagem no lugar; `perto` e `longe` são quanto se enxerga para cada lado. */
+  passa(x0: number, perto: number, longe: number): void {
+    this.fundo.forEach((g, i) => {
+      const x = (g.position.x = i * PEDACO - x0);
+      g.visible = Math.abs(x) - PEDACO / 2 < longe;
+      for (const m of g.children) if (m.userData.x !== undefined) m.visible = Math.abs(x + m.userData.x) - PEDACO / FAIXAS / 2 < perto;
+    });
+  }
   solta(): void {
     for (const o of [this.noel.g, this.fundo[0]]) o.traverse((m) => (m as THREE.Mesh).geometry?.dispose());
     for (const g of [...this.plantas.flatMap((p) => [p.corpo, p.janelas]), ...this.presentes, this.monte, this.gorro, ...this.canos.values()]) g.dispose();

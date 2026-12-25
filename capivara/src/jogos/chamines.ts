@@ -32,7 +32,7 @@ const PESO = [10, 11.5, 13];
 const [ALTO, TRENO, ATRAS] = [6.0, 0.74, -1.36];
 /** Da hora do toque até o presente sair das mãos, e até ela pegar outro no saco. */
 const [SOLTA, PEGA] = [0.14, 0.46];
-const [NA_MAO, CAINDO] = [0.36, 0.44];
+const [NA_MAO, CAINDO] = [0.32, 0.44];
 const NOTAS = [523, 587, 659, 784, 880, 1047];
 
 const balao = () => document.querySelector<HTMLElement>('#fala')!;
@@ -79,7 +79,7 @@ function mira() {
   return { u, aro, pontos, solta: () => { for (const o of [aro, pontos]) { o.geometry.dispose(); o.material.dispose(); } } };
 }
 
-export const chamines: Jogo = { id: 'chamines', abre: 1, nome: 'Chaminés', foco: 34, icone: 'j_chamines', cria: (p) => new Entrega(p), objeto: figura };
+export const chamines: Jogo = { id: 'chamines', abre: 1, nome: 'Chaminés', foco: 14, icone: 'j_chamines', cria: (p) => new Entrega(p), objeto: figura };
 /** Um presente de laço, para a barrinha. */
 function figura(): THREE.Object3D {
   const o = new Obra();
@@ -110,7 +110,10 @@ export class Entrega implements Partida {
   private readonly brilho: Punhado;
   private readonly touca: THREE.Mesh | null = null;
   private readonly banco: THREE.Group;
+  /** As camadas de pelo dela, e quantas estavam ligadas antes. */
+  private readonly pelo: THREE.SkinnedMesh[] = [];
   private camadas = 0;
+  private poucas = 0;
   private readonly fazSombra: THREE.Object3D[] = [];
   /** Desde o toque (-1: com o presente na mão). */
   private gesto = -1;
@@ -123,6 +126,7 @@ export class Entrega implements Partida {
   private altoMira = 3.6;
   private largura = 6;
   private altoLua = 0.5;
+  private recuo = 20;
   private toques = 0;
   private passaram = 0;
   private falouEm = -9;
@@ -162,7 +166,7 @@ export class Entrega implements Partida {
     let x = 2.3;
     this.rua.forEach((c) => { x = this.levanta(c, x); p.grupo.add(c.g); });
 
-    this.flocos = new Punhado(new THREE.SphereGeometry(1, 7, 5), new THREE.MeshLambertMaterial({ color: 0xf4f7ff, emissive: 0x8f9fd8, emissiveIntensity: 0.4 }), 44);
+    this.flocos = new Punhado(new THREE.SphereGeometry(1, 6, 4), new THREE.MeshLambertMaterial({ color: 0xf4f7ff, emissive: 0x8f9fd8, emissiveIntensity: 0.4 }), 44);
     this.brilho = new Punhado(new THREE.ShapeGeometry(estrela(5, 0.5), 3), new THREE.MeshBasicMaterial({ color: 0xffdc7a, transparent: true, depthWrite: false, side: THREE.DoubleSide }), 30);
     p.grupo.add(this.flocos.malha, this.brilho.malha);
 
@@ -182,8 +186,8 @@ export class Entrega implements Partida {
 
     const { capi } = m;
     // aqui ela aparece pequena: poucas camadas de pelo bastam, e sem sombra o quadro fica leve
-    capi.raiz.traverse((q) => { if ((q as THREE.SkinnedMesh).isSkinnedMesh) { if (q.visible && (q as THREE.SkinnedMesh).geometry === capi.pele) this.camadas++; if (q.castShadow) { this.fazSombra.push(q); q.castShadow = false; } } });
-    capi.pelagem(Math.min(this.camadas, 3));
+    capi.raiz.traverse((q) => { if ((q as THREE.SkinnedMesh).isSkinnedMesh) { if ((q as THREE.SkinnedMesh).geometry === capi.pele) this.pelo.push(q as THREE.SkinnedMesh); if (q.castShadow) { this.fazSombra.push(q); q.castShadow = false; } } });
+    this.tosa();
     capi.raiz.scale.setScalar(escalaDela(capi, 0.5));
     capi.jeito = (q) => this.posa(q);
     // touquinha vermelha, se a criança não pôs outra coisa na cabeça dela
@@ -209,6 +213,15 @@ export class Entrega implements Partida {
     m.som.fx('guizos', 0.3);
   }
 
+  /** Pelo leve enquanto joga; se o aparelho mudar de qualidade no meio, acerta de novo. */
+  private tosa(): void {
+    let n = 0;
+    for (const q of this.pelo) if (q.visible) n++;
+    if (n === this.poucas) return;
+    this.camadas = n;
+    this.p.m.capi.pelagem((this.poucas = Math.min(n, 2)));
+  }
+
   /** Quanto cabe na tela; tela alta ganha mais céu do que chão. */
   vista() {
     const { l: L, a: A } = this.p.m.medida;
@@ -217,12 +230,13 @@ export class Entrega implements Partida {
     const de = v3(0, 0.17, 1);
     this.largura = (a * L) / A;
     const longe = a / 2 / Math.tan(THREE.MathUtils.degToRad(this.p.m.cam.fov / 2));
+    this.recuo = longe;
     const f = this.p.m.cena.fog as THREE.Fog;
     [f.near, f.far] = [longe + 5, longe + 42];
     const y = 3.75 + (a - 9.2) * 0.36;
     this.altoLua = (ALTO + 0.4 + (a - 8.7) * 0.32 - y) / (a / 2);
     // o balão da fala fica logo embaixo do trenó, em qualquer tela
-    balao().style.top = `${((y + a / 2 - ALTO + 0.85) / a) * A}px`;
+    balao().style.top = `${((y + a / 2 - ALTO + 1) / a) * A}px`;
     return { alvo: v3(0, y, 0), l, a, de };
   }
 
@@ -287,6 +301,7 @@ export class Entrega implements Partida {
     const { p, vila } = this;
     const { m, nivel } = p;
     this.t += dt;
+    this.tosa();
     if (this.estado === 'chega' && this.t > 1.15) this.estado = 'voa';
     const fim = this.estado === 'festa';
 
@@ -321,7 +336,7 @@ export class Entrega implements Partida {
     this.alegre += (+(this.contente > 0 && this.gesto < 0) - this.alegre) * puxa(dt, 7);
     this.olhaPara = Math.max(0, this.olhaPara - dt * 1.4);
     const o = suave(0, 0.5, this.olhaPara);
-    p.olhar.set(lerp(-0.42, 0.1, o), lerp(0.06, -0.55, o));
+    p.olhar.set(lerp(-0.16, 0.45, o), lerp(0.04, -0.55, o));
     (vila.neve.material as THREE.ShaderMaterial).uniforms.uT.value = this.t;
     return 0;
   }
@@ -341,9 +356,7 @@ export class Entrega implements Partida {
       c.passo(0, this.andou);
     }
     const cam = p.m.cam;
-    const fundo = this.largura * 1.75;
-    const x0 = this.andou % PEDACO;
-    vila.fundo.forEach((g, i) => { g.position.x = i * PEDACO - x0; g.visible = Math.abs(g.position.x) - PEDACO / 2 < fundo; });
+    vila.passa(this.andou % PEDACO, (this.largura / 2) * (1 + 17 / this.recuo) + 0.8, this.largura * 1.75);
     const u = (vila.neve.material as THREE.ShaderMaterial).uniforms;
     u.uX.value = this.soprou;
     u.uL.value = Math.max(9, this.largura * 1.5);
@@ -370,7 +383,7 @@ export class Entrega implements Partida {
     noel.galopa(dt);
     g.updateMatrixWorld(true);
     capi.raiz.position.set(ATRAS - 1.6, 0.145 - 0.75, 0.03).applyMatrix4(g.matrixWorld);
-    capi.raiz.rotation.set(0, 0.62, g.rotation.z * 0.8);
+    capi.raiz.rotation.set(0, 0.42, g.rotation.z * 0.8);
   }
 
   /** O alvo pousa macio no telhado, ou na boca da chaminé. */
@@ -423,7 +436,7 @@ export class Entrega implements Partida {
     this.mao.position.addVectors(this.m1, this.m2).multiplyScalar(0.5);
     const g = capi.raiz.rotation.y;
     this.mao.position.x += Math.sin(g) * 0.1; this.mao.position.z += Math.cos(g) * 0.1;
-    this.mao.position.y -= 0.09;
+    this.mao.position.y -= 0.2;
     this.mao.rotation.set(0, g, 0);
     const antes = this.gesto;
     if (this.gesto >= 0) {
