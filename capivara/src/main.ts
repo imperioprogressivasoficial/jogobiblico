@@ -1587,6 +1587,7 @@ async function inicia(): Promise<void> {
   vai('cozinha');
   pronto = true;
   document.body.classList.add('pronto');
+  document.querySelector<HTMLMetaElement>('meta[name=theme-color]')!.content = '#f7c98b';
   setTimeout(() => barra?.remove(), 450);
   capi.menina = true;
   for (const l of LUGARES) cenarios[l].grupo.visible = false;

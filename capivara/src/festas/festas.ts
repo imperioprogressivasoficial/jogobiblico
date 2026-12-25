@@ -32,8 +32,8 @@ const KITS: Partial<Record<Festa, Kit>> = {
   if (t && a && KITS[t.id]) {
     const f = new Image();
     f.onload = () => { a.querySelector('img')!.replaceWith(f); a.classList.add('festa', t.id); a.querySelector('p')!.firstChild!.textContent = `${t.frase} `; };
-    f.alt = '';
-    f.src = `./arte/festa_${t.id}.webp`;
+    f.alt = 'Capibara';
+    f.src = `./arte/logo_${t.id}.webp`;
   }
 }
 const FORA = (l: Lugar) => l === 'quintal' || l === 'vila';
