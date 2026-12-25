@@ -127,6 +127,7 @@ export class Shopping {
   }
   toca(raio: THREE.Raycaster): void {
     if (this.dentro) { this.salas[this.dentro]?.toca?.(raio); return; }
+    this.m.cenario.salao.updateWorldMatrix(true, true);
     const p = raio.intersectObjects(this.m.cenario.portas, false)[0]?.object.userData.loja as IdLoja | 'fonte' | undefined;
     if (p === 'fonte') this.espirra(); else if (p) { this.m.som.toque(); this.visita(p); }
   }
