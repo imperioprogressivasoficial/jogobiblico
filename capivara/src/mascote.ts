@@ -1,11 +1,13 @@
-/** O filhotinho de estimação: escolher, dar nome, cuidar e deixar ele seguir a capibara pelos cômodos. */
+/** Os filhotinhos de estimação: escolher, dar nome, cuidar e levar para passear (quem anda atrás dela é `turminha.ts`). */
+import './turminha.css';
 import { nomeLimpo, seguro as texto } from './texto';
 import * as THREE from 'three';
 import { modelo } from './cenarios';
-import { MINIMO, type Bichinho } from './canil';
+import { FILA, MINIMO, type Bichinho } from './canil';
 import { Filhote, type Pet } from './filhote';
 import { I } from './icones';
 import { $, liso, malha, sorte, v3, type Mesa } from './palco';
+import { Amiguinho, Turminha, cabem, pelos, quemVai, type Rumo } from './turminha';
 
 type Cuidado = 'fome' | 'banho' | 'carinho' | 'sono';
 const PETS: { tipo: Pet; nome: string; preco: number; nomes: string[] }[] = [
@@ -19,7 +21,7 @@ const CUIDADOS: [Cuidado, string][] = [['fome', 'Comida'], ['carinho', 'Carinho'
 const RITMO: Record<Cuidado, number> = { fome: 0.11, banho: 0.06, carinho: 0.13, sono: 0.07 };
 const CRESCE = 36;
 
-export function mascote(m: Mesa) {
+export function mascote(m: Mesa & { rumo(): Rumo; forca(): number }) {
   const { e, som, cena, capi } = m;
   const figura: Record<Cuidado, string> = { fome: m.arte('fome'), carinho: m.arte('abraco'), banho: m.arte('m_limpa'), sono: m.arte('sono') };
   const eu = () => e.mascote.lista[e.mascote.com] as Bichinho | undefined;
@@ -28,31 +30,50 @@ export function mascote(m: Mesa) {
   ui.insertAdjacentHTML('beforeend', '<button id="quer-pet" aria-label="O filhotinho quer alguma coisa"><img alt=""></button><div id="cuida"></div>');
   const camada = $('#cuida');
   const quer = $('#quer-pet');
+  /** Quem está com ela agora (o que ela cuida); os outros da fila estão em `turma.lista`. */
   let f: Filhote | null = null;
-  let vindo: Pet | null = null;
   let chama = false; // tocaram no botão antes de ele chegar
   const caixa = new THREE.Group();
   caixa.visible = false;
   cena.add(caixa);
+  const turma = new Turminha(capi);
+  caixa.add(turma.carro.g);
   let t = 0;
 
   /* ---------- quem está com ela ---------- */
+  /** Os que já vieram: no aparelho simples, quem fica em casa sai da memória. */
+  const canil = new Map<Pet, Filhote>();
+  const vindo = new Map<Pet, Promise<Filhote>>();
+  function traz(tipo: Pet): Promise<Filhote> {
+    const ja = canil.get(tipo);
+    if (ja) return Promise.resolve(ja);
+    let p = vindo.get(tipo);
+    if (!p) {
+      p = new Filhote(tipo).carregar(m.leve()).then((x) => { x.poeColeira(); canil.set(tipo, x); return x; }).finally(() => vindo.delete(tipo));
+      vindo.set(tipo, p);
+    }
+    return p;
+  }
+  let fila = '';
+  /** Chama quem vai junto e manda os outros para casa. */
   async function busca(): Promise<void> {
-    const b = eu();
     botao();
-    if (!b) { caixa.clear(); f = null; return; }
-    if (f?.especie === b.tipo || vindo === b.tipo) return;
-    vindo = b.tipo;
-    let novo: Filhote;
-    try { novo = await new Filhote(b.tipo).carregar(m.leve()); } catch (x) { vindo = null; throw x; }
-    if (vindo !== b.tipo) return;
-    vindo = null;
-    novo.poeColeira();
-    caixa.clear();
-    caixa.add(novo.raiz);
-    f = novo;
-    chega();
-    if (chama) { chama = false; abre(); }
+    const vao = quemVai(e.mascote, cabem(m.forca(), m.onde())), nomes = vao.map((b) => b.tipo).join();
+    fila = nomes;
+    const erros: unknown[] = [];
+    for (const b of vao) {
+      let novo: Filhote;
+      try { novo = await traz(b.tipo); } catch (x) { erros.push(x); continue; }
+      if (fila !== nomes) return; // trocaram no meio do caminho
+      if (!turma.lista.some((a) => a.f === novo)) { turma.entra(new Amiguinho(novo, b)); caixa.add(novo.raiz); novo.raiz.scale.setScalar(tamanho(b)); }
+    }
+    const antes = turma.lista;
+    turma.lista = vao.map((b) => antes.find((a) => a.f.especie === b.tipo)).filter((a): a is Amiguinho => !!a);
+    turma.lista.forEach((a, i) => { a.b = vao.find((b) => b.tipo === a.f.especie)!; a.f.pelagem(pelos(m.forca(), m.onde(), i)); });
+    for (const a of antes) if (!turma.lista.includes(a)) { a.f.raiz.removeFromParent(); if (m.leve() && !quemVai(e.mascote, cabem(0, '')).includes(a.b)) { canil.delete(a.f.especie); a.f.solta(); } }
+    f = turma.lista[0]?.f.especie === vao[0]?.tipo ? turma.lista[0]?.f ?? null : null;
+    if (f && chama) { chama = false; abre(); }
+    if (erros.length) throw erros[0];
   }
   /** Entrou um jogador (ou o jogo voltou): se ficou um tempão longe, o filhotinho só estava com saudade. */
   let dono: unknown = null;
@@ -68,15 +89,9 @@ export function mascote(m: Mesa) {
   quer.onclick = () => { som.toque(); abre(); };
 
   /* ---------- jeito de andar pelo cômodo ---------- */
-  const pos = v3(-1.02, 0, 0.3);
-  const alvo = v3(-1.02, 0, 0.3);
-  let giro = 0.3;
-  let vel = 0;
-  let mudar = 3;
-  let olhaCrianca = 0;
-  let depois: (() => void) | null = null;
   const naVila = () => m.onde() === 'vila';
-  const tamanho = () => { const b = eu(); return (0.4 + 0.13 * idade(b)) * (naVila() ? 0.6 : 1); };
+  const emCasa = () => ['cozinha', 'banho', 'quarto', 'quintal'].includes(m.onde());
+  const tamanho = (b = eu()) => (0.4 + 0.13 * idade(b)) * (naVila() ? 0.6 : 1);
   const idade = (b?: Bichinho) => Math.min(1, (b?.xp ?? 0) / CRESCE);
   /** Onde ele fica: ao lado dela, sem ocupar o lugar do presente da festa nem de quem veio pedir ajuda. */
   function cantinho(outro = false): THREE.Vector3 {
@@ -88,56 +103,31 @@ export function mascote(m: Mesa) {
     // no quarto a cama fica à direita: ele senta na frente dela
     return !esq && !dir ? v3(-0.9, 0, 0.95) : noDir ? v3(quarto ? 0.88 : 1.02, 0, quarto ? 0.46 : z) : v3(-1.02, 0, z);
   }
-  /** Entra correndo atrás dela quando ela troca de cômodo. */
-  function chega(): void {
-    if (!f) return;
-    const v = naVila();
-    pos.set(capi.raiz.position.x - (v ? 0.7 : 2.4), 0, capi.raiz.position.z + (v ? 0.3 : 0.45));
-    trilha.length = 0;
-    alvo.copy(cantinho());
-    f.pose = 'pe';
-    mudar = 2.4;
-    depois = null;
-    f.raiz.scale.setScalar(tamanho());
+  /** O lugar do segundo e do terceiro, quando há mais de um. */
+  function vaga(i: number): [number, number] {
+    if (!i) { const c = cantinho(); return [c.x, c.z]; }
+    const c = cantinho(true), quarto = m.onde() === 'quarto', dir = !$('#chama').className;
+    return i === 1 && dir ? (quarto ? [0.74, 0.8] : [c.x, 0.36]) : i === 1 ? [0.6, 0.9] : [-0.52, 0.86];
   }
-  /** Vai até um ponto; ao chegar faz `ao`. */
-  const vaiPara = (x: number, z: number, ao?: () => void) => { alvo.set(x, 0, z); depois = ao ?? null; if (f) f.pose = 'pe'; };
   /** De vez em quando inventa alguma coisa para fazer. */
-  function inventa(): void {
-    const b = eu()!;
-    const p = f!;
-    const r = Math.random();
-    mudar = 4 + Math.random() * 4;
-    if (r < 0.28) { const c = cantinho(pos.x < 0); vaiPara(c.x, c.z, () => { p.pose = 'senta'; }); }
-    else if (r < 0.42) { const c = cantinho(pos.x > 0); vaiPara(c.x + sorte(0.2), c.z, () => p.agir('cheira')); }
-    else if (r < 0.54) { p.pose = 'pe'; p.agir('gira'); som.fx('sopro', 0.18, 1.6); }
+  function inventa(a: Amiguinho, i: number): void {
+    const p = a.f, r = Math.random();
+    if (r < 0.3) p.pose = 'senta';
+    else if (r < 0.42 && emCasa() && m.onde() !== 'quintal') a.vaiPara(a.pos.x + sorte(0.24), a.pos.z + sorte(0.16), () => p.agir('cheira'));
+    else if (r < 0.54) { p.pose = 'pe'; p.agir('gira'); if (!i) som.fx('sopro', 0.18, 1.6); }
     else if (r < 0.66) { p.pose = 'pe'; p.agir(p.pato ? 'pula' : 'empina'); }
-    else if (r < 0.78) { p.pose = 'pe'; p.agir('pula'); som.pulo(); }
-    else if (r < 0.9) p.pose = 'senta';
-    else p.pose = b.sono < 50 ? 'deita' : 'senta';
-    if (Math.random() < 0.22) voz(0.35);
+    else if (r < 0.78) { p.pose = 'pe'; p.agir('pula'); if (!i) som.pulo(); }
+    else if (r < 0.88) { p.pose = 'pe'; p.agir('cheira'); }
+    else p.pose = a.b.sono < 50 && emCasa() ? 'deita' : 'senta';
+    if (Math.random() < 0.18) voz(0.3, p);
   }
   const VOZES: Record<Pet, [string, number]> = { cachorrinho: ['auau', 1.25], gatinho: ['miau', 1.15], patinho: ['piu', 1], coelhinho: ['', 1] };
-  function voz(vol = 0.7): void {
-    if (!f) return;
-    const [n, tom] = VOZES[f.especie];
-    f.falar(0.4);
-    f.agir('late');
-    if (n) som.fx(`../../bichos/${n}`, vol, tom + Math.random() * 0.1 + (1 - idade(eu())) * 0.12); else som.cuic();
-  }
-
-  const trilha: THREE.Vector3[] = [];
-  function move(dt: number, para: THREE.Vector3, corre: number): void {
-    const dx = para.x - pos.x;
-    const dz = para.z - pos.z;
-    const d = Math.hypot(dx, dz);
-    const quer = d < 0.03 ? 0 : Math.min(corre, d * 3.2 + 0.12);
-    vel += (quer - vel) * (1 - Math.exp(-dt * 9));
-    let g = giro;
-    if (d > 0.03) { const a = Math.min(1, (vel * dt) / d); pos.x += dx * a; pos.z += dz * a; g = Math.atan2(dx, dz); }
-    else if (depois) { const x = depois; depois = null; x(); }
-    if (d < 0.12) g = cuidando ? 0.1 : THREE.MathUtils.clamp(-pos.x * 0.45, -0.6, 0.6) + olhaCrianca;
-    giro += Math.atan2(Math.sin(g - giro), Math.cos(g - giro)) * (1 - Math.exp(-dt * 8));
+  function voz(vol = 0.7, quem = f): void {
+    if (!quem) return;
+    const [n, tom] = VOZES[quem.especie];
+    quem.falar(0.4);
+    quem.agir('late');
+    if (n) som.fx(`../../bichos/${n}`, vol, tom + Math.random() * 0.1 + (1 - idade(e.mascote.lista.find((b) => b.tipo === quem.especie))) * 0.12); else if (vol > 0.5) som.cuic();
   }
 
   function passo(dt: number): void {
@@ -147,37 +137,26 @@ export function mascote(m: Mesa) {
     if (dono !== e.mascote) entrou();
     e.mascote.visto = Date.now();
     $('#lado').classList.toggle('some', !e.aprendeu);
-    if (!b || !f) { caixa.visible = false; quer.className = ''; return; }
+    if (!b || !turma.lista.length) { caixa.visible = false; quer.className = ''; return; }
     for (const k of Object.keys(RITMO) as Cuidado[]) b[k] = Math.max(MINIMO, b[k] - RITMO[k] * dt * 0.35);
-    const esconde = document.body.classList.contains('jogando') || document.body.classList.contains('comecando') || document.body.classList.contains('na-loja') || document.body.classList.contains('em-dupla') || (naVila() && (capi.assento.y > 0 || document.body.classList.contains('dentro'))) || !['cozinha', 'banho', 'quarto', 'quintal', 'vila'].includes(m.onde());
-    caixa.visible = !esconde;
-    if (esconde) { quer.className = ''; trilha.length = 0; pos.copy(capi.raiz.position).x -= 0.4; return; }
-    if (cuidando) cuida(dt, b);
-    else if (naVila()) {
-      // vai atrás dela pelo mesmo caminho, a três passinhos
-      const c = capi.raiz.position;
-      if (!trilha.length || trilha[trilha.length - 1].distanceTo(c) > 0.07) trilha.push(c.clone());
-      while (trilha.length > 7) trilha.shift();
-      f.pose = 'pe';
-      if (pos.distanceTo(c) > 3) pos.set(c.x - 0.5, c.y, c.z);
-      const p = trilha[0];
-      if (Math.hypot(p.x - pos.x, p.z - pos.z) > 0.05 && Math.hypot(c.x - pos.x, c.z - pos.z) > 0.42) move(dt, p, 2.6); else vel += (0 - vel) * (1 - Math.exp(-dt * 9));
-      pos.y = c.y;
-    } else {
-      pos.y = 0;
-      if (dormindo()) { if (f.pose !== 'deita' && !depois) { const c = cantinho(); vaiPara(c.x, c.z, () => { f!.pose = 'deita'; }); } }
-      else if ((mudar -= dt) < 0 && !f.agindo) inventa();
-      move(dt, alvo, 1.7);
+    const c = document.body.classList;
+    const esconde = c.contains('jogando') || c.contains('comecando') || c.contains('na-loja') || c.contains('em-dupla') || (naVila() && c.contains('dentro'));
+    if (esconde) { caixa.visible = false; quer.className = ''; turma.some(); return; }
+    // cuidando de um, os outros esperam sentados mais para o lado
+    turma.fica = cuidando || abriu > 0;
+    for (const a of turma.lista) a.preso = cuidando && a.f === f;
+    caixa.visible = turma.passo(dt, m.rumo(), cuidando ? (i) => (i ? [i > 1 ? -1.75 : 1.75, -0.2] : [LUGAR.x, LUGAR.z]) : vaga, cuidando ? () => 0 : inventa, dormindo());
+    if (!caixa.visible) { quer.className = ''; return; }
+    if (cuidando && f) cuida(dt, b);
+    for (const a of turma.lista) {
+      const p = a.f, meu = a.b;
+      p.humor = saudade > 0 && p === f ? 'saudade' : a.vel > 0.6 || p.vento > 0.3 || meu.carinho > 82 || p.noCarinho ? 'feliz' : meu.carinho < 25 ? 'saudade' : 'normal';
+      p.idade = idade(meu);
+      p.sujo = cuidando && p === f ? p.sujo : Math.max(0, (45 - meu.banho) / 60);
+      if (dormindo()) p.olhar.set(0, 0);
+      p.raiz.scale.setScalar(p.raiz.scale.x + (tamanho(meu) - p.raiz.scale.x) * (1 - Math.exp(-dt * 2)));
+      p.atualizar(dt, a.vel);
     }
-    f.humor = saudade > 0 ? 'saudade' : b.carinho > 82 || f.noCarinho ? 'feliz' : b.carinho < 25 ? 'saudade' : 'normal';
-    f.idade = idade(b);
-    f.sujo = cuidando ? f.sujo : Math.max(0, (45 - b.banho) / 60);
-    f.olhar.set(Math.sin(t * 0.6) * 0.35, dormindo() ? 0 : 0.25);
-    const s = f.raiz.scale.x + (tamanho() - f.raiz.scale.x) * (1 - Math.exp(-dt * 2));
-    f.raiz.scale.setScalar(s);
-    f.raiz.position.copy(pos);
-    f.raiz.rotation.y = giro;
-    f.atualizar(dt, vel);
     pedindo(dt, b);
   }
   /** Enquanto a criança cuida dele, ela chega para o lado e fica olhando. */
@@ -195,7 +174,7 @@ export function mascote(m: Mesa) {
   let pedido: Cuidado | null = null;
   let saudade = 0;
   function pedindo(dt: number, b: Bichinho): void {
-    if (cuidando || !m.livre() || naVila()) { quer.className = ''; return; }
+    if (cuidando || !f || !m.livre() || !emCasa()) { quer.className = ''; return; }
     calma -= dt;
     if (!pedido && calma < 0) {
       const pior = CUIDADOS.map(([k]) => k).sort((x, y) => b[x] - b[y])[0];
@@ -221,7 +200,7 @@ export function mascote(m: Mesa) {
   const LUGAR = v3(0.4, 0, 1.25);
   let abriu = 0; // quanto ela já se afastou para dar lugar a ele
   function abre(): void {
-    if (cuidando || !f || !m.livre() || naVila()) { if (naVila()) m.aviso('Em casa você cuida dele!'); return; }
+    if (cuidando || !f || !m.livre() || !emCasa()) { if (!emCasa()) m.aviso('Em casa você cuida dele!'); return; }
     m.fechaJanela();
     cuidando = true;
     LUGAR.z = m.onde() === 'quintal' ? 0.36 : 1.25;
@@ -234,7 +213,7 @@ export function mascote(m: Mesa) {
     document.body.classList.add('cuidando');
     caixa.add(cena2);
     desenhaPainel();
-    vaiPara(LUGAR.x, LUGAR.z, () => { faz = null; voz(); if (saudade > 0) { saudade = 0; eu()!.carinho = Math.max(60, eu()!.carinho); f!.agir('pula'); void m.fala('m_saudade', 'capi', true); m.coracoes(4); } });
+    turma.lista[0].vaiPara(LUGAR.x, LUGAR.z, () => { faz = null; voz(); if (saudade > 0) { saudade = 0; eu()!.carinho = Math.max(60, eu()!.carinho); f!.agir('pula'); void m.fala('m_saudade', 'capi', true); m.coracoes(4); } });
     enquadra(0.9);
   }
   function enquadra(seg = 0): void {
@@ -256,9 +235,6 @@ export function mascote(m: Mesa) {
     camada.className = '';
     camada.innerHTML = '';
     if (f) { f.molhado = 0; f.pose = 'pe'; }
-    mudar = 3;
-    const c = cantinho();
-    vaiPara(c.x, c.z);
     m.salva();
     m.volta(0.8);
   }
@@ -326,11 +302,10 @@ export function mascote(m: Mesa) {
     m.salva();
   }
   function acorda(): void { faz = null; f!.pose = 'pe'; f!.agir('sacode'); limpaCena(); dica(''); medidores(); }
-  const coracoes = (n: number) => { for (let i = 0; i < n; i++) m.solta('coracao', f!.raiz.position.clone().add(v3(sorte(0.5), 0.35 + Math.random() * 0.3, 0.25)), 0.035, v3(sorte(0.35), 0.5 + Math.random() * 0.35, 0), 1.1); };
+  const coracoes = (n: number, q = f!) => { for (let i = 0; i < n; i++) m.solta('coracao', q.raiz.position.clone().add(v3(sorte(0.5), 0.9 + Math.random() * 0.7, 0.6).multiplyScalar(q.raiz.scale.y)), 0.085 * q.raiz.scale.y, v3(sorte(0.35), 0.5 + Math.random() * 0.35, 0), 1.1); };
 
   function cuida(dt: number, b: Bichinho): void {
     ta += dt;
-    move(dt, alvo, 2);
     const p = f!;
     if (faz === 'fome') {
       if (ta > 0.6 && ta - dt <= 0.6) p.comer(3.2);
@@ -390,32 +365,55 @@ export function mascote(m: Mesa) {
     cena2.add(o);
     bolhas.push({ o, p });
   }
-  function acerta(r: THREE.Ray, folga = 1): boolean {
-    if (!f || !caixa.visible) return false;
-    const s = f.raiz.scale.y;
-    return r.intersectsBox(new THREE.Box3().setFromCenterAndSize(f.raiz.position.clone().add(v3(0, 0.62 * s, 0)), v3(1.15, 1.5, 1.3).multiplyScalar(s * folga)));
+  function acerta(r: THREE.Ray, folga = 1, q = f): boolean {
+    if (!q || !caixa.visible) return false;
+    const s = q.raiz.scale.y;
+    return r.intersectsBox(new THREE.Box3().setFromCenterAndSize(q.raiz.position.clone().add(v3(0, 0.62 * s, 0)), v3(1.15, 1.5, 1.3).multiplyScalar(s * folga)));
   }
 
   /* ---------- a lojinha ---------- */
   function loja(): void {
-    const j = $('#janela');
+    const j = $('#janela'), max = cabem(m.forca(), ''), vao = quemVai(e.mascote, max).map((b) => b.tipo), varios = e.mascote.lista.length > 1;
     j.className = 'on';
-    j.innerHTML = `<div class="cartao filhotes"><button class="redondo fechar" aria-label="Fechar">${I.fechar}</button><h2>${e.mascote.lista.length ? 'Seus filhotinhos' : 'Escolha um filhotinho'}</h2><div class="folha">${PETS.map((p) => {
-      const i = e.mascote.lista.findIndex((b) => b.tipo === p.tipo);
+    j.innerHTML = `<div class="cartao filhotes"><button class="redondo fechar" aria-label="Fechar">${I.fechar}</button><h2>${e.mascote.lista.length ? 'Seus filhotinhos' : 'Escolha um filhotinho'}</h2>${varios ? `<p class="leva">Até ${max} passeiam com você!</p>` : ''}<div class="folha">${PETS.map((p) => {
+      const i = e.mascote.lista.findIndex((b) => b.tipo === p.tipo), com = i === e.mascote.com, vai = vao.includes(p.tipo);
       const caro = i < 0 && e.moedas < p.preco;
-      return `<button data-t="${p.tipo}" class="${i >= 0 ? 'tem' : caro ? 'caro' : 'falta'}"><img src="./bichos/${p.tipo}.webp" alt=""><strong>${i >= 0 ? texto(e.mascote.lista[i].nome) : p.nome}</strong><span>${i < 0 ? `${I.moeda}${p.preco}` : i === e.mascote.com ? 'Está com você' : 'Brincar com ele'}</span></button>`;
+      return `<div class="bicho"><button data-t="${p.tipo}" class="${i >= 0 ? 'tem' : caro ? 'caro' : 'falta'}"><img src="./bichos/${p.tipo}.webp" alt=""><strong>${i >= 0 ? texto(e.mascote.lista[i].nome) : p.nome}</strong><span>${i < 0 ? `${I.moeda}${p.preco}` : com ? 'Está com você' : 'Brincar com ele'}</span></button>${i >= 0 && varios ? `<button class="junto ${vai ? 'vai' : ''}" data-j="${p.tipo}" aria-pressed="${vai}" ${com ? 'disabled' : ''}>${I.pata}<span>${vai ? 'Vai junto' : 'Levar junto'}</span></button>` : ''}</div>`;
     }).join('')}</div></div>`;
     j.querySelector<HTMLElement>('.fechar')!.onclick = () => { som.toque(); m.fechaJanela(); };
     j.querySelectorAll<HTMLElement>('[data-t]').forEach((x) => {
       x.onclick = () => {
         const p = PETS.find((q) => q.tipo === x.dataset.t)!;
         const i = e.mascote.lista.findIndex((b) => b.tipo === p.tipo);
-        if (i >= 0) { som.cuic(); e.mascote.com = i; m.salva(); m.fechaJanela(); void busca().catch(() => m.aviso('A internet falhou. Tente de novo!')); return; }
+        if (i >= 0) { som.cuic(); e.mascote.com = i; leva(p.tipo, true, max); m.salva(); m.fechaJanela(); void busca().catch(() => m.aviso('A internet falhou. Tente de novo!')); return; }
         if (e.moedas < p.preco) { som.nao(); x.animate([{ translate: '-6px' }, { translate: '6px' }, { translate: 0 }], 220); m.aviso(`Faltam ${p.preco - e.moedas} moedas. Ajude um amigo para ganhar!`); return; }
         som.cuic();
         batiza(p);
       };
     });
+    j.querySelectorAll<HTMLElement>('[data-j]').forEach((x) => {
+      x.onclick = () => {
+        const t = x.dataset.j as Pet, vai = !vao.includes(t), sai = leva(t, vai, max);
+        som.toque();
+        if (sai) m.aviso(`Cabem ${max} passeando. ${sai} espera em casa!`);
+        m.salva();
+        const alto = j.querySelector('.cartao')!.scrollTop;
+        loja();
+        j.querySelector('.cartao')!.scrollTop = alto;
+        void busca().then(() => { const a = turma.lista.find((q) => q.f.especie === t); if (vai && a) voz(0.4, a.f); }).catch(() => m.aviso('A internet falhou. Tente de novo!'));
+      };
+    });
+  }
+  /** Põe ou tira da fila. Se não cabe, o mais antigo (menos o que está com ela) fica em casa: devolve o nome dele. */
+  function leva(t: Pet, vai: boolean, max: number): string {
+    const c = e.mascote, eu = c.lista[c.com]?.tipo, cabia = quemVai(c, max).map((b) => b.tipo);
+    c.junto = cabia.filter((x) => x !== t && x !== eu);
+    if (vai && t !== eu) c.junto.push(t);
+    let sai = '';
+    if (c.junto.length > max - 1) sai = c.lista.find((b) => b.tipo === c.junto[0])!.nome, c.junto.shift();
+    if (eu) c.junto.unshift(eu);
+    c.junto = c.junto.slice(0, FILA);
+    return sai;
   }
   function batiza(p: (typeof PETS)[number]): void {
     const j = $('#janela');
@@ -429,6 +427,7 @@ export function mascote(m: Mesa) {
       e.moedas -= p.preco;
       e.mascote.lista.push({ tipo: p.tipo, nome: nomeLimpo(campo.value, 12) || p.nomes[0], fome: 50, banho: 70, carinho: 60, sono: 80, xp: 0 });
       e.mascote.com = e.mascote.lista.length - 1;
+      leva(p.tipo, true, cabem(m.forca(), ''));
       m.salva(); m.pinta(); m.fechaJanela();
       som.festa(); som.moeda();
       void busca().then(() => { void m.fala('m_adota', 'capi'); m.coracoes(6); calma = 9; }).catch(() => m.aviso('A internet falhou. Tente de novo!'));
@@ -443,8 +442,18 @@ export function mascote(m: Mesa) {
     /** Some enquanto uma história está no palco. */
     some(): void { caixa.visible = false; quer.className = ''; },
     /** Ela trocou de cômodo: ele vem correndo atrás. */
-    mudou(): void { chama = false; if (cuidando) fecha(); abriu = 0; chega(); },
-    toca(r: THREE.Ray): boolean { if (!acerta(r) || naVila()) return false; som.cuic(); f!.agir('pula'); abre(); return true; },
+    mudou(): void { chama = false; if (cuidando) fecha(); abriu = 0; turma.chega(); if (eu()) void busca().catch(() => 0); },
+    toca(r: THREE.Ray): boolean {
+      const a = turma.lista.find((x) => acerta(r, 1, x.f));
+      if (!a) return false;
+      a.quieto = Math.max(a.quieto, 1); a.f.acariciar();
+      if (!turma.noCarro) { if (a.f.pose === 'deita') a.f.pose = 'senta'; a.f.agir('pula'); }
+      if (a.f === f && emCasa()) { som.cuic(); abre(); return true; }
+      voz(0.45, a.f); coracoes(3, a.f);
+      return true;
+    },
+    /** Os que estão passeando com ela agora (para os testes). */
+    get turma() { return turma; },
   };
 }
 const BOLHA = new THREE.SphereGeometry(1, 16, 12);
