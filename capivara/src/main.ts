@@ -629,10 +629,14 @@ let lado = 1;
 const piso = (l: Lugar) => (l === 'banho' ? 0.1 + (1 - capi.tamanho) * 0.95 : 0);
 function vai(l: Lugar): void {
   if (jogo) return;
+  lojinha.fecha();
   // no quarto a cama fica à direita: ela entra sempre pela esquerda
   lado = l !== 'quarto' && LUGARES.indexOf(l) >= LUGARES.indexOf(lugar) ? 1 : -1;
   if (dormindo) acorda();
   larga();
+  // saiu mastigando: a comida não vai junto (na rua ficava maior que ela)
+  for (const q of mordidas.splice(0)) q.m.solta();
+  for (const q of bebendo.splice(0)) q.o.removeFromParent();
   lugar = l;
   giro.alvo = giro.k = 0;
   mexe.chega(l);
@@ -752,8 +756,9 @@ const atelie = new Atelie({
 });
 poeCriadas(() => e.criadas);
 function abreLoja(parte?: Parte): void {
-  if (jogo || inicio || mexe.ocupado || casinha?.aberta || ajuda?.ativa || pet?.cuidando) return;
+  if (jogo || inicio || fechando || mexe.ocupado || rua?.andando || casinha?.aberta || ajuda?.ativa || pet?.cuidando) return; // andando na rua, ela chegava ao prédio com a loja aberta
   if (dormindo) acorda();
+  if (entrando) { entrando = 0; capi.raiz.position.x = capi.raiz.rotation.y = 0; }
   lojinha.abre(parte);
 }
 /* ---------- começo: abertura, quem joga, escolher a capivara ---------- */
