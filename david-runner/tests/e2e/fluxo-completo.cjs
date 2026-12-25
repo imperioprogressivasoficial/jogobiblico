@@ -9,7 +9,7 @@ const assert = (c, m) => { if (!c) { console.log('FALHOU: ' + m); process.exitCo
   const errors = [];
   page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
-  await page.addInitScript(() => { try { if (!localStorage.getItem('davidrunner.save.v1')) localStorage.setItem('davidrunner.save.v1', JSON.stringify({ profile: { childName: 'Teste', age: 7, avatar: 'davi', parentEmail: 't@t.com', pin: '1234', consent: true, createdAt: '' } })); } catch {} });
+  await page.addInitScript(() => { try { if (!localStorage.getItem('davidrunner.save.v1')) localStorage.setItem('davidrunner.save.v1', JSON.stringify({ profile: { childName: 'Teste', age: 7, avatar: 'davi', parentEmail: 't@t.com', pin: '1234', consent: true, createdAt: '' }, stagesCleared: ['davi-1-pastor'] })); } catch {} });
   await page.goto((process.env.URL || 'http://localhost:4173/'));
   await page.waitForSelector('[data-testid=tap-to-start]');
   await page.click('[data-testid=splash]');

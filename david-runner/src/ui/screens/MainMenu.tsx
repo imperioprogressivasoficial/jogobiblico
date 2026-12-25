@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { audio } from '../../game/AudioManager';
 import { Confetti } from '../components/Confetti';
 import { MODES } from '../../data/modes';
+import { STAGES } from '../../data/stages';
 import { progression } from '../../state/ProgressionManager';
 import { Btn, Currency } from '../components/common';
 import { UIManager, useProgress, type Screen } from '../UIManager';
@@ -21,6 +22,14 @@ export function MainMenu() {
   const unread = progression.unreadStories().length;
   // JOGAR é sempre a corrida: os outros jogos ficam em "Mais > Jogos"
   const run = MODES[0];
+  // até vencer a primeira fase, JOGAR leva direto para o começo da história de Davi
+  const play = () => {
+    const first = STAGES[0];
+    if (progression.data.stagesCleared.includes(first.id)) return playMode(run);
+    audio.play('buy');
+    UIManager.selectedMode = run.id;
+    UIManager.startStage(first);
+  };
   const profile = d.profile;
   const [more, setMore] = useState(false);
 
@@ -28,7 +37,7 @@ export function MainMenu() {
     progression.ensureDailyMissions();
     progression.ensureDaily();
     const onKey = (e: KeyboardEvent) => {
-      if (e.code === 'Enter') playMode(run);
+      if (e.code === 'Enter') play();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -99,7 +108,7 @@ export function MainMenu() {
       </button>
 
       <div className="lobby-play">
-        <Btn variant="green" size="xl" onClick={() => playMode(run)} testId="btn-play" sfx={null} className="lobby-tap">
+        <Btn variant="green" size="xl" onClick={play} testId="btn-play" sfx={null} className="lobby-tap">
           JOGAR ▶
         </Btn>
       </div>

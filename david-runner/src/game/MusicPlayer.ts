@@ -12,7 +12,7 @@ interface Voice {
 /** Abaixo da taxa do aparelho: ocupa menos memória e o ouvido não percebe no celular. */
 const RATE = 32000;
 /** Total de música (s) que pode ficar aberta na memória. */
-const MAX_OPEN = 170;
+const MAX_OPEN = ((navigator as { deviceMemory?: number }).deviceMemory ?? 8) <= 2 ? 120 : 170;
 
 /** Toca as músicas gravadas: uma por vez, com troca suave e repetição sem emenda. */
 export class MusicPlayer {

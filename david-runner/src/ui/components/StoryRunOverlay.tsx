@@ -66,7 +66,7 @@ export function StoryRunOverlay({
     }
     if (card.kind === 'quiz') {
       holdRef.current = true;
-      engine.pause();
+      engine.hold();
     }
     if (!playing && card.kind !== 'quiz') return;
     const ok = speak(textOf(card), () => {

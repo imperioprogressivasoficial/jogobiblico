@@ -47,13 +47,13 @@ export class GoliasBoss {
   private t = 0;
   private nextAttack = 0;
   private nextStone = 0;
-  private stonesSpawned = 0;
   private spears: Spear[] = [];
   private stoneList: Stone[] = [];
   private warnMeshes: THREE.Mesh[] = [];
   private shot: THREE.Mesh;
   private shotT = 0;
   private readonly spearGeo: THREE.BufferGeometry;
+  private readonly tipGeo = new THREE.ConeGeometry(0.13, 0.5, 8).rotateX(Math.PI / 2);
   private readonly spearMat = new THREE.MeshStandardMaterial({ color: 0x8a6a3a, roughness: 0.7 });
   private readonly tipMat = new THREE.MeshStandardMaterial({ color: 0xb8bcc4, metalness: 0.6, roughness: 0.35 });
   private readonly stoneGeo = new THREE.IcosahedronGeometry(0.32, 1);
@@ -83,14 +83,18 @@ export class GoliasBoss {
   /** 'pedras' = fase do riacho: só juntar as 5 pedras, sem o gigante. */
   private stonesOnly = false;
 
+  /** Deixa o gigante pronto durante a corrida, para ele entrar sem engasgo. */
+  prepare(): Promise<void> {
+    return this.model.load();
+  }
+
   start(mode: 'golias' | 'pedras' = 'golias'): void {
     this.stonesOnly = mode === 'pedras';
+    if (!this.stonesOnly) void this.model.load();
     this.phase = this.stonesOnly ? 'fight' : 'enter';
     this.t = 0;
     this.stones = 0;
-    this.stonesSpawned = 0;
     this.nextAttack = 2.2;
-    this.nextStone = 1.4;
     this.group.visible = !this.stonesOnly;
     this.nextStone = this.stonesOnly ? 0.6 : 1.4;
     this.group.position.set(0, this.stonesOnly ? 0 : 16, BOSS_Z);
@@ -102,6 +106,11 @@ export class GoliasBoss {
     this.phase = 'done';
     this.group.visible = false;
     this.shot.visible = false;
+    this.clearAttacks();
+  }
+
+  /** Some com lanças, avisos e pedras que ainda estavam na pista. */
+  private clearAttacks(): void {
     for (const s of this.spears) s.mesh.removeFromParent();
     for (const s of this.stoneList) s.mesh.removeFromParent();
     this.spears.length = 0;
@@ -172,13 +181,13 @@ export class GoliasBoss {
         this.model.play('Throw', THROW_RELEASE / TELEGRAPH); // solta a lança quando o aviso acaba
       }
       this.nextStone -= dt;
-      if (this.nextStone <= 0 && this.stonesSpawned < STONES + (this.stonesOnly ? 30 : 3) && this.stoneList.length < 2) {
+      // sempre vem outra pedra até juntar as 5: quem erra muitas nunca fica preso na luta
+      if (this.nextStone <= 0 && this.stoneList.length < 2) {
         const l = Math.floor(Math.random() * 3);
         const m = new THREE.Mesh(this.stoneGeo, this.stoneMat);
         m.castShadow = true;
         scene.add(m);
         this.stoneList.push({ mesh: m, lane: l, z: BOSS_Z + 4 });
-        this.stonesSpawned++;
         this.nextStone = this.stonesOnly ? 1.3 : 2.4;
       }
     }
@@ -226,8 +235,11 @@ export class GoliasBoss {
             events.push('win');
             return;
           }
+          // com as 5 pedras a criança já ganhou o direito de atirar: nenhuma lança no ar pode derrubá-la agora
+          this.clearAttacks();
           this.phase = 'ready';
           events.push('ready');
+          return;
         }
         continue;
       }
@@ -267,8 +279,7 @@ export class GoliasBoss {
   private makeSpear(lane: number): THREE.Group {
     const g = new THREE.Group();
     const shaft = new THREE.Mesh(this.spearGeo, this.spearMat);
-    const tip = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.5, 8), this.tipMat);
-    tip.rotation.x = Math.PI / 2;
+    const tip = new THREE.Mesh(this.tipGeo, this.tipMat);
     tip.position.z = 1.8;
     g.add(shaft, tip);
     g.position.set(LANE_X[lane], 1.15, BOSS_Z + 2);

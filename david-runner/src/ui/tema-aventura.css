@@ -65,6 +65,24 @@ h3,
 .topbar .sign-title {
   font-size: 23px !important;
 }
+/* em pé, o título fica numa linha só e as moedas ao lado, com tamanho de dedo */
+.topbar .currency {
+  flex-wrap: nowrap;
+}
+.topbar .pill-btn,
+.lobby-top .pill-btn {
+  min-height: 42px;
+}
+@media (max-width: 480px) {
+  .topbar .sign-title {
+    font-size: clamp(13px, 3.9vw, 17px) !important;
+    padding-inline: 4px;
+    white-space: nowrap;
+  }
+  .topbar .pill-mult {
+    display: none;
+  }
+}
 .panel .sign-title {
   color: #fff !important;
 }
@@ -296,6 +314,7 @@ h3,
 .journey-map {
   position: relative;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   padding: 18px 14px 60px;
 }
 .jm-step {
@@ -430,6 +449,27 @@ h3,
   color: var(--ink-dark);
 }
 
+/* celular estreito: o caminho das fases cabe inteiro, sem cortar o número da direita */
+@media (max-width: 400px) {
+  .jm-step {
+    gap: 10px;
+  }
+  .jm-node-wrap {
+    flex: none;
+    margin-right: 4px;
+  }
+  .jm-node {
+    width: 104px;
+    height: 104px;
+  }
+  .jm-info {
+    padding: 10px 12px;
+  }
+  .jm-info strong {
+    font-size: 17px;
+  }
+}
+
 /* ================================================================ conversa com personagem */
 .stop-overlay {
   background: linear-gradient(transparent 35%, rgba(10, 6, 40, 0.7)) !important;
@@ -437,7 +477,7 @@ h3,
 .stop-cast {
   position: absolute;
   bottom: calc(170px + env(safe-area-inset-bottom));
-  left: -4%;
+  left: 8px;
   height: 40%;
   max-height: 360px;
   filter: drop-shadow(0 0 2px rgba(255, 245, 210, 0.9)) drop-shadow(0 12px 20px rgba(0, 0, 0, 0.5));
@@ -492,6 +532,22 @@ h3,
 .stage-intro small,
 .stage-intro .stage-ref {
   color: var(--cyan) !important;
+}
+.stage-intro .stage-goal {
+  color: #ffe08a !important;
+  border-top-color: rgba(255, 255, 255, 0.28);
+}
+.game-banner {
+  width: max-content;
+  max-width: 88vw;
+}
+/* o aviso fica embaixo da contagem das pedras, nunca atrás dela */
+.game-banner.below-boss {
+  top: calc(172px + env(safe-area-inset-top));
+}
+.results-stage {
+  margin: -4px 0 0;
+  font-weight: 800;
 }
 .boss-throw {
   border: 3px solid var(--outline) !important;
@@ -553,6 +609,15 @@ h3,
   filter: drop-shadow(0 0 2px #fff5d2) drop-shadow(0 10px 16px rgba(0, 0, 0, 0.4));
   animation: castJump 0.8s ease-in-out infinite alternate;
 }
+@media (max-height: 700px) {
+  .stage-victory {
+    margin-top: 96px;
+  }
+  .victory-cast {
+    height: 136px;
+    margin-top: -122px;
+  }
+}
 @keyframes castJump {
   to {
     transform: translateY(-10px);
@@ -585,4 +650,113 @@ h3,
 
 .victory-overlay {
   background: linear-gradient(rgba(14, 10, 60, 0.15), rgba(14, 10, 60, 0.65)), var(--vbg) center / cover no-repeat !important;
+}
+
+/* ================================================================ primeira corrida: a mãozinha mostra o gesto */
+.game-hint {
+  bottom: calc(6% + var(--safe-bottom));
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  pointer-events: none;
+  padding: 12px 22px;
+  border: 2px solid rgba(140, 180, 255, 0.6);
+  border-radius: 16px;
+  background: rgba(16, 12, 60, 0.82);
+  color: #fff;
+  font-size: clamp(18px, 5vw, 24px);
+}
+.hint-hand {
+  font-size: 54px;
+  line-height: 1;
+  filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.45));
+  animation: maoLado 1.5s ease-in-out infinite;
+}
+.hint-hand.cima {
+  animation-name: maoCima;
+}
+.hint-hand.baixo {
+  animation-name: maoBaixo;
+}
+@keyframes maoLado {
+  0%,
+  100% {
+    transform: translateX(-46px);
+  }
+  50% {
+    transform: translateX(46px);
+  }
+}
+@keyframes maoCima {
+  0% {
+    transform: translateY(22px);
+    opacity: 0;
+  }
+  25% {
+    opacity: 1;
+  }
+  70%,
+  100% {
+    transform: translateY(-26px);
+    opacity: 0;
+  }
+}
+@keyframes maoBaixo {
+  0% {
+    transform: translateY(-26px);
+    opacity: 0;
+  }
+  25% {
+    opacity: 1;
+  }
+  70%,
+  100% {
+    transform: translateY(22px);
+    opacity: 0;
+  }
+}
+
+/* ================================================================ celular deitado: o Davi e a pista ficam livres */
+@media (orientation: landscape) and (max-height: 500px) {
+  .game-hint {
+    left: calc(14px + env(safe-area-inset-left));
+    bottom: 14px;
+    transform: none;
+    max-width: 30vw;
+    font-size: 17px;
+  }
+  .stage-intro {
+    right: auto;
+    width: min(38vw, 360px);
+  }
+  .lobby-clean .lobby-hero-name {
+    display: none;
+  }
+  .lobby-clean .daily-pill,
+  .lobby-clean .lobby-play {
+    align-self: flex-end;
+    width: min(38vw, 340px);
+  }
+  .lobby-clean .daily-pill {
+    justify-content: center;
+    margin-top: auto;
+  }
+  .stop-cast {
+    bottom: 0;
+    height: 88%;
+  }
+  .stop-overlay .stop-panel {
+    margin-left: 26vw;
+  }
+  .stage-victory {
+    overflow-y: auto !important;
+    margin-top: 0;
+    width: min(620px, 88vw);
+  }
+  .stage-victory .sign-title {
+    font-size: 30px !important;
+  }
+  .victory-cast {
+    display: none;
+  }
 }

@@ -48,6 +48,20 @@ const SILENT_WAV = (() => {
   return 'data:audio/wav;base64,' + btoa(bin);
 })();
 
+/**
+ * Teto do som: até 0,75 passa igual; acima disso arredonda e nunca chega a 1, então o tombo com a música
+ * no máximo não estoura o alto-falante. A entrada vem pela metade (a curva cobre picos de até 2).
+ */
+export function softLimit(points = 2049): Float32Array<ArrayBuffer> {
+  const curve = new Float32Array(points);
+  for (let i = 0; i < points; i++) {
+    const x = ((i / (points - 1)) * 2 - 1) * 2;
+    const a = Math.abs(x);
+    curve[i] = Math.sign(x) * (a <= 0.75 ? a : 0.75 + 0.22 * Math.tanh((a - 0.75) / 0.22));
+  }
+  return curve;
+}
+
 export class AudioManager {
   private ctx: AudioContext | null = null;
   private master!: GainNode;
@@ -76,7 +90,11 @@ export class AudioManager {
       const comp = this.ctx.createDynamicsCompressor();
       comp.threshold.value = -14;
       comp.ratio.value = 4;
-      this.master.connect(comp).connect(this.ctx.destination);
+      const half = this.ctx.createGain();
+      half.gain.value = 0.5;
+      const soft = this.ctx.createWaveShaper();
+      soft.curve = softLimit();
+      this.master.connect(comp).connect(half).connect(soft).connect(this.ctx.destination);
       this.musicGain = this.ctx.createGain();
       this.sfxGain = this.ctx.createGain();
       this.musicGain.connect(this.master);

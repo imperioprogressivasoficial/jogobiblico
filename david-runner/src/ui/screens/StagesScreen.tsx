@@ -3,7 +3,7 @@ import { STAGES, stageUnlocked } from '../../data/stages';
 import { audio } from '../../game/AudioManager';
 import { progression } from '../../state/ProgressionManager';
 import { TopBar } from '../components/common';
-import { UIManager, useProgress } from '../UIManager';
+import { UIManager, stageNeedsAccess, useProgress } from '../UIManager';
 
 /**
  * Mapa da aventura de Davi: as 7 fases em ordem, ligadas por um caminho.
@@ -44,7 +44,7 @@ export function StagesScreen() {
                 <div className="jm-info">
                   <strong>{s.title}</strong>
                   <small>{s.reference}</small>
-                  <span className={`jm-badge ${cleared ? 'done' : isCur ? 'now' : ''}`}>{locked ? '🔒 Bloqueada' : cleared ? '✔ Concluída' : isCur ? '▶ Jogar agora' : 'Jogar de novo'}</span>
+                  <span className={`jm-badge ${cleared ? 'done' : isCur ? 'now' : ''}`}>{locked ? '🔒 Bloqueada' : cleared ? '✔ Concluída' : stageNeedsAccess(s.id) ? '🔑 Jogo completo' : isCur ? '▶ Jogar agora' : 'Jogar de novo'}</span>
                 </div>
               </div>
             );

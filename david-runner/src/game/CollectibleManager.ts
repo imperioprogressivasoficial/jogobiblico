@@ -23,6 +23,8 @@ interface Special {
 }
 
 const MAX_COINS = 320;
+/** Até onde a moeda aparece com o relevo completo (m); depois, uma versão leve. */
+const COIN_DETAIL = 26;
 
 function coinGeometry(): THREE.BufferGeometry {
   const b = new GeoBuilder(0);
@@ -34,6 +36,14 @@ function coinGeometry(): THREE.BufferGeometry {
   b.box(0.16, 0.14, 0.06, '#b8c2cf', { pos: [0, -0.11, 0.04] });
   b.torus(0.17, 0.028, 5, 10, '#8fbf6a', { pos: [-0.02, 0.07, 0.075], rot: [0, 0, 0.3] }, Math.PI * 1.3);
   b.box(0.05, 0.05, 0.03, '#ffffff', { pos: [-0.2, 0.25, 0.09] });
+  return b.build();
+}
+
+/** Moeda vista de longe: mesmo tamanho e cores, sem o relevo que ninguém enxerga. */
+function farCoinGeometry(): THREE.BufferGeometry {
+  const b = new GeoBuilder(0);
+  b.cyl(0.44, 0.44, 0.12, 10, '#7d8794', { rot: [Math.PI / 2, 0, 0] });
+  b.cyl(0.37, 0.37, 0.15, 10, '#dfe5ec', { rot: [Math.PI / 2, 0, 0] });
   return b.build();
 }
 
@@ -103,6 +113,7 @@ export interface PickupEvent {
 export class CollectibleManager {
   private coins: Coin[] = [];
   private coinMesh: THREE.InstancedMesh;
+  private farCoins: THREE.InstancedMesh;
   private specials: Special[] = [];
   private specialGeos: Record<Special['type'], THREE.BufferGeometry>;
   private specialPools = new Map<string, THREE.Group[]>();
@@ -112,12 +123,17 @@ export class CollectibleManager {
   private readonly root = new THREE.Group();
 
   constructor(scene: THREE.Scene, private particles: ParticleSystem) {
-    this.coinMesh = new THREE.InstancedMesh(coinGeometry(), Materials.coin, MAX_COINS);
-    this.coinMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-    this.coinMesh.count = 0;
-    this.coinMesh.frustumCulled = false;
-    this.coinMesh.castShadow = false;
-    scene.add(this.coinMesh, this.root);
+    const coins = (g: THREE.BufferGeometry) => {
+      const m = new THREE.InstancedMesh(g, Materials.coin, MAX_COINS);
+      m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+      m.count = 0;
+      m.frustumCulled = false;
+      m.castShadow = false;
+      return m;
+    };
+    this.coinMesh = coins(coinGeometry());
+    this.farCoins = coins(farCoinGeometry());
+    scene.add(this.coinMesh, this.farCoins, this.root);
     this.specialGeos = {
       scroll: scrollGeometry(),
       relic: relicGeometry(),
@@ -132,6 +148,10 @@ export class CollectibleManager {
       blending: THREE.AdditiveBlending,
       opacity: 0.8,
     });
+    // escondido na cena só para o brilho já estar pronto quando o primeiro item aparecer
+    const ready = new THREE.Sprite(this.glowMat);
+    ready.visible = false;
+    scene.add(ready);
   }
 
   spawn(c: CollectibleSpec): void {
@@ -164,6 +184,7 @@ export class CollectibleManager {
     this.time += dt;
     const dummy = this.dummy;
     let n = 0;
+    let far = 0;
     const spin = this.time * 3.2;
     for (let i = this.coins.length - 1; i >= 0; i--) {
       const c = this.coins[i];
@@ -195,10 +216,13 @@ export class CollectibleManager {
       dummy.position.set(c.x, c.y + Math.sin(this.time * 4 + c.phase) * 0.06, -rel2);
       dummy.rotation.set(0, spin + c.phase, 0);
       dummy.updateMatrix();
-      this.coinMesh.setMatrixAt(n++, dummy.matrix);
+      if (rel2 < COIN_DETAIL) this.coinMesh.setMatrixAt(n++, dummy.matrix);
+      else this.farCoins.setMatrixAt(far++, dummy.matrix);
     }
     this.coinMesh.count = n;
     this.coinMesh.instanceMatrix.needsUpdate = true;
+    this.farCoins.count = far;
+    this.farCoins.instanceMatrix.needsUpdate = true;
 
     for (let i = this.specials.length - 1; i >= 0; i--) {
       const s = this.specials[i];
@@ -236,7 +260,7 @@ export class CollectibleManager {
 
   reset(): void {
     this.coins.length = 0;
-    this.coinMesh.count = 0;
+    this.coinMesh.count = this.farCoins.count = 0;
     for (let i = this.specials.length - 1; i >= 0; i--) this.releaseSpecial(i);
   }
 }

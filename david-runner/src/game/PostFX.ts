@@ -409,6 +409,11 @@ export class PostFX {
     if (this.finalPass) bump(this.finalPass.material);
   }
 
+  /** Onde a cena é desenhada (null = direto na tela); os programas de vídeo dependem disto. */
+  get sceneTarget(): THREE.WebGLRenderTarget | null {
+    return this.composer ? this.composer.readBuffer : null;
+  }
+
   /** Indica se o caminho completo (HDR + bloom) está ativo. */
   get usingComposer(): boolean {
     return this.composer !== null;
