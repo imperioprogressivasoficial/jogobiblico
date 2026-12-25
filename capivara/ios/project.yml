@@ -1,0 +1,39 @@
+# Receita do projeto. No Mac: `xcodegen generate` cria o Capibara.xcodeproj (ele não vai para o Git).
+name: Capibara
+options:
+  deploymentTarget:
+    iOS: "16.4" # o jogo é compilado para o Safari 16.4 ou mais novo (alvo padrão do Vite 8)
+  developmentLanguage: pt-BR
+  useBaseInternationalization: false
+  xcodeVersion: "27.0"
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: 1.0.0
+    CURRENT_PROJECT_VERSION: 1
+    ENABLE_USER_SCRIPT_SANDBOXING: false # o passo "Copia o jogo" lê a pasta dist, fora do projeto
+targets:
+  Capibara:
+    type: application
+    platform: iOS
+    sources: [Capibara]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: br.com.grupoipg.capibara
+        INFOPLIST_FILE: Capibara/Info.plist
+        CODE_SIGN_STYLE: Automatic
+        SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD: false
+        SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD: false
+    postBuildScripts:
+      - name: Copia o jogo
+        path: copia-jogo.sh
+        basedOnDependencyAnalysis: false
+schemes:
+  Capibara:
+    build:
+      targets:
+        Capibara: all
+    run:
+      config: Debug
+    archive:
+      config: Release
