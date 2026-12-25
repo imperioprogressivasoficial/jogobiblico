@@ -25,6 +25,8 @@
 .prateleiras .brinq.preso img { filter: grayscale(.55) brightness(.93); opacity: .75; } .prateleiras .brinq.preso span { background: #e2d8c6; }
 .prateleiras .redondo { flex: none; width: 38px; height: 46px; } .prateleiras [data-pag="1"] svg { scale: -1 1; }
 .prateleiras strong { flex: none; padding: 3px 13px 5px; border: var(--traco); border-radius: 13px; background: #fff6e2; font: 400 21px 'Lilita One'; } .prateleiras .acao.preso { background: #a99a87; }
+/* a moeda do preço é pequena, do tamanho da letra (a regra geral é para as figuras grandes dos botões) */
+#bandeja :is(.sorveteria, .prateleiras) .acao .moedinha { width: 28px; height: 28px; margin: -5px 1px -6px 4px; }
 /* em casa: os brinquedos dela em fila */
 .brinquedos { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 7px; width: 100%; pointer-events: auto; }
 .brinquedos .brinq { flex: 0 0 62px; } .brinquedos .brinq img { width: 60px; height: 60px; } .brinquedos .redondo { flex: none; width: 46px; height: 50px; }
