@@ -12,6 +12,9 @@
   addEventListener('error', (e) => diz('ERRO ' + (e.message || e.target?.src || e.target?.href)), true);
   addEventListener('unhandledrejection', (e) => diz('ERRO ' + e.reason));
 
+  const grita = console.error;
+  console.error = (...a) => { diz('AVISO ' + a.map((x) => x?.stack ? `${x} ${x.stack}` : String(x)).join(' ').replace(/\s+/g, ' ').slice(0, 600)); grita.apply(console, a); };
+
   const sons = [];
   const Som = window.AudioContext;
   window.AudioContext = class extends Som { constructor(...a) { super(...a); sons.push(this); } };

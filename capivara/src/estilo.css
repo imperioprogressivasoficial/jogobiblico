@@ -23,7 +23,7 @@ svg { display: block; width: 1em; height: 1em; flex: none; }
 .trilho i { position: absolute; inset: 0 auto 0 0; border-radius: 8px; width: calc(var(--q, 0) * 100%); background: #ffb52e; transition: width .3s; }
 .trilho u { position: absolute; top: -12px; left: calc(var(--q, 0) * 100% - 20px); width: 40px; height: 40px; border-radius: 50%; border: 4px solid var(--tinta); background: radial-gradient(circle at 50% 12%, #3f9a3a 0 4px, #0000 5px), #ff8a2b; rotate: calc(var(--q, 0) * 720deg); transition: left .3s, rotate .3s; }
 #abrindo p { margin-top: 18px; font: 400 21px 'Lilita One', sans-serif; } #abrindo a { display: none; }
-.erro #abrindo p { font-size: 0; } .erro #abrindo p::before { content: 'A internet falhou.'; font-size: 21px; } .erro .trilho { display: none; }
+.erro #abrindo p { font-size: 0; } .erro #abrindo p::before { content: 'Vamos tentar de novo?'; font-size: 21px; } .erro .trilho { display: none; }
 .erro #abrindo a { display: block; width: fit-content; margin-inline: auto; text-decoration: none; margin-top: 12px; padding: 12px 26px; border: 4px solid var(--tinta); border-radius: 16px; background: var(--verde); color: #fff; font: 400 22px 'Lilita One', sans-serif; }
 
 header { position: absolute; inset: 0 0 auto; padding: calc(env(safe-area-inset-top) + 10px) 12px 0; }

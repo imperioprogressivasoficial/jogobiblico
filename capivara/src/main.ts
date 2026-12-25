@@ -2039,7 +2039,16 @@ async function inicia(): Promise<void> {
   delta();
   laco();
 }
-inicia().catch((err) => { console.error(err); document.body.classList.add('erro'); });
+/* Se o começo falhar (3D ocupado, arquivo que não chegou), o jogo tenta de novo sozinho; a tela de erro só aparece quando a segunda tentativa também falha. */
+inicia().then(() => { try { sessionStorage.removeItem('capivara.denovo'); } catch { /* sem memória da sessão */ } }, (err) => {
+  console.error('não abriu:', err);
+  try {
+    const vez = Number(sessionStorage.getItem('capivara.denovo') ?? 0);
+    if (vez < 2) { sessionStorage.setItem('capivara.denovo', String(vez + 1)); setTimeout(() => location.reload(), 1200 * (vez + 1)); return; }
+    sessionStorage.removeItem('capivara.denovo');
+  } catch { /* sem memória da sessão: mostra o erro */ }
+  document.body.classList.add('erro');
+});
 /** Foto de um personagem (usada só ao gerar public/amigos e a arte da loja). */
 function retrato(id: string, tom = 0xffefcf, lado = 420, alto = 1.3, longe = 6.6): string {
   const a = id === 'capi' ? capi : amigos.find((x) => x.especie === id)!;
