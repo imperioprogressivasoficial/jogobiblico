@@ -20,6 +20,8 @@ const FRUTA = 0.245;
 /** Os amigos ficam um passo atrás dela. */
 const Z_AMIGO = -0.8;
 
+let palha: THREE.Group | null = null;
+const ramos: THREE.Group[] = [];
 let arvore: THREE.Group | null = null;
 function laranjeira(): THREE.Group {
   if (arvore) return arvore;
@@ -74,7 +76,7 @@ export class Colheita implements Partida {
     c.raiz.scale.setScalar(escalaDela(c, 1));
     c.raiz.position.set(0, 0, 0);
     c.raiz.rotation.set(0, 0, 0);
-    this.cesta.add(cesta(), this.monte);
+    this.cesta.add((palha ??= cesta()), this.monte);
     this.cesta.position.set(0, 0.42, 0.83);
     this.cesta.rotation.x = 0.16;
     c.peito.add(this.cesta);
@@ -93,7 +95,7 @@ export class Colheita implements Partida {
       q.gira('peito', -0.05 * Math.max(...this.braco), 0, 0);
     };
     const n = 9;
-    this.vagas = Array.from({ length: n }, (_, i) => { const ramo = copa([[0, 0.3, -0.02, 0.17]], 15, undefined, 0.32); p.grupo.add(ramo); return { x: ((i / (n - 1)) * 2 - 1), y: 3.74 + Math.sin(i * 2.4) * 0.13, z: 0.42, o: null, t: acaso(0, 0.6), ramo }; });
+    this.vagas = Array.from({ length: n }, (_, i) => { const ramo = (ramos[i] ??= copa([[0, 0.3, -0.02, 0.17]], 15, undefined, 0.32)); p.grupo.add(ramo); return { x: ((i / (n - 1)) * 2 - 1), y: 3.74 + Math.sin(i * 2.4) * 0.13, z: 0.42, o: null, t: acaso(0, 0.6), ramo }; });
     if (p.primeira) p.fala('j_laranjas'); else p.fala(m.e.peso > 0.35 ? 'pesada' : 'jogo');
   }
   /** Quanto a partida já esquentou (0 a 1): cada laranja apanhada acelera um pouco. */
@@ -262,6 +264,7 @@ export class Colheita implements Partida {
         if (u >= 1) { it.estado = 'cai'; it.t = 0; this.folhas(o.position, 3); som.fx('folha2', 0.28, 1.3); }
       } else if (it.estado === 'cai') {
         it.v.y = Math.max(-vmax * (it.tipo === 'melancia' ? 0.85 : 1), it.v.y - 6.5 * dt);
+        if (it.v.x && it.v.y < -0.6) it.v.x -= it.v.x * puxa(dt, 5);
         o.position.addScaledVector(it.v, dt);
         o.position.z += ((this.visita?.debaixo(it) ? Z_AMIGO + 0.15 : 0.95 * tam) - o.position.z) * puxa(dt, 3.5);
         if (it.tipo !== 'cacto') o.rotation.z += dt * it.giro; else o.rotation.z = Math.sin(it.t * 5) * 0.12;
@@ -431,7 +434,6 @@ class Visita {
       it.v.set(THREE.MathUtils.clamp((alvo - it.o.position.x) / 1.15, -1.7, 1.7), 3.6, 0);
       this.a.c.freia(3); som.toing();
       if (!this.fez++) this.j.p.fala('j_quica', 'ovelha');
-      setTimeout(() => { it.v.x = 0; }, 1000);
       return true;
     }
     if (this.id === 'jumento' && this.fez < 2 && it.o.position.y < 1.35 * this.a.c.raiz.scale.y && it.o.position.y > 0.7) {

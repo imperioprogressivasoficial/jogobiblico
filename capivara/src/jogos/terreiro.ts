@@ -85,7 +85,7 @@ export function terreiro(): Terreiro {
   g.add(lar);
   const poe = (nome: string, s: number, x: number, z: number, i: number) => g.add(modelo(`n_${nome}`, s, x, 0, z, semente(i) * 6.28));
   ([['a', 1.05, -3.9, -9.4], ['a', 1.15, -7.4, -11], ['a', 1.2, -1.2, -15.5], ['a', 1.1, 8.8, -12.4], ['a', 1.6, 1.4, -21], ['a', 1.5, -10.5, -17], ['a', 1.7, 7.5, -22], ['a', 1.6, 14, -18], ['a', 1.6, -5, -22],
-    ['b', 0.72, -3.1, -6.7], ['b', 0.66, 3.4, -6.8], ['b', 0.85, 5.8, -6.5], ['b', 0.9, -5.6, -6.5]] as [string, number, number, number][]).forEach(([k, s, x, z], i) => { const o = (k === 'a' ? arvore : arbusto)(s, i); o.position.set(x, 0, z); o.rotation.y = semente(i) * 6.28; g.add(o); });
+    ['b', 0.72, -3.1, -6.7], ['b', 0.66, 3.4, -6.8], ['b', 0.85, 5.8, -6.5], ['b', 0.9, -5.6, -6.5]] as [string, number, number, number][]).forEach(([k, s, x, z], i) => { const o = (k === 'a' ? arvore : arbusto)(s, i); o.position.set(x, 0, z); o.rotation.y = semente(i) * 6.28; o.traverse((q) => { q.castShadow = false; }); g.add(o); });
   poe('rock_a', 0.22, 2.5, -5.4, 13); poe('rock_b', 0.17, -2.2, -5.7, 14);
   for (let i = 0; i < 64; i++) {
     const z = -6.6 + semente(i + 120) * 9.6;

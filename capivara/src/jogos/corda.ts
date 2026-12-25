@@ -300,5 +300,5 @@ export class Pula implements Partida {
     if (passou(0.45)) { this.p.m.brilhos(12); this.p.m.coracoes(6); this.batem.concat(this.junto).forEach((a) => a.c.agir('comemora')); this.p.m.capi.agir('comemora'); }
     if (passou(2.6)) this.p.fim(this.tropecos <= (this.p.nivel ? 1 : 2) ? 3 : this.tropecos <= (this.p.nivel ? 4 : 6) ? 2 : 1);
   }
-  acaba(): void { this.ela.larga(); this.batem.concat(this.junto).forEach((a) => a.larga()); }
+  acaba(): void { this.ela.larga(); this.batem.concat(this.junto).forEach((a) => a.larga()); this.corda.malha.geometry.dispose(); }
 }

@@ -143,6 +143,7 @@ export class Quadro implements Partida {
   private lanca = 0;
   private abaixa = 0;
   private guardado = false;
+  private readonly giz: THREE.MeshStandardMaterial;
   private readonly bicho: THREE.Group | null;
   private bichoLinha = 0;
   private bichoLado = 1;
@@ -164,7 +165,7 @@ export class Quadro implements Partida {
     const larg = lado * 2 + 0.3;
     const topo = this.linhas[risco.length - 1][0].z - lado * 1.75;
     const comp = this.linhas[0][0].z + lado * 0.65 - topo;
-    const quadro = new THREE.Mesh(new THREE.PlaneGeometry(larg, comp), new THREE.MeshStandardMaterial({ map: risca(this.linhas, lado, larg, comp, topo), transparent: true, roughness: 1, depthWrite: false }));
+    const quadro = new THREE.Mesh(new THREE.PlaneGeometry(larg, comp), (this.giz = new THREE.MeshStandardMaterial({ map: risca(this.linhas, lado, larg, comp, topo), transparent: true, roughness: 1, depthWrite: false })));
     quadro.rotation.x = -Math.PI / 2;
     quadro.position.set(0, 0.022, topo + comp / 2);
     quadro.receiveShadow = true;
@@ -443,5 +444,5 @@ export class Quadro implements Partida {
     b.rotation.z = Math.sin(this.p.t * 11) * 0.06;
     if (Math.abs(b.position.x) > this.lado + 1.3) { this.espera = acaso(2.5, 5); this.bichoLinha = -9; b.position.x = -9; }
   }
-  acaba(): void { this.ela.larga(); this.torcida.forEach((a) => a.larga()); }
+  acaba(): void { this.ela.larga(); this.torcida.forEach((a) => a.larga()); this.giz.map!.dispose(); this.giz.dispose(); }
 }
