@@ -48,6 +48,7 @@ export class Academia {
   private chegando = 0;
   private hora = -1;
   private parada = 0;
+  private tam = 1;
   private gole: Goles | null = null;
   /** O que é da academia; o resto (enfeite de festa, presentes) mora no galpão e não vai para a ciclovia. */
   private meus: Set<THREE.Object3D>;
@@ -172,6 +173,7 @@ export class Academia {
       this.solta();
       this.agora = t;
       this.parada = 0;
+      t.mede(capi.tamanho);
       this.m.ocupa(true);
       document.body.classList.add('no-treino');
       if (id === 'bici') {
@@ -180,7 +182,6 @@ export class Academia {
         for (const x of Object.values(this.treino)) x.grupo.visible = x === t;
         t.grupo.position.set(0, 0.03, 0);
         t.grupo.rotation.y = 0;
-        t.mede(capi.tamanho);
         t.grupo.localToWorld(capi.raiz.position.set(-1.9, 0, -0.9));
         capi.raiz.rotation.set(0, 0.9, 0);
       } else if (id === 'peso') for (const x of ['esteira', 'bici'] as const) this.treino[x].grupo.visible = true;
@@ -288,6 +289,8 @@ export class Academia {
   /* ---------- cada quadro (depois da pose normal dela) ---------- */
   passo(dt: number): void {
     if (this.m.onde() !== 'academia') return;
+    // cresceu de fase aqui dentro: aparelhos e câmera acompanham
+    if (Math.abs(this.m.capi.tamanho - this.tam) > 0.02) { this.tam = this.m.capi.tamanho; if (!this.agora) this.guarda(); this.m.enquadra(0.6); }
     if (this.gole?.passo(dt, this.m.capi.pontoBoca(new THREE.Vector3()))) { this.gole = null; this.m.ocupa(false); }
     const t = this.agora;
     if (!t) return;

@@ -165,7 +165,7 @@ export class Esteira extends Treino {
   }
   protected chao(): [number, number, number] { return [1.5, -0.62, -Math.PI / 2]; }
   protected lugar(): THREE.Matrix4 { return this.aqui.matrixWorld; }
-  vista(): Vista { return { alvo: this.grupo.localToWorld(V(0.05, 1.22, 0.05)), vira: this.grupo.rotation.y - 0.6, inclina: 0.1, largo: 3.5 * this.tam, alto: 2.75 * this.tam }; }
+  vista(): Vista { return { alvo: this.grupo.localToWorld(V(0.05, 1.19, 0.05)), vira: this.grupo.rotation.y - 0.6, inclina: 0.1, largo: 3.5 * this.tam, alto: 3.05 * this.tam }; }
   /** Uma batida a cada duas passadas: calmo para a mãozinha da criança. */
   hora(): number { if (!this.ativo) return 0; const b = (this.f / 2) % 1; const d = Math.min(b, 1 - b) / mix(1.0, 1.85, this.v) * 2; return 1 - suave(0.1, 0.42, d); }
   protected mexe(dt: number, p: Passageiro): void {
@@ -257,7 +257,7 @@ export class Bicicleta extends Treino {
   protected chao(): [number, number, number] { return [-1.35, -0.3, Math.PI / 2]; }
   protected lugar(): THREE.Matrix4 { this.corpo.updateMatrixWorld(true); return this.aqui.matrixWorld; }
   protected senta(p: Passageiro, q: number): void { p.senta = q; }
-  vista(): Vista { return { alvo: this.grupo.localToWorld(V(0, 1.45, 0.1)), vira: this.grupo.rotation.y + 0.86, inclina: 0.09, largo: 3.7 * this.tam, alto: 3 * this.tam }; }
+  vista(): Vista { return { alvo: this.grupo.localToWorld(V(0, 1.47, 0.1)), vira: this.grupo.rotation.y + 0.86, inclina: 0.09, largo: 3.7 * this.tam, alto: 3.25 * this.tam }; }
   hora(): number { if (!this.ativo) return 0; const b = (this.g / VOLTA + 0.02) % 1; const d = Math.min(b, 1 - b) / mix(0.55, 1.25, this.v); return 1 - suave(0.1, 0.42, d); }
   /** Plim, plim. */
   sino(): void { if (this.sininho > 0) return; this.sininho = 0.5; this.m.som.fx('sineta', 0.6); }
