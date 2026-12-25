@@ -13,8 +13,8 @@ const anda=s=>p.evaluate(s=>window.anda(s),s);const est=()=>p.evaluate(()=>JSON.
 const entra=async()=>{await p.evaluate(()=>__capi.vai('parque'));await seca();await anda(1.6)};
 const sobe=async id=>{await clica(`[data-brinquedo=${id}]`);await p.waitForFunction(()=>__capi.parque().brincando);await seca();return p.evaluate(()=>window.anda(16,()=>__capi.parque().brincando?.ativo))};
 // toca sempre na hora boa, até contar n
-const brinca=(n,seg)=>p.evaluate(([n,seg])=>{const P=__capi.parque();let calma=0;return window.anda(seg,()=>{const g=P.brincando;if(calma--<0&&g.hora()>.85){document.querySelector('#b-impulso').click();calma=8}return +document.querySelector('.conta b').textContent>=n})},[n,seg]);
-const conta=()=>p.evaluate(()=>+document.querySelector('.conta b').textContent);
+const brinca=(n,seg)=>p.evaluate(([n,seg])=>{const P=__capi.parque();let calma=0;return window.anda(seg,()=>{const g=P.brincando;if(calma--<0&&g.hora()>.85){document.querySelector('#b-impulso').click();calma=8}return +document.querySelector('.estrelinhas b').textContent>=n})},[n,seg]);
+const conta=()=>p.evaluate(()=>+document.querySelector('.estrelinhas b').textContent);
 const maos=()=>p.evaluate(()=>Math.max(...__capi.parque().brincando.gente.flatMap(g=>[0,1].filter(i=>g.segura[i]>.99&&Math.abs(g.ergue[i].x)<.01).map(i=>g.folga(i)))));
 
 if(parte==='gangorra'){
