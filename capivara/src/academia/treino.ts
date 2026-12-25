@@ -165,7 +165,7 @@ export class Esteira extends Treino {
   }
   protected chao(): [number, number, number] { return [1.5, -0.62, -Math.PI / 2]; }
   protected lugar(): THREE.Matrix4 { return this.aqui.matrixWorld; }
-  vista(): Vista { return { alvo: this.grupo.localToWorld(V(0.05, 1.22, 0.05)), vira: this.grupo.rotation.y - 0.6, inclina: 0.1, largo: 3.2 * this.tam, alto: 3.3 * this.tam }; }
+  vista(): Vista { return { alvo: this.grupo.localToWorld(V(0.05, 1.22, 0.05)), vira: this.grupo.rotation.y - 0.6, inclina: 0.1, largo: 3.85 * this.tam, alto: 3.3 * this.tam }; }
   /** Uma batida a cada duas passadas: calmo para a mãozinha da criança. */
   hora(): number { if (!this.ativo) return 0; const b = (this.f / 2) % 1; const d = Math.min(b, 1 - b) / mix(1.0, 1.85, this.v) * 2; return 1 - suave(0.1, 0.42, d); }
   protected mexe(dt: number, p: Passageiro): void {
@@ -257,7 +257,7 @@ export class Bicicleta extends Treino {
   protected chao(): [number, number, number] { return [-1.35, -0.3, Math.PI / 2]; }
   protected lugar(): THREE.Matrix4 { this.corpo.updateMatrixWorld(true); return this.aqui.matrixWorld; }
   protected senta(p: Passageiro, q: number): void { p.senta = q; }
-  vista(): Vista { return { alvo: this.grupo.localToWorld(V(0, 1.45, 0.1)), vira: this.grupo.rotation.y + 0.86, inclina: 0.09, largo: 3.5 * this.tam, alto: 3.6 * this.tam }; }
+  vista(): Vista { return { alvo: this.grupo.localToWorld(V(0, 1.45, 0.1)), vira: this.grupo.rotation.y + 0.86, inclina: 0.09, largo: 4.1 * this.tam, alto: 3.6 * this.tam }; }
   hora(): number { if (!this.ativo) return 0; const b = (this.g / VOLTA + 0.02) % 1; const d = Math.min(b, 1 - b) / mix(0.55, 1.25, this.v); return 1 - suave(0.1, 0.42, d); }
   /** Plim, plim. */
   sino(): void { if (this.sininho > 0) return; this.sininho = 0.5; this.m.som.sino(1318); setTimeout(() => this.m.som.sino(1568), 130); }
@@ -343,7 +343,7 @@ export class Pesinho extends Treino {
   private solta(): void { this.halter.forEach((h, i) => { h.position.set(0.72 * (i ? -1 : 1), 0.17, 0.34); h.rotation.set(0, i ? -0.5 : 0.5, 0); }); }
   protected chao(): [number, number, number] { return [0, 0, 0]; }
   protected lugar(): null { return null; }
-  vista(): Vista { return { alvo: this.grupo.localToWorld(V(0, 1.24, 0)), vira: this.grupo.rotation.y + 0.16, inclina: 0.08, largo: 3 * this.tam, alto: 3.5 * this.tam }; }
+  vista(): Vista { return { alvo: this.grupo.localToWorld(V(0, 1.24, 0)), vira: this.grupo.rotation.y + 0.16, inclina: 0.08, largo: 3.45 * this.tam, alto: 3.5 * this.tam }; }
   hora(): number { return this.ativo && this.r < 0 && !this.guarda ? 1 : 0; }
   impulso(): void {
     if (!this.ativo) return;

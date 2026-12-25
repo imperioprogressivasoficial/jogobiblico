@@ -118,7 +118,7 @@ export class Academia {
     const barra = `<div class="energia" role="img" aria-label="Energia"><img src="${fotos.a_energia}" alt=""><span>Energia</span><i><u></u></i></div>`;
     if (this.agora) {
       const { id } = this.agora;
-      b.innerHTML = `${barra}<div class="conta" aria-live="polite"><b>${this.n}</b>${`<img src="${fotos.p_estrela}" alt="">`.repeat(FESTA)}</div><div class="embalo"><button class="lado" id="b-desce"><i>${I.volta}</i><span>Sair</span></button><button id="b-impulso"><img src="${fotos[`a_${id}`]}" alt="" draggable="false"><span>${TREINOS[id].toque}</span></button>${id === 'bici' ? `<button class="lado" id="b-sino"><img src="${fotos.a_sino}" alt=""><span>Plim!</span></button>` : '<div class="lado"></div>'}</div>`;
+      b.innerHTML = `${barra}<div class="estrelinhas" aria-live="polite"><b>${this.n}</b>${`<img src="${fotos.p_estrela}" alt="">`.repeat(FESTA)}</div><div class="embalo"><button class="lado" id="b-desce"><i>${I.volta}</i><span>Sair</span></button><button id="b-impulso"><img src="${fotos[`a_${id}`]}" alt="" draggable="false"><span>${TREINOS[id].toque}</span></button>${id === 'bici' ? `<button class="lado" id="b-sino"><img src="${fotos.a_sino}" alt=""><span>Plim!</span></button>` : '<div class="lado"></div>'}</div>`;
       const g = $('#b-impulso');
       g.onpointerdown = (ev) => { ev.preventDefault(); this.toca(); };
       g.onclick = (ev) => { if (!ev.detail) this.toca(); };
@@ -138,7 +138,7 @@ export class Academia {
     const x = document.querySelector<HTMLElement>('.energia');
     if (x) { x.querySelector('u')!.style.width = `${q}%`; x.classList.toggle('cheia', q > 90); x.setAttribute('aria-label', `Energia: ${q} de 100`); }
     document.querySelector('#b-agua')?.classList.toggle('quer', this.m.e.sede < 45);
-    const c = document.querySelector<HTMLElement>('.conta');
+    const c = document.querySelector<HTMLElement>('.estrelinhas');
     if (!c || !this.agora) return;
     const cheias = this.n && this.n % FESTA === 0 ? FESTA : this.n % FESTA;
     c.querySelector('b')!.textContent = String(this.n);

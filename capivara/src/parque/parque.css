@@ -23,14 +23,14 @@
 #b-impulso.foi img { animation: foi .22s ease-out; } @keyframes foi { 40% { transform: scale(.88) } }
 .lado:active { transform: scale(.94); }
 /* as estrelinhas enchem até a festa */
-.conta { position: fixed; left: 0; right: 0; top: calc(env(safe-area-inset-top) + 110px); pointer-events: none; display: flex; justify-content: center; align-items: center; gap: 1px; }
-.conta b { min-width: 44px; margin-right: 5px; padding: 1px 9px; border: var(--traco); border-radius: 10px; background: #7a4a2c; color: #fff; font: 400 20px 'Lilita One'; text-align: center; }
-.conta img { width: clamp(20px, 6.4vw, 27px); height: clamp(20px, 6.4vw, 27px); filter: grayscale(1) brightness(1.35); opacity: .55; transition: filter .2s, opacity .2s; }
-.conta .tem { filter: none; opacity: 1; animation: ganhou .4s cubic-bezier(.2,1.6,.4,1); } @keyframes ganhou { from { transform: scale(.3) rotate(-40deg) } }
-.conta.festa img { animation: ganhou .4s cubic-bezier(.2,1.6,.4,1) 2; }
+.estrelinhas { position: fixed; left: 0; right: 0; top: calc(env(safe-area-inset-top) + 110px); pointer-events: none; display: flex; justify-content: center; align-items: center; gap: 1px; }
+.estrelinhas b { min-width: 44px; margin-right: 5px; padding: 1px 9px; border: var(--traco); border-radius: 10px; background: #7a4a2c; color: #fff; font: 400 20px 'Lilita One'; text-align: center; }
+.estrelinhas img { width: clamp(20px, 6.4vw, 27px); height: clamp(20px, 6.4vw, 27px); filter: grayscale(1) brightness(1.35); opacity: .55; transition: filter .2s, opacity .2s; }
+.estrelinhas .tem { filter: none; opacity: 1; animation: ganhou .4s cubic-bezier(.2,1.6,.4,1); } @keyframes ganhou { from { transform: scale(.3) rotate(-40deg) } }
+.estrelinhas.festa img { animation: ganhou .4s cubic-bezier(.2,1.6,.4,1) 2; }
 .no-brinquedo #bandeja > * { animation: none; }
 [data-lugar=parque] #fala { top: calc(env(safe-area-inset-top) + 176px); }
 [data-lugar=parque].no-brinquedo #fala { top: calc(env(safe-area-inset-top) + 208px); }
 @media (max-height: 700px) { #b-impulso img, #b-impulso::before { width: 88px; height: 88px; } #b-impulso::before { top: 44px; margin: -44px; } .lado img, .lado i { width: 54px; height: 54px; } #bandeja.parque { padding-block: 4px 10px; gap: 6px 6px; } .turma button { width: 46px; height: 46px; } .brinq img { width: min(100%, 72px); } }
-@media (max-height: 600px) { #b-impulso img, #b-impulso::before { width: 76px; height: 76px; } #b-impulso::before { top: 38px; margin: -38px; } #b-impulso span { font-size: 18px; } .turma button { width: 44px; height: 44px; } [data-lugar=parque] #fala { top: calc(env(safe-area-inset-top) + 150px); } .conta { top: calc(env(safe-area-inset-top) + 98px); } [data-lugar=parque].no-brinquedo #fala { top: calc(env(safe-area-inset-top) + 180px); } }
-@media (prefers-reduced-motion: reduce) { .conta img, #b-impulso.foi img { animation: none !important; } }
+@media (max-height: 600px) { #b-impulso img, #b-impulso::before { width: 76px; height: 76px; } #b-impulso::before { top: 38px; margin: -38px; } #b-impulso span { font-size: 18px; } .turma button { width: 44px; height: 44px; } [data-lugar=parque] #fala { top: calc(env(safe-area-inset-top) + 150px); } .estrelinhas { top: calc(env(safe-area-inset-top) + 98px); } [data-lugar=parque].no-brinquedo #fala { top: calc(env(safe-area-inset-top) + 180px); } }
+@media (prefers-reduced-motion: reduce) { .estrelinhas img, #b-impulso.foi img { animation: none !important; } }

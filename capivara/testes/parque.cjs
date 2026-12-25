@@ -1,4 +1,4 @@
-// joga o parquinho: node testes/parque.cjs gangorra|balanco|escorregador|roda|amigos|sai|tela
+// joga o parquinho: node testes/parque.cjs gangorra|balanco|escorregador|roda|amigos|sai|escola|tela
 const {chromium}=require('playwright');(async()=>{const parte=process.argv[2]||'gangorra';let ruim=0;const ok=(n,v,x='')=>{if(!v)ruim++;console.log(parte,v?'ok ':'FALHOU',n,x)};
 const [w,h]=(process.env.TELA||'390x844').split('x').map(Number);
 const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});const p=await b.newPage({viewport:{width:w,height:h}});p.setDefaultTimeout(40000);
@@ -13,8 +13,8 @@ const anda=s=>p.evaluate(s=>window.anda(s),s);const est=()=>p.evaluate(()=>JSON.
 const entra=async()=>{await p.evaluate(()=>__capi.vai('parque'));await seca();await anda(1.6)};
 const sobe=async id=>{await clica(`[data-brinquedo=${id}]`);await p.waitForFunction(()=>__capi.parque().brincando);await seca();return p.evaluate(()=>window.anda(16,()=>__capi.parque().brincando?.ativo))};
 // toca sempre na hora boa, até contar n
-const brinca=(n,seg)=>p.evaluate(([n,seg])=>{const P=__capi.parque();let calma=0;return window.anda(seg,()=>{const g=P.brincando;if(calma--<0&&g.hora()>.85){document.querySelector('#b-impulso').click();calma=8}return +document.querySelector('.conta b').textContent>=n})},[n,seg]);
-const conta=()=>p.evaluate(()=>+document.querySelector('.conta b').textContent);
+const brinca=(n,seg)=>p.evaluate(([n,seg])=>{const P=__capi.parque();let calma=0;return window.anda(seg,()=>{const g=P.brincando;if(calma--<0&&g.hora()>.85){document.querySelector('#b-impulso').click();calma=8}return +document.querySelector('.estrelinhas b').textContent>=n})},[n,seg]);
+const conta=()=>p.evaluate(()=>+document.querySelector('.estrelinhas b').textContent);
 const maos=()=>p.evaluate(()=>Math.max(...__capi.parque().brincando.gente.flatMap(g=>[0,1].filter(i=>g.segura[i]>.99&&Math.abs(g.ergue[i].x)<.01).map(i=>g.folga(i)))));
 
 if(parte==='gangorra'){
@@ -34,6 +34,8 @@ if(parte==='balanco'){await entra();ok('subiu',await sobe('balanco'));ok('contou
 if(parte==='escorregador'||parte==='roda'){await entra();const a=await est();ok('subiu',await sobe(parte));const n=parte==='roda'?10:5;ok('contou '+n,await brinca(n,90),await conta());ok('ganhou moedas',(await est()).moedas===a.moedas+5);await clica('#b-desce');await anda(6);await seca();await anda(.5);ok('desceu',await p.locator('.brinq').count()===4)}
 if(parte==='amigos'){await p.evaluate(()=>__capi.chamaAmigos());await entra();const n=await p.locator('[data-amigo]').count();ok('escolhe entre os amigos',n>=3,n);await clica('[data-amigo=leao]');ok('leão escolhido',await p.locator('[data-amigo=leao].usa').count()===1);await sobe('gangorra');ok('o leão sentou',await p.evaluate(()=>{const P=__capi.parque();return P.brincando.gente[1].c.especie==='leao'&&__capi.amigos.filter(a=>a.raiz.visible).length===1}));
  await p.evaluate(()=>__capi.vai('quintal'));await seca();await anda(1);ok('no quintal os amigos voltam ao lugar e ao tamanho deles',await p.evaluate(()=>__capi.amigos.every(a=>a.raiz.visible&&Math.abs(a.raiz.rotation.x)<.01&&a.raiz.position.y<.05)))}
+// o parquinho não pode mexer nas outras telas: as frutas da aula de contar têm de aparecer dentro do cartão
+if(parte==='escola'){await p.evaluate(()=>__capi.vai('escola'));await seca();await anda(1);await clica('#b-conta');await p.waitForTimeout(700);const r=await p.evaluate(()=>{const c=document.querySelector('.cartao').getBoundingClientRect();return[...document.querySelectorAll('.cartao .conta img')].map(i=>{const b=i.getBoundingClientRect(),s=getComputedStyle(i);return b.width>40&&b.top>=c.top&&b.bottom<=c.bottom&&+s.opacity===1&&s.filter==='none'})});ok('frutas da aula de contar aparecem',r.length>0&&r.every(Boolean),JSON.stringify(r))}
 if(parte==='sai'){await entra();await sobe('gangorra');await brinca(2,20);await p.evaluate(()=>__capi.vai('cozinha'));await seca();await anda(1.5);ok('sair pelo menu no meio da brincadeira',await onde()==='cozinha'&&!(await p.evaluate(()=>__capi.mexe.ocupado||document.body.classList.contains('no-brinquedo')||Math.abs(__capi.capi.raiz.rotation.x)>.01)));
  await entra();ok('de volta, botões no lugar',await p.locator('.brinq').count()===4);await sobe('gangorra');ok('botão voltar desce do brinquedo',await p.evaluate(()=>__voltar()));await anda(5);ok('e fica no parquinho',await onde()==='parque'&&await p.locator('.brinq').count()===4);ok('voltar de novo vai para a cidade',await p.evaluate(()=>__voltar()));await seca();ok('na cidade',await onde()==='vila');
  // outra criança convidada no celular dela: a brincadeira do outro time mexe nos mesmos brinquedos
