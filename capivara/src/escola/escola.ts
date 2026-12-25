@@ -1,4 +1,5 @@
 /** A escola: uma aula tem cinco acertos. O que ela errou volta mais adiante, e a dificuldade se ajusta sozinha. */
+import { seguro } from '../texto';
 import type { Capivara } from '../capivara';
 import type { Estado } from '../dados';
 import { DEGRAUS, responde, saber, type Materia } from '../esperto';
@@ -12,7 +13,6 @@ export interface Sala {
   cartao(html: string, classe?: string): HTMLElement; fim(titulo: string, moedas: number, foto: string, denovo: () => void): void; ganhou(o: string, xp: number, moedas: number): number;
 }
 const um = <T>(l: readonly T[]) => l[Math.floor(Math.random() * l.length)];
-const seguro = (s: string) => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 const ACERTOS = 5;
 
 export function escola(m: Sala) {

@@ -1,3 +1,4 @@
+import { seguro } from './texto';
 import * as THREE from 'three';
 import './loja.css';
 import type { Capivara } from './capivara';
@@ -141,7 +142,7 @@ export class Loja {
     j.querySelectorAll<HTMLElement>('[data-aba]').forEach((b) => b.classList.toggle('ativo', b.dataset.aba === this.aba));
     j.querySelectorAll<HTMLElement>('[data-filtro]').forEach((b) => b.classList.toggle('ativo', b.dataset.filtro === this.filtro));
     const v = j.querySelector<HTMLElement>('.vitrine')!; const l = this.lista(); const { e } = this.m; const n = nivel(e.xp);
-    v.innerHTML = l.length ? l.map((r) => `<button data-roupa="${r.id}" aria-label="${r.nome}"><img alt=""><span></span></button>`).join('') : '<p>Aqui ficam as roupinhas que eu já tenho.</p>';
+    v.innerHTML = l.length ? l.map((r) => `<button data-roupa="${r.id}" aria-label="${seguro(r.nome)}"><img alt=""><span></span></button>`).join('') : '<p>Aqui ficam as roupinhas que eu já tenho.</p>';
     v.scrollTop = 0;
     v.querySelectorAll<HTMLElement>('[data-roupa]').forEach((b, i) => { const r = l[i]; foto(b.querySelector('img')!, r); b.classList.toggle('preso', r.nivel > n && !this.tem(r)); b.onclick = () => this.toca(r); });
     this.marca();
