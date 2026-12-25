@@ -2,6 +2,7 @@
 import './jornada.css';
 import { querMexer } from './academia/energia';
 import { BRINQUEDOS } from './shopping/brinquedos';
+import { MISSAO, presenteNivel } from './dinheiro';
 import { AMIGOS, FASES, VEICULOS, VERSICULOS, nivel, type Estado } from './dados';
 
 export interface Missao { id: string; nome: string; quantas: number; foto: string; conta: RegExp; desde?: number }
@@ -59,7 +60,7 @@ export interface MesaJornada { e: Estado; foto(id: string): string; fotos: Recor
 export function telaMissoes({ e, foto, fotos, moeda }: MesaJornada): string {
   const l = deHoje(e), n = e.estrelas, alvo = TROFEUS.find((t) => t > n), de = [0, ...TROFEUS].filter((t) => t <= n).pop()!;
   return `<div class="jornada"><div class="missoes">${l.map((m) => { const v = Math.min(m.quantas, vistos(e, m)), ok = feita(e, m), ja = pegou(e, m);
-    return `<div class="${ja ? 'ja' : ok ? 'ok' : ''}"><img src="${fotos[m.foto] ?? foto(m.foto)}" alt=""><span><strong>${m.nome}</strong>${m.quantas > 1 ? `<i><u style="width:${(v / m.quantas) * 100}%"></u></i>` : ''}</span>${ja ? '<b class="feito" aria-label="Feita">✓</b>' : ok ? `<button class="acao verde" data-pega="${m.id}"><span>Pegar</span></button>` : `<em>${moeda}12</em>`}</div>`; }).join('')}</div>
+    return `<div class="${ja ? 'ja' : ok ? 'ok' : ''}"><img src="${fotos[m.foto] ?? foto(m.foto)}" alt=""><span><strong>${m.nome}</strong>${m.quantas > 1 ? `<i><u style="width:${(v / m.quantas) * 100}%"></u></i>` : ''}</span>${ja ? '<b class="feito" aria-label="Feita">✓</b>' : ok ? `<button class="acao verde" data-pega="${m.id}"><span>Pegar</span></button>` : `<em>${moeda}${MISSAO}</em>`}</div>`; }).join('')}</div>
     <div class="estrelas"><b>★ ${n}</b><i><u style="width:${alvo ? Math.max(4, ((n - de) / (alvo - de)) * 100) : 100}%"></u></i><b>${alvo ? `★ ${alvo}` : ''}</b></div>
     <p>${l.every((m) => pegou(e, m)) ? 'Tudo feito! Amanhã tem missão nova.' : alvo ? `Cada missão vale uma estrela. Com ${alvo} estrelas tem presente!` : 'Você pegou todos os presentes de estrela!'}</p></div>`;
 }
@@ -74,15 +75,15 @@ export function telaMapa({ e, fotos, retratoFase, roupas, jogos }: MesaJornada):
     const f = FASES.findIndex((x) => x.nivel === n);
     if (f > 0) chega.push([retratoFase(f), FASES[f][e.sexo]]);
     for (const a of AMIGOS) if (a.nivel === n) chega.push([`./amigos/${a.id}.webp`, a.nome]);
+    for (const q of jogos?.(n) ?? []) chega.push([q.foto, q.nome]);
     for (const b of BRINQUEDOS) if (b.nivel === n) chega.push([fotos[`br_${b.id}`] ?? fotos.s_brinquedo ?? '', b.nome]);
     for (const v of VEICULOS) if (v.nivel === n) chega.push([fotos[`v_${v.id}`] ?? '', v.nome]);
-    for (const q of jogos?.(n) ?? []) chega.push([q.foto, q.nome]);
     const r = roupas(n);
     if (r.length && (chega.length || r.length > 3)) chega.push([r.find((x) => x.foto)?.foto ?? '', r.length > 1 ? `${r.length} roupas` : r[0].nome]);
     else for (const x of r) chega.push([x.foto ?? '', x.nome]);
     const x = lado(n), m = y + ALTO / 2 - 6;
     risco += `${n === 1 ? 'M' : 'L'}${x} ${m}`;
-    html += `<div class="passo ${n < eu ? 'foi' : n === eu ? 'aqui' : 'vem'}" style="top:${y}px;--x:${x}px"><b>${n}</b><span>${chega.slice(0, 3).map(([i, t]) => `<i>${i.startsWith('peca:') ? `<img data-peca="${i.slice(5)}" alt="">` : i ? `<img src="${i}" alt="" loading="lazy">` : ''}<small>${t}</small></i>`).join('') || `<i class="so"><small>${n === 1 ? 'Começo da jornada' : `+ ${20 + n * 5} moedas`}</small></i>`}</span></div>`;
+    html += `<div class="passo ${n < eu ? 'foi' : n === eu ? 'aqui' : 'vem'}" style="top:${y}px;--x:${x}px"><b>${n}</b><span>${chega.slice(0, 3).map(([i, t]) => `<i>${i.startsWith('peca:') ? `<img data-peca="${i.slice(5)}" alt="">` : i ? `<img src="${i}" alt="" loading="lazy">` : ''}<small>${t}</small></i>`).join('') || `<i class="so"><small>${n === 1 ? 'Começo da jornada' : `+ ${presenteNivel(n)} moedas`}</small></i>`}</span></div>`;
     y += ALTO;
     if (n % 5 === 0 && LUZ[n / 5 - 1]) { const [t, ref] = LUZ[n / 5 - 1]; html += `<blockquote class="${n < eu ? '' : 'vem'}" style="top:${y}px">${n < eu ? `${t} <cite>${ref}</cite>` : 'Um versículo espera aqui'}</blockquote>`; y += 72; }
   }

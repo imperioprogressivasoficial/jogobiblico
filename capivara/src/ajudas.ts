@@ -4,6 +4,7 @@
  */
 import * as THREE from 'three';
 import type { Capivara } from './capivara';
+import { paga } from './dinheiro';
 import { corrida } from './historias/corrida';
 import { jumento } from './historias/jumento';
 import { leao } from './historias/leao';
@@ -77,8 +78,8 @@ export function ajudas(m: Mesa) {
     if (e.hoje.dia !== dia) e.hoje = { dia, feitos: [] };
     const denovo = !nova && !e.hoje.feitos.includes(`ajuda_${h.id}`);
     if (!e.hoje.feitos.includes(`ajuda_${h.id}`)) e.hoje.feitos.push(`ajuda_${h.id}`);
-    const moedas = nova ? 30 : denovo ? 8 : 0;
-    m.premio(nova ? 14 : 3, moedas); // já é dela, mesmo que feche o jogo neste cartão
+    const moedas = nova ? paga(e, 'amigonovo') : denovo ? paga(e, `ajuda_${h.id}`) : 0;
+    m.premio(nova ? 14 : 3, moedas, 'amigo'); // já é dela, mesmo que feche o jogo neste cartão
     m.salva();
     som.festa();
     void m.fala(h.fala, 'capi', true);

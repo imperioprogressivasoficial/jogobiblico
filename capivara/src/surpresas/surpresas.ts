@@ -5,6 +5,7 @@
  */
 import * as THREE from 'three';
 import type { Lugar } from '../cenarios';
+import { paga } from '../dinheiro';
 import { solta3D } from '../festas/obra';
 import { belem as belemPeca, faz, pao, peixe, pomba } from '../fe/pecas';
 import { PIO, filhote, macio } from '../fe/teatro';
@@ -51,12 +52,12 @@ export function surpresas(m: MesaS) {
   const conta = (n: number, seg = 2.6) => { let q = 0, antes = -9; return () => { q = relogio - antes < seg ? q + 1 : 1; antes = relogio; if (q < n) return false; q = 0; return true; }; };
   const brilha = (p: THREE.Vector3, n = 8, abre = 1.2) => { for (let i = 0; i < n; i++) m.solta('brilho', p.clone().add(v3(sorte(0.3), sorte(0.3), 0.1)), 0.04 + Math.random() * 0.04, v3(sorte(abre), 0.5 + Math.random() * 0.8, 0.3), 1.1, 1.2); };
   const notas = (l: number[], cada = 0.16) => { l.forEach((f, i) => { void leva(i * cada + 0.01).then(() => som.sino(f)); }); };
-  /** Achou! Na primeira vez ganha a figurinha e cinco moedas. */
+  /** Achou! Na primeira vez ganha a figurinha e umas moedas. */
   function achou(id: string, p: THREE.Vector3): void {
     const f = FICHAS.find((x) => x.id === id)!;
     if (e.surpresas.includes(id)) return;
     e.surpresas.push(id);
-    m.premio(2, 5);
+    m.premio(2, paga(e, 'surpresa'), 'surpresa');
     som.festa();
     m.surpresa(p, `s_${id}`, f.nome);
     if (!capi.ocupada) capi.agir('comemora');

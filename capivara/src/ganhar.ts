@@ -1,0 +1,157 @@
+/** "Ganhar moedas": o que fazer para ganhar, quanto vale, o cofrinho com o que a criança quer comprar e o baú do dia. */
+import './ganhar.css';
+import { foto as fotoRoupa } from './foto';
+import { achaRoupa, daParte } from './catalogo';
+import { VEICULOS, nivel, type Estado, type Parte } from './dados';
+import { BAUS, GRUPOS, abreBau, bauPronto, familia, fez, gruposFeitos, quanto, type Grupo } from './dinheiro';
+import { I } from './icones';
+import type { Lugar } from './cenarios';
+import { BRINQUEDOS } from './shopping/brinquedos';
+import type { Som } from './som';
+
+/** Para onde o botão leva: o lugar, o que mostrar lá (`toca`) e se já abre direto (`ja`). */
+export interface Rumo { lugar?: Lugar; toca?: string; ja?: boolean }
+interface Atividade extends Rumo { id: string; nome: string; foto: string; /** Só rende uma vez por dia. */ uma?: boolean; /** Aparece quando… */ tem?(e: Estado): boolean }
+const arte = (id: string) => `./arte/i/${id}.webp`;
+const maior = (e: Estado) => e.idade > 0;
+/** `id` é o motivo da tabela de dinheiro.ts. */
+const LISTA: Record<Grupo, Atividade[]> = {
+  cuidar: [
+    { id: 'limpou', nome: 'Tomar banho', foto: arte('banho'), lugar: 'banho', toca: '[data-ferramenta=esponja]' },
+    { id: 'escovou', nome: 'Escovar os dentes', foto: arte('escova'), lugar: 'banho', toca: '#b-escovar', ja: true, uma: true },
+    { id: 'pet', nome: 'Cuidar do filhotinho', foto: '', toca: '#b-pet', lugar: 'cozinha', ja: true, uma: true, tem: (e) => !!e.mascote.lista.length },
+    { id: 'dormiu', nome: 'Dormir', foto: arte('sono'), lugar: 'quarto', toca: '#b-dormir' },
+    { id: 'maquiou', nome: 'Fazer pintura', foto: arte('m_borboleta'), lugar: 'quarto', toca: '#b-maquia', ja: true, uma: true },
+  ],
+  escola: [
+    { id: 'conta', nome: 'Aula de números', foto: '123', lugar: 'escola', toca: '#b-conta', ja: true, uma: true },
+    { id: 'letra', nome: 'Aula de letras', foto: 'ABC', lugar: 'escola', toca: '#b-letra', ja: true, uma: true },
+    { id: 'hora', nome: 'Ver as horas', foto: 'hora', lugar: 'escola', toca: '#b-hora', ja: true, uma: true, tem: maior },
+    { id: 'troco', nome: 'Contar moedas', foto: './arte/moeda.webp', lugar: 'escola', toca: '#b-troco', ja: true, uma: true, tem: maior },
+    { id: 'atelie', nome: 'Criar uma roupa', foto: '*p_tesoura', lugar: 'atelie', toca: '#b-criar', ja: true, uma: true },
+  ],
+  ajudar: [
+    { id: 'amigo', nome: 'Ajudar um amigo', foto: arte('dividir'), lugar: 'quintal', toca: '#b-album', ja: true },
+    { id: 'mercado', nome: 'Fazer as compras', foto: '*p_cesta', lugar: 'mercado', toca: '#b-compras', ja: true },
+    { id: 'povo', nome: 'Falar com o povo', foto: arte('conversar'), lugar: 'vila' },
+    { id: 'dupla', nome: 'Brincar em dupla', foto: arte('abraco'), lugar: 'quintal', toca: '#b-dupla', ja: true, uma: true },
+  ],
+  brincar: [
+    { id: 'jogo', nome: 'Joguinhos', foto: './jogos/jogar.webp', lugar: 'quintal', toca: '#b-jogar', ja: true },
+    { id: 'brinquedo', nome: 'Caixa de brinquedos', foto: './brinquedos/caixa.webp', lugar: 'quarto', toca: '#b-brinquedos', ja: true },
+    { id: 'parque', nome: 'Parquinho', foto: '*q_gangorra', lugar: 'parque' },
+    { id: 'praia', nome: 'Praia', foto: '*q_castelo', lugar: 'praia' },
+    { id: 'academia', nome: 'Academia', foto: '*a_bici', lugar: 'academia' },
+    { id: 'sorvete', nome: 'Montar sorvete', foto: '*s_sorvete', lugar: 'shopping', toca: '[data-loja=sorvete]', ja: true, uma: true },
+  ],
+  fe: [
+    { id: 'orou', nome: 'Orar', foto: arte('orar'), lugar: 'quarto', toca: '#b-orar', ja: true, uma: true },
+    { id: 'historia', nome: 'Ouvir uma história', foto: './fe/biblia.webp', lugar: 'igreja', toca: '#b-historia', ja: true },
+    { id: 'musica', nome: 'Cantar na igreja', foto: arte('cantar'), lugar: 'igreja', toca: '#b-canta', ja: true, uma: true },
+    { id: 'gratidao', nome: 'Agradecer', foto: arte('m_brilho'), lugar: 'igreja', toca: '#b-grato', ja: true, uma: true },
+  ],
+};
+/** O que aparece no selinho da moeda para o que não tem cartão. */
+const OUTROS: Record<string, [string, string]> = {
+  missao: ['Missão', arte('m_estrela')], amigonovo: ['Amigo novo', arte('abraco')], emocao: ['Carinho', arte('alegria')], casa: ['Casinha', arte('vila')], leu: ['Leitura', './fe/biblia.webp'], conselho: ['Boa escolha', arte('m_estrela')],
+  surpresa: ['Surpresa', arte('m_brilho')], oracao: ['Oração', arte('orar')], versos: ['Versículo', './fe/biblia.webp'], colheita: ['Colheita', './fe/arvore.webp'], festa: ['Presente', './fotos/r_festa_natal.webp'], bau: ['Baú do dia', './fotos/d_bau2.webp'],
+};
+const CURTO: Record<string, string> = { limpou: 'Banho', escovou: 'Dentes', pet: 'Filhotinho', dormiu: 'Soninho', maquiou: 'Pintura', atelie: 'Costura', amigo: 'Ajuda', mercado: 'Compras', povo: 'Conversa', dupla: 'Dupla', jogo: 'Joguinho', brinquedo: 'Brinquedo', parque: 'Parquinho', sorvete: 'Sorvete', orou: 'Oração', historia: 'História', musica: 'Canto', gratidao: 'Gratidão', aula: 'Aula' };
+const ABA: Record<Grupo, string> = { cuidar: arte('alegria'), escola: './fotos/d_escola.webp', ajudar: arte('abraco'), brincar: arte('quintal'), fe: arte('orar') };
+
+export interface Banca {
+  e: Estado; som: Som; fotos: Record<string, string>; relogio: string;
+  fala(id: string): void; aviso(t: string): void; fecha(): void; salva(): void; leva(r: Rumo): void; ganha(moedas: number): void; loja(parte: Parte): void;
+}
+
+/** O que dá para querer: carros, brinquedos do shopping e roupas. `meta` guarda "v:bicicleta", "b:bola" ou "r:camiseta_c0". */
+interface Sonho { chave: string; nome: string; preco: number; nivel: number; foto: string; onde: Rumo; parte?: Parte }
+function sonho(m: Pick<Banca, 'fotos'>, chave: string): Sonho | null {
+  const [t, id] = [chave[0], chave.slice(2)];
+  if (t === 'v') { const v = VEICULOS.find((x) => x.id === id); return v ? { chave, ...v, foto: m.fotos[`v_${id}`] ?? '', onde: { lugar: 'vila', toca: '#b-garagem', ja: true } } : null; }
+  if (t === 'b') { const b = BRINQUEDOS.find((x) => x.id === id); return b ? { chave, nome: b.nome, preco: b.preco, nivel: b.nivel, foto: m.fotos[`br_${id}`] ?? '', onde: { lugar: 'shopping', toca: '[data-loja=brinquedo]', ja: true } } : null; }
+  if (t === 'r') { const r = achaRoupa(id); return r?.preco ? { chave, nome: r.nome, preco: r.preco, nivel: r.nivel, foto: `peca:${id}`, onde: {}, parte: r.parte } : null; }
+  return null;
+}
+const dela = (e: Estado, chave: string) => (chave[0] === 'v' ? e.garagem : chave[0] === 'b' ? e.brinquedos : e.tem).includes(chave.slice(2));
+/** O que ela está juntando moeda para comprar (nada, se já comprou ou se ainda não escolheu). */
+export const meta = (m: Pick<Banca, 'e' | 'fotos'>): Sonho | null => (m.e.meta && !dela(m.e, m.e.meta) ? sonho(m, m.e.meta) : null);
+function sonhos(m: Banca): Sonho[] {
+  const { e } = m, eu = nivel(e.xp), l: string[] = [];
+  l.push(...VEICULOS.filter((v) => !e.garagem.includes(v.id)).slice(0, 3).map((v) => `v:${v.id}`));
+  l.push(...BRINQUEDOS.filter((b) => !e.brinquedos.includes(b.id) && b.nivel <= eu + 1).slice(0, 3).map((b) => `b:${b.id}`));
+  // uma roupa de cada parte: a mais bonita que ela já pode vestir e ainda não tem
+  for (const p of ['corpo', 'cabeca', 'costas'] as Parte[]) { const r = daParte(p).filter((x) => x.preco > 0 && (x.para === 'todos' || x.para === e.sexo) && x.nivel <= eu && !e.tem.includes(x.id) && !x.festa && x.forma !== 'criada').sort((a, b) => b.preco - a.preco)[0]; if (r) l.push(`r:${r.id}`); }
+  return l.map((x) => sonho(m, x)).filter((x): x is Sonho => !!x);
+}
+const imagem = (f: string) => (f.startsWith('peca:') ? `<img data-peca="${f.slice(5)}" alt="">` : `<img src="${f}" alt="">`);
+const veste = (j: HTMLElement) => j.querySelectorAll<HTMLImageElement>('[data-peca]').forEach((i) => fotoRoupa(i, achaRoupa(i.dataset.peca!)!));
+
+export function telaGanhar(m: Banca, aba?: Grupo): void {
+  const { e } = m, feitos = gruposFeitos(e);
+  const grupo = aba ?? GRUPOS.find((g) => !feitos.includes(g.id))?.id ?? 'cuidar';
+  const j = document.querySelector<HTMLElement>('#janela')!;
+  const figura = (a: Atividade): string => {
+    if (a.id === 'pet') return `<img src="./bichos/${e.mascote.lista[e.mascote.com]?.tipo ?? 'gatinho'}.webp" alt="">`;
+    if (/^(123|ABC)$/.test(a.foto)) return `<b class="lousa">${a.foto}</b>`;
+    return a.foto === 'hora' ? m.relogio : `<img src="${a.foto[0] === '*' ? m.fotos[a.foto.slice(1)] ?? '' : a.foto}" alt="">`;
+  };
+  const alvo = meta(m), falta = alvo ? alvo.preco - e.moedas : 0, espera = alvo && nivel(e.xp) < alvo.nivel;
+  const cofre = alvo
+    ? `<button class="cofre" id="b-meta" aria-label="Trocar o que eu quero comprar">${imagem(alvo.foto)}<span><strong>${alvo.nome}</strong><i><u style="width:${Math.max(4, Math.min(100, (e.moedas / alvo.preco) * 100))}%"></u></i><em>${falta > 0 ? `Faltam ${I.moeda}<b>${falta}</b>` : espera ? `No nível ${alvo.nivel} já pode!` : 'Já dá para comprar!'}</em></span></button>${falta <= 0 && !espera ? '<button class="acao verde" id="b-comprar"><span>Comprar</span></button>' : ''}`
+    : `<button class="cofre vazio" id="b-meta"><img src="${m.fotos.d_cofre ?? ''}" alt=""><span><strong>O que você quer comprar?</strong><em>Toque e escolha</em></span></button>`;
+  const lista = LISTA[grupo].filter((a) => !a.tem || a.tem(e)).map((a) => { const ja = fez(e, a.id), q = a.uma && ja ? 0 : quanto(e, a.id); return { a, ja, q }; });
+  lista.sort((x, y) => Number(x.ja) - Number(y.ja));
+  const n = feitos.length, pronto = bauPronto(e), abertos = BAUS.filter((_, i) => e.hoje.feitos.includes(`bau_${i}`)).length, vem = BAUS[pronto >= 0 ? pronto : abertos];
+  j.className = 'on';
+  j.innerHTML = `<div class="cartao ganhar"><button class="redondo fechar" aria-label="Fechar">${I.fechar}</button><h2>Ganhar moedas</h2>
+    <div class="topo">${cofre}</div>
+    <div class="abas desenho" role="tablist">${GRUPOS.map((g) => `<button role="tab" data-aba="${g.id}" aria-label="${g.nome}" aria-selected="${g.id === grupo}"${feitos.includes(g.id) ? ' class="feita"' : ''}><img src="${ABA[g.id]}" alt=""><small>${g.nome}</small></button>`).join('')}</div>
+    <div class="fazer">${lista.map(({ a, ja, q }) => `<button data-faz="${a.id}" class="${ja ? 'ja' : ''}">${figura(a)}<strong>${a.nome}</strong>${ja ? `<b class="feito" aria-label="Feito">${I.certo}</b>` : ''}${q ? `<em>${I.moeda}${q}</em>` : ''}<span class="vai">Ir</span></button>`).join('')}</div>
+    ${vem ? `<div class="bau${pronto >= 0 ? ' pronto' : ''}"><img src="${m.fotos.d_bau ?? ''}" alt=""><span><strong>Baú do dia</strong><i>${Array.from({ length: vem[0] }, (_, i) => `<u class="${i < n ? 'tem' : ''}"></u>`).join('')}</i></span>${pronto >= 0 ? '<button class="acao verde" id="b-bau"><span>Abrir</span></button>' : `<em>${I.moeda}${vem[1]}</em>`}</div>` : `<div class="bau"><img src="${m.fotos.d_bau2 ?? ''}" alt=""><span><strong>Você fez de tudo hoje!</strong></span></div>`}</div>`;
+  veste(j);
+  const clica = (q: string, f: (b: HTMLElement) => void) => j.querySelectorAll<HTMLElement>(q).forEach((b) => { b.onclick = () => { m.som.toque(); f(b); }; });
+  clica('.fechar', m.fecha);
+  clica('[data-aba]', (b) => { const g = b.dataset.aba as Grupo; telaGanhar(m, g); m.fala(`g_${g}`); });
+  clica('[data-faz]', (b) => { const a = LISTA[grupo].find((x) => x.id === b.dataset.faz)!; m.fecha(); m.leva(a); });
+  clica('#b-meta', () => escolhe(m, grupo));
+  clica('#b-comprar', () => { m.fecha(); if (alvo!.parte) m.loja(alvo!.parte); else m.leva(alvo!.onde); });
+  clica('#b-bau', () => {
+    const q = abreBau(e);
+    if (!q) return;
+    m.som.festa();
+    const i = j.querySelector<HTMLImageElement>('.bau img')!;
+    i.src = m.fotos.d_bau2 ?? '';
+    j.querySelector('#b-bau')!.remove();
+    void i.animate([{ transform: 'none' }, { transform: 'translateY(-12px) scale(1.24) rotate(-4deg)', offset: 0.35 }, { transform: 'translateY(0) scale(1.08) rotate(2deg)', offset: 0.7 }, { transform: 'none' }], { duration: 700, easing: 'ease-in-out' });
+    m.ganha(q);
+    setTimeout(() => { if (j.querySelector('.ganhar')) telaGanhar(m, grupo); }, 1500);
+  });
+}
+
+/** A vitrine do cofrinho: escolher o que juntar. */
+function escolhe(m: Banca, volta: Grupo): void {
+  const { e } = m, j = document.querySelector<HTMLElement>('#janela')!;
+  j.innerHTML = `<div class="cartao ganhar"><button class="redondo fechar" aria-label="Voltar">${I.volta}</button><h2>Quero comprar</h2><div class="grade sonhos">${sonhos(m).map((s) => `<button data-sonho="${s.chave}" class="${s.chave === e.meta ? 'usa' : ''}">${imagem(s.foto)}<strong>${s.nome}</strong><span>${I.moeda}${s.preco}</span></button>`).join('')}</div></div>`;
+  veste(j);
+  j.querySelector<HTMLElement>('.fechar')!.onclick = () => { m.som.toque(); telaGanhar(m, volta); };
+  j.querySelectorAll<HTMLElement>('[data-sonho]').forEach((b) => { b.onclick = () => { e.meta = b.dataset.sonho!; m.som.brilho(); m.salva(); telaGanhar(m, volta); m.fala('g_meta'); }; });
+}
+
+let some = 0;
+/** O selinho embaixo do contador: de onde veio a moeda. */
+export function porque(motivo: string, moedas: number): void {
+  const f = familia(motivo), a = Object.values(LISTA).flat().find((x) => x.id === motivo || x.id === f);
+  const [nome, img] = OUTROS[f] ?? [CURTO[f] ?? a?.nome ?? '', a?.foto ?? ''];
+  const caixa = document.querySelector<HTMLElement>('.moedas');
+  if (!nome || !caixa?.offsetParent) return;
+  document.querySelector('#porque')?.remove();
+  const s = document.createElement('div');
+  s.id = 'porque';
+  s.innerHTML = `${/^[.]/.test(img) ? `<img src="${img}" alt="">` : img[0] === '*' ? `<img src="./fotos/${img.slice(1)}.webp" alt="">` : ''}<span>${nome}</span><b>+${moedas}</b>`;
+  const r = caixa.getBoundingClientRect();
+  s.style.cssText = `top:${r.bottom + 7}px;right:${Math.max(8, innerWidth - r.right - 60)}px`;
+  document.body.append(s);
+  clearTimeout(some);
+  some = window.setTimeout(() => { s.classList.add('some'); setTimeout(() => s.remove(), 350); }, 2600);
+}

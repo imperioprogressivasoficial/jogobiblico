@@ -15,7 +15,7 @@ const TAM: Record<Voz, number> = { capi: 0.8, ovelha: 0.52, ovelha2: 0.52, coelh
 export interface Mesa {
   e: Estado; som: Som; capi: Capivara; cena: THREE.Scene; cam: THREE.PerspectiveCamera; sol: THREE.DirectionalLight; amigos: Capivara[]; turma: Map<string, Capivara>; fotos: Record<string, string>;
   medida: { l: number; a: number }; fala(id: string, quem: string, semBalao?: boolean): Promise<number>; solta(tipo: 'coracao' | 'brilho' | 'agua' | 'migalha', p: THREE.Vector3, tam: number, v: THREE.Vector3, vida: number, peso?: number): void;
-  premio(xp: number, moedas?: number): void; alegra(q: number): void; coracoes(n: number): void; aviso(t: string): void; olhaDe(p: THREE.Vector3, a: THREE.Vector3, seg?: number): void;
+  premio(xp: number, moedas?: number, motivo?: string): void; alegra(q: number): void; coracoes(n: number): void; aviso(t: string): void; olhaDe(p: THREE.Vector3, a: THREE.Vector3, seg?: number): void;
   esconde(ceu: number): void; vai(): void; onde(): string; livre(): boolean; cortina(troca: () => unknown, espera?: number): void; salva(): void; fechaJanela(): void; pinta(): void; leve(): boolean; pelo(): number; volta(seg?: number): void; arte(id: string): string; ocupa(sim: boolean): void;
 }
 export const $ = <T extends HTMLElement>(q: string) => document.querySelector<T>(q)!;

@@ -4,7 +4,8 @@ import { economia } from '../festas/obra';
 import { descarrega } from '../leve/aos-poucos';
 import type { Capivara } from '../capivara';
 import type { Estado } from '../dados';
-import { maisUmaPartida, nivel as nivelDe, sobeCom } from '../dados';
+import { nivel as nivelDe, sobeCom } from '../dados';
+import { paga } from '../dinheiro';
 import { faixaDe } from '../esperto';
 import { viu } from '../jornada';
 import { I } from '../icones';
@@ -14,12 +15,10 @@ import { CEU, terreiro } from './terreiro';
 
 export type Nivel = 0 | 1 | 2;
 export const FASES_POR_NIVEL = 12;
-/** Partidas por dia que valem o prêmio inteiro; daí em diante, uma moedinha. */
-const CHEIAS = 7;
 /** O que o jogo grande empresta para os pequenos. */
 export interface Mesa {
   e: Estado; som: Som; capi: Capivara; turma: Map<string, Capivara>; cena: THREE.Scene; cam: THREE.PerspectiveCamera; sol: THREE.DirectionalLight; fotos: Record<string, string>; /** Figura da família de ícones (public/arte/i). */ arte(id: string): string; medida: { l: number; a: number };
-  fala(id: string, quem?: string): Promise<number>; premio(xp: number, moedas?: number): void; alegra(q: number): void; aviso(t: string): void; coracoes(n: number): void; brilhos(n: number): void;
+  fala(id: string, quem?: string): Promise<number>; premio(xp: number, moedas?: number, motivo?: string): void; alegra(q: number): void; aviso(t: string): void; coracoes(n: number): void; brilhos(n: number): void;
   solta(tipo: 'migalha' | 'brilho' | 'coracao' | 'agua' | 'espuma', p: THREE.Vector3, tam: number, v: THREE.Vector3, vida: number, peso?: number): void;
   olhaDe(p: THREE.Vector3, a: THREE.Vector3, seg?: number): void; cortina(troca: () => unknown): void; enquadra(): void; salva(): void; fechaJanela(): void;
   /** Liga o joguinho no laço do jogo (ou desliga). */
@@ -243,8 +242,8 @@ export function joguinhos(m: Mesa, lista: Jogo[]) {
     if (x.id === 'laranjas') e.recorde = Math.max(e.recorde, pontos);
     viu(e, 'jogou'); // conta para a missão do dia
     gasta(1);
-    // 2, mais as estrelas, mais a dificuldade (1 a 3); cada estrela nova desta fase vale mais uma, só na primeira vez
-    const moedas = maisUmaPartida(e) > CHEIAS ? 1 : 3 + quantas + n + Math.max(0, quantas - antes);
+    // 2, mais as estrelas, mais a dificuldade (0 a 2), e mais uma se teve estrela nova; o mesmo jogo muitas vezes no dia rende menos (dinheiro.ts)
+    const moedas = paga(e, `jogo_${x.id}`, 2 + quantas + n + (quantas > antes ? 1 : 0));
     const xp = Math.round(1 + quantas * 2 + n * 1.5);
     const subiu = sobeCom(e, xp);
     // a próxima fase; no fim das doze, a primeira da dificuldade seguinte
@@ -252,11 +251,11 @@ export function joguinhos(m: Mesa, lista: Jogo[]) {
     const j = $('#janela');
     j.className = 'on brincar';
     j.innerHTML = `<div class="cartao fim"><h2>${recorde && antes ? 'Novo recorde!' : quantas === 3 ? 'Perfeito!' : 'Muito bem!'}</h2><div class="ganhou">${estrelas(quantas)}</div>
-      <div class="placa"><div><img src="${icone(x)}" alt=""><b>${pontos}</b></div><div>${I.moeda}<b>+${moedas}</b></div></div><p class="recorde"><img src="${m.arte('nivel')}" alt="">Recorde: ${f.r[n]}</p>
+      <div class="placa"><div><img src="${icone(x)}" alt=""><b>${pontos}</b></div>${moedas ? `<div>${I.moeda}<b>+${moedas}</b></div>` : ''}</div><p class="recorde"><img src="${m.arte('nivel')}" alt="">Recorde: ${f.r[n]}</p>
       ${subiu ? '<button class="acao verde" id="b-chega"><span>Continuar</span></button>' : `${prox ? `<button class="acao verde" id="b-prox"><img src="${m.arte('m_estrela')}" alt=""><span>${prox[1] ? 'Próxima fase' : `Agora no ${NIVEIS[prox[0]].nome.toLowerCase()}`}</span></button>` : ''}<div class="passos"><button class="acao ${prox ? 'ouro' : 'verde'}" id="b-denovo"><img src="${m.arte('alegria')}" alt=""><span>De novo</span></button><button class="acao azul" id="b-chega"><img src="${m.arte('quintal')}" alt=""><span>Voltar</span></button></div>`}</div>`;
     for (let i = 0; i < quantas; i++) setTimeout(() => { if (palco === p) { som.sino([659, 784, 1047][i]); } }, 380 + i * 330);
     // o prêmio cai logo, mesmo que a criança feche o jogo nesta tela; se subiu de nível, a festa vem depois do Continuar
-    setTimeout(() => { if (recorde && antes && palco === p) som.fimDeJogo(true); m.premio(xp, moedas); m.salva(); }, subiu ? 0 : 380 + quantas * 330);
+    setTimeout(() => { if (recorde && antes && palco === p) som.fimDeJogo(true); m.premio(xp, moedas, `jogo_${x.id}`); m.salva(); }, subiu ? 0 : 380 + quantas * 330);
     m.salva();
     if (subiu) { $('#b-chega').onclick = () => { som.toque(); m.cortina(() => { desmonta(); m.fechaJanela(); }); }; return; }
     void m.fala(recorde && antes ? 'recorde' : 'fim');

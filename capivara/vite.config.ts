@@ -45,5 +45,8 @@ const aperta: Plugin = {
 };
 /** Marca das vozes: muda quando alguma é regravada, para o celular não misturar voz guardada com voz nova. */
 const vozes = createHash('sha256');
-for (const f of readdirSync('public/voz').sort()) vozes.update(f).update(readFileSync(`public/voz/${f}`));
-export default defineConfig({ base: './', plugins: [aperta], define: { __VERSAO__: JSON.stringify(pacote.version), __VOZES__: JSON.stringify(vozes.digest('hex').slice(0, 8)) }, build: { chunkSizeWarningLimit: 900 } });
+const gravadas = readdirSync('public/voz').sort();
+for (const f of gravadas) vozes.update(f).update(readFileSync(`public/voz/${f}`));
+/** As falas que ainda não foram gravadas: ficam só no balão, e o jogo nem procura o som delas. */
+const mudas = Object.entries(JSON.parse(readFileSync('src/falas.json', 'utf8')) as Record<string, Record<string, unknown>>).flatMap(([quem, l]) => Object.keys(l).map((id) => `${quem}_${id}`)).filter((id) => !gravadas.includes(`${id}.mp3`));
+export default defineConfig({ base: './', plugins: [aperta], define: { __VERSAO__: JSON.stringify(pacote.version), __VOZES__: JSON.stringify(vozes.digest('hex').slice(0, 8)), __MUDAS__: JSON.stringify(mudas) }, build: { chunkSizeWarningLimit: 900 } });

@@ -298,6 +298,7 @@ export class Som {
   /** Começa a baixar antes de a criança tocar na tela (só depois do toque o celular deixa ter som). */
   adianta(...urls: string[]): void { for (const u of urls) { const p = this.baixa(u); p.catch(() => this.cedo.delete(u)); this.cedo.set(u, p); } }
   private async baixa(u: string): Promise<ArrayBuffer> {
+    if (__MUDAS__.some((id) => u === `./voz/${id}.mp3`)) throw new Error('sem voz gravada');
     const r = await fetch(u.startsWith('./voz/') ? `${u}?${__VOZES__}` : u);
     if (!r.ok) throw new Error(String(r.status));
     return r.arrayBuffer();

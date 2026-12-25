@@ -1,6 +1,7 @@
 /** A caixa de brinquedos do quarto: memória, quebra-cabeça e siga o som. Só telas, sem 3D: abre na hora em qualquer celular. */
 import type { Estado } from '../dados';
-import { maisUmaPartida, sobeCom } from '../dados';
+import { sobeCom } from '../dados';
+import { paga } from '../dinheiro';
 import { faixaDe } from '../esperto';
 import { I } from '../icones';
 import { viu } from '../jornada';
@@ -10,7 +11,7 @@ import './brinquedos.css';
 
 export interface Caixa {
   e: Estado; som: Som; fotos: Record<string, string>; comidas: readonly { id: string; nome: string }[]; arte(id: string): string;
-  fala(id: string): unknown; aviso(t: string): void; premio(xp: number, moedas?: number): void; alegra(q: number): void; salva(): void; fechaJanela(): void;
+  fala(id: string): unknown; aviso(t: string): void; premio(xp: number, moedas?: number, motivo?: string): void; alegra(q: number): void; salva(): void; fechaJanela(): void;
 }
 type Id = 'memoria' | 'quebra' | 'som';
 interface Brinquedo { id: Id; nome: string; joga(n: Nivel, acaba: (estrelas: number, pontos: string) => void): void }
@@ -19,8 +20,6 @@ const NIVEIS = [{ nome: 'Fácil', de: 'ovelha' }, { nome: 'Médio', de: 'coelho'
 const BICHOS = { capi: 'Capibara', ovelha: 'Ovelha', coelho: 'Coelho', leao: 'Leão', jumento: 'Jumento', tartaruga: 'Tartaruga' } as const;
 /** As figuras do quebra-cabeça: [endereço, altura para cada 1 de largura, onde cortar (0 em cima, 1 embaixo)]. */
 const CENAS: [string, number, number][] = [...['ovelhas', 'corrida', 'leao', 'jumento'].map((c): [string, number, number] => [`./amigos/h_${c}.webp`, 1, 0]), ['./jogos/corda.webp', 571 / 480, 0.7], ['./jogos/laranjas.webp', 571 / 480, 0.9], ['./jogos/amarelinha.webp', 571 / 480, 0.2], ['./jogos/varetas.webp', 571 / 480, 0.15]];
-/** Partidas por dia que valem o prêmio inteiro (as do quintal contam junto). */
-const CHEIAS = 7;
 const mistura = <T>(l: readonly T[]): T[] => { const r = [...l]; for (let i = r.length - 1; i > 0; i--) { const k = Math.floor(Math.random() * (i + 1)); [r[i], r[k]] = [r[k], r[i]]; } return r; };
 const janela = () => document.querySelector<HTMLElement>('#janela')!;
 
@@ -235,14 +234,14 @@ export function brinquedos(m: Caixa) {
     viu(e, `brinquedo_${x.id}`); // conta para a missão do dia
     m.alegra(12);
     e.sono = Math.max(0, e.sono - 3);
-    const moedas = maisUmaPartida(e) > CHEIAS ? 1 : 1 + quantas + n + Math.max(0, quantas - antes);
+    const moedas = paga(e, `brinquedo_${x.id}`, 1 + quantas + n + (quantas > antes ? 1 : 0));
     const xp = 1 + quantas + n, subiu = sobeCom(e, xp);
-    const j = cartao(quantas === 3 ? 'Perfeito!' : 'Muito bem!', `<div class="ganhou">${estrelas(quantas)}</div><div class="placa"><div>${I.moeda}<b>+${moedas}</b></div></div><p class="recorde">${pontos}</p>${subiu ? '<button class="acao verde" id="b-chega"><span>Continuar</span></button>' : `<div class="passos"><button class="acao azul" id="b-chega"><span>Chega</span></button><button class="acao verde" id="b-denovo"><span>De novo</span></button></div>${outra !== null ? `<button class="texto" id="b-outra">${outra > n ? 'Está fácil? Vá para o' : 'Está difícil? Tente o'} ${NIVEIS[outra].nome.toLowerCase()}</button>` : ''}`}`, abre);
+    const j = cartao(quantas === 3 ? 'Perfeito!' : 'Muito bem!', `<div class="ganhou">${estrelas(quantas)}</div>${moedas ? `<div class="placa"><div>${I.moeda}<b>+${moedas}</b></div></div>` : ''}<p class="recorde">${pontos}</p>${subiu ? '<button class="acao verde" id="b-chega"><span>Continuar</span></button>' : `<div class="passos"><button class="acao azul" id="b-chega"><span>Chega</span></button><button class="acao verde" id="b-denovo"><span>De novo</span></button></div>${outra !== null ? `<button class="texto" id="b-outra">${outra > n ? 'Está fácil? Vá para o' : 'Está difícil? Tente o'} ${NIVEIS[outra].nome.toLowerCase()}</button>` : ''}`}`, abre);
     j.querySelector('.cartao')!.classList.add('fim');
     const eu = vez;
     for (let i = 0; i < quantas; i++) setTimeout(() => { if (eu === vez) som.sino([659, 784, 1047][i]); }, 380 + i * 330);
     // o prêmio cai logo, mesmo que a criança feche o jogo nesta tela; se subiu de nível, a festa vem depois do Continuar
-    m.premio(xp, moedas);
+    m.premio(xp, moedas, `brinquedo_${x.id}`);
     m.salva();
     if (subiu) { for (const q of ['#b-chega', '.fechar']) j.querySelector<HTMLElement>(q)!.onclick = () => { som.toque(); m.fechaJanela(); }; return; }
     void m.fala('fim');

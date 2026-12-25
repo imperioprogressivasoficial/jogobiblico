@@ -134,7 +134,7 @@ export class Presentes {
     const abertos = [...this.caixas.values()].flat().filter((x) => this.d.aberto(x.id)).length;
     const conta = ` ${abertos} de ${this.total}`;
     if (c.n % 2) { const f = GOSTOSAS[(c.n * 5 + 2) % GOSTOSAS.length]; this.d.comida(f.id); this.d.mostra(p, { foto: f.id, texto: `${f.nome}! ${conta}` }); }
-    else { const n = [5, 8, 6, 10][(c.n / 2) % 4]; this.d.moedas(n); this.d.mostra(p, { foto: '', texto: `${n} moedas! ${conta}` }); }
+    else { const n = [2, 3, 2, 4][(c.n / 2) % 4]; this.d.moedas(n); this.d.mostra(p, { foto: '', texto: `${n} moedas! ${conta}` }); }
     if (abertos >= this.total) this.d.todos();
   }
   /** Só para os testes. */

@@ -3,6 +3,7 @@ import { nomeLimpo, seguro as texto } from './texto';
 import * as THREE from 'three';
 import { modelo } from './cenarios';
 import { MINIMO, type Bichinho } from './canil';
+import { paga } from './dinheiro';
 import { Filhote, type Pet } from './filhote';
 import { I } from './icones';
 import { $, liso, malha, sorte, v3, type Mesa } from './palco';
@@ -319,7 +320,7 @@ export function mascote(m: Mesa) {
     // cuidou de tudo no mesmo dia: umas moedinhas
     const dia = new Date().toLocaleDateString('pt-BR');
     if (e.hoje.dia !== dia) e.hoje = { dia, feitos: [] };
-    if (!e.hoje.feitos.includes(`pet_${k}`)) { e.hoje.feitos.push(`pet_${k}`); if (CUIDADOS.every(([c]) => e.hoje.feitos.includes(`pet_${c}`))) { m.premio(4, 10); m.aviso('Cuidou de tudo hoje: 10 moedas!'); } }
+    if (!e.hoje.feitos.includes(`pet_${k}`)) { e.hoje.feitos.push(`pet_${k}`); if (CUIDADOS.every(([c]) => e.hoje.feitos.includes(`pet_${c}`))) { m.premio(4, paga(e, 'pet'), 'pet'); m.aviso('Cuidou de tudo hoje!'); } }
     const c = camada.querySelector<HTMLElement>('.cresce i');
     if (c) c.style.width = `${idade(b) * 100}%`;
     medidores();

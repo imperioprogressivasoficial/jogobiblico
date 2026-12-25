@@ -4,7 +4,7 @@ const livre=parte==='nocelular';const b=await chromium.launch({args:['--use-gl=a
 const p=await b.newPage({viewport:{width:390,height:844}});p.on('pageerror',e=>ok('sem erro',false,e.message));p.on('response',r=>r.status()>=400&&!/favicon/.test(r.url())&&ok('arquivo',false,r.url()));
 // o navegador só libera o som depois de um toque; aqui ele é imitado, porque o de teste libera sempre
 if(!livre)await p.addInitScript(()=>{const P=AudioContext.prototype,R=P.resume,e=Object.getOwnPropertyDescriptor(BaseAudioContext.prototype,'state').get,ja=()=>window.tocou===true;addEventListener('pointerdown',()=>{window.tocou=true},true);P.resume=function(){return ja()?R.call(this):new Promise(()=>{})};Object.defineProperty(P,'state',{get(){return ja()?e.call(this):'suspended'}})});
-const abre=async()=>{await p.goto('http://localhost:4330/?teste&filme');await p.waitForFunction(()=>document.body.classList.contains('pronto'),null,{timeout:70000});await p.evaluate(()=>__capi.desenha(false))};
+const abre=async()=>{await p.goto('http://localhost:'+(process.env.PORTA||4330)+'/?teste&filme');await p.waitForFunction(()=>document.body.classList.contains('pronto'),null,{timeout:70000});await p.evaluate(()=>__capi.desenha(false))};
 const t=()=>p.evaluate(()=>__capi.filme()?.t??-1);const tem=q=>p.locator(q).count();
 await abre();
 if(!livre){ok('espera o toque para ter som',await p.waitForSelector('#b-comecar',{timeout:4000}).then(()=>true,()=>false));ok('parado até tocar',await t()===0);await p.click('#b-comecar',{force:true})}

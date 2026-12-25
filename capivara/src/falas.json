@@ -318,7 +318,17 @@
     "dupla_espera": "Vou esperar aqui, acenando!",
     "dupla_oi": "Oba! Que bom que você veio!",
     "dupla_fruta": "Obrigada pela frutinha!",
-    "dupla_tchau": "Tchau! Foi muito bom brincar!"
+    "dupla_tchau": "Tchau! Foi muito bom brincar!",
+    "g_ganhar": "Vamos ganhar moedas? Escolhe uma coisa pra fazer!",
+    "g_cuidar": "Cuida de mim! Eu adoro!",
+    "g_escola": "Na escola a gente aprende muita coisa!",
+    "g_ajudar": "Ajudar os outros é tão bom!",
+    "g_brincar": "Eba! Vamos brincar!",
+    "g_fe": "Vamos conversar com o Papai do Céu?",
+    "g_meta": "Oba! Vamos juntar moedas pra isso!",
+    "g_junta": "A gente conseguiu juntar! Já dá pra comprar!",
+    "g_varia": "Foi muito legal! E se a gente fizer outra coisa agora?",
+    "g_convite": "Toca na moeda! Eu te mostro como ganhar mais."
   },
   "capim": {
     "comeu3": "Obrigado, Papai do Céu, pela comidinha!",

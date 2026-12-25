@@ -6,6 +6,7 @@ import { NOME_MATERIA, type Materia } from './esperto';
 import * as THREE from 'three';
 import type { Capivara } from './capivara';
 import type { Lugar } from './cenarios';
+import { familia, paga } from './dinheiro';
 import { AMIGOS, COMIDAS, HISTORIAS, VEICULOS, nivel, type Estado } from './dados';
 import FALAS from './falas.json';
 import { I } from './icones';
@@ -15,7 +16,7 @@ import { BAIRROS, CENTRO, PREDIOS, bairroDe, veiculo, type Predio, type Veiculo 
 export interface Mesa {
   e: Estado; som: Som; capi: Capivara; cena: THREE.Scene; cam: THREE.PerspectiveCamera; amigos: Capivara[]; fotos: Record<string, string>;
   fala(id: string, quem?: never | string, semBalao?: boolean): Promise<number>;
-  premio(xp: number, moedas?: number): void; alegra(q: number): void; /** Capacete ou cinto antes de sair: devolve se parou para pôr. */ protege(depois?: () => void): boolean; coracoes(n: number): void; aviso(t: string): void;
+  premio(xp: number, moedas?: number, motivo?: string): void; alegra(q: number): void; /** Capacete ou cinto antes de sair: devolve se parou para pôr. */ protege(depois?: () => void): boolean; coracoes(n: number): void; aviso(t: string): void;
   vai(l: Lugar): void; passa(troca: () => unknown, l: Lugar): void; onde(): Lugar; bandeja(): void; pinta(): void; salva(): void; fechaJanela(): void; enquadra(): void; soCasa(sim: boolean): void; cidade: THREE.Object3D; /** O painel da casinha, por fora e por dentro. */ arruma(fim: (dentro: boolean) => void): void; ora(): void; abreLoja(): void; criaRoupa(): void; minhasRoupas(): void;
   /** A prateleira de histórias da igreja, e o que vem depois de uma das quatro antigas. */ historias(): void; contou(quem: string): void;
 }
@@ -37,16 +38,17 @@ export function passeio(m: Mesa) {
   let editando = false;
   som.veiculo = () => e.veiculo;
 
-  /** Moedas da atividade: cheias na primeira vez do dia, só experiência depois. */
+  /** Moedas da atividade: uma vez por dia (quanto, diz a tabela de dinheiro.ts; a aula paga pelas estrelas), só experiência depois. */
   function ganhou(o: string, xp: number, moedas: number): number {
     const dia = new Date().toLocaleDateString('pt-BR');
     if (e.hoje.dia !== dia) e.hoje = { dia, feitos: [] };
     const novo = !e.hoje.feitos.includes(o);
     if (novo) e.hoje.feitos.push(o);
     m.alegra(12);
-    m.premio(novo ? xp : 2, novo ? moedas : 0);
+    const q = novo ? paga(e, o, familia(o) === 'aula' ? moedas : undefined) : 0;
+    m.premio(novo ? xp : 2, q, o);
     m.salva();
-    return novo ? moedas : 0;
+    return q;
   }
   function cartao(html: string, classe = ''): HTMLElement {
     const j = $('#janela');
@@ -204,7 +206,7 @@ export function passeio(m: Mesa) {
         const r = itens.find((x) => x.id === b.dataset.v)!;
         if (r.id && !e.garagem.includes(r.id)) {
           if (r.nivel > nivel(e.xp)) { som.nao(); m.aviso(`Libera no nível ${r.nivel}. Cuide de mim e brinque comigo!`); return; }
-          if (e.moedas < r.preco) { som.nao(); m.aviso(`Faltam ${r.preco - e.moedas} moedas. Faça comprinhas ou pegue laranjas!`); return; }
+          if (e.moedas < r.preco) { som.nao(); m.aviso(`Faltam ${r.preco - e.moedas} moedas. Toque na moeda e veja como ganhar!`); return; }
           e.moedas -= r.preco;
           e.garagem.push(r.id);
           som.faz('compra');
@@ -322,9 +324,10 @@ export function passeio(m: Mesa) {
           capi.agir('comemora');
           m.coracoes(6);
           m.alegra(8);
-          m.premio(6, 6);
+          const q = paga(e, 'mercado');
+          m.premio(6, q, 'mercado');
           m.salva();
-          fim('Compras feitas!', 6, `<div class="lista">${lista.map((x) => `<div class="ok">${foto(x.c.id)}<b>${x.q}</b></div>`).join('')}</div><p class="menor">Tudo foi para a sua cozinha.</p>`, compras);
+          fim('Compras feitas!', q, `<div class="lista">${lista.map((x) => `<div class="ok">${foto(x.c.id)}<b>${x.q}</b></div>`).join('')}</div><p class="menor">Tudo foi para a sua cozinha.</p>`, compras);
           void m.fala('comprou', undefined, true);
         }, 700);
       };

@@ -94,9 +94,11 @@ export interface Estado {
   /** Pintura do rosto (imagem pequena) e a cor do batom. */
   maquiagem: { folha: string; batom: string };
   /** O que já rendeu moedas hoje. */
-  hoje: { dia: string; feitos: string[]; /** Experiência já ganha hoje. */ xp?: number; /** Missões do dia e o que já aconteceu para elas. */ missoes?: string[]; viu?: string[]; /** Partidas de joguinho hoje. */ jogos?: number; /** Conselhos já dados hoje. */ dicas?: Record<string, number> };
+  hoje: { dia: string; feitos: string[]; /** Experiência já ganha hoje. */ xp?: number; /** Missões do dia e o que já aconteceu para elas. */ missoes?: string[]; viu?: string[]; /** Partidas de joguinho hoje. */ jogos?: number; /** Quantas vezes cada atividade já foi feita e quanto cada grupo já pagou hoje (dinheiro.ts). */ vezes?: Record<string, number>; ganho?: Partial<Record<string, number>>; /** Conselhos já dados hoje. */ dicas?: Record<string, number> };
   /** Conselhos da educação positiva: [boas escolhas, todas]. */
   escolhas: Record<string, [number, number]>;
+  /** O que ela está juntando moeda para comprar (ganhar.ts). */
+  meta: string;
   /** Uma por missão cumprida; nunca diminui. */
   estrelas: number;
   /** Qual régua de níveis este salvo usa (a 2 é a da jornada longa). */
@@ -133,9 +135,10 @@ export const TELHADOS = [
   { id: 'vermelho', nome: 'Vermelho', tom: '#d9483b' }, { id: 'azul', nome: 'Azul', tom: '#3c6fd1' }, { id: 'verde', nome: 'Verde', tom: '#3f9a52' }, { id: 'roxo', nome: 'Roxo', tom: '#7a4fc0' },
   { id: 'marrom', nome: 'Marrom', tom: '#8a5230' }, { id: 'pink', nome: 'Pink', tom: '#ee5f95' }, { id: 'turquesa', nome: 'Turquesa', tom: '#22a7a0' },
 ];
+/** Os preços andam juntos com o que cada atividade paga (dinheiro.ts); quem já comprou continua com o seu. O carro é de gente grande: chega quando ela fica adulta. */
 export const VEICULOS = [
-  { id: 'bicicleta', nome: 'Bicicleta', preco: 60, nivel: 2 }, { id: 'moto', nome: 'Moto', preco: 220, nivel: 5 }, { id: 'carro', nome: 'Carro', preco: 450, nivel: 9 },
-  { id: 'van', nome: 'Van', preco: 700, nivel: 13 }, { id: 'carrao', nome: 'Carrão esportivo', preco: 1200, nivel: 18 }, { id: 'corrida', nome: 'Carro de corrida', preco: 2000, nivel: 24 },
+  { id: 'bicicleta', nome: 'Bicicleta', preco: 350, nivel: 2 }, { id: 'moto', nome: 'Moto', preco: 550, nivel: 5 }, { id: 'carro', nome: 'Carro', preco: 950, nivel: 10 },
+  { id: 'van', nome: 'Van', preco: 1600, nivel: 13 }, { id: 'carrao', nome: 'Carrão esportivo', preco: 2600, nivel: 18 }, { id: 'corrida', nome: 'Carro de corrida', preco: 4200, nivel: 24 },
 ];
 /** Histórias da Bíblia; quem conta é um amigo (as frases h1 a h4 em falas.json). */
 export const HISTORIAS = [
@@ -221,7 +224,7 @@ export const fase = (xp: number) => (nivel(xp) >= FASES[2].nivel ? 2 : nivel(xp)
 export const MEDIDAS: Medida[] = ['fome', 'sede', 'banho', 'alegria', 'sono'];
 
 const feNova = (): Estado['fe'] => ({ ouviu: [], frutos: [], novos: [], dias: {}, sentidos: 0, cestas: 0, gratos: 0 });
-const novo = (): Estado => ({ fe: feNova(), surpresas: [], nome: '', sexo: 'menina', cor: '', aprendeu: false, moedas: 40, xp: 0, regua: 2, estrelas: 0, fome: 45, sede: 55, banho: 40, alegria: 60, sono: 70, peso: 0, tem: [], repete: { id: '', n: 0 }, sentiu: {}, escolhas: {}, maquiagem: { folha: '', batom: '' }, usa: { cabeca: '', rosto: '', pescoco: '', corpo: '', maos: '', pes: '', costas: '' }, criadas: [], jogos: {}, orou: '', casa: casaPadrao(), brinquedos: [], garagem: [], veiculo: '', despensa: {}, ajudou: [], mascote: lerCanil(null), hoje: { dia: '', feitos: [] }, recorde: 0, idade: -1, foto: '', escola: {}, uso: {}, quando: Date.now() });
+const novo = (): Estado => ({ fe: feNova(), surpresas: [], nome: '', sexo: 'menina', cor: '', aprendeu: false, moedas: 30, xp: 0, regua: 2, estrelas: 0, meta: '', fome: 45, sede: 55, banho: 40, alegria: 60, sono: 70, peso: 0, tem: [], repete: { id: '', n: 0 }, sentiu: {}, escolhas: {}, maquiagem: { folha: '', batom: '' }, usa: { cabeca: '', rosto: '', pescoco: '', corpo: '', maos: '', pes: '', costas: '' }, criadas: [], jogos: {}, orou: '', casa: casaPadrao(), brinquedos: [], garagem: [], veiculo: '', despensa: {}, ajudou: [], mascote: lerCanil(null), hoje: { dia: '', feitos: [] }, recorde: 0, idade: -1, foto: '', escola: {}, uso: {}, quando: Date.now() });
 
 const COPIA = 'capivara.copia';
 /** O que está guardado; se o arquivo estragou, a cópia de quando ela entrou da última vez. */
@@ -270,11 +273,11 @@ export function ler(): Estado {
     e.repete = { id: texto(r.id), n: conta(r.n) };
     e.maquiagem = { folha: texto(m.folha), batom: texto(m.batom) };
     e.sentiu = contas(e.sentiu);
-    e.hoje = { dia: texto(h.dia), feitos: textos(h.feitos), xp: conta(h.xp), jogos: conta(h.jogos), viu: textos(h.viu), dicas: contas(h.dicas), ...(ms.length === 3 ? { missoes: ms } : {}) };
+    e.hoje = { dia: texto(h.dia), feitos: textos(h.feitos), xp: conta(h.xp), jogos: conta(h.jogos), viu: textos(h.viu), dicas: contas(h.dicas), vezes: contas(h.vezes), ganho: contas(h.ganho), ...(ms.length === 3 ? { missoes: ms } : {}) };
     const f = objeto(e.fe);
     e.fe = { ouviu: textos(f.ouviu), frutos: textos(f.frutos), novos: textos(f.novos), dias: soTextos(f.dias), sentidos: conta(f.sentidos), cestas: conta(f.cestas), gratos: conta(f.gratos) };
     e.surpresas = textos(e.surpresas);
-    e.escolhas = lerEscolhas(e.escolhas);
+    e.escolhas = lerEscolhas(e.escolhas); e.meta = texto(e.meta).slice(0, 60);
     passou(e);
     return e;
   } catch {
@@ -324,21 +327,16 @@ function paraRegua2(xp: number): number {
   return Math.floor(PASSO * ((agora - 1) ** 2 + parte * (2 * agora - 1)));
 }
 /** Quanto a experiência vale agora: no mesmo dia ela rende cada vez menos, e amanhã volta a valer inteira. */
+const calendario = new Intl.DateTimeFormat('pt-BR');
 function vale(e: Estado, xp: number): number {
-  const ja = e.hoje.dia === new Date().toLocaleDateString('pt-BR') ? (e.hoje.xp ?? 0) : 0;
+  const ja = e.hoje.dia === calendario.format(new Date()) ? (e.hoje.xp ?? 0) : 0;
   return Math.round(xp * (ja < 120 ? 1 : ja < 200 ? 0.5 : 0.2) * 10) / 10;
 }
 export function rende(e: Estado, xp: number): number {
-  const dia = new Date().toLocaleDateString('pt-BR'), v = vale(e, xp);
+  const dia = calendario.format(new Date()), v = vale(e, xp);
   if (e.hoje.dia !== dia) e.hoje = { dia, feitos: [] };
   e.hoje.xp = (e.hoje.xp ?? 0) + v;
   return v;
-}
-/** Conta mais uma partida de joguinho hoje e devolve quantas já foram, com esta. */
-export function maisUmaPartida(e: Estado): number {
-  const dia = new Date().toLocaleDateString('pt-BR');
-  if (e.hoje.dia !== dia) e.hoje = { dia, feitos: [] };
-  return (e.hoje.jogos = (e.hoje.jogos ?? 0) + 1);
 }
 /** Este prêmio faz subir de nível? (para a tela de fim de jogo dar a vez à festa) */
 export const sobeCom = (e: Estado, xp: number) => nivel(e.xp + vale(e, xp)) > nivel(e.xp);

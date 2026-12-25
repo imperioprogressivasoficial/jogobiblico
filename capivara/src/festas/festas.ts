@@ -311,8 +311,8 @@ export class Festas {
     const p = this.passante.g.position.clone();
     for (let i = 0; i < 9; i++) this.m.faisca(p);
     this.m.som.brilho();
-    if (!this.festa) { if (this.m.umaVez(`passa_${this.mundo}`)) { this.m.ganhaMoedas(5); this.m.surpresa(p, '', '5 moedas!'); if (!this.m.capi.ocupada) this.m.capi.agir('comemora'); } void this.m.fala(`${FALA[this.mundo as NomeMundo]}2`); return true; }
-    if (this.m.umaVez(`passa_${this.festa}`)) { this.m.ganhaMoedas(10); this.m.surpresa(p, '', '10 moedas!'); if (!this.m.capi.ocupada) this.m.capi.agir('comemora'); }
+    if (!this.festa) { if (this.m.umaVez(`passa_${this.mundo}`)) { this.m.ganhaMoedas(3); this.m.surpresa(p, '', '3 moedas!'); if (!this.m.capi.ocupada) this.m.capi.agir('comemora'); } void this.m.fala(`${FALA[this.mundo as NomeMundo]}2`); return true; }
+    if (this.m.umaVez(`passa_${this.festa}`)) { this.m.ganhaMoedas(5); this.m.surpresa(p, '', '5 moedas!'); if (!this.m.capi.ocupada) this.m.capi.agir('comemora'); }
     void this.m.fala(`f_${this.festa}`);
     return true;
   }
@@ -344,8 +344,8 @@ export class Festas {
     this.m.som.brilho();
     if (this.m.umaVez('noel')) {
       void this.m.fala('presente', 'noel');
-      this.m.ganhaMoedas(25);
-      this.m.surpresa(p, '', '25 moedas!');
+      this.m.ganhaMoedas(10);
+      this.m.surpresa(p, '', '10 moedas!');
       setTimeout(() => { if (!this.m.capi.ocupada) this.m.capi.agir('comemora'); void this.m.fala('noel2'); }, 4200);
     } else void this.m.fala('ho', 'noel');
     return true;

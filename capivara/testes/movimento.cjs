@@ -1,7 +1,7 @@
 // mede todos os movimentos nas 3 idades: movimento.cjs 0|1|2  (precisa de `npx vite preview --port 4330`)
 // - a mão não pode atravessar a barriga, o corpo não pode afundar no chão e nada pode dar um tranco de um quadro para o outro
 const {chromium}=require('playwright');(async()=>{const idade=+process.argv[2];const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});const p=await b.newPage({viewport:{width:200,height:300}});let ruim=0;p.on('pageerror',e=>{ruim++;console.log('FALHOU erro',e.message)});
-await p.goto('http://localhost:4330/?teste');await p.waitForFunction(()=>document.body.classList.contains('pronto'));
+await p.goto('http://localhost:'+(process.env.PORTA||4330)+'/?teste');await p.waitForFunction(()=>document.body.classList.contains('pronto'));
 const r=await p.evaluate(idade=>{window.requestAnimationFrame=()=>0;const k=__capi.capi;const V=k.raiz.position.constructor;k.idade=idade;k.ajusta();k.raiz.position.set(0,0,0);k.raiz.rotation.set(0,0,0);k.raiz.scale.setScalar(1);k.raiz.visible=true;
 const o=k.ossos,peito=o[8];let malha;k.raiz.parent.traverse(m=>{if(m.isSkinnedMesh&&!malha&&m.skeleton.bones[0]===o[0])malha=m});const g=malha.geometry,si=g.getAttribute('skinIndex'),sw=g.getAttribute('skinWeight');const baixo=[];for(let i=0;i<si.count;i++)if([0,6,7].includes(si.getX(i))&&sw.getX(i)>.8&&g.getAttribute('position').getY(i)<.25)baixo.push(i);const am=baixo.filter((_,i)=>i%Math.ceil(baixo.length/70)===0);
 const v=new V();const sai=[];
