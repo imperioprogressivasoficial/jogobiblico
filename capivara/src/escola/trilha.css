@@ -35,3 +35,14 @@
 @media (max-height: 720px) { .aula .bolinhas { margin: 6px 0 10px; } .aula .ouvir { position: absolute; left: 10px; top: 8px; margin: 0; width: 44px; height: 44px; } .aula .pede.longo:has(+ .ouvir) { text-indent: 46px; } }
 @media (max-height: 600px) { .aula .bolinhas { margin: 6px 0 8px; } .aula .ouvir { left: 10px; top: 8px; width: 40px; height: 40px; } .aula .pede.longo:has(+ .ouvir) { text-indent: 42px; } .aula .quadro-negro { min-height: 64px; } .aula .pede.longo { font-size: 18px; } .aula .figura img { width: 50px; height: 50px; } .aula .opcoes.emfila { gap: 9px; } .aula .opcoes.emfila .texto { min-height: 44px; padding: 4px 8px; font-size: 18px; } }
 @media (max-width: 350px) { #bandeja.materias #b-aulas { font-size: 18px !important; gap: 2px; padding-inline: 2px; } #bandeja.materias #b-aulas img { width: 28px; height: 28px; } .trilha-aulas strong { font-size: 13px; } }
+/* tablet: a aula cresce junto com a tela */
+@media (min-width: 700px) and (min-height: 920px) {
+  .aula .cartao, .escolhe .cartao { width: min(100%, 580px); padding-inline: 26px; } .aula .bolinhas i { width: 20px; height: 20px; }
+  .aula .pede, .aula .pede.longo { font-size: 31px; } .aula .pede.longo::before { height: 22px; } .aula .problema { font-size: 25px; } .aula .dica { font-size: 22px; }
+  .aula .ouvir { width: 66px; height: 66px; margin-block: 8px 12px; } .aula .ouvir svg { width: 36px; height: 36px; }
+  .aula .quadro-negro { min-height: 150px; } .aula .figura img { width: 140px; height: 140px; } .aula .figura img:nth-child(n + 2), .aula .figura img:has(+ img) { width: 78px; height: 78px; }
+  .aula .juntar img { width: 76px; } .aula .juntar.nm img { width: 60px; } .aula .juntar.ng img { width: 48px; } .aula .continha { font-size: 60px; } .aula .conta + .continha, .aula .juntar + .continha { font-size: 42px; } .aula .continha.ingles { font-size: 56px; }
+  .aula .opcoes { gap: 14px; } .aula .opcoes button { height: 104px; } .aula .opcoes .desenho { height: 152px; } .aula .opcoes .desenho img { width: 116px; height: 116px; } .aula .opcoes.emfila button { height: 78px; } .aula .opcoes.emfila .texto { min-height: 76px; font-size: 28px; }
+  .disciplinas, .trilha-aulas > div { gap: 14px; } .disciplinas button { padding: 16px 8px 13px; gap: 7px; } .disciplinas img { width: 88px; height: 88px; } .disciplinas strong { font-size: 25px; } .disciplinas i { height: 12px; border-radius: 6px; } .disciplinas em { font-size: 18px; } .escolhe .total { font-size: 22px; margin-bottom: 14px; } .escolhe .total b { font-size: 28px; }
+  .trilha-aulas h3 { font-size: 25px; } .trilha-aulas button { min-height: 170px; padding-block: 13px; } .trilha-aulas button > img { width: 76px; height: 76px; } .trilha-aulas strong { font-size: 20px; } .trilha-aulas .ganhas img { width: 26px; height: 26px; } .trilha-aulas .paga { font-size: 19px; line-height: 27px; } .trilha-aulas .paga :is(img, svg) { width: 25px; height: 25px; }
+}

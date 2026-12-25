@@ -131,8 +131,8 @@ Não cite outra loja nem outro sistema de celular em nenhum campo: a Apple recus
 
 | Aparelho | Medida | Arquivos |
 |---|---|---|
-| iPhone grande (6,9") | 1320 × 2868 | `iphone-1.jpg` a `iphone-9.jpg` |
-| iPad 13" | 2064 × 2752 | `ipad-1.jpg` a `ipad-9.jpg` |
+| iPhone grande (6,9") | 1320 × 2868 | `iphone-1.jpg` a `iphone-10.jpg` |
+| iPad 13" | 2064 × 2752 | `ipad-1.jpg` a `ipad-10.jpg` |
 
 Coloque nessa ordem; as três primeiras aparecem na busca. A Apple aceita de 1 a 10 por tamanho e reduz sozinha para os aparelhos menores. Todas saíram do próprio jogo. **A partir de abril de 2027** ela vai pedir também fotos do iPhone Duo (1398 × 2034 e 2007 × 2853) nas versões novas.
 

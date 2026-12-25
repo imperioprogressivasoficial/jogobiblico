@@ -16,3 +16,5 @@ body:is(.orando, .ajudando, .comecando, .aprendendo, .jogando, .dormindo, .na-lo
 /* na rua do celular bem estreito as placas dos prédios chegam até a borda: ali ele espera em casa */
 @media (max-width: 340px) { body[data-lugar=vila] #b-relogio { display: none; } }
 @media (prefers-reduced-motion: reduce) { #b-relogio.soa span { animation: none; } }
+/* tablet: os botões dos lados vão para a beirada da tela e não cobrem as placas da cidade */
+@media (min-width: 700px) { #b-relogio, #b-surpresas { right: calc(300px - 50vw); } #lado { left: calc(300px - 50vw); } }
