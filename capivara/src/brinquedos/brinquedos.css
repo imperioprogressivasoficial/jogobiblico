@@ -1,0 +1,30 @@
+/* Caixa de brinquedos do quarto */
+.caixa .tabuleiro { display: grid; gap: 8px; width: min(100%, 52dvh); margin: 0 auto 12px; touch-action: manipulation; }
+.caixa .c2 { grid-template-columns: repeat(2, 1fr); } .caixa .c3 { grid-template-columns: repeat(3, 1fr); } .caixa .c4 { grid-template-columns: repeat(4, 1fr); }
+.caixa .jogos button:last-child:nth-child(odd) { grid-column: 1 / -1; aspect-ratio: 1.9; } .caixa .jogos button:last-child:nth-child(odd) > img { object-position: 50% 14%; }
+.caixa .tres { display: flex; margin-top: 3px; } .caixa .tres img { width: 22px; height: 22px; border-radius: 0; margin: 0 -1px; }
+/* memória */
+.carta { position: relative; aspect-ratio: 1; padding: 0; background: none; border: 0; perspective: 500px; }
+.memoria .c3 { width: min(100%, 44dvh); } .memoria .c3:has(:nth-child(7)) { width: min(100%, 47dvh); }
+.carta span { position: absolute; inset: 0; display: grid; place-items: center; border: var(--traco); border-radius: 18%; overflow: hidden; backface-visibility: hidden; -webkit-backface-visibility: hidden; transition: transform .3s cubic-bezier(.4,.1,.3,1.25); }
+.carta .verso { background: #f0783c; box-shadow: 0 4px 0 var(--tinta); } .carta .verso img { width: 58%; }
+.carta .frente { background: #fff3d0; transform: rotateY(180deg); } .carta .frente img { width: 86%; height: 86%; object-fit: contain; } .carta .bicho img { width: 100%; height: 100%; object-fit: cover; scale: 1.6; translate: 0 22%; }
+.carta.virada .verso { transform: rotateY(-180deg); } .carta.virada .frente { transform: none; }
+.carta.par .frente { background: #c9efb0; animation: pulinho .45s; }
+/* quebra-cabeça */
+.quebra { position: relative; gap: 3px !important; padding: 5px; border-radius: 16px; background: #8a5a36; width: min(100%, 54dvh) !important; touch-action: none; }
+.peca { position: relative; aspect-ratio: 1; padding: 0; border: 0; background: none; touch-action: none; z-index: 0; } .peca i { position: absolute; inset: 0; border-radius: 9px; box-shadow: inset 0 0 0 2px #fff7; }
+.peca.marcada { z-index: 2; } .peca.marcada i { box-shadow: 0 0 0 4px #ffd23f, 0 0 0 7px var(--tinta); scale: .94; } .peca.levada { z-index: 3; } .peca.levada i { scale: 1.08; box-shadow: 0 9px 14px #0006, inset 0 0 0 2px #fff; }
+.peca.certa i { box-shadow: none; } .peca.pula i { animation: pulinho .4s; }
+.quebra.pronta { gap: 0 !important; } .quebra.pronta i { border-radius: 0; } .quebra.pronta { animation: pulinho .6s .15s; }
+.quebra::after { content: ''; position: absolute; inset: 5px; border-radius: 10px; background: var(--cena, none); opacity: 0; pointer-events: none; transition: opacity .2s; z-index: 4; } .quebra.espiando::after { opacity: 1; }
+/* siga o som */
+.caixa .roda { grid-template-columns: 1fr 1fr; gap: 14px; width: min(88%, 42dvh); }
+.nota { --c: #ff963c; aspect-ratio: 1; padding: 0; border: var(--traco); border-radius: 50%; background: var(--c); overflow: hidden; box-shadow: 0 5px 0 var(--tinta); display: grid; place-items: center; } .t1 { --c: #4696e8; } .t2 { --c: #ffce46; } .t3 { --c: #56be62; }
+.nota::before { content: ''; grid-area: 1 / 1; width: 80%; height: 80%; border-radius: 50%; background: #ffeed0; } .nota img { grid-area: 1 / 1; width: 80%; height: 80%; object-fit: cover; scale: 1.5; translate: 0 18%; clip-path: circle(33% at 50% 38%); opacity: .82; } .siga.minha .nota img { opacity: 1; }
+.nota.toca { animation: canta .42s; } .nota.toca img { opacity: 1; } .nota.errou { --c: #e5533d; }
+.siga #siga { margin: 0 0 10px; font: 400 23px 'Lilita One'; } .siga .bolinhas { margin: 4px 0 6px; flex-wrap: wrap; }
+@keyframes canta { 30% { scale: 1.1; box-shadow: 0 0 0 9px #fff, 0 0 26px 12px var(--c); } }
+@keyframes pulinho { 40% { scale: 1.09; } }
+@media (prefers-reduced-motion: reduce) { .carta span { transition-duration: .01s; } .carta.par .frente, .peca.pula i, .quebra.pronta { animation: none; } }
+.caixa .espia { margin: 0 auto; }

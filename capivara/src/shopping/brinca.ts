@@ -19,6 +19,8 @@ export interface MesaBrinca {
   festa(): boolean;
   ocupa(sim: boolean): void; onde(): Lugar; vai(l: Lugar): void;
   olha(p: THREE.Vector3, a: THREE.Vector3, seg?: number): void; enquadra(seg?: number): void;
+  /** A caixa de joguinhos do quarto (memória, quebra-cabeça, siga o som). */
+  joguinhos(): void;
   bandeja(): void; fala(id: string): Promise<number>; pinta(): void; salva(): void;
   ganha(m: 'alegria', q: number): void; premio(xp: number, moedas?: number): void; umaVez(motivo: string): boolean; coracoes(n: number): void;
   solta: Palco['solta'];
@@ -102,6 +104,8 @@ export class Brinquedoteca {
   /* ---------- botões ---------- */
   /** O botão que entra junto com os outros do cômodo (só quando ela já tem brinquedo dali). */
   botao(l: Lugar): string { const b = this.daqui(l); if (!b.length) return ''; const u = this.m.e.brinquedos.filter((id) => b.some((x) => x.id === id)).at(-1); return `<button class="item grande" id="b-brincar"><img src="${this.m.fotos[`br_${u}`]}" alt="" draggable="false"><span>Brincar</span></button>`; }
+  /** O "Brincar" do quarto: mostra os brinquedos dela em fila; sem nenhum, quem chama abre a caixa de joguinhos. */
+  abre(l: Lugar): boolean { if (!this.daqui(l).length) return false; this.aberta = true; this.m.bandeja(); return true; }
   liga(): void {
     const b = document.querySelector<HTMLElement>('#b-brincar');
     if (b) b.onclick = () => { this.m.som.toque(); const q = this.daqui(this.m.onde()); if (q.length === 1) void this.brinca(q[0].id); else { this.aberta = true; this.m.bandeja(); } };
@@ -109,8 +113,10 @@ export class Brinquedoteca {
   botoes(l: Lugar): boolean {
     if (!this.aberta || (l !== 'quarto' && l !== 'quintal')) return false;
     const b = document.querySelector<HTMLElement>('#bandeja')!, { fotos, som } = this.m;
-    b.innerHTML = `<div class="brinquedos"><button class="redondo" id="b-guarda" aria-label="Voltar">${I.volta}</button>${this.daqui(l).map((x) => `<button class="brinq" data-br="${x.id}" aria-label="${x.nome}"><img src="${fotos[`br_${x.id}`]}" alt="" draggable="false"></button>`).join('')}</div>`;
+    b.innerHTML = `<div class="brinquedos"><button class="redondo" id="b-guarda" aria-label="Voltar">${I.volta}</button>${l === 'quarto' ? '<button class="brinq" id="b-joguinhos" aria-label="Joguinhos"><img src="./brinquedos/caixa.webp" alt="" draggable="false"></button>' : ''}${this.daqui(l).map((x) => `<button class="brinq" data-br="${x.id}" aria-label="${x.nome}"><img src="${fotos[`br_${x.id}`]}" alt="" draggable="false"></button>`).join('')}</div>`;
     b.querySelector<HTMLElement>('#b-guarda')!.onclick = () => { som.toque(); this.aberta = false; this.m.bandeja(); };
+    const j = b.querySelector<HTMLElement>('#b-joguinhos');
+    if (j) j.onclick = () => { som.toque(); this.m.joguinhos(); };
     b.querySelectorAll<HTMLElement>('[data-br]').forEach((x) => { x.onclick = () => { som.toque(); void this.brinca(x.dataset.br!); }; });
     return true;
   }
