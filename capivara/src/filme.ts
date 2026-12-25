@@ -102,11 +102,13 @@ export class Filme {
       [9.5, () => { som.toing(); capi.humor = 'feliz'; }],
       [10, () => { capi.falar(3.2); void som.diz('capi_bomdia'); }],
       [10.6, () => { capi.pular(); som.cuic(); }],
-      [12.1, () => { capi.pular(); som.pulo(); }], [13, () => { som.toque(); som.motor(false); }], [13.9, () => som.vento(0.8)],
+      [12.1, () => { capi.pular(); som.pulo(); }], [13, () => { som.faz('pouso'); som.motor(false); som.roda(true, 'corrida'); }], [13.9, () => som.vento(0.8)],
       [17.6, () => { capi.falar(2.4); void som.diz('capi_carro'); }],
       [20.6, () => capi.acenar()],
-      [23.1, () => som.vento(0.7)],
+      [23.1, () => { som.roda(false); som.vento(0.7); }],
       [24.4, () => { som.pulo(); capi.pular(); amigos.forEach((a) => a.pular()); }],
+      // depois da fala, cada amigo dá um oi no pulo
+      ...['ovelha', 'coelho', 'leao', 'jumento'].map((id, i): [number, () => void] => [24.5 + i * 0.45, () => som.amigo(id, 0.6)]), [25.5, () => som.faz('pouso')],
       [25.6, () => { capi.agir('danca'); amigos.forEach((a) => a.agir('danca')); }],
       [30, () => som.toing()],
       [30.5, () => { capi.falar(1.2); void som.diz('capi_titulo'); som.festa(); }],
@@ -137,6 +139,7 @@ export class Filme {
     this.t = Math.max(this.t, FIM * BATIDA);
     this.feito = this.fila.length;
     this.m.som.cala();
+    this.m.som.roda(false);
     this.m.capi.humor = 'feliz';
     this.quadro(0);
     this.acabou();

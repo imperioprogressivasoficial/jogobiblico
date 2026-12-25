@@ -69,6 +69,11 @@ export class Movimento {
   private antesY = 0;
   private saltava = false;
   private giro = 0;
+  /** Avisa quem faz o som, no instante em que o corpo faz: pé no chão, palma, pulo, queda, gesto novo. */
+  static soa: ((gesto: string, quem: string) => void) | null = null;
+  quem = 'capi';
+  private batia = 0;
+  private acenava = false;
   /** Altura do pulo neste quadro. */
   altura = 0;
   /** Quanto a barriga enche de ar. */
@@ -86,7 +91,10 @@ export class Movimento {
 
   passo(f: Fazendo, dt: number, velocidade: number): void {
     this.t += dt * (f.dorme > 0.5 ? 0.6 : 1);
+    const pisada = Math.floor(this.fase / Math.PI);
     if (f.andando > 0.02) this.fase += dt * Math.min(17, Math.max(7.5, velocidade * 6.2));
+    if (f.andando > 0.3 && Math.floor(this.fase / Math.PI) !== pisada) this.soa('passo');
+    if (f.aceno > 0.3 !== this.acenava) { this.acenava = !this.acenava; if (this.acenava) this.soa('acena'); }
     this.pose(f, dt);
     const n = Math.max(1, Math.ceil(dt * 120));
     const h = dt / n;
@@ -101,6 +109,10 @@ export class Movimento {
       }
     }
   }
+
+  private soa(gesto: string): void { Movimento.soa?.(gesto, this.quem); }
+  /** Cada vez que o vaivém passa pelo meio: batida da dança, palma. */
+  private bate(vai: number, gesto: string): void { const n = Math.floor(vai / Math.PI); if (n !== this.batia) this.soa(gesto); this.batia = n; }
 
   private pose(f: Fazendo, dt: number): void {
     const a = this.alvo.fill(0);
@@ -235,9 +247,10 @@ export class Movimento {
         const pe = 1 - suave(0.35, 0.6, q); // a ponta do pé aponta para baixo ao subir e se ajeita antes de pisar
         this.gira(a, 'peE', 0.5 * pe, 0, 0.1 * pe); this.gira(a, 'peD', 0.4 * pe, 0, -0.1 * pe);
         this.gira(a, 'cabeca', -0.12, 0, 0);
+        if (!this.saltava && dt > 0) this.soa('pulo');
         this.saltava = true;
       }
-    } else if (this.saltava) { this.saltava = false; this.tranco(3.6); this.v[canal.qy] -= 1.5; }
+    } else if (this.saltava) { this.saltava = false; this.tranco(3.6); this.v[canal.qy] -= 1.5; this.soa('pouso'); }
 
     // um gesto cortado no meio: o corpo segue de onde estava e assenta, sem pular de uma pose para a outra
     if (f.ato !== this.antesAto) {
@@ -247,6 +260,8 @@ export class Movimento {
       for (let i = 0; i < N; i++) this.x[i] += g[i];
       this.antesAto = f.ato;
       this.giro = 0;
+      this.batia = 0;
+      if (f.ato && dt > 0) this.soa(f.ato.nome);
     }
     this.doGesto.fill(0);
     this.alvoGesto.fill(0);
@@ -297,6 +312,7 @@ export class Movimento {
     const dois = [1, -1] as const;
     if (nome === 'danca') {
       const w = 8.2;
+      if (f > 0.5) this.bate(t * w, 'batida');
       const b = Math.sin(t * w);
       const at = Math.sin(t * w - 0.8); // o que vem atrás do quadril
       const roda = suave(0.46, 0.54, u);
@@ -325,13 +341,14 @@ export class Movimento {
       const voa = Math.max(0, Math.min(1, (t - 0.24) / 0.56));
       this.altura = Math.max(this.altura, 4 * voa * (1 - voa) * 0.3);
       a[E.estica] += 0.09 * Math.sin(voa * Math.PI);
-      if (t >= 0.8 && this.giro < 0.8) this.tranco(1.8);
+      if (t >= 0.8 && this.giro < 0.8) { this.tranco(1.8); this.soa('pouso'); }
       this.giro = t;
       const abre = Math.sin(Math.min(1, t / 1.05) * Math.PI);
       for (const l of dois) { this.braco(a, l, abre * 1.35, -antes * 0.4); this.mao(a, l, abre * 0.35, -abre * 0.2); }
       this.gira(a, 'cabeca', -0.1 * abre, 0, 0.12 * abre);
     } else if (nome === 'palmas') {
       const bate = Math.abs(Math.sin(t * 9.5));
+      if (f > 0.5) this.bate(t * 9.5, 'palma');
       for (const l of dois) {
         // `bate` = 0 é a palma: as mãos se encontram na frente do peito
         this.braco(a, l, 0.4 * f, 0.42 * f, 1.6 * f); this.mao(a, l, 0.2 * f, 0.32 * f);
@@ -342,6 +359,7 @@ export class Movimento {
       this.gira(r, 'peito', 0, 0, f * Math.sin(t * 4.75) * -0.07);
     } else if (nome === 'comemora') {
       const p = (t * 1.95) % 1;
+      if (t < 1.8) this.bate(t * 1.95 * Math.PI, 'pouso');
       const no = p > 0.22 && t < 1.55 ? (p - 0.22) / 0.78 : 0;
       this.altura = Math.max(this.altura, 4 * no * (1 - no) * 0.26);
       r[E.qy] -= f * (p < 0.22 ? Math.sin((p / 0.22) * Math.PI) * 0.12 : 0);

@@ -178,7 +178,7 @@ function lousa(c: HTMLElement, som: Som): Partes {
   const g = espalha(c, [''], 20, 92).map(({ el }, i) => { el.className = 'p-letra'; el.textContent = 'ABC123DEF45GHI67JKL89MNO'[i % 24]; el.style.color = cor[i % 5]; return el; });
   return {
     entra: () => {
-      [0.1, 0.2, 0.3, 0.4, 0.5].forEach((t, i) => som.fx('esponja', 0.45, 1.5 + i * 0.1, t));
+      [0.1, 0.2, 0.3, 0.4, 0.5].forEach((t, i) => som.fx('giz', 0.6, 0.95 + i * 0.07, t));
       for (const x of g) void anima(x, [{ transform: 'scale(0) rotate(-40deg)' }, { transform: 'scale(1.2) rotate(8deg)', offset: 0.7 }, { transform: `rotate(${acaso(-14, 14)}deg)` }], { duration: 320, delay: acaso(220, 620), easing: 'ease-out' });
       return Promise.all([anima(p, [{ transform: 'translateY(-106%)' }, { transform: 'translateY(1.5%)', offset: 0.8 }, { transform: 'none' }], { duration: 520, easing: 'ease-out' }), new Promise((r) => setTimeout(r, 900))]);
     },
@@ -201,6 +201,7 @@ function portas(c: HTMLElement, som: Som): Partes {
       return Promise.all(f.map(({ l, el }) => anima(el, [{ transform: `translateX(${l * 104}%)` }, { transform: 'none' }], { duration: 560, easing: 'cubic-bezier(.3,.6,.3,1)' })));
     },
     sai: () => {
+      som.faz('porta_igreja');
       setTimeout(() => som.sino(659), 120);
       void anima(luz, [{ opacity: 1 }, { opacity: 1, offset: 0.45 }, { opacity: 0 }], { duration: 900 });
       return Promise.all(f.map(({ l, el }) => anima(el, [{ transform: 'perspective(900px) rotateY(0)' }, { transform: `perspective(900px) rotateY(${l * -100}deg)` }], { duration: 820, easing: 'cubic-bezier(.5,0,.4,1)' })));
