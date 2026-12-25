@@ -1,4 +1,4 @@
-import { arruma, entre, palavras } from './guarda';
+import { arruma, entre, palavras, lerEscolhas } from './guarda';
 import { nomeLimpo } from './texto';
 import { lerEsperto, type Materia, type Saber } from './esperto';
 import type { FichaJogo } from './jogos/nucleo';
@@ -77,7 +77,9 @@ export interface Estado {
   /** Pintura do rosto (imagem pequena) e a cor do batom. */
   maquiagem: { folha: string; batom: string };
   /** O que já rendeu moedas hoje. */
-  hoje: { dia: string; feitos: string[]; /** Experiência já ganha hoje. */ xp?: number; /** Missões do dia e o que já aconteceu para elas. */ missoes?: string[]; viu?: string[]; /** Partidas de joguinho hoje. */ jogos?: number };
+  hoje: { dia: string; feitos: string[]; /** Experiência já ganha hoje. */ xp?: number; /** Missões do dia e o que já aconteceu para elas. */ missoes?: string[]; viu?: string[]; /** Partidas de joguinho hoje. */ jogos?: number; /** Conselhos já dados hoje. */ dicas?: Record<string, number> };
+  /** Conselhos da educação positiva: [boas escolhas, todas]. */
+  escolhas: Record<string, [number, number]>;
   /** Uma por missão cumprida; nunca diminui. */
   estrelas: number;
   /** Qual régua de níveis este salvo usa (a 2 é a da jornada longa). */
@@ -184,7 +186,7 @@ export const FASES = [{ nivel: 1, menina: 'Bebê', menino: 'Bebê' }, { nivel: 5
 export const fase = (xp: number) => (nivel(xp) >= FASES[2].nivel ? 2 : nivel(xp) >= FASES[1].nivel ? 1 : 0);
 export const MEDIDAS: Medida[] = ['fome', 'sede', 'banho', 'alegria', 'sono'];
 
-const novo = (): Estado => ({ nome: '', sexo: 'menina', cor: '', aprendeu: false, moedas: 40, xp: 0, regua: 2, estrelas: 0, fome: 45, sede: 55, banho: 40, alegria: 60, sono: 70, peso: 0, tem: [], repete: { id: '', n: 0 }, sentiu: {}, maquiagem: { folha: '', batom: '' }, usa: { cabeca: '', rosto: '', pescoco: '', corpo: '', maos: '', pes: '', costas: '' }, criadas: [], jogos: {}, orou: '', casa: casaPadrao(), garagem: [], veiculo: '', despensa: {}, ajudou: [], mascote: lerCanil(null), hoje: { dia: '', feitos: [] }, recorde: 0, idade: -1, foto: '', escola: {}, uso: {}, quando: Date.now() });
+const novo = (): Estado => ({ nome: '', sexo: 'menina', cor: '', aprendeu: false, moedas: 40, xp: 0, regua: 2, estrelas: 0, fome: 45, sede: 55, banho: 40, alegria: 60, sono: 70, peso: 0, tem: [], repete: { id: '', n: 0 }, sentiu: {}, escolhas: {}, maquiagem: { folha: '', batom: '' }, usa: { cabeca: '', rosto: '', pescoco: '', corpo: '', maos: '', pes: '', costas: '' }, criadas: [], jogos: {}, orou: '', casa: casaPadrao(), garagem: [], veiculo: '', despensa: {}, ajudou: [], mascote: lerCanil(null), hoje: { dia: '', feitos: [] }, recorde: 0, idade: -1, foto: '', escola: {}, uso: {}, quando: Date.now() });
 
 const COPIA = 'capivara.copia';
 /** O que está guardado; se o arquivo estragou, a cópia de quando ela entrou da última vez. */
@@ -217,6 +219,8 @@ export function ler(): Estado {
     if (typeof e.maquiagem?.folha !== 'string') e.maquiagem = { folha: '', batom: '' };
     if (!e.sentiu || typeof e.sentiu !== 'object') e.sentiu = {};
     if (!Array.isArray(e.hoje?.feitos)) e.hoje = { dia: '', feitos: [] };
+    if (e.hoje.dicas && (typeof e.hoje.dicas !== 'object' || Array.isArray(e.hoje.dicas) || Object.values(e.hoje.dicas).some((n) => typeof n !== 'number'))) delete e.hoje.dicas;
+    e.escolhas = lerEscolhas(e.escolhas);
     const horas = Math.min(24, Math.max(0, (Date.now() - e.quando) / 36e5));
     // com o jogo fechado: quem estava gordinha volta ao normal, e com fome vai emagrecendo
     const comFome = Math.max(0, horas - Math.max(0, (e.fome - FAMINTA) / QUEDA.fome));
