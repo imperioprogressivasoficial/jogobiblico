@@ -1,0 +1,15 @@
+/* Entrada: figurinhas e idade */
+.retratos { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 3px; margin-bottom: 12px; }
+.retratos button { aspect-ratio: 1; min-width: 0; min-height: 44px; padding: 0; overflow: hidden; border: 3px solid #d9bd8c; border-radius: 50%; background: #ffe9bd; transition: transform .18s; }
+/* a figura é de corpo inteiro: chega perto do rosto */
+.retratos img, .perfis i img { transform: scale(1.75) translateY(13%); }
+.retratos img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.retratos [aria-checked=true] { border-color: var(--verde); box-shadow: 0 0 0 3px var(--tinta); transform: scale(1.06); }
+.anos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 4px 0 14px; }
+.anos button { display: grid; align-content: center; justify-items: center; min-height: 92px; padding: 6px 2px; border: var(--traco); border-radius: 18px; background: #3b8fe0; color: #fff; box-shadow: 0 5px 0 var(--tinta); line-height: 1.05; } .anos .a0 { background: #f28a2e; } .anos .a1 { background: #46a95a; }
+.anos b { font: 400 25px 'Lilita One'; white-space: nowrap; } .anos b, .anos span { -webkit-text-stroke: 5px var(--tinta); paint-order: stroke fill; } .anos span { font: 400 18px 'Lilita One'; }
+.anos button:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--tinta); }
+.ajustes .anos button { min-height: 66px; opacity: .6; } .ajustes .anos b { font-size: 21px; } .ajustes .anos span { font-size: 15px; } .ajustes .anos [aria-checked=true] { opacity: 1; outline: 3px solid var(--tinta); outline-offset: 2px; }
+.perfis i img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; display: block; } .perfis i:has(img) { overflow: hidden; }
+.lado-a-lado { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; margin-bottom: 9px; } .lado-a-lado .acao { min-width: 0; padding-inline: 6px; font-size: 20px !important; }
+.inicio .cartao:not(:has(.fechar)) h2 { padding-inline: 14px; }

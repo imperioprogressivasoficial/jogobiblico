@@ -1,3 +1,4 @@
+import { lerEsperto, type Materia, type Saber } from './esperto';
 import type { FichaJogo } from './jogos/nucleo';
 import { lerCanil, type Canil } from './canil';
 import type { Roupa } from './catalogo';
@@ -82,6 +83,14 @@ export interface Estado {
   recorde: number;
   /** Estrelas e recordes dos joguinhos. */
   jogos: Record<string, FichaJogo>;
+  /** Faixa de idade: 0 até 5, 1 de 6 a 8, 2 de 9 a 12 (-1 ainda não perguntou). */
+  idade: number;
+  /** Figurinha do jogador na tela de entrada. */
+  foto: string;
+  /** O que já sabe em cada matéria da escola. */
+  escola: Partial<Record<Materia, Saber>>;
+  /** Segundos de jogo por dia, só para o adulto ver. */
+  uso: Record<string, number>;
   quando: number;
 }
 
@@ -123,7 +132,7 @@ const chave = () => `${ANTIGA}.${atual}`;
 export function perfis(): Perfil[] {
   try {
     const l = JSON.parse(localStorage.getItem(LISTA) ?? '[]') as Perfil[];
-    return Array.isArray(l) ? l.filter((p) => p && typeof p.id === 'string' && typeof p.jogador === 'string') : [];
+    return Array.isArray(l) ? l.filter((p) => p && typeof p.id === 'string' && /^[\w-]{1,24}$/.test(p.id) && typeof p.jogador === 'string') : [];
   } catch { return []; }
 }
 export function novoPerfil(jogador: string): Perfil {
@@ -136,6 +145,9 @@ export function novoPerfil(jogador: string): Perfil {
     localStorage.setItem(LISTA, JSON.stringify([...l, p]));
   } catch { /* navegação privada */ }
   return p;
+}
+export function renomeia(id: string, jogador: string): void {
+  try { localStorage.setItem(LISTA, JSON.stringify(perfis().map((p) => (p.id === id ? { ...p, jogador } : p)))); } catch { /* navegação privada */ }
 }
 export function entrar(id: string): Estado { atual = id; return ler(); }
 export function apagarPerfil(id: string): void {
@@ -163,13 +175,13 @@ export const FASES = [{ nivel: 1, menina: 'Bebê', menino: 'Bebê' }, { nivel: 5
 export const fase = (xp: number) => (nivel(xp) >= FASES[2].nivel ? 2 : nivel(xp) >= FASES[1].nivel ? 1 : 0);
 export const MEDIDAS: Medida[] = ['fome', 'sede', 'banho', 'alegria', 'sono'];
 
-const novo = (): Estado => ({ nome: '', sexo: 'menina', cor: '', aprendeu: false, moedas: 40, xp: 0, regua: 2, estrelas: 0, fome: 45, sede: 55, banho: 40, alegria: 60, sono: 70, peso: 0, tem: [], repete: { id: '', n: 0 }, sentiu: {}, maquiagem: { folha: '', batom: '' }, usa: { cabeca: '', rosto: '', pescoco: '', corpo: '', maos: '', pes: '', costas: '' }, criadas: [], jogos: {}, orou: '', casa: casaPadrao(), garagem: [], veiculo: '', despensa: {}, ajudou: [], mascote: lerCanil(null), hoje: { dia: '', feitos: [] }, recorde: 0, quando: Date.now() });
+const novo = (): Estado => ({ nome: '', sexo: 'menina', cor: '', aprendeu: false, moedas: 40, xp: 0, regua: 2, estrelas: 0, fome: 45, sede: 55, banho: 40, alegria: 60, sono: 70, peso: 0, tem: [], repete: { id: '', n: 0 }, sentiu: {}, maquiagem: { folha: '', batom: '' }, usa: { cabeca: '', rosto: '', pescoco: '', corpo: '', maos: '', pes: '', costas: '' }, criadas: [], jogos: {}, orou: '', casa: casaPadrao(), garagem: [], veiculo: '', despensa: {}, ajudou: [], mascote: lerCanil(null), hoje: { dia: '', feitos: [] }, recorde: 0, idade: -1, foto: '', escola: {}, uso: {}, quando: Date.now() });
 
 export function ler(): Estado {
   try {
     const s = JSON.parse(localStorage.getItem(chave()) ?? 'null') as Partial<Estado> | null;
     if (!s || typeof s !== 'object') return novo();
-    const e = { ...novo(), ...s };
+    const e = { ...novo(), ...s, ...lerEsperto(s) };
     for (const m of MEDIDAS) e[m] = Number.isFinite(e[m]) ? e[m] : 50;
     if (!Number.isFinite(e.peso)) e.peso = 0;
     if (!Number.isFinite(e.xp)) e.xp = 0;

@@ -1,4 +1,8 @@
 /** O que dá para fazer na rua: passear, garagem, casa, igreja, escola e mercado. */
+import { perguntaIdade } from './entrada';
+import { escola } from './escola/escola';
+import { relogio } from './escola/perguntas';
+import { NOME_MATERIA, type Materia } from './esperto';
 import * as THREE from 'three';
 import type { Capivara } from './capivara';
 import type { Lugar } from './cenarios';
@@ -15,7 +19,6 @@ export interface Mesa {
   vai(l: Lugar): void; passa(troca: () => unknown, l: Lugar): void; onde(): Lugar; bandeja(): void; pinta(): void; salva(): void; fechaJanela(): void; enquadra(): void; soCasa(sim: boolean): void; cidade: THREE.Object3D; /** O painel da casinha, por fora e por dentro. */ arruma(fim: (dentro: boolean) => void): void; ora(): void; abreLoja(): void; criaRoupa(): void; minhasRoupas(): void;
 }
 const $ = <T extends HTMLElement>(q: string) => document.querySelector<T>(q)!;
-const um = <T>(l: readonly T[]) => l[Math.floor(Math.random() * l.length)];
 const mistura = <T>(l: readonly T[]) => l.map((v) => [Math.random(), v] as const).sort((a, b) => a[0] - b[0]).map((x) => x[1]);
 export const NOME_PREDIO: Record<Predio, string> = { casa: 'Casa', igreja: 'Igreja', escola: 'Escola', mercado: 'Mercado', parque: 'Parquinho', academia: 'Academia', atelie: 'Ateliê', praia: 'Praia' };
 
@@ -23,6 +26,8 @@ export const NOME_PREDIO: Record<Predio, string> = { casa: 'Casa', igreja: 'Igre
 const SINOS = [523.25, 587.33, 659.25, 783.99, 880, 1046.5];
 const CORES_SINO = ['#e5453c', '#ff9234', '#f7c52e', '#45ad58', '#3b8fe0', '#8a5cc9'];
 const MUSICA = [3, 2, 2, 1, 2, 3, 3, 4, 4, 5, 4, 4, 3, 3, 3, 2, 2, 1, 2, 3, 3, 4, 4, 3, 0, 2, 1, 0];
+
+const RELOGIO = `data:image/svg+xml,${encodeURIComponent(relogio(3, 0, 84).replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg"'))}`;
 
 export function passeio(m: Mesa) {
   const { e, som, capi } = m;
@@ -288,46 +293,9 @@ export function passeio(m: Mesa) {
 
   /* ---------- escola ---------- */
   const foto = (id: string) => `<img src="${m.fotos[id]}" alt="" draggable="false">`;
-  function aula(tipo: 'conta' | 'letra', n = 0, certas = 0, ultima = ''): void {
-    if (n === 5) {
-      m.fechaJanela();
-      capi.agir('comemora');
-      m.coracoes(8);
-      fim('Parabéns!', ganhou(tipo, 10, 5 + certas), `<div class="simbolo letras">${tipo === 'conta' ? '123' : 'ABC'}</div>`, () => aula(tipo));
-      void m.fala('licao', undefined, true);
-      return;
-    }
-    const f = um(COMIDAS.filter((c) => c.id !== ultima && (tipo === 'conta' || !c.nome.includes(' '))));
-    let certo: string, opcoes: string[], meio: string;
-    if (tipo === 'conta') {
-      const max = Math.min(9, 4 + n + Math.floor(nivel(e.xp) / 3));
-      const q = 1 + Math.floor(Math.random() * max);
-      certo = String(q);
-      opcoes = mistura([q, ...mistura([q - 2, q - 1, q + 1, q + 2].filter((x) => x > 0)).slice(0, 2)]).map(String);
-      meio = `<div class="conta n${q > 6 ? 'g' : q > 3 ? 'm' : 'p'}">${foto(f.id).repeat(q)}</div>`;
-    } else {
-      certo = f.nome.normalize('NFD')[0]; // Água começa com a letra A
-      opcoes = mistura([certo, ...mistura([...'ABCLMPRSTVDEFG'].filter((x) => x !== certo)).slice(0, 2)]);
-      meio = `<div class="letra">${foto(f.id)}<b><u>?</u>${f.nome.slice(1)}</b></div>`;
-    }
-    const j = cartao(`<div class="bolinhas">${[0, 1, 2, 3, 4].map((k) => `<i class="${k < n ? 'foi' : ''}"></i>`).join('')}</div>${meio}<div class="opcoes">${opcoes.map((o) => `<button data-o="${o}">${o}</button>`).join('')}</div>`, 'aula');
-    som.faz('giz');
-    void m.fala(tipo);
-    let primeira = true, feito = false;
-    j.querySelectorAll<HTMLElement>('[data-o]').forEach((b) => {
-      b.onclick = () => {
-        if (feito) return;
-        if (b.dataset.o !== certo) { primeira = false; b.classList.add('errou'); som.faz('errado'); capi.negar(); void m.fala('quase'); return; }
-        feito = true;
-        b.classList.add('acertou');
-        const u = j.querySelector('u'); if (u) u.textContent = f.nome[0];
-        som.faz('certo');
-        capi.agir(um(['palmas', 'gira', 'comemora'] as const));
-        void m.fala(um(['certo1', 'certo2']));
-        setTimeout(() => { if (j.classList.contains('aula') && m.onde() === 'escola') aula(tipo, n + 1, certas + (primeira ? 1 : 0), f.id); }, 1500);
-      };
-    });
-  }
+  const { aula } = escola({ e, som, capi, fotos: m.fotos, fala: m.fala, onde: m.onde, fechaJanela: () => m.fechaJanela(), salva: () => m.salva(), coracoes: (n) => m.coracoes(n), cartao, fim, ganhou });
+  /** Cada idade vê as matérias dela; quem ainda não disse a idade responde antes da primeira aula. */
+  const estuda = (o: Materia) => () => { if (e.idade < 0) perguntaIdade(som, e, () => { m.salva(); m.pinta(); aula(o); }, () => m.fechaJanela()); else aula(o); };
 
   /* ---------- mercado ---------- */
   function compras(): void {
@@ -369,11 +337,12 @@ export function passeio(m: Mesa) {
     const lista: [string, string, string, () => void, string?][] | null =
       l === 'vila' ? [['garagem', 'Garagem', 'ouro', garagem], ...(bairro === CENTRO ? [['obra', 'Minha casa', 'verde', arruma] as [string, string, string, () => void]] : [])]
       : l === 'igreja' ? [['historia', 'História', 'verde', historias], ['canta', 'Cantar', 'azul', canta], ['orar', 'Orar', 'ouro', m.ora]]
-      : l === 'escola' ? [['conta', '123', 'verde', () => aula('conta')], ['letra', 'ABC', 'azul', () => aula('letra')]]
+      : l === 'escola' ? [['conta', '123', 'verde', estuda('conta')], ['letra', 'ABC', 'azul', estuda('letra')], ...(e.idade > 0 ? [['hora', '', 'ouro', estuda('hora'), RELOGIO], ['troco', '', 'verde', estuda('troco'), './arte/moeda.webp']] as [string, string, string, () => void, string][] : [])]
       : l === 'mercado' ? [['compras', 'Comprinhas', 'verde', compras], ['roupas', 'Roupas', 'azul', m.abreLoja, './arte/i/loja.webp']]
       : l === 'atelie' ? [['criar', 'Criar', 'verde', m.criaRoupa, m.fotos.p_tesoura], ['minhas', 'Minhas', 'ouro', m.minhasRoupas], ['roupas', 'Loja', 'azul', m.abreLoja, './arte/i/loja.webp']] : null;
     if (!lista) return false;
-    b.innerHTML = lista.map(([id, n, c, , i]) => `<button class="acao ${c}" id="b-${id}">${i ? `<img src="${i}" alt="">` : ''}<span>${n}</span></button>`).join('');
+    b.classList.toggle('materias', lista.length > 3);
+    b.innerHTML = lista.map(([id, n, c, , i]) => `<button class="acao ${c}" id="b-${id}" aria-label="${n || NOME_MATERIA[id as Materia]}">${i ? `<img src="${i}" alt="">` : ''}${n ? `<span>${n}</span>` : ''}</button>`).join('');
     for (const [id, , , f] of lista) $(`#b-${id}`).onclick = () => { if (!rota) { som.toque(); f(); } };
     return true;
   }
