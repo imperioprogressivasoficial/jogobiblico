@@ -4,7 +4,7 @@ import { modelo } from './cenarios';
 import { MINIMO, type Bichinho } from './canil';
 import { Filhote, type Pet } from './filhote';
 import { I } from './icones';
-import { $, coisa, liso, malha, sorte, v3, type Mesa } from './palco';
+import { $, liso, malha, sorte, v3, type Mesa } from './palco';
 
 type Cuidado = 'fome' | 'banho' | 'carinho' | 'sono';
 const PETS: { tipo: Pet; nome: string; preco: number; nomes: string[] }[] = [
@@ -30,6 +30,7 @@ export function mascote(m: Mesa) {
   const quer = $('#quer-pet');
   let f: Filhote | null = null;
   let vindo: Pet | null = null;
+  let chama = false; // tocaram no botão antes de ele chegar
   const caixa = new THREE.Group();
   caixa.visible = false;
   cena.add(caixa);
@@ -51,6 +52,7 @@ export function mascote(m: Mesa) {
     caixa.add(novo.raiz);
     f = novo;
     chega();
+    if (chama) { chama = false; abre(); }
   }
   /** Entrou um jogador (ou o jogo voltou): se ficou um tempão longe, o filhotinho só estava com saudade. */
   let dono: unknown = null;
@@ -62,7 +64,7 @@ export function mascote(m: Mesa) {
     void busca().catch(() => 0);
   }
   const botao = () => { $<HTMLImageElement>('#b-pet img').src = m.arte(!eu() || eu()!.tipo === 'gatinho' ? 'm_gatinho' : 'abraco'); $('#b-pet').classList.toggle('novo', !eu()); };
-  $('#b-pet').onclick = () => { som.toque(); if (eu()) abre(); else loja(); };
+  $('#b-pet').onclick = () => { som.toque(); if (!eu()) loja(); else if (f) abre(); else { chama = true; void busca().catch(() => 0); } };
   quer.onclick = () => { som.toque(); abre(); };
 
   /* ---------- jeito de andar pelo cômodo ---------- */
@@ -79,8 +81,12 @@ export function mascote(m: Mesa) {
   /** Onde ele fica: ao lado dela, sem ocupar o lugar do presente da festa nem de quem veio pedir ajuda. */
   function cantinho(outro = false): THREE.Vector3 {
     const [esq, dir] = [!cena.getObjectByName('presente'), !$('#chama').className];
+    // no quintal tem a turma dos lados e o laguinho na frente
+    if (m.onde() === 'quintal') return v3(outro ? 0.68 : -0.68, 0, 0.76);
     const z = 0.3 + sorte(0.12);
-    return !esq && !dir ? v3(-0.9, 0, 0.95) : v3((outro ? dir : !esq) ? 1.02 : -1.02, 0, z);
+    const [noDir, quarto] = [outro ? dir : !esq, m.onde() === 'quarto'];
+    // no quarto a cama fica à direita: ele senta na frente dela
+    return !esq && !dir ? v3(-0.9, 0, 0.95) : noDir ? v3(quarto ? 0.86 : 1.02, 0, quarto ? 0.8 : z) : v3(-1.02, 0, z);
   }
   /** Entra correndo atrás dela quando ela troca de cômodo. */
   function chega(): void {
@@ -180,7 +186,7 @@ export function mascote(m: Mesa) {
     if (!quer && abriu <= 0) return;
     abriu = quer ? abriu + (1 - abriu) * (1 - Math.exp(-dt * 3.5)) : abriu * Math.exp(-dt * 5);
     if (!quer && abriu < 0.004) abriu = 0;
-    capi.raiz.position.x = -0.34 * abriu; capi.raiz.position.z = -0.35 * abriu; capi.raiz.rotation.y = 0.42 * abriu;
+    capi.raiz.position.x = -0.34 * abriu; capi.raiz.position.z = Math.max(-0.6, LUGAR.z - 1.6) * abriu; capi.raiz.rotation.y = 0.42 * abriu;
   }
   const dormindo = () => document.body.classList.contains('dormindo');
 
@@ -207,6 +213,7 @@ export function mascote(m: Mesa) {
   let cuidando = false;
   let faz: Cuidado | 'chega' | null = null;
   let ta = 0;
+  let tinha = 0; // quanto já estava cheio quando o cuidado começou
   let limpa = 0;
   let agua = 0;
   const cena2 = new THREE.Group();
@@ -217,6 +224,7 @@ export function mascote(m: Mesa) {
     if (cuidando || !f || !m.livre() || naVila()) { if (naVila()) m.aviso('Em casa você cuida dele!'); return; }
     m.fechaJanela();
     cuidando = true;
+    LUGAR.z = m.onde() === 'quintal' ? 0.36 : 1.25;
     m.ocupa(true);
     faz = 'chega';
     ta = 0;
@@ -279,6 +287,7 @@ export function mascote(m: Mesa) {
     limpaCena();
     faz = k;
     ta = 0;
+    tinha = b[k];
     if (k === 'fome') {
       const p = prato(b.tipo);
       p.position.set(LUGAR.x + 0.02, 0, LUGAR.z + 0.43 * tamanho() / 0.4 + 0.08);
@@ -288,7 +297,7 @@ export function mascote(m: Mesa) {
       f.agir('pula');
     } else if (k === 'carinho') dica('Passe o dedo nele!');
     else if (k === 'banho') { dica('Esfregue para fazer espuma'); limpa = 0; f.molhado = 1; som.agua(); }
-    else { f.pose = 'deita'; camada.classList.add('noite'); const o = coisa('pillowblue', 0.75 * tamanho() / 0.4); o.scale.y = 0.5; o.position.set(LUGAR.x, 0, LUGAR.z + 0.02); cena2.add(o); som.sino(392); dica('Shhh...'); }
+    else { f.pose = 'deita'; camada.classList.add('noite'); const o = caminha(b.tipo); o.scale.setScalar((0.88 * tamanho()) / 0.4); o.position.set(LUGAR.x, 0, LUGAR.z + 0.02); cena2.add(o); som.sino(392); dica('Shhh...'); }
     medidores();
   }
   function termina(k: Cuidado): void {
@@ -297,6 +306,8 @@ export function mascote(m: Mesa) {
     faz = null;
     dica('');
     b[k] = 100;
+    // já estava cheio? vale a brincadeira, mas não conta de novo
+    if (tinha > 90) { voz(0.5); f!.agir('pula'); coracoes(4); medidores(); return; }
     b.xp += 1;
     som.festa();
     voz(0.6);
@@ -348,7 +359,7 @@ export function mascote(m: Mesa) {
   camada.onpointerdown = (ev) => {
     if ((ev.target as HTMLElement).closest('button') || !f) return;
     [baixo, ax, ay] = [true, ev.clientX, ev.clientY];
-    if (toca(ev) && !faz) { faz = 'carinho'; medidores(); }
+    if (toca(ev) && (!faz || (faz === 'carinho' && tinha > 90))) { faz = 'carinho'; tinha = eu()!.carinho; medidores(); }
     if (toca(ev) && faz === 'carinho') { f.acariciar(); som.cuic(); coracoes(1); }
   };
   camada.onpointerup = camada.onpointercancel = () => { baixo = false; };
@@ -362,7 +373,7 @@ export function mascote(m: Mesa) {
       f.acariciar();
       b.carinho = Math.min(100, b.carinho + d * 0.045);
       if (t - som0 > 0.55) { som0 = t; coracoes(1); som.fx(f.especie === 'gatinho' ? '../../bichos/ronrom' : 'esponja', f.especie === 'gatinho' ? 0.6 : 0.2, 1.3); medidores(); }
-      if (b.carinho >= 100) { baixo = false; termina('carinho'); }
+      if (b.carinho >= 100 && tinha <= 90) { baixo = false; termina('carinho'); }
     } else if (faz === 'banho' && !agua) {
       limpa += d / 1500;
       if (bolhas.length < 34 && d > 2 && Math.random() < 0.5) espuma();
@@ -432,13 +443,29 @@ export function mascote(m: Mesa) {
     /** Some enquanto uma história está no palco. */
     some(): void { caixa.visible = false; quer.className = ''; },
     /** Ela trocou de cômodo: ele vem correndo atrás. */
-    mudou(): void { if (cuidando) fecha(); abriu = 0; chega(); },
+    mudou(): void { chama = false; if (cuidando) fecha(); abriu = 0; chega(); },
     toca(r: THREE.Ray): boolean { if (!acerta(r) || naVila()) return false; som.cuic(); f!.agir('pula'); abre(); return true; },
   };
 }
 const BOLHA = new THREE.SphereGeometry(1, 16, 12);
 const ESPUMA = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.25, clearcoat: 0.6, emissive: 0xffffff, emissiveIntensity: 0.16 });
 /** Tigelinha com a comida de cada um. */
+/** Caminha redonda e fofa: a borda gordinha e a almofada no meio. */
+export function caminha(tipo: Pet): THREE.Group {
+  const g = new THREE.Group();
+  const cor = { cachorrinho: 0x8fb8e8, gatinho: 0xf2a7b8, coelhinho: 0xb9a4e6, patinho: 0x9ad0b0 }[tipo];
+  const borda = new THREE.Mesh(new THREE.TorusGeometry(0.33, 0.085, 24, 64, 5.1), new THREE.MeshStandardMaterial({ color: cor, roughness: 1 }));
+  borda.rotation.set(-Math.PI / 2, 0, Math.PI * 1.5 + (Math.PI * 2 - 5.1) / 2);
+  borda.position.y = 0.075;
+  borda.scale.z = 1.25;
+  const meio = new THREE.Mesh(new THREE.SphereGeometry(0.34, 40, 20), new THREE.MeshStandardMaterial({ color: 0xfff1dc, roughness: 1 }));
+  meio.scale.set(1.02, 0.16, 1.02);
+  meio.position.y = 0.025;
+  for (const l of [1, -1]) { const p = new THREE.Mesh(new THREE.SphereGeometry(0.085, 20, 14), borda.material); p.position.set(Math.sin((Math.PI * 2 - 5.1) / 2) * 0.33 * l, 0.075, Math.cos((Math.PI * 2 - 5.1) / 2) * 0.33); p.scale.y = 1.25; g.add(p); }
+  g.add(borda, meio);
+  g.traverse((o) => { o.castShadow = o.receiveShadow = true; });
+  return g;
+}
 export function prato(tipo: Pet): THREE.Group {
   const g = new THREE.Group();
   const comida = new THREE.Group();
