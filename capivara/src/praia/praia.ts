@@ -12,6 +12,7 @@ import { mar } from './lugar';
 import { CALMO, areiaEm } from './mar';
 import { Ondas } from './ondas';
 import { Protetor } from './protetor';
+import { Surfe } from './surfe';
 import './praia.css';
 
 const $ = <T extends HTMLElement>(q: string) => document.querySelector<T>(q)!;
@@ -20,6 +21,7 @@ export const JOGOS: { id: NomeJogo; nome: string; cria: (m: Mesa, r: Regras) => 
   { id: 'castelo', nome: 'Castelo', cria: (m, r) => new Castelo(m, r) },
   { id: 'conchas', nome: 'Conchas', cria: (m, r) => new Conchinhas(m, r) },
   { id: 'ondas', nome: 'Ondas', cria: (m, r) => new Ondas(m, r) },
+  { id: 'surfe', nome: 'Surfe', cria: (m, r) => new Surfe(m, r) },
   { id: 'protetor', nome: 'Protetor', cria: (m, r) => new Protetor(m, r) },
   { id: 'historia', nome: 'História', cria: (m, r) => new Historia(m, r) },
 ];
@@ -41,11 +43,15 @@ export class Praia {
   private chegando = 0;
   private antes = new Map<Capivara, { p: THREE.Vector3; r: number; s: number }>();
   private hora = -1;
+  private vista = 0;
   private onda = 0;
   private dedo = false;
+  /** Na brincadeira em que a câmera anda junto: de onde ela sai e para onde vai, sempre macio. */
+  private cam0: { p: THREE.Vector3; a: THREE.Vector3 } | null = null;
+  private cam1: { p: THREE.Vector3; a: THREE.Vector3 } | null = null;
 
   constructor(private m: Mesa) {
-    const r: Regras = { conta: () => this.conta(), acaba: () => this.acaba(), botoes: () => m.bandeja() };
+    const r: Regras = { conta: () => this.conta(), acaba: () => this.acaba(), botoes: () => m.bandeja(), corta: () => { this.cam0 = null; this.luz(this.brincando!.vista().alvo.clone().setY(0.8), 1.2); m.bandeja(); m.enquadra(0); } };
     for (const j of JOGOS) m.cenario.grupo.add((this.jogos[j.id] = j.cria(m, r)).grupo);
     const naTela = (ev: PointerEvent) => this.brincando && !this.fim && (ev.target as HTMLElement).id === 'tela';
     addEventListener('pointerdown', (ev) => { if (naTela(ev)) { this.dedo = true; this.brincando!.toca({ x: ev.clientX, y: ev.clientY }); } });
@@ -107,6 +113,7 @@ export class Praia {
     this.dedo = false;
     this.chegando = 0;
     this.n = 0;
+    this.cam0 = null;
     mar.manda = null;
     mar.vaivem = { ...CALMO };
     document.body.classList.remove('no-mar');
@@ -131,10 +138,15 @@ export class Praia {
     const cabe = Math.max(v.alto * 1.42, (v.largo / cam.aspect) * 1.04);
     const d = cabe / 2 / TAN;
     const alvo = v.alvo.clone();
-    alvo.y -= cabe * 0.105;
+    // com as duas filas de botões, a turma sobe um pouco: ninguém fica com o pé escondido
+    this.vista = this.fila();
+    alvo.y -= cabe * (0.105 + Math.max(0, 0.65 - this.vista));
     this.m.olha(new THREE.Vector3(alvo.x + Math.sin(v.vira) * Math.cos(v.inclina) * d, alvo.y + Math.sin(v.inclina) * d, alvo.z + Math.cos(v.vira) * Math.cos(v.inclina) * d), alvo, seg);
     cam.updateProjectionMatrix();
   }
+
+  /** Em que altura da tela começam os botões das brincadeiras, de 0 a 1. */
+  private fila(): number { const b = document.querySelector('#bandeja.praia:has(.brinq)'); return b ? b.getBoundingClientRect().top / innerHeight : 0.59; }
 
   /** Na brincadeira, tudo cabe entre as estrelinhas e os botões: nada tapa o rosto dela nem o que ela faz. */
   private encaixa(v: Vista, seg: number): void {
@@ -145,7 +157,10 @@ export class Praia {
     const d = cabe / 2 / TAN, desce = ((h / 2 - (topo + base) / 2) / h) * cabe;
     // desce pelo eixo da câmera, para o meio do quadro cair no meio do espaço livre
     const a = v.alvo.clone().add(new THREE.Vector3(Math.sin(v.vira) * Math.sin(v.inclina), -Math.cos(v.inclina), Math.cos(v.vira) * Math.sin(v.inclina)).multiplyScalar(desce));
-    this.m.olha(new THREE.Vector3(a.x + Math.sin(v.vira) * Math.cos(v.inclina) * d, a.y + Math.sin(v.inclina) * d, a.z + Math.cos(v.vira) * Math.cos(v.inclina) * d), a, seg);
+    const p = new THREE.Vector3(a.x + Math.sin(v.vira) * Math.cos(v.inclina) * d, a.y + Math.sin(v.inclina) * d, a.z + Math.cos(v.vira) * Math.cos(v.inclina) * d);
+    this.cam1 = { p, a };
+    if (!this.cam0) { this.cam0 = { p: p.clone(), a: a.clone() }; this.m.olha(p, a, seg); }
+    else if (!this.brincando?.camera()) this.m.olha(p, a, seg);
     this.m.cam.updateProjectionMatrix();
   }
 
@@ -180,6 +195,7 @@ export class Praia {
     }
     b.innerHTML = JOGOS.map((x) => `<button class="brinq" data-jogo="${x.id}"><img src="${fotos[`q_${x.id}`] ?? FILO}" alt="" draggable="false"><span>${x.nome}</span></button>`).join('');
     b.querySelectorAll<HTMLElement>('[data-jogo]').forEach((x) => { x.onclick = () => { som.toque(); this.brinca(x.dataset.jogo as NomeJogo); }; });
+    if (this.vista && Math.abs(this.fila() - this.vista) > 0.012) this.m.enquadra(0);
     return true;
   }
   private aperta(g: HTMLElement): void {
@@ -195,6 +211,7 @@ export class Praia {
     this.m.passa(() => { if (this.m.onde() === 'praia' && !this.brincando) this.comeca(j); });
   }
   private comeca(j: Jogo): void {
+    const denovo = this.brincando === j;
     this.solta();
     this.arruma();
     this.brincando = j;
@@ -202,7 +219,7 @@ export class Praia {
     document.body.classList.add('no-mar');
     for (const a of this.turma) a.raiz.visible = false;
     j.grupo.visible = true;
-    j.comeca();
+    j.comeca(denovo);
     this.luz(j.vista().alvo.clone().setY(0.8), 1.2);
     this.m.bandeja();
     this.m.enquadra(0);
@@ -279,6 +296,8 @@ export class Praia {
     if (festa) festa.visible = !j; // o varal ficaria na frente dela lá no mar
     if (!j) return;
     j.passo(dt, t);
+    const anda = j.camera(), { cam0: c0, cam1: c1 } = this;
+    if (anda && c0 && c1) { const k = 1 - Math.exp(-dt * 3); c0.p.lerp(c1.p, k); c0.a.lerp(c1.a, k); this.m.olha(c0.p.clone().add(anda), c0.a.clone().add(anda)); }
     const h = this.fim ? 0 : Math.round(j.hora() * 10) / 10;
     if (h !== this.hora) { this.hora = h; document.querySelector<HTMLElement>('#b-impulso')?.style.setProperty('--h', String(h)); }
   }

@@ -1,14 +1,17 @@
 /** O que toda brincadeira da praia tem: começar, tocar, contar e acabar. */
 import * as THREE from 'three';
+import type { Roupa } from '../catalogo';
 import type { Vista } from '../parque/base';
 import type { Mesa as MesaParque } from '../parque/parque';
 
-export type NomeJogo = 'castelo' | 'conchas' | 'ondas' | 'protetor' | 'historia';
+export type NomeJogo = 'castelo' | 'conchas' | 'ondas' | 'surfe' | 'protetor' | 'historia';
 export interface Mesa extends Omit<MesaParque, 'fala'> {
   fala(id: string, quem?: string, semBalao?: boolean): Promise<number>;
   /** Mata a sede dela, como o copo de água. */
   sede(q: number): void;
   solta(tipo: 'agua' | 'migalha' | 'brilho' | 'bolha' | 'coracao', p: THREE.Vector3, tam: number, v: THREE.Vector3, vida: number, peso?: number): void;
+  /** Troca a blusa por outra peça enquanto brinca; sem nada, volta a roupa dela. */
+  traje(r?: Roupa): void;
   /** Céu normal, sem festa nem chuva trocando a cor. */
   dia(): boolean;
 }
@@ -18,6 +21,8 @@ export interface Regras {
   conta(): number;
   acaba(): void;
   botoes(): void;
+  /** Mudou de lugar: a câmera e a luz vão para lá de uma vez. */
+  corta(): void;
 }
 export interface Escolha { id: string; nome: string; foto: string }
 export type { Vista };
@@ -29,14 +34,14 @@ export abstract class Jogo {
   /** Foto do botão grande, quando não é a da brincadeira. */
   foto = '';
   /** Quantas estrelinhas até a festa. */
-  abstract readonly total: number;
+  abstract total: number;
   readonly grupo = new THREE.Group();
   /** Coisas para a criança escolher, no lugar do botão grande. */
   escolhas: Escolha[] = [];
   /** Muda a cada começo e a cada saída: o que ficou para trás não mexe mais em nada. */
   protected vez = 0;
   constructor(protected m: Mesa, protected r: Regras) { this.grupo.visible = false; }
-  abstract comeca(): void;
+  abstract comeca(denovo?: boolean): void;
   /** O que ela diz ao começar. */
   abre(): void { void this.m.fala(`praia_${this.id}`); }
   /** No lugar dos botões, um cartão com o texto (só na história). */
@@ -48,6 +53,8 @@ export abstract class Jogo {
   arrasta(_p: { x: number; y: number }): void { /* só no protetor */ }
   escolhe(_id: string): void { /* só no castelo */ }
   abstract vista(): Vista;
+  /** Quanto a câmera anda junto com ela (null = fica parada). */
+  camera(): THREE.Vector3 | null { return null; }
   /** De 0 a 1: agora é a hora boa de tocar. */
   hora(): number { return 0; }
   abstract passo(dt: number, t: number): void;
