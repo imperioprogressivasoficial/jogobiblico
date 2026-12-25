@@ -1,0 +1,45 @@
+# Endereços bonitos dos jogos: capibara.n8nimperio.tech e universobiblico.n8nimperio.tech.
+# Só repassa para as pastas que já estão no ar; publicar continua igual e vale nos dois endereços ao mesmo tempo.
+services:
+  portaria:
+    image: nginx:1.27-alpine
+    restart: unless-stopped
+    mem_limit: 96m
+    cpus: 0.5
+    security_opt: ["no-new-privileges:true"]
+    # dentro do servidor o nome do site aponta para ele mesmo: aqui ele aponta para a máquina
+    extra_hosts: ["srv1969277.hstgr.cloud:host-gateway"]
+    logging: { driver: json-file, options: { max-size: 1m, max-file: "1" } }
+    command:
+      - sh
+      - -c
+      - |
+        cat > /etc/nginx/conf.d/default.conf <<'FIM'
+        upstream casa { server srv1969277.hstgr.cloud:443; keepalive 16; }
+        map $$http_host $$pasta { default ""; capibara.n8nimperio.tech capivara; universobiblico.n8nimperio.tech jogar; }
+        server_tokens off;
+        server {
+          listen 80;
+          if ($$pasta = "") { return 404; }
+          location / {
+            limit_except GET { deny all; }
+            rewrite ^/(.*)$$ /david-runner/$$pasta/$$1 break;
+            proxy_pass https://casa;
+            proxy_http_version 1.1;
+            proxy_set_header Connection "";
+            proxy_set_header Host srv1969277.hstgr.cloud;
+            proxy_ssl_server_name on;
+            proxy_ssl_name srv1969277.hstgr.cloud;
+            proxy_redirect ~^https?://[^/]+/david-runner/[^/]+/(.*)$$ /$$1;
+            add_header X-Content-Type-Options nosniff always;
+            add_header Referrer-Policy no-referrer always;
+          }
+        }
+        FIM
+        exec nginx -g 'daemon off;'
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.jogos-enderecos.rule=Host(`capibara.n8nimperio.tech`) || Host(`universobiblico.n8nimperio.tech`)
+      - traefik.http.routers.jogos-enderecos.entrypoints=websecure
+      - traefik.http.routers.jogos-enderecos.tls.certresolver=letsencrypt
+      - traefik.http.services.jogos-enderecos.loadbalancer.server.port=80
