@@ -211,12 +211,12 @@ export function pracinha(o: Obra): void {
   piso(ONDE.escorregador[0], ONDE.escorregador[1] + 0.3, 2.75, 0xe0b878);
   piso(ONDE.roda[0], ONDE.roda[1], 2.35, 0xd98c78);
   poste(o, -4.7, -8.4); poste(o, 5.0, -8.4); poste(o, 0.1, -9.0);
-  banco(o, 3.9, -2.2, -0.75); banco(o, -1.3, -9.4, 0.06);
+  banco(o, 6.4, -8.2, -0.5); banco(o, -1.3, -9.4, 0.06);
   pipoca(o, 1.25, -9.25, -0.35, 1.05);
   cerca(o, [-7.6, -10.4], [7.6, -10.4]); cerca(o, [-11.4, -6.4], [-7.9, -10.3]); cerca(o, [7.9, -10.3], [11.4, -6.4]);
   ipe(o, -4.2, -12.0, 1.15); ipe(o, 5.6, -12.4, 1.2, 0xe58fb0); ipe(o, 13.2, -9.2, 1.15);
   // canteiros com pedrinhas brancas
-  for (const [x, z, r] of [[-0.1, -4.2, 0.55], [4.75, -5.0, 0.6], [-5.6, -3.6, 0.6]]) {
+  for (const [x, z, r] of [[-0.1, -4.2, 0.55], [4.75, -5.0, 0.6], [-7.0, -6.9, 0.6]]) {
     o.cor(0x6b4630, 1, 'pedra').bola(r, x, -0.02, z, 1, 0.22, 1, 0, 0, 0, 18);
     for (let i = 0; i < 13; i++) { const a = (i / 13) * 6.283; o.cor(0xf1ece0, 0.9, 'pedra').varia(0.06).bola(0.1, x + Math.cos(a) * r, 0.04, z + Math.sin(a) * r, 1.15, 0.8, 0.9, 0, a, 0, 9); }
     for (let i = 0; i < 26; i++) { const a = o.s(0, 6.28), q = Math.sqrt(o.s(0, 0.8)) * r * 0.9, h = o.s(0.2, 0.36); const [u, w] = [x + Math.cos(a) * q, z + Math.sin(a) * q]; o.cor(0x4f8a35, 1).barra([u, 0.05, w], [u + o.s(-0.04, 0.04), h, w], 0.013, 0.01, 5).cor(o.um([0xe2607c, 0xf5e8cf, 0xe3aa3c, 0xb67fc4]), 0.9).bola(0.062, u, h + 0.02, w, 1, 0.7, 1, 0, 0, 0, 8).cor(0xf3cf5a, 0.9).bola(0.026, u, h + 0.06, w, 1, 1, 1, 0, 0, 0, 6); }
