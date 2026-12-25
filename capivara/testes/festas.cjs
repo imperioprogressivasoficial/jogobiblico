@@ -8,7 +8,7 @@ const abre=async(q='',salvo={})=>{await p.addInitScript(s=>{if(localStorage.getI
 const entra=async(q='')=>{await p.goto(URL+'?teste'+q);await p.waitForFunction(()=>document.body.classList.contains('pronto'));await p.evaluate(()=>__capi.desenha(false));await clica('#b-jogar-ja');await clica('[data-p]')};
 const anda=async s=>{await p.evaluate(s=>{for(let i=0;i<s*30;i++)__capi.passo(1/30)},s);await seca()};const vai=l=>p.evaluate(l=>{__capi.vai(l);__capi.passo(1/30)},l);const balao=()=>p.locator('#fala').textContent();
 const toca=async c=>{const q=await p.evaluate(c=>{const v=(0,eval)(c).clone();__capi.cena.updateMatrixWorld();v.project(__capi.cam);return[(v.x+1)/2*innerWidth,(1-v.y)/2*innerHeight]},c);await p.mouse.move(...q);await p.mouse.down();await p.mouse.up();await p.waitForTimeout(250)};
-const LUGARES=['cozinha','banho','quarto','quintal','vila','igreja','escola','mercado'];
+const LUGARES=['cozinha','banho','quarto','quintal','vila','igreja','escola','mercado','parque'];
 const enfeites=l=>p.evaluate(l=>{let o=null;__capi.cena.traverse(x=>{if(x.name==='festa'&&x.parent?.visible)o=x});return o?o.children.length:0},l);
 const DIZ={natal:/Feliz Natal/,anonovo:/Feliz Ano Novo/,pascoa:/Feliz Páscoa/,maes:/Dia das Mães/,saojoao:/São João/,pais:/Dia dos Pais/,criancas:/Dia das Crianças/};
 if(DIZ[parte]){await abre('&festa='+parte);ok('ela fala da festa',DIZ[parte].test(await balao()),await balao());await p.evaluate(()=>{__capi.desenha(true)});

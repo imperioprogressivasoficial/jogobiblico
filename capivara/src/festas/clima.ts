@@ -43,6 +43,7 @@ const algodaoRoxo = new THREE.MeshStandardMaterial({ vertexColors: true, color: 
 /** x, y, z, tamanho. As baixinhas (y < 1) ficam paradas, como um tapete de nuvem. */
 const CEU_FORA: P4[] = [[-3.4, 5.4, -15, 2], [3.2, 6.3, -17, 2.3], [0.2, 7.2, -19, 2.2], [-1.5, 3.5, -6.4, 0.62], [1.7, 3.1, -5.8, 0.55], [-6, 7.6, -18, 2.4], [6.5, 5.4, -15, 1.9], [0.4, 4.3, -9, 0.95], [-2.5, 0.2, -3.0, 0.85], [2.7, 0.18, -3.1, 0.95], [0.1, 0.2, -4.4, 1.25], [-1.2, 0.1, -3.7, 0.7], [1.4, 0.12, -3.8, 0.72]];
 const NA_VILA: P4[] = [[-3.3, 3.4, -6.5, 0.95], [2.9, 3.7, -7, 1.05], [-0.4, 4.3, -8.5, 1.1], [-2.6, 2.7, 1.2, 0.42], [2.7, 2.9, 0.6, 0.45], [0.1, 3.4, -5.6, 0.6], [-1.2, 2.9, 2.1, 0.3]];
+const NO_PARQUE: P4[] = [[-5.4, 7.4, -17, 2.2], [4.6, 8.4, -18, 2.4], [0.2, 9.4, -19, 2.1], [-2.6, 5.6, -8.5, 0.85], [3.0, 5.2, -8, 0.75], [0.8, 6.6, -11, 1.05], [-3.7, 0.22, -3.4, 1.0], [3.9, 0.2, -3.0, 1.05], [-3.0, 0.12, -2.7, 0.7], [3.1, 0.12, -2.3, 0.66], [0.3, 0.24, -9.6, 1.4]];
 const EM_CASA: P4[] = [[-1.42, 2.62, -2.3, 0.4], [1.44, 2.86, -2.3, 0.4], [-0.9, 3.4, -2.35, 0.33], [1.0, 2.14, -2.4, 0.24], [0.6, 3.5, -2.3, 0.3], [-1.72, 1.98, -2.4, 0.26], [-1.55, 0.1, -0.75, 0.42], [1.62, 0.09, -0.6, 0.44], [-1.05, 0.05, -1.05, 0.3], [1.1, 0.05, -1.0, 0.28]];
 
 export class Nublado {
@@ -52,9 +53,9 @@ export class Nublado {
   private anda: number;
   private q = new THREE.Object3D();
   constructor(l: Lugar, roxo: boolean) {
-    const fora = l === 'quintal' || l === 'vila';
-    this.onde = l === 'quintal' ? CEU_FORA : l === 'vila' ? NA_VILA : EM_CASA;
-    this.anda = l === 'quintal' ? 0.16 : l === 'vila' ? 0.07 : 0;
+    const fora = l === 'quintal' || l === 'vila' || l === 'parque';
+    this.onde = l === 'quintal' ? CEU_FORA : l === 'parque' ? NO_PARQUE : l === 'vila' ? NA_VILA : EM_CASA;
+    this.anda = l === 'quintal' || l === 'parque' ? 0.16 : l === 'vila' ? 0.07 : 0;
     this.m = new THREE.InstancedMesh(nuvem(), roxo ? algodaoRoxo : algodao, this.onde.length);
     this.m.frustumCulled = false;
     this.m.castShadow = !fora;
@@ -83,7 +84,7 @@ export class Nublado {
 const cs = '#include <colorspace_fragment>';
 export function chuva(l: Lugar, leve: boolean): THREE.Object3D {
   const g = new THREE.Group();
-  const caixa = l === 'quintal' ? [4, 6.4, -8, 2.6] : [4.6, 5.6, -7, 3.2];
+  const caixa = l === 'quintal' ? [4, 6.4, -8, 2.6] : l === 'parque' ? [5.6, 8.6, -9, 5.5] : [4.6, 5.6, -7, 3.2];
   const u = { uT: tempo, uV: { value: new THREE.Vector4(...(caixa as P4)) } };
   const inst = (base: THREE.BufferGeometry, n: number, vert: string, frag: string) => {
     const b = new THREE.InstancedBufferGeometry();
@@ -102,7 +103,7 @@ export function chuva(l: Lugar, leve: boolean): THREE.Object3D {
   inst(new THREE.PlaneGeometry(2, 2), leve ? 18 : 40, `float k = uT * (.7 + .4 * aS.w) + aS.z * 7., t = fract(k); vec2 r = fract(aS.xy + floor(k) * vec2(.379, .617)); vec3 p = vec3((r.x * 2. - 1.) * uV.x * .8, .03, mix(uV.z * .5, uV.w, r.y)); vA = 1. - t; p.xz += position.xy * (.03 + .19 * t); gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.);`,
     'float d = length(vQ); gl_FragColor = vec4(.93, .9, 1., .6 * vA * smoothstep(.72, .86, d) * smoothstep(1., .9, d));');
   // poças que refletem o céu
-  const o = l === 'quintal' ? [[-1.35, 0.95, 0.5], [1.3, 1.3, 0.42], [0.1, 1.95, 0.55], [2.0, -0.9, 0.5], [-2.1, -1.1, 0.45]] : [[0.24, 0.95, 0.24], [-0.22, -0.75, 0.22], [1.75, 2.55, 0.34], [-1.6, 2.42, 0.3], [-0.3, 3.1, 0.26], [0.95, 2.85, 0.2]];
+  const o = l === 'quintal' ? [[-1.35, 0.95, 0.5], [1.3, 1.3, 0.42], [0.1, 1.95, 0.55], [2.0, -0.9, 0.5], [-2.1, -1.1, 0.45]] : l === 'parque' ? [[-1.7, 2.3, 0.5], [1.5, 2.6, 0.55], [0.2, 3.3, 0.45], [2.7, 0.9, 0.5], [-2.9, 0.4, 0.45]] : [[0.24, 0.95, 0.24], [-0.22, -0.75, 0.22], [1.75, 2.55, 0.34], [-1.6, 2.42, 0.3], [-0.3, 3.1, 0.26], [0.95, 2.85, 0.2]];
   const formas = o.map(([x, z, r], i) => {
     const s = new THREE.CircleGeometry(r, 40);
     const p = s.attributes.position;
