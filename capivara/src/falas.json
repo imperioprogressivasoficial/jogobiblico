@@ -47,7 +47,7 @@
   "cor": "Qual cor você quer pra mim?",
   "batiza": "E qual vai ser o meu nome?",
   "tut_comer": "Arrasta a laranja até a minha boquinha!",
-  "tut_banho": "Agora, me dá um banho? Aperta na gotinha!",
+  "tut_banho": "Agora, me dá um banho? Aperta na banheira!",
   "tut_esponja": "Passa a esponja em mim!",
   "tut_ducha": "Agora tira a espuma com o chuveirinho!",
   "tut_fim": "Obrigada! Agora somos melhores amigos!",
@@ -118,6 +118,20 @@
   "maquia2": "Uau! Olha como eu fiquei linda!",
   "f_natal": "Feliz Natal! Jesus nasceu!",
   "f_natal2": "Olha a estrela! Ela mostrou onde Jesus nasceu!",
+  "tut_oi": "Oi! Faz um carinho em mim?",
+  "tut_beber": "Agora me dá aguinha para beber?",
+  "tut_quarto": "Bateu um soninho! Aperta na caminha!",
+  "tut_dormir": "Aperta aqui para eu dormir!",
+  "tut_acordar": "Já descansei! Me acorda?",
+  "tut_quintal": "Vamos brincar lá fora? Aperta na árvore!",
+  "tut_lago": "Toca no laguinho para ver uma coisa!",
+  "sede1": "Que sede! Eu quero água!",
+  "sede2": "Me dá um golinho de água?",
+  "agua1": "Ah! Que água fresquinha!",
+  "agua2": "Que delícia! Beber água faz bem!",
+  "semsede": "Já bebi bastante água!",
+  "noel": "Olha lá! É o Papai Noel!",
+  "noel2": "Obrigada, Papai Noel!",
   "j_laranjas": "Arraste o dedo para eu pegar as laranjas!",
   "j_encheu": "Oba! A cesta está cheinha!",
   "j_corda": "Toque na tela para eu pular!",
@@ -174,7 +188,8 @@
   "alegria2": "Que dia bom! Obrigado, Papai do Céu!",
   "calma2": "Que paz gostosa! Agora eu tô calminho!",
   "conversa": "Às vezes eu fico assim. Obrigado por me ouvir!",
-  "maquia2": "Uau! Olha como eu fiquei lindo!"
+  "maquia2": "Uau! Olha como eu fiquei lindo!",
+  "noel2": "Obrigado, Papai Noel!"
  },
  "ovelha": {
   "oi": "Oi! Eu sou a Lãzinha!",
@@ -237,5 +252,9 @@
   "j_rapido": "Agora rapidinho!",
   "j_foguinho": "Foguinho!",
   "j_vez": "Agora é a minha vez!"
+ },
+ "noel": {
+  "ho": "Ho, ho, ho! Feliz Natal!",
+  "presente": "Ho, ho, ho! Um presente para você!"
  }
 }

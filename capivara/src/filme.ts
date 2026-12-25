@@ -130,6 +130,27 @@ export class Filme {
     this.arco.position.set(0, this.final.y - alto * 0.03, -2.4);
   }
 
+  /** Um momento de cada cena, para preparar tudo antes de começar (em batidas). */
+  static readonly CENAS = [0, 6, 8.2, 11, 12.5, 14, 16.5, 19, 21.5, 23.5, 25, 28, 31.5];
+  async aquece(desenha: () => Promise<void>, soFim: boolean): Promise<void> {
+    const { capi } = this.m;
+    const humor = capi.humor;
+    for (const b of soFim ? [31.5] : Filme.CENAS) { this.t = b * BATIDA; this.quadro(0); await desenha(); }
+    this.t = 0;
+    capi.humor = humor;
+    this.quadro(0);
+  }
+  /** Sai da frente enquanto os lugares do jogo são preparados, e volta. */
+  guarda(sim: boolean): void {
+    const { cena, sol, amigos } = this.m;
+    this.tudo.visible = !sim;
+    if (sim) { sol.color.set(0xfff1dc); sol.target.position.set(0, 0.8, 0); return; }
+    cena.background = null;
+    cena.fog = null;
+    amigos.forEach((a) => { a.raiz.visible = true; });
+    this.quadro(0);
+  }
+
   /** Vai direto para o fim (botão Pular ou quem já viu). */
   pula(): void {
     this.t = Math.max(this.t, FIM * BATIDA);

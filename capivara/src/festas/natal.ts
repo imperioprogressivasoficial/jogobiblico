@@ -9,7 +9,7 @@ const OURO = 0xf3b52e, VINHO = 0xb8262f, CREME = 0xfff1d6;
 /** Raminho verde: um cone achatado virado para fora. */
 const ramo = (o: Obra, x: number, y: number, z: number, comp: number, larg: number, desce: number, gira: number) => o.cor(o.um(VERDE), 0.9, 'palha').varia(0.12).em(x, y, z, () => o.tubo(0.004, larg, comp, 0, 0, 0, 0, 0, 0, 6), gira, 1, Math.PI / 2 + desce);
 
-export function arvore(o: Obra, h: number, presentes = true): void {
+export function arvore(o: Obra, h: number): void {
   o.em(0, 0, 0, () => {
     o.cor(0xa8622f, 0.8, 'palha').torno([[0.001, 0], [0.24, 0], [0.3, 0.1], [0.32, 0.27], [0.28, 0.29], [0.001, 0.26]], 0, 0, 0, 20);
     for (const y of [0.06, 0.15, 0.24]) o.cor(0xc77f45, 0.8, 'palha').aro(0.25 + y * 0.24, 0.026, 0, y, 0, Math.PI / 2);
@@ -31,21 +31,25 @@ export function arvore(o: Obra, h: number, presentes = true): void {
     }
     for (let i = 0; i < 38; i++) { const u = 0.01 + (i / 38) * 0.9, a = i * 2.4 + 1.6, r = pega(u) + 0.05, f = 0.05 + ((i * 0.41) % 0.95), c = LUZ[i % LUZ.length]; const [x, y, z] = [Math.sin(a) * r, 0.53 + (topo - 0.62) * u, Math.cos(a) * r]; o.cor(c, 0.3, 'liso', 1.3, f).bola(0.021, x, y, z, 1, 1.3, 1, 0, 0, 0, 8); if (z > -0.2) o.halo(x, y, z + 0.03, c, 0.34, f, 0.36); }
     o.cor(0xffcf4a, 0.3, 'liso', 0.55).forma(estrela(5, 0.46), 0.05, 0, h + 0.02, 0, 0, 0, 0, 0.19, 0.022).halo(0, h + 0.02, 0.1, 0xffd870, 1.35, 0, 0.6);
-    if (presentes) {
-      presente(o, 0.62, 0, 0.42, 0.38, 0.3, 0.34, 0.3, 0x2f6fc4, 0xfff1d6);
-      presente(o, -0.56, 0, 0.5, 0.32, 0.34, 0.3, -0.35, VINHO, OURO);
-      presente(o, 0.2, 0, 0.74, 0.34, 0.18, 0.28, -0.12, 0xf4e6cd, VINHO);
-    }
   }, 0, 1, 0, 0, 0.62);
 }
 
 export function presente(o: Obra, x: number, y: number, z: number, w: number, h: number, d: number, gira: number, cor: number, fita: number): void {
+  if (o.soltos) { o.solta(x, y, z, gira, { w, h, d, cor, fita }); return; }
   o.em(x, y, z, () => {
     o.cor(cor, 0.62).cubo(w, h, d, 0, 0, 0, 0, 0, 0, 0.018).cor(cor, 0.6).varia(0.05).cubo(w + 0.022, h * 0.24, d + 0.022, 0, h * 0.8, 0, 0, 0, 0, 0.016);
     const q = Math.min(w, d) * 0.17;
     o.cor(fita, 0.42).cubo(q, h * 1.045 + 0.004, d + 0.036, 0, 0, 0, 0, 0, 0, 0.006).cubo(w + 0.036, h * 1.045 + 0.004, q, 0, 0, 0, 0, 0, 0, 0.006);
     laco(o, 0, h * 1.06 + w * 0.05, 0, w * 0.34, fita, -0.5, 0.3);
   }, gira);
+}
+
+/** Só a tampa, com o laço (a origem fica embaixo dela). */
+export function tampaDe(o: Obra, w: number, h: number, d: number, cor: number, fita: number): void {
+  const q = Math.min(w, d) * 0.17;
+  o.cor(cor, 0.6).cubo(w + 0.022, h * 0.24, d + 0.022, 0, 0, 0, 0, 0, 0, 0.016);
+  o.cor(fita, 0.42).cubo(q, h * 0.25, d + 0.036, 0, 0, 0, 0, 0, 0, 0.006).cubo(w + 0.036, h * 0.25, q, 0, 0, 0, 0, 0, 0, 0.006);
+  laco(o, 0, h * 0.26 + w * 0.05, 0, w * 0.34, fita, -0.5, 0.3);
 }
 
 export function guirlanda(o: Obra, x: number, y: number, z: number, r: number, ry = 0): void {
@@ -145,6 +149,9 @@ function panetone(o: Obra, x: number, y: number, z: number, t: number): void {
   }, 0, t, 0, 0, 0.5);
 }
 
+/** Presentes que a criança pode abrir (ficam na frente, longe dos amigos, para o dedo achar). */
+export const PRESENTES_NATAL = { cozinha: 2, quarto: 3, quintal: 4, vila: 3, escola: 3 };
+
 /** Os enfeites de cada lugar, no espaço que aparece no celular. */
 export function natal(o: Obra, l: Lugar): void {
   if (l === 'cozinha') {
@@ -164,7 +171,9 @@ export function natal(o: Obra, l: Lugar): void {
     o.em(-1.08, 0, -1.25, () => arvore(o, 2.35), 0.2, 0.98);
     pisca(o, [[-0.55, 3.1, -2.5], [0.35, 3.0, -2.5], [1.2, 3.05, -2.5], [2.0, 3.25, -2.5]], 0.2, 14, LUZ, 0.062);
     guirlanda(o, 1.42, 2.2, -2.55, 0.29);
-    presente(o, 1.12, 0, 0.12, 0.34, 0.3, 0.3, -0.4, 0x2c7a45, OURO);
+    presente(o, 1.1, 0, 0.12, 0.42, 0.34, 0.38, -0.3, 0x2c7a45, OURO);
+    presente(o, 1.06, 0.37, 0.1, 0.28, 0.2, 0.26, 0.25, 0xf4e6cd, VINHO);
+    presente(o, -1.02, 0, -0.3, 0.42, 0.36, 0.38, 0.35, 0x2f6fc4, CREME);
   }
   if (l === 'quintal') {
     // o presépio no alto da colina, debaixo da estrela
@@ -173,11 +182,17 @@ export function natal(o: Obra, l: Lugar): void {
     o.em(1.95, 0, -2.6, () => arvore(o, 2.7), -0.3, 1.05);
     pisca(o, [[-4.4, 3.5, -4.4], [-2.5, 2.7, -3.4], [-0.9, 3.6, -5.4]], 0.32, 15, LUZ, 0.085);
     pisca(o, [[0.9, 3.6, -5.4], [2.6, 2.95, -4], [4.6, 3.8, -4.4]], 0.32, 15, LUZ, 0.085);
-    presente(o, -1.85, 0, -1.35, 0.5, 0.42, 0.42, 0.4, 0x2f6fc4, CREME);
+    presente(o, -1.3, 0, 1.75, 0.46, 0.4, 0.42, 0.4, 0x2f6fc4, CREME);
+    presente(o, -0.76, 0, 2.0, 0.36, 0.28, 0.34, -0.25, VINHO, OURO);
+    presente(o, 1.3, 0, 1.75, 0.46, 0.36, 0.42, -0.35, 0x2c7a45, OURO);
+    presente(o, 0.78, 0, 2.0, 0.34, 0.32, 0.32, 0.2, 0xf4e6cd, VINHO);
   }
   if (l === 'vila') {
     o.cor(0xd9cdbb, 0.95, 'pedra').tubo(0.94, 0.98, 0.07, 0, 0, -4.2, 0, 0, 0, 40).cor(0xb8a890, 0.95, 'pedra').tubo(0.78, 0.8, 0.1, 0, 0, -4.2, 0, 0, 0, 40);
     o.em(0, 0.1, -4.35, () => arvore(o, 2.5), 0, 0.92);
+    presente(o, -0.6, 0.1, -3.62, 0.5, 0.42, 0.46, 0.3, 0x2f6fc4, CREME);
+    presente(o, 0.02, 0.1, -3.42, 0.48, 0.34, 0.44, -0.12, 0xf4e6cd, VINHO);
+    presente(o, 0.62, 0.1, -3.62, 0.5, 0.46, 0.46, -0.3, VINHO, OURO);
     for (const [z, y, x] of [[1.15, 1.95, 1.0], [-1.0, 2.05, 1.05]]) pisca(o, [[-x, y, z], [0, y - 0.1, z + 0.05], [x, y, z]], 0.24, 15, LUZ, 0.09, 0x24513a, 0.7);
     o.em(-0.74, 0, 1.35, () => presepio(o, 2.2), 0.25, 0.34);
   }
@@ -187,14 +202,18 @@ export function natal(o: Obra, l: Lugar): void {
   }
   if (l === 'escola' || l === 'mercado') {
     pisca(o, [[-2.2, 3.62, -2.45], [-0.8, 3.44, -2.45], [0.8, 3.44, -2.45], [2.2, 3.62, -2.45]], 0.17, 20, LUZ, 0.062);
-    if (l === 'escola') o.em(-1.36, 0, -1.9, () => arvore(o, 2.5), 0.3, 0.98);
-    else guirlanda(o, 0, 2.62, -2.0, 0.27);
+    if (l === 'escola') {
+      o.em(-1.36, 0, -1.9, () => arvore(o, 2.5), 0.3, 0.98);
+      presente(o, -1.22, 0, 1.12, 0.42, 0.36, 0.38, 0.35, VINHO, OURO);
+      presente(o, 1.28, 0, 1.08, 0.44, 0.38, 0.4, -0.35, 0x2f6fc4, CREME);
+      presente(o, 0.84, 0, 1.36, 0.32, 0.26, 0.3, 0.2, 0x2c7a45, OURO);
+    } else guirlanda(o, 0, 2.62, -2.0, 0.27);
   }
 }
 
 /** O retrato do tema: a capivara fica no meio. */
 export function pecaNatal(o: Obra): void {
-  o.em(-1.02, 0, -1.0, () => arvore(o, 2.7, false), 0.2, 1.02);
+  o.em(-1.02, 0, -1.0, () => arvore(o, 2.7), 0.2, 1.02);
   o.em(1.12, 0, -0.75, () => presepio(o, 2.2), -0.2, 0.82);
   presente(o, -0.98, 0, 0.35, 0.44, 0.38, 0.4, 0.3, 0x2f6fc4, CREME);
 }
