@@ -10,18 +10,21 @@ import { AMIGOS, COMIDAS, HISTORIAS, VEICULOS, nivel, type Estado } from './dado
 import FALAS from './falas.json';
 import { I } from './icones';
 import type { Som } from './som';
-import { BAIRROS, CENTRO, PREDIOS, bairroDe, veiculo, type Predio, type Veiculo } from './vila';
+import { veiculoDe } from './oficina/enfeita';
+import { buzinaDe, toca } from './oficina/itens';
+import { Oficina, type Bancada } from './oficina/oficina';
+import { BAIRROS, CENTRO, PREDIOS, bairroDe, type Predio, type Veiculo } from './vila';
 
-export interface Mesa {
+export interface Mesa extends Pick<Bancada, 'sol' | 'tela' | 'olha' | 'faisca' | 'retrata'> {
   e: Estado; som: Som; capi: Capivara; cena: THREE.Scene; cam: THREE.PerspectiveCamera; amigos: Capivara[]; fotos: Record<string, string>;
   fala(id: string, quem?: never | string, semBalao?: boolean): Promise<number>;
   premio(xp: number, moedas?: number): void; alegra(q: number): void; /** Capacete ou cinto antes de sair: devolve se parou para pôr. */ protege(depois?: () => void): boolean; coracoes(n: number): void; aviso(t: string): void;
-  vai(l: Lugar): void; passa(troca: () => unknown, l: Lugar): void; onde(): Lugar; bandeja(): void; pinta(): void; salva(): void; fechaJanela(): void; enquadra(): void; soCasa(sim: boolean): void; cidade: THREE.Object3D; /** O painel da casinha, por fora e por dentro. */ arruma(fim: (dentro: boolean) => void): void; ora(): void; abreLoja(): void; criaRoupa(): void; minhasRoupas(): void;
+  vai(l: Lugar): void; passa(troca: () => unknown, l: Lugar): void; onde(): Lugar; bandeja(): void; pinta(): void; salva(): void; fechaJanela(): void; enquadra(): void; soCasa(sim: boolean): void; cidade: THREE.Object3D; /** O painel da casinha, por fora e por dentro. */ arruma(fim: (dentro: boolean) => void): void; ora(): void; abreLoja(parte?: undefined, naCortina?: boolean): void; criaRoupa(): void; minhasRoupas(): void;
   /** A prateleira de histórias da igreja, e o que vem depois de uma das quatro antigas. */ historias(): void; contou(quem: string): void;
 }
 const $ = <T extends HTMLElement>(q: string) => document.querySelector<T>(q)!;
 const mistura = <T>(l: readonly T[]) => l.map((v) => [Math.random(), v] as const).sort((a, b) => a[0] - b[0]).map((x) => x[1]);
-export const NOME_PREDIO: Record<Predio, string> = { casa: 'Casa', igreja: 'Igreja', escola: 'Escola', mercado: 'Mercado', parque: 'Parquinho', academia: 'Academia', atelie: 'Ateliê', praia: 'Praia', shopping: 'Shopping' };
+export const NOME_PREDIO: Record<Predio, string> = { casa: 'Casa', igreja: 'Igreja', escola: 'Escola', mercado: 'Mercado', parque: 'Parquinho', academia: 'Academia', atelie: 'Ateliê', roupas: 'Loja de Roupas', praia: 'Praia', shopping: 'Shopping' };
 
 /** "Jesus me ama" (William Bradbury, 1862), nos seis sininhos: dó ré mi sol lá dó. */
 const SINOS = [523.25, 587.33, 659.25, 783.99, 880, 1046.5];
@@ -35,6 +38,9 @@ export function passeio(m: Mesa) {
   let carro: Veiculo | null = null;
   let rota: { pts: THREE.Vector3[]; destino?: Predio; /** Bairro para onde está indo. */ viagem?: number } | null = null;
   let editando = false;
+  const oficina = new Oficina({ ...m, fala: (id) => m.fala(id) });
+  /** Pulinho do veículo quando a buzina toca (de 0 a 1). */
+  let pulo = 1;
   som.veiculo = () => e.veiculo;
 
   /** Moedas da atividade: cheias na primeira vez do dia, só experiência depois. */
@@ -67,10 +73,10 @@ export function passeio(m: Mesa) {
 
   /* ---------- rua ---------- */
   function monta(): void {
-    if (carro) m.cena.remove(carro.obj);
+    if (carro) { m.cena.remove(carro.obj); carro.obj.userData.solta?.(); }
     carro = null;
     if (m.onde() !== 'vila' || !e.veiculo) return;
-    carro = veiculo(e.veiculo);
+    carro = veiculoDe(e, e.veiculo);
     carro.obj.scale.setScalar(0.92);
     m.cena.add(carro.obj);
   }
@@ -97,7 +103,7 @@ export function passeio(m: Mesa) {
     som.toque();
     const [a, b] = [BAIRROS[bairro].x, BAIRROS[k].x];
     rota = { viagem: k, destino: depois, pts: [new THREE.Vector3(a, 0, 2.5), new THREE.Vector3(b, 0, 2.5), new THREE.Vector3(b, 0, PARADA.z)] };
-    som.motor();
+    parte();
     if (e.veiculo) som.roda(true);
     $('#placas').className = '';
   }
@@ -117,6 +123,8 @@ export function passeio(m: Mesa) {
     rota = null;
     som.roda(false);
     editando = false;
+    // a foto do veículo decorado aparece nas passagens: é tirada aqui, com a cortina ainda fechada
+    if (e.veiculo) oficina.fotografa(e.veiculo);
     const l = m.onde();
     if (l !== 'vila') bairro = l in PREDIOS ? bairroDe(l as Predio) : CENTRO;
     poe(BAIRROS[bairro].x);
@@ -133,12 +141,13 @@ export function passeio(m: Mesa) {
     const [x, z] = PREDIOS[p], b = BAIRROS[bairro].x, dx = x - b;
     const rua = z + 2.3;
     rota = { destino: p, pts: [new THREE.Vector3(b, 0, rua), new THREE.Vector3(b + dx * 0.86, 0, rua), new THREE.Vector3(b + dx * 0.97, 0, z + 1.25)] };
-    som.motor();
+    parte();
     if (e.veiculo) { som.roda(true); void m.fala('carro'); }
     $('#placas').className = '';
   }
   /** Anda pela rua até a porta. Devolve quanto as perninhas mexem. */
   function anda(dt: number): number {
+    if (oficina.aberta) { oficina.passo(dt); return 0; }
     if (m.onde() !== 'vila') return 0;
     const r = capi.raiz;
     let mexe = 0;
@@ -153,7 +162,7 @@ export function passeio(m: Mesa) {
         r.position.set(a.x - longe, 0, a.z);
         rota.pts.shift();
         if (!rota.pts.length && rota.viagem !== undefined) { parou(rota.viagem, rota.destino); return 0; }
-        if (!rota.pts.length) { const p = rota.destino!; rota = null; som.chega(p); const l = p === 'casa' ? 'cozinha' : p; m.passa(() => m.vai(l), l); return 0; }
+        if (!rota.pts.length) { const p = rota.destino!; rota = null; som.chega(p); if (p === 'roupas') { m.passa(() => { chega(); m.abreLoja(undefined, true); }, 'shopping'); return 0; } const l = p === 'casa' ? 'cozinha' : p; m.passa(() => m.vai(l), l); return 0; }
       } else {
         r.position.addScaledVector(d, (v * dt) / falta);
         const g = Math.atan2(d.x, d.z);
@@ -164,7 +173,8 @@ export function passeio(m: Mesa) {
       if (carro) for (const o of carro.rodas) o.rotation.x += (v * dt) / carro.raioRoda;
     }
     if (carro) {
-      const balanco = rota ? Math.abs(Math.sin(performance.now() / 70)) * 0.02 : 0;
+      pulo = Math.min(1, pulo + dt / 0.4);
+      const balanco = rota ? Math.abs(Math.sin(performance.now() / 70)) * 0.02 : Math.sin(pulo * Math.PI) * 0.06;
       carro.obj.position.copy(r.position).setY(balanco);
       carro.obj.rotation.y = r.rotation.y;
       // a capivara senta no lugar do motorista
@@ -193,12 +203,15 @@ export function passeio(m: Mesa) {
   function garagem(): void {
     const j = $('#janela');
     j.className = 'on';
-    const itens = [{ id: '', nome: 'A pé', preco: 0, nivel: 1 }, ...VEICULOS];
-    j.innerHTML = `<div class="cartao"><button class="redondo fechar" aria-label="Fechar">${I.fechar}</button><h2>Garagem</h2><div class="saldo">${I.moeda}<b>${e.moedas}</b></div><div class="grade">${itens.map((r) => {
+    const itens = [{ id: '', nome: 'A pé', preco: 0, nivel: 1 }, ...VEICULOS], dela = e.veiculo || e.garagem[e.garagem.length - 1];
+    j.innerHTML = `<div class="cartao"><button class="redondo fechar" aria-label="Fechar">${I.fechar}</button><h2>Garagem</h2><div class="saldo">${I.moeda}<b>${e.moedas}</b></div>${dela ? `<button class="decorar" id="b-decorar"><img src="${m.fotos[`v_${dela}`]}" data-foto="${dela}" alt=""><span>Decorar</span></button>` : ''}<div class="grade">${itens.map((r) => {
       const preso = r.nivel > nivel(e.xp), tem = !r.id || e.garagem.includes(r.id), usa = e.veiculo === r.id;
-      return `<button data-v="${r.id}" class="${usa ? 'usa' : ''} ${preso && !tem ? 'preso' : ''} ${!tem && e.moedas < r.preco ? 'caro' : ''}">${r.id ? `<img src="${m.fotos[`v_${r.id}`]}" alt="">` : `<div class="pata">${I.pata}</div>`}<strong>${r.nome}</strong><span>${usa ? 'Usando' : tem ? 'Usar' : preso ? `Nível ${r.nivel}` : `${I.moeda}${r.preco}`}</span></button>`;
+      return `<button data-v="${r.id}" class="${usa ? 'usa' : ''} ${preso && !tem ? 'preso' : ''} ${!tem && e.moedas < r.preco ? 'caro' : ''}">${r.id ? `<img src="${m.fotos[`v_${r.id}`]}" data-foto="${r.id}" alt="">` : `<div class="pata">${I.pata}</div>`}<strong>${r.nome}</strong><span>${usa ? 'Usando' : tem ? 'Usar' : preso ? `Nível ${r.nivel}` : `${I.moeda}${r.preco}`}</span></button>`;
     }).join('')}</div></div>`;
     j.querySelector<HTMLElement>('.fechar')!.onclick = m.fechaJanela;
+    if (dela) $('#b-decorar').onclick = () => { som.toque(); decorar(dela); };
+    // os outros veículos decorados ganham a foto nova com a garagem já aberta
+    setTimeout(() => { if (j.querySelector('#b-decorar') && oficina.fotografa().length) j.querySelectorAll<HTMLImageElement>('[data-foto]').forEach((i) => { i.src = m.fotos[`v_${i.dataset.foto}`]; }); }, 350);
     j.querySelectorAll<HTMLElement>('[data-v]').forEach((b) => {
       b.onclick = () => {
         const r = itens.find((x) => x.id === b.dataset.v)!;
@@ -219,6 +232,30 @@ export function passeio(m: Mesa) {
       };
     });
   }
+
+  function decorar(qual: string): void {
+    editando = true;
+    m.fechaJanela();
+    if (carro) carro.obj.visible = false;
+    oficina.abre(qual, (mexeu, id) => {
+      editando = false;
+      m.fechaJanela();
+      if (mexeu) e.veiculo = id;
+      monta();
+      m.pinta(); m.salva(); m.enquadra();
+      $('#placas').className = 'on';
+      if (mexeu) { m.coracoes(5); void m.fala('of_pronto'); }
+    });
+  }
+  /** Tocou no veículo parado na rua: ele buzina e dá um pulinho. */
+  function buzina(raio: THREE.Raycaster): boolean {
+    if (!carro || rota || editando || !raio.intersectObject(carro.obj, true).length) return false;
+    toca(som, buzinaDe(e.oficina, e.veiculo));
+    pulo = 0;
+    return true;
+  }
+  /** Quem escolheu uma buzina sai buzinando. */
+  const parte = () => { som.motor(); if (e.oficina.usa[e.veiculo]?.buzina) toca(som, buzinaDe(e.oficina, e.veiculo)); };
 
   /* ---------- minha casa ---------- */
   function arruma(): void {
@@ -351,5 +388,5 @@ export function passeio(m: Mesa) {
   $('#placas .rumo.esq').onclick = () => viaja(bairro - 1);
   $('#placas .rumo.dir').onclick = () => viaja(bairro + 1);
   document.querySelectorAll<HTMLElement>('#placas [data-predio]').forEach((b) => { b.onclick = () => segue(b.dataset.predio as Predio); });
-  return { anda, placas, chega, botoes, segue, ganhou, conta, /** Arrastou a rua para o lado. */ vira: (d: number) => viaja(bairro + d), get longe() { return longe; }, get bairro() { return bairro; }, some(sim: boolean) { if (carro) carro.obj.visible = !sim; }, get editando() { return editando; }, get andando() { return rota !== null; }, amigosDe: AMIGOS };
+  return { oficina, buzina, anda, placas, chega, botoes, segue, ganhou, conta, /** Arrastou a rua para o lado. */ vira: (d: number) => viaja(bairro + d), get longe() { return longe; }, get bairro() { return bairro; }, some(sim: boolean) { if (carro) carro.obj.visible = !sim; }, get editando() { return editando; }, get andando() { return rota !== null; }, amigosDe: AMIGOS };
 }

@@ -1,0 +1,32 @@
+/* a oficina de decorar o veículo: folha embaixo, veículo inteiro à vista em cima */
+#janela.oficina { pointer-events: none; background: none; padding: 8px; align-items: end; }
+#janela.oficina .cartao { pointer-events: auto; width: min(100%, 560px); max-width: none; padding: 10px 12px 12px; border-radius: 24px; display: flex; flex-direction: column; max-height: 58%; overflow: hidden; }
+#janela.oficina .cartao > * { flex: none; }
+.oficina .topo { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.oficina .topo h2 { margin: 0; font: 400 25px/1.1 'Lilita One'; }
+.oficina .bolso { display: flex; align-items: center; gap: 4px; font: 400 21px 'Lilita One'; } .oficina .bolso svg { width: 28px; height: 28px; }
+.oficina .abas { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; margin: 8px 0 4px; }
+.oficina .abas button { display: grid; justify-items: center; padding: 3px 0 2px; border-radius: 15px; border: 4px solid #0000; background: #fff; box-shadow: 0 2px 5px #6b3a1430; }
+.oficina .abas img { width: 40px; height: 40px; object-fit: contain; } .oficina .abas span { font-size: 12.5px; line-height: 1.1; }
+.oficina .abas [aria-pressed=true] { border-color: var(--tinta); background: #ffe9a8; }
+.oficina .itens { display: flex; gap: 7px; overflow: auto hidden; scrollbar-width: none; margin: 0 -12px; padding: 6px 12px 7px; touch-action: pan-x; overscroll-behavior-x: contain; } .oficina .itens::-webkit-scrollbar { display: none; }
+.oficina .itens button { flex: none; position: relative; width: 78px; padding: 5px 2px 5px; border-radius: 17px; border: 4px solid #fff; background: #fff; display: grid; justify-items: center; box-shadow: 0 2px 5px #6b3a1430; }
+.oficina .itens .ativo { border-color: var(--tinta); background: #ffe9a8; }
+.oficina .itens img, .oficina .itens i { width: 56px; height: 56px; object-fit: contain; }
+.oficina img.peca { transform: scale(1.45); }
+.oficina .itens span { font-size: 13px; line-height: 1.1; margin-top: 3px; white-space: nowrap; }
+.oficina .tinta { display: block; border-radius: 50%; background: radial-gradient(circle at 34% 28%, #ffffffa0, #fff0 42%), radial-gradient(circle, #0000 58%, #4a230026 100%), var(--c); }
+.oficina .tinta.arco { background: radial-gradient(circle at 34% 28%, #ffffff90, #fff0 42%), conic-gradient(#e88a7a, #f2c25e, #93c57e, #7dbbdc, #ab94d8, #ea9cbc, #e88a7a); }
+.oficina .sem { position: relative; display: block; border-radius: 50%; border: 4px solid #d9c4a0; box-sizing: border-box; } .oficina .sem::after { content: ''; position: absolute; left: 8%; right: 8%; top: 50%; height: 5px; margin-top: -2.5px; border-radius: 3px; background: #d9806a; rotate: -45deg; }
+.oficina .itens em { position: absolute; right: -4px; top: -4px; display: flex; align-items: center; gap: 2px; padding: 0 7px 0 3px; border-radius: 12px; background: #fff3cd; border: 2px solid var(--tinta); font: 400 14px/20px 'Lilita One'; } .oficina .itens em svg { width: 16px; height: 16px; }
+#janela.oficina .acao { width: 100%; margin: 6px 0 0; min-height: 52px; } .oficina .acao svg { width: 30px; height: 30px; } .oficina .acao.caro { filter: saturate(.45); }
+/* setas para o outro veículo: nos cantos, logo acima da folha, longe do rosto dela */
+#janela.oficina .vira { pointer-events: auto; position: absolute; bottom: calc(var(--folha, 300px) + 18px); width: 52px; height: 52px; } #janela.oficina .vira.esq { left: 10px; } #janela.oficina .vira.dir { right: 10px; } #janela.oficina .vira.dir svg { transform: scaleX(-1); }
+body.naoficina #placas { display: none; }
+/* o balão sobe: aqui não tem barra de cima, e ele não pode encostar no rosto dela */
+body.naoficina #fala { top: calc(env(safe-area-inset-top) + 14px); translate: -50% 0; }
+/* garagem: o botão grande de decorar */
+.cartao .decorar { display: flex; align-items: center; justify-content: center; gap: 12px; width: 100%; min-height: 74px; margin: 0 0 12px; padding: 4px 14px 8px; border: var(--traco); border-radius: 18px; background: #f08bb0; color: #fff; font: 400 27px 'Lilita One'; box-shadow: inset 0 -7px 0 #00000018, 0 4px 0 var(--tinta); }
+.cartao .decorar span { -webkit-text-stroke: 5px var(--tinta); paint-order: stroke fill; } .cartao .decorar img { width: 66px; height: 66px; object-fit: contain; transform: scale(1.35); } .cartao .decorar:active { transform: translateY(4px); }
+@media (max-height: 700px) { #janela.oficina .cartao { padding: 7px 10px 9px; } .oficina .abas { margin: 5px 0 2px; } .oficina .abas img { width: 32px; height: 32px; } .oficina .itens button { width: 72px; } .oficina .itens img, .oficina .itens i { width: 48px; height: 48px; } #janela.oficina .acao { min-height: 48px; } .oficina .topo h2 { font-size: 22px; } }
+@media (max-height: 500px) and (orientation: landscape) { #janela.oficina { justify-items: end; } #janela.oficina .cartao { width: min(56%, 440px); max-height: 100%; } #janela.oficina .vira.dir { right: calc(min(56%, 440px) + 18px); } #janela.oficina .vira { bottom: 14px; } body.naoficina #fala { left: calc((100% - min(56%, 440px)) / 2); max-width: calc(100% - min(56%, 440px) - 20px); font-size: 18px; } }
