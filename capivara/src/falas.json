@@ -80,7 +80,31 @@
   "redonda": "Olha a minha barrigona! Vamos brincar pra gastar?",
   "magra": "Tô ficando magrinha. Me dá comidinha?",
   "forte": "Que bom! Tô forte e com saúde!",
-  "pesada": "Ufa! Tô pesadinha pra correr!"
+  "pesada": "Ufa! Tô pesadinha pra correr!",
+  "j_laranjas": "Arraste o dedo para eu pegar as laranjas!",
+  "j_encheu": "Oba! A cesta está cheinha!",
+  "j_corda": "Toque na tela para eu pular!",
+  "j_corda2": "Batam a corda, amigos!",
+  "j_embalo": "Olha o meu embalo!",
+  "j_corda_fim": "Eba! Que pulos lindos!",
+  "j_ops": "Opa! Enroscou!",
+  "j_ops2": "Ih, a minha patinha!",
+  "j_amarelinha": "Vamos pular amarelinha!",
+  "j_pedra": "Toque para eu jogar a pedrinha!",
+  "j_pula": "Agora toque nas casas!",
+  "j_ceu": "Cheguei no céu!",
+  "j_busca": "Falta pegar a pedrinha!",
+  "j_naopisa": "Aí não! É a casa da pedrinha!",
+  "j_joaninha": "Espera a joaninha passar!",
+  "j_peguei": "Peguei!",
+  "j_am_fim": "Fui até o céu e voltei!",
+  "j_varetas": "Lá vão as varetas!",
+  "j_solta": "Toque na vareta que está solta!",
+  "j_cuidado": "Devagarinho, sem mexer nas outras!",
+  "j_presa": "Ops! Essa está presa!",
+  "j_presa2": "Opa! O monte balançou!",
+  "j_preta": "Uau! A pretinha vale dez!",
+  "j_var_fim": "Tiramos todas!"
  },
  "capim": {
   "comeu3": "Obrigado, Papai do Céu, pela comidinha!",
@@ -100,7 +124,13 @@
   "h1": "Um pastor tinha cem ovelhinhas. Ele amava todas elas!",
   "h2": "Um dia, uma ovelhinha se perdeu.",
   "h3": "O pastor procurou, procurou, até achar!",
-  "h4": "Ele voltou tão feliz que fez uma festa! Jesus também cuida assim de você."
+  "h4": "Ele voltou tão feliz que fez uma festa! Jesus também cuida assim de você.",
+  "j_vem": "Eu ajudo com a minha lã!",
+  "j_quica": "Boing! Que fofinho!",
+  "j_devagar": "Agora devagarinho!",
+  "j_rapido": "Agora rapidinho!",
+  "j_foguinho": "Foguinho!",
+  "j_vez": "Agora é a minha vez!"
  },
  "coelho": {
   "oi": "Oi! Eu sou o Pulinho!",
@@ -109,7 +139,13 @@
   "h1": "No começo, Deus criou o céu e a terra.",
   "h2": "Deus disse: haja luz! E a luz apareceu.",
   "h3": "Depois, ele fez o mar, as plantas e todos os bichinhos.",
-  "h4": "E fez as pessoas também! E Deus viu que tudo era muito bom."
+  "h4": "E fez as pessoas também! E Deus viu que tudo era muito bom.",
+  "j_vem": "Olha o meu pulão!",
+  "j_chuva": "Chuva de laranja!",
+  "j_devagar": "Agora devagarinho!",
+  "j_rapido": "Agora rapidinho!",
+  "j_foguinho": "Foguinho!",
+  "j_vez": "Agora é a minha vez!"
  },
  "leao": {
   "oi": "Oi! Eu sou o Judá!",
@@ -118,7 +154,14 @@
   "h1": "Daniel orava a Deus todos os dias.",
   "h2": "Por causa disso, colocaram Daniel na cova dos leões.",
   "h3": "Mas Deus mandou um anjo, que fechou a boca dos leões!",
-  "h4": "Daniel saiu sem nenhum arranhão. Deus cuidou dele!"
+  "h4": "Daniel saiu sem nenhum arranhão. Deus cuidou dele!",
+  "j_vem": "Ai, meu nariz coça!",
+  "j_atchim": "A... a... atchim!",
+  "j_desculpa": "Ops! Desculpa!",
+  "j_devagar": "Agora devagarinho!",
+  "j_rapido": "Agora rapidinho!",
+  "j_foguinho": "Foguinho!",
+  "j_vez": "Agora é a minha vez!"
  },
  "jumento": {
   "oi": "Oi! Eu sou o Tobias!",
@@ -127,6 +170,13 @@
   "h1": "Jesus estava chegando na cidade de Jerusalém.",
   "h2": "Ele foi montado num jumentinho, igual a mim!",
   "h3": "O povo colocou as suas capas pelo caminho.",
-  "h4": "E todos louvavam a Deus com muita alegria!"
+  "h4": "E todos louvavam a Deus com muita alegria!",
+  "j_vem": "Hum, que cheirinho bom!",
+  "j_nham": "Nhac! Era minha!",
+  "j_nham2": "Só mais uma!",
+  "j_devagar": "Agora devagarinho!",
+  "j_rapido": "Agora rapidinho!",
+  "j_foguinho": "Foguinho!",
+  "j_vez": "Agora é a minha vez!"
  }
 }

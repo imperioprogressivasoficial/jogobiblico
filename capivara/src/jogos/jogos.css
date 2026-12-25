@@ -1,0 +1,43 @@
+/* placar dos joguinhos */
+#placar { gap: 10px; }
+#meta { position: relative; flex: 1; max-width: 230px; margin-left: 20px; }
+#meta img { position: absolute; left: -22px; top: -11px; width: 50px; height: 50px; z-index: 1; }
+#meta i { display: block; height: 28px; border: var(--traco); border-radius: 12px; overflow: hidden; background: #7a4a2c; }
+#meta u { display: block; width: 0; height: 100%; background: #ffb52e; box-shadow: inset 0 -5px #0002; transition: width .3s cubic-bezier(.3,1.5,.5,1); }
+#meta b { position: absolute; inset: 0; display: grid; place-content: center; font: 400 19px 'Lilita One'; color: #fff; -webkit-text-stroke: 5px var(--tinta); paint-order: stroke fill; }
+#placar #pontos { min-width: 44px; text-align: center; font-size: 46px; } #placar #b-sair { margin-left: 0; background: #f0463b; color: #fff; }
+#pontos.pula { animation: pulo .32s cubic-bezier(.3,1.6,.5,1); } @keyframes pulo { 35% { transform: scale(1.32) } }
+.jmais { position: fixed; z-index: 3; margin: -50px 0 0 -14px; font: 400 40px 'Lilita One'; color: #fff; -webkit-text-stroke: 7px var(--tinta); paint-order: stroke fill; pointer-events: none; animation: jmais .95s cubic-bezier(.2,.9,.4,1) forwards; }
+@keyframes jmais { from { transform: translateY(24px) scale(.4); opacity: 0 } 25% { transform: translateY(-6px) scale(1.15); opacity: 1 } 65% { opacity: 1 } to { transform: translateY(-46px); opacity: 0 } }
+.jogando #mao { display: none; }
+#jmao { position: fixed; font-size: 78px; margin: -8px 0 0 -28px; pointer-events: none; opacity: 0; z-index: 4; filter: drop-shadow(0 4px 4px #0004); }
+#jmao.arrasta { animation: arrasta 2.1s ease-in-out infinite; } #jmao.toca { animation: toca 1s ease-in-out infinite; }
+.jogando #fala { top: calc(env(safe-area-inset-top) + 142px); }
+
+/* escolher o joguinho, a dificuldade e a fase */
+.brincar .cartao { width: min(100%, 440px); padding: 0 12px 18px; } .brincar .cartao > h2 { margin-inline: -12px !important; }
+.jogos { display: grid; grid-template-columns: 1fr 1fr; gap: 11px; }
+.jogos button { position: relative; display: block; aspect-ratio: .84; border: var(--traco); border-radius: 18px; overflow: hidden; background: #bfe6a6; box-shadow: 0 5px 0 var(--tinta); }
+.jogos button > img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.jogos strong { position: absolute; inset: auto 0 0; padding: 22px 4px 7px; font: 400 21px/1.05 'Lilita One'; color: #fff; -webkit-text-stroke: 5px var(--tinta); paint-order: stroke fill; background: linear-gradient(#0000, #2a1408a0); }
+.jogos button > span { position: absolute; top: 6px; right: 6px; display: flex; align-items: center; gap: 2px; padding: 1px 9px 1px 3px; border: 2px solid var(--tinta); border-radius: 12px; background: #fff3d0; font: 400 18px 'Lilita One'; } .jogos span img { width: 26px; height: 26px; scale: 1.2; }
+.jogos button:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--tinta); }
+.capa { position: relative; height: clamp(110px, 24vh, 210px); border: var(--traco); border-radius: 18px; overflow: hidden; margin-bottom: 12px; } .capa img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 68%; display: block; }
+.capa span { position: absolute; right: 7px; bottom: 7px; padding: 2px 11px; border: 2px solid var(--tinta); border-radius: 11px; background: #fff3d0; font: 400 17px 'Lilita One'; }
+.niveis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; margin-bottom: 14px; }
+.niveis button { --c: #7ec85a; border: var(--traco); border-radius: 16px; background: #fff; padding: 4px 2px 6px; display: grid; justify-items: center; opacity: .62; } .niveis .n1 { --c: #ffc23d; } .niveis .n2 { --c: #ff8a5c; }
+.niveis img { width: 74px; height: 74px; border-radius: 50%; } .niveis strong { font: 400 20px/1 'Lilita One'; }
+.niveis .ativo { opacity: 1; background: var(--c); box-shadow: 0 5px 0 var(--tinta); translate: 0 -3px; }
+.fases { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin-bottom: 14px; }
+.fases button { min-width: 0; height: 62px; padding: 3px 0 0; border: var(--traco); border-radius: 13px; background: #ffd98a; display: grid; align-content: center; justify-items: center; } .fases b { font: 400 25px/1 'Lilita One'; color: #fff; -webkit-text-stroke: 5px var(--tinta); paint-order: stroke fill; }
+.fases span { display: flex; margin-top: 2px; } .fases img { width: 17px; height: 17px; margin: 0 -1.5px; scale: 1.25; }
+.fases .vez { background: #8ed85f; box-shadow: 0 4px 0 var(--tinta); } .fases button:disabled { background: #e4d6bd; opacity: .55; } .fases button:disabled b { color: #f4ead6; }
+img.falta { filter: grayscale(1) brightness(.8) opacity(.38); }
+.ganhou { display: flex; justify-content: center; align-items: end; margin: 2px 0 4px; } .ganhou img { width: 104px; height: 104px; margin: 0 -7px; } .ganhou img:nth-child(2) { width: 132px; height: 132px; margin-bottom: 12px; }
+.ganhou img:not(.falta) { animation: estrela .55s cubic-bezier(.3,1.7,.5,1) .3s both; } .ganhou img:nth-child(2) { animation-delay: .63s !important; } .ganhou img:nth-child(3) { animation-delay: .96s !important; }
+@keyframes estrela { from { transform: scale(0) rotate(-140deg) } 60% { transform: scale(1.18) rotate(10deg) } }
+.placa { display: flex; justify-content: center; gap: 22px; } .placa div { display: flex; align-items: center; gap: 6px; font: 400 36px/1 'Lilita One'; } .placa b { font-weight: 400; } .placa img { width: 54px; height: 54px; } .placa svg { font-size: 42px; }
+.brincar .fim .acao { margin-bottom: 10px; } .brincar .fim .passos { gap: 10px; } .brincar .fim .passos .acao { font-size: 22px !important; padding: 4px 8px 6px; margin: 0; } .brincar .fim p { margin: 6px 0 12px; }
+@media (max-height: 640px) { .ganhou img { width: 78px; height: 78px; } .ganhou img:nth-child(2) { width: 100px; height: 100px; } .niveis img { width: 54px; height: 54px; } .fases button { height: 54px; } .capa { height: 92px; } .jogos button { aspect-ratio: 1.02; } .brincar .cartao > h2 { padding: 9px 50px 21px; font-size: 25px; margin-bottom: 10px !important; } }
+@media (max-width: 370px) { .jogos strong { font-size: 18px; } .fases { gap: 4px; } .fases img { width: 13px; height: 13px; } .brincar { padding: 10px !important; } #meta b { font-size: 16px; } }
+@media (min-width: 700px) { .brincar .cartao { width: min(100%, 560px); } }
