@@ -3,7 +3,9 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { modelo } from '../cenarios';
 import { economia, estrela, Obra, solta3D } from '../festas/obra';
-import { igrejaFora, escolaFora, mercadoFora, placa, veiculo, type Veiculo } from '../vila';
+import { veiculoDela } from '../oficina/enfeita';
+import { some } from '../surge';
+import { igrejaFora, escolaFora, mercadoFora, placa, type Veiculo } from '../vila';
 import { Ator, puxa, suave } from './ator';
 import type { Dedo, Jogo, Palco, Partida } from './nucleo';
 import { CEU, chao, mat, terreiro } from './terreiro';
@@ -28,7 +30,7 @@ const VOLTA = 46;
 const AMIGOS = ['ovelha', 'coelho', 'leao', 'jumento'];
 
 type Tipo = 'laranja' | 'estrela' | 'poca' | 'cone';
-interface Coisa { o: THREE.Object3D; tipo: Tipo; s: number; x: number; t: number; pegou: boolean; v: THREE.Vector3 }
+interface Coisa { o: THREE.Object3D; tipo: Tipo; s: number; x: number; t: number; pegou: boolean; v: THREE.Vector3; /** Pegada, já encolheu e saiu de cena. */ foi?: boolean }
 interface Sinal { o: THREE.Group; luzes: THREE.Mesh[]; s: number; fase: 'longe' | 'amarelo' | 'vermelho' | 'passa' | 'verde'; t: number; quem: string; freou: boolean; lembrou: boolean }
 
 export const corrida: Jogo = { id: 'corrida', abre: 3, nome: 'Motorista Legal', foco: 45, icone: 'v_corrida', cria: (p) => new Corrida(p) };
@@ -93,7 +95,7 @@ export class Corrida implements Partida {
     for (const i of [this.riscos, this.guia]) { i.frustumCulled = false; i.receiveShadow = true; this.mundo.add(i); }
     this.beira();
 
-    this.carro = veiculo(m.e.veiculo || 'corrida');
+    this.carro = veiculoDela(m.e);
     this.carro.obj.scale.setScalar(CARRO);
     this.mundo.add(this.carro.obj);
     m.capi.raiz.scale.setScalar(DELA);
@@ -297,12 +299,15 @@ export class Corrida implements Partida {
     this.portal.position.z = this.zDe(this.fim + 0.9); this.portal.visible = this.portal.position.z > -34;
     for (const c of this.coisas) {
       const z = this.zDe(c.s);
-      c.o.visible = z > -30 && z < 4.5 && !(c.pegou && c.tipo !== 'cone' && c.tipo !== 'poca');
+      c.o.visible = z > -30 && z < 4.5 && !c.foi;
       if (!c.o.visible) continue;
       c.t += dt;
       if (c.tipo === 'cone' && c.pegou) { c.v.y -= 7 * dt; c.o.position.addScaledVector(c.v, dt); c.o.rotation.x += dt * 7; c.o.rotation.z += dt * 5; if (c.o.position.y < 0.08) { c.o.position.y = 0.08; c.v.multiplyScalar(0.3); c.v.y = Math.abs(c.v.y); } c.o.position.z = z - 0.6; continue; }
+      const prenda = c.tipo === 'laranja' || c.tipo === 'estrela';
+      if (prenda) c.o.rotation.y = c.t * 1.8;
+      if (prenda && c.pegou) { c.o.position.y += dt * 2.2; c.o.position.x += (x - c.o.position.x) * puxa(dt, 10); continue; } // sobe para o carrinho, já sem correr com a estrada
       c.o.position.z = z;
-      if (c.tipo === 'laranja' || c.tipo === 'estrela') { c.o.position.y = 0.36 + Math.sin(c.t * 3) * 0.05; c.o.rotation.y = c.t * 1.8; }
+      if (prenda) c.o.position.y = 0.36 + Math.sin(c.t * 3) * 0.05;
     }
     // ela, sentada no carrinho
     const giro = Math.PI + this.vira + Math.sin(this.escorrega * 13) * this.escorrega * 0.42 + this.roda;
@@ -313,6 +318,8 @@ export class Corrida implements Partida {
     capi.assento.set(0, (this.carro.assento * CARRO + y) / DELA, (this.carro.atras * CARRO) / DELA);
     for (const r of this.carro.rodas) r.rotation.x += (this.vel * dt) / this.carro.raioRoda;
   }
+  /** O que ela pegou sobe um pouquinho e encolhe, em vez de sumir de uma vez. */
+  private apanha(c: Coisa): void { c.pegou = true; some(c.o, 0.2, () => { c.foi = true; c.o.visible = false; }); }
   private pega(): void {
     const { p, x } = this; const { som } = p.m;
     for (const c of this.coisas) {
@@ -320,8 +327,8 @@ export class Corrida implements Partida {
       if (c.pegou || z < -0.5 || z > 0.55) continue;
       const d = Math.abs(c.x - x);
       const onde = v3(c.x, 0.5, z);
-      if (c.tipo === 'laranja' && d < 0.5) { c.pegou = true; this.laranjas++; som.pegou(); p.ganha(1, onde, '#ffb35c'); p.meta(this.laranjas, this.total); }
-      else if (c.tipo === 'estrela' && d < 0.55) { c.pegou = true; som.bonus(); p.ganha(5, onde, '#ffd23f'); for (let i = 0; i < 8; i++) p.m.solta('brilho', onde.clone(), 0.05, v3(acaso(-1.2, 1.2), acaso(0.4, 1.6), 0.3), 0.8, 2); }
+      if (c.tipo === 'laranja' && d < 0.5) { this.apanha(c); this.laranjas++; som.pegou(); p.ganha(1, onde, '#ffb35c'); p.meta(this.laranjas, this.total); }
+      else if (c.tipo === 'estrela' && d < 0.55) { this.apanha(c); som.bonus(); p.ganha(5, onde, '#ffd23f'); for (let i = 0; i < 8; i++) p.m.solta('brilho', onde.clone(), 0.05, v3(acaso(-1.2, 1.2), acaso(0.4, 1.6), 0.3), 0.8, 2); }
       else if ((c.tipo === 'poca' || c.tipo === 'cone') && d < 0.42 && this.vel > 0.8) {
         c.pegou = true; this.batidas++; this.escorrega = 1; this.salto = 1;
         if (c.tipo === 'poca') { som.mergulho(); for (let i = 0; i < 12; i++) p.m.solta('agua', v3(x + acaso(-0.4, 0.4), 0.1, acaso(-0.3, 0.3)), acaso(0.03, 0.06), v3(acaso(-1.5, 1.5), acaso(1.2, 2.4), acaso(-0.4, 0.8)), 0.7, 5); }

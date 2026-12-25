@@ -13,7 +13,12 @@ exports.PODE = [
   ['câmera', /vista/, /filme/], ['aparece', /ela/, /filme/], // cortes do filme de abertura
   ['', /coberta/, /deita|acorda/], // a coberta abre e fecha rente ao colchão
   ['aparece', /5a1a1c/, /./], ['some', /5a1a1c/, /./], // a boca abre a partir de um risquinho, e fecha nele
-  ['', /./, /: começa/, 0.2], // aqui o teste entra no joguinho sem a cortina; no jogo de verdade ela está fechada
+  ['dura', /^ela$/, /maquiagem/], // na maquiagem ela fica parada de propósito, para a criança acertar
+  ['', /peça Buffer/, /chaminés/], // o presente passa da mão para o ar no mesmo lugar, e entra na chaminé
+  ['salto', /(tree|pine|bush|rock)|obra|colormap/, /corrida/], // a paisagem da estrada dá a volta lá longe, dentro da névoa
+  ['aparece', /obra/, /corrida/], // sinal e poça nascem onde a névoa já fechou
+  ['tremor', /^bicho/, /mascote|turma|ajuda/], // de vez em quando o mascote sacode o pelo, como cachorro molhado
+  ['', /./, /: começa|entra andando/, 0.2], // aqui o teste entra no joguinho sem a cortina; no jogo de verdade ela está fechada
   ['some', /1b0f0c/, /./], ['aparece', /1b0f0c/, /./], // olho do passarinho e do mascote que pisca
 ];
 
@@ -241,6 +246,16 @@ exports.jogos = { estado: { xp: 5000, sono: 90, fome: 90, banho: 90 }, faz: asyn
   await cena('varetas: fim', () => anda(4)); await sai();
 } };
 
+/** Motorista Legal, Presentes do Noel e Chaminés, com os robôs de jogos.cjs. */
+exports.novos = { estado: { xp: 5000, sono: 90, fome: 90, banho: 90 }, faz: async (j) => {
+  const { cena, anda, ev } = j;
+  const abre = async (id) => { await ev((id) => { __capi.brinca().direto(id, 1, 2); }, id); await j.ate(() => __capi.jogo() && !document.querySelector('#cortina'), 15); await anda(1.5); };
+  await j.vai('quintal');
+  await cena('corrida: dirige', () => ev(() => __T.anda(22, () => { const J = __capi.jogo(); if (!J || __capi.brinca().palco().acabou) return true; const f = J.coisas.find((c) => !c.pegou && (c.tipo === 'laranja' || c.tipo === 'estrela') && c.s > J.s - 0.1); if (f) J.alvo = f.x; const q = J.agora(); if (q && q.fase === 'vermelho' && !q.freou) { J.pisa(true); J.pisa(false); } return false; })), () => abre('corrida'));
+  await cena('encaixa: empilha', () => ev(() => { let v = 0, q = null, g = 0, x = 0; return __T.anda(18, () => { const J = __capi.jogo(); if (!J || __capi.brinca().palco().acabou) return true; if (J.estado !== 'cai' || J.solta || ++v % 5) return false; if (q !== J.peca) { const m = J.melhor(J.peca.f); q = J.peca; g = m.giros; x = m.x; } if (g > 0) { g--; J.manda('gira'); } else J.manda(J.peca.x < x ? 'dir' : J.peca.x > x ? 'esq' : 'cai'); return false; }); }), () => abre('encaixa'));
+  await cena('chaminés: entrega', () => ev(() => __T.anda(20, () => { const J = __capi.jogo(); if (!J || __capi.brinca().palco().acabou) return true; if (J.estado === 'voa' && J.gesto < 0 && J.falta < 0.05) J.joga(); return false; })), () => abre('chamines'));
+} };
+
 /* ---------- filme de abertura ---------- */
 exports.abertura = { faz: async (j) => {
   await j.cena('filme de abertura', async () => { await j.ev(() => document.querySelector('#janela button, body')?.click()); await j.anda(18); });
@@ -261,8 +276,8 @@ exports.tempo = { estado: { banho: 20, sono: 40, xp: 5000 }, faz: async (j) => {
   await cena('chuveiro', async () => { const a = await meio(j, '[data-ferramenta=ducha]'); await dedo(j, [a, [195, 260, 0.4], [160, 250, 0.5], [230, 250, 0.5]]); await anda(2); });
   await cena('escova os dentes', async () => { await j.clica('#b-escovar'); await anda(4); await ev(() => document.querySelector('#b-escovar, .fechar')?.click()); await anda(3); });
   await cena('ora', async () => { await j.clica('#b-orar'); await j.ate(() => document.querySelector('#b-amem'), 14); await anda(1); await ev(() => document.querySelector('#b-amem')?.click()); await anda(4); await ev(() => document.querySelector('#janela.on .fechar')?.click()); await anda(1); }, async () => { await vai('quarto'); await livre(); });
-  await cena('dorme e acorda', async () => { await j.clica('#b-dormir'); await anda(0.6); await ev(() => document.querySelector('#conselho [data-e=outro]')?.click()); await anda(9); await j.clica('#b-dormir'); await anda(6.5); }, livre);
-  await cena('maquiagem', async () => { await j.clica('#b-maquia'); await anda(2.2); await dedo(j, [[160, 380], [220, 390, 0.5], [170, 400, 0.4]]); await anda(1); await ev(() => __capi.camarim.fecha()); await anda(2); }, livre);
+  await cena('dorme e acorda', async () => { await j.clica('#b-dormir'); await anda(0.6); await ev(() => document.querySelector('#conselho [data-e=outro]')?.click()); await anda(9); await j.clica('#b-dormir'); await anda(6.5); }, async () => { await vai('quarto'); await livre(); });
+  await cena('maquiagem', async () => { await j.clica('#b-maquia'); await anda(2.2); await dedo(j, [[160, 380], [220, 390, 0.5], [170, 400, 0.4]]); await anda(1); await ev(() => __capi.camarim.fecha()); await anda(2); }, async () => { await vai('quarto'); await livre(); });
   await cena('troca de roupa', async () => { await ev(() => { __capi.e.usa.cabeca = 'coroa'; __capi.e.usa.corpo = 'listras'; __capi.veste(); }); await anda(1.5); await ev(() => { __capi.e.usa = { cabeca: '', corpo: '', rosto: '' }; __capi.veste(); }); await anda(1); }, livre);
   await cena('laguinho', async () => { await j.poe({ sede: 30 }); await j.clica('#b-beber'); await anda(8); }, async () => { await vai('quintal'); await livre(); });
   await cena('rua: anda até a escola', async () => { await ev(() => __capi.rua().segue('escola')); await anda(4); }, async () => { await vai('vila'); await livre(); });

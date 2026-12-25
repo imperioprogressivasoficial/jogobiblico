@@ -305,7 +305,7 @@ export class Filhote {
     this.abana += (abana - this.abana) * (1 - Math.exp(-dt * 7));
     b[RABO].rotation.y += Math.sin(this.rabo) * 0.62 * this.abana;
     if (this.especie === 'gatinho') b[RABO].rotation.z += Math.sin(t * 1.7) * 0.2;
-    if (this.graca?.nome === 'sacode') { const w = Math.sin((this.graca.t / DURA.sacode) * Math.PI); const q = Math.sin(t * 42) * w; b[CORPO].rotation.z += q * 0.16; b[CABECA].rotation.z -= q * 0.3; b[ORE].rotation.z += q * 0.4; b[ORD].rotation.z += q * 0.4; }
+    if (this.graca?.nome === 'sacode') { const w = Math.sin((this.graca.t / DURA.sacode) * Math.PI); const q = Math.sin(t * 32) * w; b[CORPO].rotation.z += q * 0.16; b[CABECA].rotation.z -= q * 0.3; b[ORE].rotation.z += q * 0.4; b[ORD].rotation.z += q * 0.4; }
     if (this.comendo > 0) b[CABECA].rotation.x += Math.abs(Math.sin(t * 9)) * 0.12;
     if (pato && feliz && !dorme) { const q = Math.abs(Math.sin(t * 11)) * 0.55; b[FE].rotation.z += q; b[FD].rotation.z -= q; }
     const p0 = this.pivos[CORPO];

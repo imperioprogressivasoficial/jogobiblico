@@ -532,7 +532,7 @@ export class Mexe {
     // acorda rápido: abre os olhos e levanta num pulo
     this.cochila = false;
     som.sino(1568);
-    await this.faz(0.28, (k) => { r.rotation.z = TOMBO + Math.sin(k * Math.PI * 3) * 0.06; });
+    await this.faz(0.42, (k) => { r.rotation.z = TOMBO + Math.sin(suave(k) * Math.PI * 2) * 0.05; });
     som.pulo();
     await this.faz(0.5, (k) => { const q = 1 - suave(k); cai(q); r.position.y += Math.sin(k * Math.PI) * 0.6; });
     r.rotation.set(0, 0, 0);
