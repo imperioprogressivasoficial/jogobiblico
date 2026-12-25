@@ -91,7 +91,7 @@ export class Ondas extends Jogo {
       o.alto = (0.1 + 0.3 * perto) * (1 - THREE.MathUtils.smoothstep(o.z, -3.4, -2.0));
       o.espuma = perto * (1 - THREE.MathUtils.smoothstep(o.z, -2.7, -1.9));
       if (!o.passou && o.z + ADIANTA[i] >= ONDE) { o.passou = true; if (!this.acabou) this.passa(); }
-      if (o.z > -1.6) { o.z = Math.min(...lista.map((x) => x.z)) - 7; o.passou = false; this.m.som.fx('sopro', 0.17, 0.52); }
+      if (o.z > -1.6) { o.z = Math.min(...lista.map((x) => x.z)) - 7; o.passou = false; this.m.som.faz('ondinha'); }
     });
     if (this.pulo > 0) { this.pulo += dt / DURA; if (this.pulo >= 1) { this.pulo = 0; this.bate.v -= 3.2; this.m.som.fx('agua1', 0.4, 1.05); this.espirra(new THREE.Vector3(0, 0, ONDE + 0.35), 9, 0.8); } }
     this.riso = Math.max(0, this.riso - dt);

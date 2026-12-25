@@ -98,7 +98,7 @@ export class Castelo extends Jogo {
     const de = pa.position.clone(), r = pa.rotation.clone();
     const boca = this.balde.position.clone().add(new THREE.Vector3(-0.17, 0.66, 0.06));
     if (!(await this.anima(0.13, (k) => { pa.position.set(de.x, de.y - 0.1 * sobe(k), de.z); pa.rotation.x = r.x - 0.35 * sobe(k); }))) return;
-    som.fx('pgra1', 0.6, 0.9);
+    som.faz('areia');
     this.poeira(this.mundo(MONTE, 0.12), 5, 0.8);
     this.punhado.visible = true;
     const a = pa.position.clone(), rx = pa.rotation.x;

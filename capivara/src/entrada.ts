@@ -15,7 +15,7 @@ export function ligaFigurinhas(j: HTMLElement, som: Som, escolheu: (id: string) 
   j.querySelectorAll<HTMLElement>('[data-figura]').forEach((b) => {
     b.onclick = () => {
       j.querySelectorAll('[data-figura]').forEach((x) => x.setAttribute('aria-checked', String(x === b)));
-      som.cuic();
+      if (b.dataset.figura === 'capi') som.cuic(); else som.amigo(b.dataset.figura!);
       escolheu(b.dataset.figura!);
     };
   });

@@ -152,12 +152,25 @@ export interface Perfil { id: string; jogador: string }
 const LISTA = 'capivara.perfis';
 const ANTIGA = 'capivara.v1';
 let atual = '';
+const ID = /^[\w-]{1,24}$/;
 const chave = () => `${ANTIGA}.${atual}`;
 export function perfis(): Perfil[] {
   try {
     const l = JSON.parse(localStorage.getItem(LISTA) ?? '[]') as Perfil[];
-    return Array.isArray(l) ? l.filter((p) => p && typeof p.id === 'string' && /^[\w-]{1,24}$/.test(p.id) && typeof p.jogador === 'string').slice(0, 30).map((p) => ({ id: p.id, jogador: nomeLimpo(p.jogador, 14) || 'Jogador' })) : [];
-  } catch { return []; }
+    if (Array.isArray(l)) return l.filter((p) => p && typeof p.id === 'string' && ID.test(p.id) && typeof p.jogador === 'string').slice(0, 30).map((p) => ({ id: p.id, jogador: nomeLimpo(p.jogador, 14) || 'Jogador' }));
+  } catch { /* estragou: refaz logo abaixo */ }
+  return achaPerfis();
+}
+/** Se a lista de jogadores estragar, cada um volta pelo próprio salvo, com o nome da capivara dele. */
+function achaPerfis(): Perfil[] {
+  const l: Perfil[] = [];
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i)!;
+      if (k.startsWith(`${ANTIGA}.`)) { const id = k.slice(ANTIGA.length + 1); if (ID.test(id)) l.push({ id, jogador: espiar(id).nome || 'Jogador' }); }
+    }
+  } catch { /* navegação privada */ }
+  return l;
 }
 export function novoPerfil(jogador: string): Perfil {
   const p = { id: Date.now().toString(36), jogador };
@@ -177,7 +190,7 @@ export function entrar(id: string): Estado {
   atual = id;
   const e = ler();
   // uma cópia por entrada: se o celular desligar no meio de uma gravação, a capibara da criança não se perde
-  if (e.nome) try { localStorage.setItem(`${COPIA}.${id}`, JSON.stringify(e)); } catch { /* sem espaço: segue sem a cópia */ }
+  if (e.nome) try { localStorage.setItem(`${COPIA}.${id}`, JSON.stringify({ ...e, quando: Date.now() })); } catch { /* sem espaço: segue sem a cópia */ }
   return e;
 }
 export function apagarPerfil(id: string): void {
@@ -212,8 +225,23 @@ const novo = (): Estado => ({ fe: feNova(), surpresas: [], nome: '', sexo: 'meni
 const COPIA = 'capivara.copia';
 /** O que está guardado; se o arquivo estragou, a cópia de quando ela entrou da última vez. */
 function salvo(): unknown {
-  for (const k of [chave(), `${COPIA}.${atual}`]) try { const s: unknown = JSON.parse(localStorage.getItem(k) ?? 'null'); if (s && typeof s === 'object') return s; } catch { /* estragado: tenta a cópia */ }
+  for (const k of [chave(), `${COPIA}.${atual}`]) try { const s: unknown = JSON.parse(localStorage.getItem(k) ?? 'null'); if (s && typeof s === 'object' && !Array.isArray(s)) return s; } catch { /* estragado: tenta a cópia */ }
   return null;
+}
+/* O tipo certo de cada pedacinho, para um campo estragado não travar o jogo. */
+const conta = (v: unknown): number => (typeof v === 'number' ? Math.floor(entre(v, 0, 1e6)) : 0);
+const texto = (v: unknown): string => (typeof v === 'string' ? v : '');
+const textos = (v: unknown): string[] => (Array.isArray(v) ? palavras(v) : []);
+const objeto = (v: unknown): Record<string, unknown> => (v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : {});
+const contas = (v: unknown): Record<string, number> => Object.fromEntries(Object.entries(objeto(v)).map(([k, n]) => [k, conta(n)]));
+const soTextos = (v: unknown): Record<string, string> => Object.fromEntries(Object.entries(objeto(v)).filter((x): x is [string, string] => typeof x[1] === 'string'));
+const daLista = (v: string, l: readonly { id: string }[], p: string): string => (l.some((x) => x.id === v) ? v : p);
+function lerCasa(v: unknown): Casa {
+  const o = objeto(v), c = { ...casaPadrao(), ...soTextos(o) } as Casa;
+  c.modelo = daLista(c.modelo, CASAS, 'casinha'); c.parede = daLista(c.parede, PAREDES, 'amarela'); c.telhado = daLista(c.telhado, TELHADOS, 'vermelho');
+  if (o.tenho) c.tenho = textos(o.tenho);
+  if (o.comodos) c.comodos = Object.fromEntries(Object.entries(objeto(o.comodos)).map(([k, x]) => [k, { ...soTextos(x), ...(objeto(x).cores ? { cores: soTextos(objeto(x).cores) } : {}) }]));
+  return c;
 }
 export function ler(): Estado {
   try {
@@ -224,39 +252,43 @@ export function ler(): Estado {
     if (!CORES.some((c) => c.id === e.cor)) e.cor = '';
     for (const m of MEDIDAS) e[m] = entre(e[m], 0, 100);
     e.peso = entre(e.peso, -1, 1);
-    for (const [k, max] of [['moedas', 1e6], ['xp', 1e7], ['estrelas', 1e6], ['recorde', 1e6]] as const) e[k] = Math.floor(entre(e[k], 0, max));
-    e.quando = Math.min(e.quando, Date.now());
+    for (const [k, max] of [['moedas', 1e6], ['xp', 3e6], ['estrelas', 1e6], ['recorde', 1e6]] as const) e[k] = Math.floor(entre(e[k], 0, max));
+    e.quando = entre(e.quando, 0, Date.now());
     if (s.regua !== 2) { e.xp = paraRegua2(e.xp); e.regua = 2; }
-    e.tem = palavras(e.tem); e.garagem = palavras(e.garagem); e.ajudou = palavras(e.ajudou);
-    e.usa = { ...novo().usa, ...(e.usa && typeof e.usa === 'object' ? e.usa : {}) }; // quem jogava antes ganha as partes novas
+    e.tem = palavras(e.tem); e.garagem = palavras(e.garagem).filter((x) => VEICULOS.some((v) => v.id === x)); e.ajudou = palavras(e.ajudou);
+    if (!e.garagem.includes(e.veiculo)) e.veiculo = '';
+    e.usa = { ...novo().usa, ...soTextos(e.usa) }; // quem jogava antes ganha as partes novas
     e.tem = e.tem.filter((x) => x !== 'laranja');
     if (e.usa.cabeca === 'laranja') e.usa.cabeca = ''; // a laranja saiu da cabeça de vez
     e.criadas = e.criadas.filter((r) => r && typeof r.id === 'string' && r.forma === 'criada' && !!r.extra).slice(0, 40).map((r) => ({ ...r, nome: nomeLimpo(String(r.nome ?? ''), 16) || 'Minha roupa' }));
-    e.casa = { ...casaPadrao(), ...(s.casa ?? {}) };
+    e.casa = lerCasa(e.casa);
     e.jogos = Object.fromEntries(Object.entries(e.jogos).filter(([, f]) => Array.isArray(f?.e) && Array.isArray(f.r)).map(([id, f]) => [id, { e: [0, 1, 2].map((k) => (Array.isArray(f.e[k]) ? f.e[k] : []).slice(0, 12).map((q) => Math.floor(entre(Number(q) || 0, 0, 3)))), r: [0, 1, 2].map((k) => Math.floor(entre(Number(f.r[k]) || 0, 0, 1e6))), n: entre(Math.floor(Number(f.n) || 0), 0, 2) as 0 | 1 | 2, viu: !!f.viu, s: entre(Number(f.s) || 0, -9, 9) }]));
     e.despensa = Object.fromEntries(Object.entries(e.despensa).filter(([, q]) => typeof q === 'number' && q > 0).map(([id, q]) => [id, Math.floor(Math.min(q, 999))]));
     e.mascote = lerCanil(e.mascote);
-    if (typeof e.repete?.n !== 'number') e.repete = { id: '', n: 0 };
-    if (typeof e.maquiagem?.folha !== 'string') e.maquiagem = { folha: '', batom: '' };
-    if (!e.sentiu || typeof e.sentiu !== 'object') e.sentiu = {};
-    const textos = (l: unknown) => (Array.isArray(l) ? l.filter((x): x is string => typeof x === 'string') : []);
-    const f = { ...feNova(), ...(e.fe && typeof e.fe === 'object' ? e.fe : {}) };
-    e.fe = { ouviu: textos(f.ouviu), frutos: textos(f.frutos), novos: textos(f.novos), dias: f.dias && typeof f.dias === 'object' ? f.dias : {}, sentidos: Number(f.sentidos) || 0, cestas: Number(f.cestas) || 0, gratos: Number(f.gratos) || 0 };
+    const r = objeto(e.repete), m = objeto(e.maquiagem), h = objeto(e.hoje), ms = textos(h.missoes);
+    e.repete = { id: texto(r.id), n: conta(r.n) };
+    e.maquiagem = { folha: texto(m.folha), batom: texto(m.batom) };
+    e.sentiu = contas(e.sentiu);
+    e.hoje = { dia: texto(h.dia), feitos: textos(h.feitos), xp: conta(h.xp), jogos: conta(h.jogos), viu: textos(h.viu), dicas: contas(h.dicas), ...(ms.length === 3 ? { missoes: ms } : {}) };
+    const f = objeto(e.fe);
+    e.fe = { ouviu: textos(f.ouviu), frutos: textos(f.frutos), novos: textos(f.novos), dias: objeto(f.dias) as Estado['fe']['dias'], sentidos: conta(f.sentidos), cestas: conta(f.cestas), gratos: conta(f.gratos) };
     e.surpresas = textos(e.surpresas);
-    if (!Array.isArray(e.hoje?.feitos)) e.hoje = { dia: '', feitos: [] };
-    if (e.hoje.dicas && (typeof e.hoje.dicas !== 'object' || Array.isArray(e.hoje.dicas) || Object.values(e.hoje.dicas).some((n) => typeof n !== 'number'))) delete e.hoje.dicas;
     e.escolhas = lerEscolhas(e.escolhas);
-    const horas = Math.min(24, Math.max(0, (Date.now() - e.quando) / 36e5));
-    // com o jogo fechado: quem estava gordinha volta ao normal, e com fome vai emagrecendo
-    const comFome = Math.max(0, horas - Math.max(0, (e.fome - FAMINTA) / QUEDA.fome));
-    e.peso = Math.max(Math.min(0, e.peso), e.peso - (horas - comFome) * 0.1);
-    e.peso = Math.max(Math.min(e.peso, -0.75), e.peso - comFome * 0.12);
-    // ela nunca chega a zero sozinha: fica com saudade, não sofre
-    for (const m of MEDIDAS) e[m] = Math.max(Math.min(e[m], 12), e[m] - QUEDA[m] * horas);
+    passou(e);
     return e;
   } catch {
     return novo();
   }
+}
+/** O tempo com o jogo fechado (ou escondido atrás de outro aplicativo). */
+export function passou(e: Estado): void {
+  const horas = Math.min(24, Math.max(0, (Date.now() - e.quando) / 36e5));
+  // com o jogo fechado: quem estava gordinha volta ao normal, e com fome vai emagrecendo
+  const comFome = Math.max(0, horas - Math.max(0, (e.fome - FAMINTA) / QUEDA.fome));
+  e.peso = Math.max(Math.min(0, e.peso), e.peso - (horas - comFome) * 0.1);
+  e.peso = Math.max(Math.min(e.peso, -0.75), e.peso - comFome * 0.12);
+  // ela nunca chega a zero sozinha: fica com saudade, não sofre
+  for (const m of MEDIDAS) e[m] = Math.max(Math.min(e[m], 12), e[m] - QUEDA[m] * horas);
 }
 
 export function gravar(e: Estado): void {
