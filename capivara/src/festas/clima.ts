@@ -53,9 +53,9 @@ export class Nublado {
   private anda: number;
   private q = new THREE.Object3D();
   constructor(l: Lugar, roxo: boolean) {
-    const fora = l === 'quintal' || l === 'vila' || l === 'parque';
-    this.onde = l === 'quintal' ? CEU_FORA : l === 'parque' ? NO_PARQUE : l === 'vila' ? NA_VILA : EM_CASA;
-    this.anda = l === 'quintal' || l === 'parque' ? 0.16 : l === 'vila' ? 0.07 : 0;
+    const fora = l === 'quintal' || l === 'vila' || l === 'parque' || l === 'praia';
+    this.onde = l === 'quintal' ? CEU_FORA : l === 'parque' || l === 'praia' ? NO_PARQUE : l === 'vila' ? NA_VILA : EM_CASA;
+    this.anda = l === 'quintal' || l === 'parque' || l === 'praia' ? 0.16 : l === 'vila' ? 0.07 : 0;
     this.m = new THREE.InstancedMesh(nuvem(), roxo ? algodaoRoxo : algodao, this.onde.length);
     this.m.frustumCulled = false;
     this.m.castShadow = !fora;
@@ -84,7 +84,7 @@ export class Nublado {
 const cs = '#include <colorspace_fragment>';
 export function chuva(l: Lugar, leve: boolean): THREE.Object3D {
   const g = new THREE.Group();
-  const caixa = l === 'quintal' ? [4, 6.4, -8, 2.6] : l === 'parque' ? [5.6, 8.6, -9, 5.5] : [4.6, 5.6, -7, 3.2];
+  const caixa = l === 'quintal' ? [4, 6.4, -8, 2.6] : l === 'parque' || l === 'praia' ? [5.6, 8.6, -9, 5.5] : [4.6, 5.6, -7, 3.2];
   const u = { uT: tempo, uV: { value: new THREE.Vector4(...(caixa as P4)) } };
   const inst = (base: THREE.BufferGeometry, n: number, vert: string, frag: string) => {
     const b = new THREE.InstancedBufferGeometry();

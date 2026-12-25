@@ -6,6 +6,7 @@ import { terreno, tomJanela, tomPorta } from './casinha/fora';
 import { PAREDES, TELHADOS, type Casa } from './dados';
 import { solta3D } from './festas/obra';
 import { parquinhoMini } from './parque/pecas';
+import { QUIOSQUE, orla } from './praia/cidade';
 
 const mat = (color: number | string, roughness = 0.85) => new THREE.MeshStandardMaterial({ color, roughness });
 const CREME = mat(0xfff6e6), MADEIRA = mat(0x9a5c2e), ESCURA = mat(0x6b3f22), VIDRO = mat(0x8fd4f2, 0.25), OURO = mat(0xf2b632, 0.4), PEDRA = mat(0xc9bfb2), PRETO = mat(0x2b2b33, 0.7);
@@ -222,14 +223,18 @@ export function veiculo(id: string): Veiculo {
 }
 
 /* ---------- a rua ---------- */
-export type Predio = 'casa' | 'igreja' | 'escola' | 'mercado' | 'parque';
+export type Predio = 'casa' | 'igreja' | 'escola' | 'mercado' | 'parque' | 'praia';
 /** Os bairros, da esquerda para a direita, e onde fica o meio de cada um. */
 const PARQUE = 9;
-export const BAIRROS = [{ nome: 'Centro', x: 0 }, { nome: 'Parque', x: PARQUE }];
+export const PRAIA = 18;
+export const BAIRROS = [{ nome: 'Centro', x: 0 }, { nome: 'Parque', x: PARQUE }, { nome: 'Praia', x: PRAIA }];
 export const CENTRO = BAIRROS.findIndex((b) => b.x === 0);
 export const bairroDe = (p: Predio): number => BAIRROS.reduce((a, b, i) => (Math.abs(b.x - PREDIOS[p][0]) < Math.abs(BAIRROS[a].x - PREDIOS[p][0]) ? i : a), 0);
 /** Onde fica cada prédio [x, z, altura da plaquinha]. */
-export const PREDIOS: Record<Predio, [number, number, number]> = { casa: [-1.72, 0.2, 2.3], mercado: [1.72, 0.2, 2.0], igreja: [-1.72, -4.3, 3.1], escola: [1.72, -4.3, 2.55], parque: [PARQUE - 1.95, 0.25, 2.2] };
+export const PREDIOS: Record<Predio, [number, number, number]> = { casa: [-1.72, 0.2, 2.3], mercado: [1.72, 0.2, 2.0], igreja: [-1.72, -4.3, 3.1], escola: [1.72, -4.3, 2.55], parque: [PARQUE - 1.95, 0.25, 2.2], praia: [PRAIA - 1.95, 0.25, 2.2] };
+
+/** O dedo tocou no quiosque de coco da Praia? (`longe` é quanto a cidade andou) */
+export const naBarraca = (raio: THREE.Ray, longe: number): boolean => { const [x, z, y] = QUIOSQUE, a = PRAIA + x - longe; return raio.intersectsBox(new THREE.Box3(new THREE.Vector3(a - 1.2, 0, z - 1), new THREE.Vector3(a + 1.2, y, z + 1))); };
 
 /** O bairro do Parque: lagoa com pedras no fundo, bosque em volta e um cantinho de piquenique. */
 function lagoa(g: THREE.Group, x: number): void {
@@ -246,7 +251,8 @@ export function vila(c: Casa): Cenario & { trocaCasa(c: Casa): void; soCasa(sim:
   const [x0, x1] = [Math.min(...BAIRROS.map((b) => b.x)) - 14, Math.max(...BAIRROS.map((b) => b.x)) + 14], meio = (x0 + x1) / 2;
   const chao = new THREE.Mesh(new THREE.CircleGeometry(46 + meio, 48), mat(0x62b033, 1)); chao.rotation.x = -Math.PI / 2; chao.position.x = meio; chao.receiveShadow = true; g.add(chao);
   const rua = (w: number, d: number, x: number, z: number, cor: number, y: number) => { const r = new THREE.Mesh(new THREE.PlaneGeometry(w, d), mat(cor, 1)); r.rotation.x = -Math.PI / 2; r.position.set(x, y, z); r.receiveShadow = true; g.add(r); };
-  for (const b of BAIRROS) { rua(1.2, 40, b.x, -8, 0xf0dcb4, 0.008); rua(0.96, 40, b.x, -8, 0x6f7480, 0.014); }
+  // na Praia a rua acaba no calçadão
+  for (const b of BAIRROS) { const [d, z] = b.x === PRAIA ? [14.8, 4.6] : [40, -8]; rua(1.2, d, b.x, z, 0xf0dcb4, 0.008); rua(0.96, d, b.x, z, 0x6f7480, 0.014); }
   for (const z of [2.5, -2.0]) { rua(x1 - x0, 1.56, meio, z, 0xf0dcb4, 0.009); rua(x1 - x0, 1.3, meio, z, 0x6f7480, 0.015); }
   // as faixas da rua vão todas num desenho só, para o celular não pesar
   const riscos: [number, number][] = [];
@@ -271,7 +277,8 @@ export function vila(c: Casa): Cenario & { trocaCasa(c: Casa): void; soCasa(sim:
   ([['tree_a', 0.36, -3.9, -1], ['tree_b', 0.36, 3.9, -0.8], ['pine_a', 0.42, -3.7, -5.6], ['tree_c', 0.38, 3.9, -5.4], ['tree_a', 0.4, -0.1, -9.4], ['tree_d', 0.4, -2.6, -8.4], ['tree_b', 0.42, 2.5, -8.6], ['pine_a', 0.46, -4.8, -9.5], ['tree_c', 0.42, 5, -9.5], ['bush_a', 0.3, -0.75, -3.6], ['bush_b', 0.3, 0.72, 0.6], ['bush_a', 0.28, -2.95, 1.2], ['bush_b', 0.3, 3.0, 1.1], ['bush_a', 0.34, -3.3, 5.0], ['bush_b', 0.36, 2.1, 4.3]] as [string, number, number, number][]).forEach(([n, s, x, z], i) => g.add(modelo(`n_${n}`, s, x, 0, z, i * 1.7)));
   for (let i = 0; i < 26; i++) { const a = Math.sin(i * 91.7) * 4371.3, b = Math.sin(i * 37.1) * 9173.7; const x = ((a - Math.floor(a)) - 0.5) * 7, z = 3.6 + (b - Math.floor(b)) * 2.6; g.add(modelo(`n_${['flower_a', 'clover', 'flower_b'][i % 3]}`, 0.13, Math.abs(x) < 0.7 ? x + 1.2 : x, 0, z)); }
   lagoa(g, PARQUE);
-  return { grupo: g, ceu: 0x7fcdf6, trocaCasa, soCasa: (sim) => outros.forEach((o) => { o.visible = !sim; }) };
+  const anima = orla(g, PRAIA, [PREDIOS.praia[0], PREDIOS.praia[1]]);
+  return { grupo: g, ceu: 0x7fcdf6, anima, trocaCasa, soCasa: (sim) => outros.forEach((o) => { o.visible = !sim; }) };
 }
 
 /* ---------- por dentro ---------- */

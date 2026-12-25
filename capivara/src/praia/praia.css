@@ -1,0 +1,19 @@
+/* os botões são os do parquinho (.brinq, .embalo, .lado, .estrelinhas); aqui só o que muda na praia */
+#bandeja.praia { flex-wrap: wrap; gap: 8px 6px; padding: 6px 8px 14px; }
+#bandeja.praia button { pointer-events: auto; }
+.praia .vago { visibility: hidden; height: 0; }
+.praia .varios { gap: clamp(6px, 3vw, 16px); }
+.praia .varios .lado { flex: 0 1 84px; width: auto; } .praia .varios .lado img { width: 72px; height: 72px; padding: 4px; }
+#b-denovo { position: relative; } .praia #b-denovo img { width: 96px; height: 96px; box-sizing: border-box; padding: 6px; } .praia #b-denovo span { background: #8fd14f; font-size: 19px; }
+.praia .so { justify-content: flex-start; padding-left: 14px; }
+/* o número da conchinha */
+.pr-numero { position: fixed; z-index: 4; margin: -40px 0 0 -30px; width: 60px; text-align: center; pointer-events: none; color: #fff; font: 400 58px/1 'Lilita One'; -webkit-text-stroke: 9px var(--tinta); paint-order: stroke fill; animation: pr-conta .95s cubic-bezier(.2,1.4,.4,1) both; }
+@keyframes pr-conta { from { transform: scale(.3) } 30% { transform: translateY(-16px) scale(1.1); opacity: 1 } 75% { transform: translateY(-34px) scale(1); opacity: 1 } to { transform: translateY(-58px); opacity: 0 } }
+@media (prefers-reduced-motion: reduce) { .pr-numero { animation-name: none; } }
+.no-mar #bandeja > * { animation: none; }
+[data-lugar=praia] #fala { top: calc(env(safe-area-inset-top) + 176px); }
+/* enquanto ela fala, o balão fica no lugar das estrelinhas: assim nunca tapa o rosto */
+[data-lugar=praia].no-mar #fala { top: calc(env(safe-area-inset-top) + 156px); z-index: 3; }
+.praia .estrelinhas { transition: opacity .15s; } body:has(#fala.on) .praia .estrelinhas { opacity: 0; }
+@media (max-height: 700px) { #bandeja.praia { padding-block: 4px 10px; gap: 6px; } .praia #b-denovo img { width: 82px; height: 82px; } .praia .varios .lado img { width: 62px; height: 62px; } }
+@media (max-height: 600px) { [data-lugar=praia] #fala { top: calc(env(safe-area-inset-top) + 150px); } [data-lugar=praia].no-mar #fala { top: calc(env(safe-area-inset-top) + 144px); } }
