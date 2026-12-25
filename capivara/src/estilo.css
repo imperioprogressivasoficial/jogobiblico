@@ -185,7 +185,7 @@ button { transition: transform .12s; }
 .comecando #fala { top: calc(env(safe-area-inset-top) + 92px); }
 
 /* rua */
-#placas { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .25s; } #placas.on { opacity: 1; }
+#placas { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .25s; } #placas.on { opacity: 1; } #ui #placas:not(.on) button { pointer-events: none; }
 #placas button { position: absolute; left: 0; top: 0; min-height: 44px; padding: 2px 13px; border: var(--traco); border-radius: 9px; background: #ffd98a; font: 400 19px 'Lilita One'; box-shadow: 0 4px 0 var(--tinta); white-space: nowrap; } #placas.on button { pointer-events: auto; }
 #bandeja.vila .acao, #bandeja.igreja .acao, #bandeja.escola .acao, #bandeja.mercado .acao { padding: 6px 22px; pointer-events: auto; }
 #bandeja.igreja .acao { padding: 6px 16px; font-size: 21px !important; }

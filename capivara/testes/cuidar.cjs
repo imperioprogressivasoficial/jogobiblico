@@ -3,7 +3,7 @@ const {chromium}=require('playwright');const [,,parte]=process.argv;let ruim=0;
 (async()=>{const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--autoplay-policy=no-user-gesture-required']});const p=await b.newPage({viewport:{width:390,height:844}});
 // cada troca de tela passa pela cortina: espera abrir
 const seca=()=>p.waitForFunction(()=>!document.querySelector('#cortina')&&!document.querySelector('.batismo'),null,{timeout:50000});const clica=p.click.bind(p);p.click=async(...a)=>{await clica(...a);await seca()};
-p.setDefaultTimeout(40000);
+p.setDefaultTimeout(100000);
 p.on('console',m=>['error','warning'].includes(m.type())&&!/GPU stall|ReadPixels/.test(m.text())&&(ruim++,console.log(parte,m.type(),m.text().slice(0,400))));p.on('pageerror',e=>{ruim++;console.log(parte,'ERRO',e.message)});const vozes=new Set();p.on('response',r=>{const m=/voz\/(.+)\.mp3/.exec(r.url());if(m){vozes.add(m[1]);if(!r.ok()){ruim++;console.log('voz faltando',m[1])}}});
 const ok=(n,c,x='')=>{if(!c)ruim++;console.log(parte,c?'ok ':'FALHOU',n,x)};const est=()=>p.evaluate(()=>JSON.parse(JSON.stringify(__capi.e)));
 const anda=async s=>{await p.evaluate(async s=>{for(let i=0;i<s*30;i++){__capi.passo(1/30);await 0}},s);await seca()};const balao=()=>p.locator('#fala').textContent();

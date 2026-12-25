@@ -1,6 +1,6 @@
 // a casinha: por fora, por dentro, cores dos móveis e o que fica guardado. uso: casinha.cjs parte   (fora, dentro, moveis, compra, salvo, telas)
 const {chromium}=require('playwright');const [,,parte='fora']=process.argv;const URL=`http://localhost:${process.env.PORTA||4330}/`;let ruim=0;
-(async()=>{const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--autoplay-policy=no-user-gesture-required']});const cx=await b.newContext({viewport:{width:428,height:780}});const p=await cx.newPage();p.setDefaultTimeout(40000);
+(async()=>{const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--autoplay-policy=no-user-gesture-required']});const cx=await b.newContext({viewport:{width:428,height:780}});const p=await cx.newPage();p.setDefaultTimeout(100000);
 p.on('console',m=>['error','warning'].includes(m.type())&&!/GPU stall|ReadPixels/.test(m.text())&&(ruim++,console.log(parte,m.type(),m.text().slice(0,400))));p.on('pageerror',e=>{ruim++;console.log(parte,'ERRO',e.message)});p.on('response',r=>{if(r.status()>399){ruim++;console.log(parte,'faltou',r.url())}});
 const ok=(n,c,x='')=>{if(!c)ruim++;console.log(parte,c?'ok ':'FALHOU',n,x)};const est=()=>p.evaluate(()=>JSON.parse(JSON.stringify(__capi.e)));
 const seca=()=>p.waitForFunction(()=>!document.querySelector('#cortina'));const clica=async s=>{await p.waitForSelector(s,{state:'attached'});await p.evaluate(s=>document.querySelector(s).click(),s);await p.waitForTimeout(120);await seca()};

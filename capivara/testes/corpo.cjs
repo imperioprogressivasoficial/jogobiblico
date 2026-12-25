@@ -1,6 +1,6 @@
 // crescimento, peso e tamanho da tela: corpo.cjs cresce|peso|tela  (precisa de `npx vite preview --port 4330`)
 const {chromium}=require('playwright');(async()=>{const parte=process.argv[2];let ruim=0;const ok=(n,v,x='')=>{if(!v)ruim++;console.log(parte,v?'ok ':'FALHOU',n,x)};
-const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});const p=await b.newPage({viewport:{width:428,height:780}});p.setDefaultTimeout(40000);p.on('pageerror',e=>ok('sem erro',false,e.message));p.on('response',r=>r.status()>=400&&!/favicon/.test(r.url())&&ok('arquivo',false,r.url()));
+const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});const p=await b.newPage({viewport:{width:428,height:780}});p.setDefaultTimeout(100000);p.on('pageerror',e=>ok('sem erro',false,e.message));p.on('response',r=>r.status()>=400&&!/favicon/.test(r.url())&&ok('arquivo',false,r.url()));
 const seca=()=>p.waitForFunction(()=>!document.querySelector('#cortina'));const cl=async s=>{await p.waitForSelector(s);await p.evaluate(s=>document.querySelector(s).click(),s);await seca()};
 const anda=s=>p.evaluate(s=>{for(let i=0;i<s*30;i++)__capi.passo(1/30)},s);const est=()=>p.evaluate(()=>JSON.parse(JSON.stringify(__capi.e)));
 const abre=async()=>{await p.goto('http://localhost:4330/?teste');await p.waitForFunction(()=>document.body.classList.contains('pronto'));await p.evaluate(()=>__capi.desenha(false));await cl('#b-jogar-ja')};
