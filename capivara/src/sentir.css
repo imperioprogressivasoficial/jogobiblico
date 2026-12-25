@@ -30,8 +30,8 @@
 
 /* cantinho da beleza */
 .acao.rosa { background: #e8688f; } .quarto .acao { padding-inline: 12px; } .quarto .acao img { width: 34px; height: 34px; object-fit: contain; }
-.maquiando #bandeja, .maquiando nav, .maquiando .medidas { visibility: hidden; }
-#camarim { position: absolute; inset: auto 0 0; padding: 12px 10px calc(env(safe-area-inset-bottom) + 12px); background: #fff6e2; border-top: var(--traco); border-radius: 26px 26px 0 0; display: grid; gap: 10px; justify-items: center; animation: sobe .35s cubic-bezier(.3,1.4,.5,1) both; z-index: 3; }
-#camarim .tons { display: flex; justify-content: center; gap: 9px; min-height: 48px; } #camarim [data-tom] { width: 46px; height: 46px; border-radius: 50%; background: var(--tom); border: 3px solid #fff; box-shadow: 0 0 0 2px #d9b98c; } #camarim [data-tom].ativo { box-shadow: 0 0 0 4px var(--tinta); }
+.maquiando #bandeja, .maquiando nav, .maquiando .medidas { visibility: hidden; } .maquiando #fala { top: calc(env(safe-area-inset-top) + 134px); }
+#camarim { position: absolute; inset: auto 0 0; padding: 12px 10px calc(env(safe-area-inset-bottom) + 12px); background: #fff6e2; border-top: var(--traco); border-radius: 26px 26px 0 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; justify-items: center; animation: sobe .35s cubic-bezier(.3,1.4,.5,1) both; z-index: 3; }
+#camarim .tons { display: flex; justify-content: center; align-items: center; gap: min(9px, 2.2vw); min-height: 48px; width: 100%; } #camarim [data-tom] { flex: 0 1 46px; min-width: 0; aspect-ratio: 1; padding: 0; border-radius: 50%; background: var(--tom); border: 3px solid #fff; box-shadow: 0 0 0 2px #d9b98c; } #camarim [data-tom].ativo { box-shadow: 0 0 0 4px var(--tinta); }
 #camarim .potes { display: flex; gap: 7px; width: 100%; overflow-x: auto; padding: 2px 4px 6px; scrollbar-width: none; touch-action: pan-x; } #camarim [data-pote] { flex: 0 0 74px; display: grid; justify-items: center; gap: 2px; background: #fff; border: 2px solid #d9b98c; border-radius: 16px; padding: 6px 2px; font: 400 13px/1.1 'Lilita One'; color: var(--tinta); }
 #camarim [data-pote] img { width: 46px; height: 46px; object-fit: contain; } #camarim [data-pote].ativo { background: #ffe9a8; border-color: var(--tinta); } #camarim .acao { min-height: 50px; }
