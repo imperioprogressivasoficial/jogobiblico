@@ -1,0 +1,5 @@
+/* o véu da troca de mundo: atrás do painel, na frente do cenário */
+#veu { position: fixed; inset: 0; pointer-events: none; animation: veu .24s ease-out both; }
+#veu.sai { opacity: 0; animation: none; transition: opacity .8s ease-in-out; }
+@keyframes veu { from { opacity: 0 } }
+.quadros .arca img { background: linear-gradient(#7fb9db, #f6e7cb); } .quadros .espaco img { background: linear-gradient(#262c5c, #6d6aa6); } .quadros .mar img { background: linear-gradient(#3d89a8, #bfe3da); } .quadros .neve img { background: linear-gradient(#92b5d9, #f3f7fb); }

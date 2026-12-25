@@ -1,0 +1,3 @@
+/* o nome de quem está falando, em cima do balão */
+#fala.povo { padding-top: 13px; }
+#fala.povo::before { content: attr(data-nome); position: absolute; left: 50%; top: -15px; translate: -50% 0; background: #ffd98a; border: var(--traco); border-radius: 14px; padding: 1px 12px; font-size: 15px; line-height: 1.35; white-space: nowrap; }

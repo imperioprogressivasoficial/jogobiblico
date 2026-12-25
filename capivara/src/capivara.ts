@@ -34,9 +34,9 @@ export const CORPO = /* glsl */ `
     return vec3(p.x * g * (meio + 0.42 * rosto), 0.0, p.z * g * meio + g * 0.24 * meio * smoothstep(0.05, 0.4, p.z)); }`;
 /** Bebê, jovem e adulta: tamanho do corpo, da cabeça, dos olhos e dos bracinhos. */
 const IDADES = [[0.7, 1.32, 1.2, 0.84], [0.86, 1.14, 1.09, 0.94], [1, 1, 1, 1]];
-const PAIS = [-1, 8, 1, 1, 8, 8, 0, 0, 0, 4, 5];
+export const PAIS = [-1, 8, 1, 1, 8, 8, 0, 0, 0, 4, 5];
 /** Onde cada osso gira (corpo, cabeça, orelhas, braços, pernas, peito e antebraços). */
-const PIVOS = [[0, 0, 0], [0, 1.0, -0.05], [0.32, 1.72, -0.08], [-0.32, 1.72, -0.08], [0.5, 0.93, 0.12], [-0.5, 0.93, 0.12], [0.3, 0.25, 0.1], [-0.3, 0.25, 0.1], [0, 0.36, 0], [0.77, 0.76, 0.244], [-0.77, 0.76, 0.244]];
+export const PIVOS = [[0, 0, 0], [0, 1.0, -0.05], [0.32, 1.72, -0.08], [-0.32, 1.72, -0.08], [0.5, 0.93, 0.12], [-0.5, 0.93, 0.12], [0.3, 0.25, 0.1], [-0.3, 0.25, 0.1], [0, 0.36, 0], [0.77, 0.76, 0.244], [-0.77, 0.76, 0.244]];
 
 export type Humor = 'normal' | 'feliz' | 'triste' | 'dormindo';
 
@@ -617,7 +617,7 @@ function laco(cor: number, escuro: number): THREE.Group {
 }
 
 /** Dá coluna e cotovelo: divide o peso do corpo entre quadril e peito, e o do braço entre braço e antebraço. */
-function dobra(g: THREE.BufferGeometry): void {
+export function dobra(g: THREE.BufferGeometry): void {
   const pos = g.getAttribute('position');
   const osso = g.getAttribute('skinIndex');
   const peso = g.getAttribute('skinWeight');

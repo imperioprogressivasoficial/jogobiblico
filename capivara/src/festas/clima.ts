@@ -54,9 +54,10 @@ export class Nublado {
   private m: THREE.InstancedMesh;
   private anda: number;
   private q = new THREE.Object3D();
-  constructor(l: Lugar, roxo: boolean) {
+  constructor(l: Lugar, roxo: boolean, soCeu = false) {
     const fora = l === 'quintal' || l === 'vila' || l === 'parque' || l === 'praia';
     this.onde = l === 'quintal' ? CEU_FORA : l === 'praia' ? NA_PRAIA : l === 'parque' ? NO_PARQUE : l === 'vila' ? NA_VILA : EM_CASA;
+    if (soCeu) this.onde = this.onde.filter((q) => q[1] > 2.4 && q[2] < -4).slice(0, 5);
     this.anda = l === 'quintal' || l === 'parque' || l === 'praia' ? 0.16 : l === 'vila' ? 0.07 : 0;
     this.m = new THREE.InstancedMesh(nuvem(), roxo ? algodaoRoxo : algodao, this.onde.length);
     this.m.frustumCulled = false;
@@ -65,6 +66,7 @@ export class Nublado {
     this.g.add(this.m);
     this.passo();
   }
+  solta(): void { this.m.removeFromParent(); this.m.dispose(); }
   passo(): void {
     const t = tempo.value;
     this.onde.forEach(([x, y, z, e], i) => {

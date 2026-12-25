@@ -8,6 +8,7 @@ import { PAREDES, TELHADOS, type Casa } from './dados';
 import { academiaMini } from './academia/pecas';
 import { solta3D } from './festas/obra';
 import { parquinhoMini } from './parque/pecas';
+import { junta, juntaMato } from './povo/junta';
 import { QUIOSQUE, orla } from './praia/cidade';
 
 const mat = (color: number | string, roughness = 0.85) => new THREE.MeshStandardMaterial({ color, roughness });
@@ -134,7 +135,7 @@ export function casa(c: Casa): THREE.Group {
   }
   caixa(g, 0.62, 0.07, 0.36, c.modelo === 'sobrado' ? -0.38 : 0, 0, 0.92, PEDRA, 0.03);
   MOLDURA = CREME;
-  return sombra(g);
+  return junta(sombra(g));
 }
 
 /* ---------- os outros prédios ---------- */
@@ -152,7 +153,7 @@ export function igrejaFora(): THREE.Group {
   const sino = new THREE.Mesh(new THREE.LatheGeometry([[0, 0.26], [0.06, 0.25], [0.1, 0.14], [0.17, 0.02], [0.17, 0]].map(([a, b]) => new THREE.Vector2(a, b)), 24), OURO);
   caixa(g, 0.44, 0.48, 0.03, 0, 1.7, 0.97, ESCURA, 0.02); sino.position.set(0, 1.78, 1.02); g.add(sino);
   for (const l of [-1, 1]) { const v = new THREE.Mesh(new THREE.ShapeGeometry(arco(0.26, 0.6)), new THREE.MeshStandardMaterial({ color: 0x67b7e8, roughness: 0.3 })); v.position.set(0.63 * l, 0.42, 0.61); g.add(v); }
-  return sombra(g);
+  return junta(sombra(g));
 }
 export function escolaFora(): THREE.Group {
   const g = new THREE.Group();
@@ -167,7 +168,7 @@ export function escolaFora(): THREE.Group {
   const aro = new THREE.Mesh(new THREE.TorusGeometry(0.19, 0.03, 10, 32), az); aro.position.set(0, 1.56, 0.81); g.add(aro);
   caixa(g, 0.028, 0.14, 0.02, 0, 1.56, 0.82, PRETO, 0.005); caixa(g, 0.1, 0.028, 0.02, 0.045, 1.545, 0.82, PRETO, 0.005);
   for (const x of [-0.93, -0.62, 0.62, 0.93]) vidro(g, 0.22, 0.42, x, 0.5, 0.65);
-  return sombra(g);
+  return junta(sombra(g));
 }
 export function mercadoFora(): THREE.Group {
   const g = new THREE.Group();
@@ -180,7 +181,7 @@ export function mercadoFora(): THREE.Group {
   placa(g, 'MERCADO', 1.5, 0.32, 0, 1.13, 0.71, '#e5453c');
   g.add(modelo('displayfruit', 0.5, -0.78, 0, 1.12), modelo('shoppingcart', 0.55, 0.85, 0, 1.15, 0.5));
   for (const [x, z] of [[-0.62, 1.45], [-0.45, 1.3]]) g.add(modelo('c_laranja', 0.16, x, 0, z));
-  return sombra(g);
+  return junta(sombra(g));
 }
 
 /* ---------- veículos (de frente para +z) ---------- */
@@ -261,10 +262,11 @@ export function vila(c: Casa): Cenario & { trocaCasa(c: Casa): void; soCasa(sim:
   const g = new THREE.Group();
   const [x0, x1] = [Math.min(...BAIRROS.map((b) => b.x)) - 14, Math.max(...BAIRROS.map((b) => b.x)) + 14], meio = (x0 + x1) / 2;
   const chao = new THREE.Mesh(new THREE.CircleGeometry(46 + meio, 48), mat(0x62b033, 1)); chao.rotation.x = -Math.PI / 2; chao.position.x = meio; chao.receiveShadow = true; g.add(chao);
-  const rua = (w: number, d: number, x: number, z: number, cor: number, y: number) => { const r = new THREE.Mesh(new THREE.PlaneGeometry(w, d), mat(cor, 1)); r.rotation.x = -Math.PI / 2; r.position.set(x, y, z); r.receiveShadow = true; g.add(r); };
+  const asfalto = new THREE.Group(); asfalto.name = 'asfalto'; const rua = (w: number, d: number, x: number, z: number, cor: number, y: number) => { const r = new THREE.Mesh(new THREE.PlaneGeometry(w, d), mat(cor, 1)); r.rotation.x = -Math.PI / 2; r.position.set(x, y, z); r.receiveShadow = true; asfalto.add(r); };
   // na Praia a rua acaba no calçadão
   for (const b of BAIRROS) { const [d, z] = b.x === PRAIA ? [14.8, 4.6] : [40, -8]; rua(1.2, d, b.x, z, 0xf0dcb4, 0.008); rua(0.96, d, b.x, z, 0x6f7480, 0.014); }
   for (const z of [2.5, -2.0]) { rua(x1 - x0, 1.56, meio, z, 0xf0dcb4, 0.009); rua(x1 - x0, 1.3, meio, z, 0x6f7480, 0.015); }
+  g.add(junta(asfalto));
   // as faixas da rua vão todas num desenho só, para o celular não pesar
   const riscos: [number, number][] = [];
   for (let x = x0 + 0.6; x < x1; x += 1.2) if (BAIRROS.every((b) => Math.abs(x - b.x) > 0.75)) for (const z of [2.5, -2.0]) riscos.push([x, z]);
@@ -288,7 +290,8 @@ export function vila(c: Casa): Cenario & { trocaCasa(c: Casa): void; soCasa(sim:
   trocaCasa(c);
   ([['tree_a', 0.36, -3.9, -1], ['tree_b', 0.36, 3.9, -0.8], ['pine_a', 0.42, -3.7, -5.6], ['tree_c', 0.38, 3.9, -5.4], ['tree_a', 0.4, -0.1, -9.4], ['tree_d', 0.4, -2.6, -8.4], ['tree_b', 0.42, 2.5, -8.6], ['pine_a', 0.46, -4.8, -9.5], ['tree_c', 0.42, 5, -9.5], ['bush_a', 0.3, -0.75, -3.6], ['bush_b', 0.3, 0.72, 0.6], ['bush_a', 0.28, -2.95, 1.2], ['bush_b', 0.3, 3.0, 1.1], ['bush_a', 0.34, -3.3, 5.0], ['bush_b', 0.36, 2.1, 4.3]] as [string, number, number, number][]).forEach(([n, s, x, z], i) => g.add(modelo(`n_${n}`, s, x, 0, z, i * 1.7)));
   for (let i = 0; i < 26; i++) { const a = Math.sin(i * 91.7) * 4371.3, b = Math.sin(i * 37.1) * 9173.7; const x = ((a - Math.floor(a)) - 0.5) * 7, z = 3.6 + (b - Math.floor(b)) * 2.6; g.add(modelo(`n_${['flower_a', 'clover', 'flower_b'][i % 3]}`, 0.13, Math.abs(x) < 0.7 ? x + 1.2 : x, 0, z)); }
-  lagoa(g, PARQUE); outros.push(compras(g, SHOPPING));
+  lagoa(g, PARQUE); outros.push(junta(compras(g, SHOPPING)));
+  juntaMato(g, g.children.filter((o) => o.type === 'Group' && o !== asfalto && o !== minha && o !== chaoDela && !outros.includes(o as THREE.Group)), BAIRROS.flatMap((b) => [b.x - 2.6, b.x + 2.6]));
   const anima = orla(g, PRAIA, [PREDIOS.praia[0], PREDIOS.praia[1]]);
   return { grupo: g, ceu: 0x7fcdf6, anima, trocaCasa, soCasa: (sim) => outros.forEach((o) => { o.visible = !sim; }) };
 }
