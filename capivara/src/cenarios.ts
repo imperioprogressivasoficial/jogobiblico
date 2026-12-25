@@ -7,11 +7,12 @@ import { casaPadrao, PAREDES } from './dados';
 import { novaParede } from './casinha/cores';
 import { roupaFesta } from './festas/festas';
 import { parque } from './parque/lugar';
+import { academia } from './academia/lugar';
 import * as Vila from './vila';
 import { atelieDentro } from './atelie-lugar';
 
-export type Lugar = 'cozinha' | 'banho' | 'quarto' | 'quintal' | 'vila' | 'igreja' | 'escola' | 'mercado' | 'parque' | 'atelie';
-export const LUGARES: Lugar[] = ['cozinha', 'banho', 'quarto', 'quintal', 'vila', 'igreja', 'escola', 'mercado', 'parque', 'atelie'];
+export type Lugar = 'cozinha' | 'banho' | 'quarto' | 'quintal' | 'vila' | 'igreja' | 'escola' | 'mercado' | 'parque' | 'academia' | 'atelie';
+export const LUGARES: Lugar[] = ['cozinha', 'banho', 'quarto', 'quintal', 'vila', 'igreja', 'escola', 'mercado', 'parque', 'academia', 'atelie'];
 /** Os botões de baixo; igreja, escola e mercado ficam na rua. */
 export const MENU: Lugar[] = ['cozinha', 'banho', 'quarto', 'quintal', 'vila'];
 
@@ -275,6 +276,7 @@ export function montar(): Record<Lugar, Cenario> & { vila: ReturnType<typeof Vil
     mercado: Vila.mercado(),
     atelie: atelieDentro(),
     parque: parque(),
+    academia: academia(),
   };
 }
 
