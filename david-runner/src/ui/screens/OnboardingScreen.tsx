@@ -36,7 +36,6 @@ const STEP_DONE = 5;
 export function OnboardingScreen() {
   const [replay] = useState(() => !!progression.data.profile);
   const [step, setStep] = useState(0);
-  const [taps, setTaps] = useState(0);
   const [name, setName] = useState('');
   const [age, setAge] = useState(0);
   const panel = useRef<HTMLDivElement>(null);
@@ -127,9 +126,8 @@ export function OnboardingScreen() {
   const dots = replay ? INTRO.length : STEP_DONE;
   return (
     <div className={`screen apr ${typing ? 'typing' : ''}`} data-testid="onboarding">
-      {/* acesso da equipe escondido: tocar 5 vezes no logo (não aparece para o público) */}
       <div className="apr-top">
-        <img className="apr-logo" src={logoUrl} alt="Universo da Fé" data-testid="ob-logo" onClick={() => setTaps((t) => t + 1)} />
+        <img className="apr-logo" src={logoUrl} alt="Universo da Fé" data-testid="ob-logo" />
       </div>
       <div className="apr-shade" aria-hidden="true" />
 
@@ -196,21 +194,6 @@ export function OnboardingScreen() {
             </>
           )}
         </div>
-
-        {step === 0 && taps >= 5 && !replay && (
-          <button
-            type="button"
-            className="apr-quick"
-            data-testid="ob-quick"
-            onClick={() => {
-              audio.play('buy');
-              progression.quickTestAccount();
-              leave();
-            }}
-          >
-            Acesso rápido (equipe) · PIN 1234
-          </button>
-        )}
 
         <div className="apr-nav">
           {step > 0 && step < STEP_DONE && (

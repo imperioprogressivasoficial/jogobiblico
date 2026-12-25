@@ -919,17 +919,6 @@
   opacity: 0.6;
 }
 
-.ob-quick {
-  margin-top: 4px;
-  border: 2px dashed var(--pop-purple);
-  background: #f2edff;
-  color: var(--pop-purple);
-  border-radius: 12px;
-  padding: 8px 14px;
-  font-weight: 800;
-  font-size: 13px;
-}
-
 /* ---------------------------------------------------------------- Painel dos Pais */
 .pp-card {
   background: #fff;

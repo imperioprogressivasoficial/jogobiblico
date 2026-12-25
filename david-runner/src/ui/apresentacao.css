@@ -182,14 +182,6 @@
   font-size: 14px;
   color: #d5d9ff;
 }
-.apr-quick {
-  padding: 12px;
-  border: 0;
-  border-radius: 12px;
-  background: rgba(255, 255, 255, 0.92);
-  font-weight: 700;
-  color: var(--ink-dark);
-}
 /* teclado aberto ou tela baixa: some o que não é essencial */
 @media (max-height: 700px) {
   .apr-panel {

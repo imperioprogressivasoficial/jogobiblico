@@ -14,7 +14,6 @@ Guia para o dono do produto. O app Android é o projeto Expo em `david-runner-ex
 |---|---|---|
 | **E-mail de contato** | Falta. Trocar `[EMAIL DE CONTATO]` em `landing/privacidade.html` e usar o mesmo no Play Console (o Google exige e-mail de contato público). | Dono |
 | **Nome do app** | No celular o ícone hoje aparece como **"David Runner"** (`app.json` → `expo.name`). A ficha da loja abaixo usa **"Universo da Fé"**, que a landing chama de nome provisório. Escolher um e deixar igual nos dois lugares. | Dono |
-| **Botão "Acesso rápido (equipe) · PIN 1234"** | **Bloqueia a publicação.** Está na primeira tela (`david-runner/src/ui/screens/OnboardingScreen.tsx`) e libera tudo para qualquer pessoa. Tirar (ou esconder fora da versão de teste) e rodar `npm run sync-game` no `david-runner-expo/` antes do build. | Agente do jogo |
 | **Arte nova** | Em andamento. As capturas de tela e a imagem de destaque só devem ser feitas depois dela. | Agente do jogo |
 | **Conta do Play Console** | Usar a conta que já existe (Grupo IPG, a mesma do Sua Escala 5x2) ou criar uma. Ver a seção 7. | Dono |
 | **Conta Expo** | `app.json` já aponta para o dono `vinny825357` e um projectId do EAS. Fazer o build logado nessa conta. | Dono |
@@ -152,7 +151,7 @@ Notas:
 - [x] targetSdk 36 (exigência atual de API).
 - [x] Nada vendido dentro do app; nada de preços ou links de compra.
 - [x] Conteúdo adequado: histórias bíblicas em linguagem infantil.
-- [ ] **Tirar o botão "Acesso rápido (equipe)"** antes de enviar.
+- [x] Botão "Acesso rápido (equipe)" tirado em 25/12/2026.
 - [ ] Recomendado: a tela de "jogo completo" que a criança vê ("Tem muito mais esperando por você! … Peça para um adulto…") não deve pressionar a criança. O texto atual é leve. Evitar contagem regressiva, "só hoje" e parecidos.
 - [ ] Opcional: inscrever no selo **Professor Aprovado** (Teacher Approved), que é avaliado depois do lançamento.
 

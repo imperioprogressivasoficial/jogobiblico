@@ -1,5 +1,6 @@
 import { GameCanvas } from './ui/GameCanvas';
 import { Toasts } from './ui/components/common';
+import { Rescue } from './ui/components/Rescue';
 import { useScreen } from './ui/UIManager';
 import { AchievementsScreen } from './ui/screens/AchievementsScreen';
 import { GameScreen } from './ui/screens/GameScreen';
@@ -35,27 +36,29 @@ export function App() {
     <div className={`app screen-${screen}`}>
       <GameCanvas />
       <div className="ui-layer">
-        {screen === 'splash' && <SplashScreen />}
-        {screen === 'menu' && <MainMenu />}
-        {screen === 'maps' && <MapSelect />}
-        {screen === 'game' && <GameScreen />}
-        {screen === 'records' && <RecordsScreen />}
-        {screen === 'shop' && <ShopScreen />}
-        {screen === 'achievements' && <AchievementsScreen />}
-        {screen === 'missions' && <MissionsScreen />}
-        {screen === 'settings' && <SettingsScreen />}
-        {screen === 'journey' && <JourneyScreen />}
-        {screen === 'onboarding' && <OnboardingScreen />}
-        {screen === 'modes' && <ModesScreen />}
-        {screen === 'coins-info' && <CoinsInfoScreen />}
-        {screen === 'parents' && <ParentsScreen />}
-        {screen === 'mode-quiz' && <QuizMode />}
-        {screen === 'mode-memory' && <MemoryMode />}
-        {screen === 'mode-verse' && <VerseMode />}
-        {screen === 'mode-sling' && <SlingMode />}
-        {screen === 'mode-gideon' && <GideonMode />}
-        {screen === 'access' && <AccessScreen />}
-        {screen === 'stages' && <StagesScreen />}
+        <Rescue>
+          {screen === 'splash' && <SplashScreen />}
+          {screen === 'menu' && <MainMenu />}
+          {screen === 'maps' && <MapSelect />}
+          {screen === 'game' && <GameScreen />}
+          {screen === 'records' && <RecordsScreen />}
+          {screen === 'shop' && <ShopScreen />}
+          {screen === 'achievements' && <AchievementsScreen />}
+          {screen === 'missions' && <MissionsScreen />}
+          {screen === 'settings' && <SettingsScreen />}
+          {screen === 'journey' && <JourneyScreen />}
+          {screen === 'onboarding' && <OnboardingScreen />}
+          {screen === 'modes' && <ModesScreen />}
+          {screen === 'coins-info' && <CoinsInfoScreen />}
+          {screen === 'parents' && <ParentsScreen />}
+          {screen === 'mode-quiz' && <QuizMode />}
+          {screen === 'mode-memory' && <MemoryMode />}
+          {screen === 'mode-verse' && <VerseMode />}
+          {screen === 'mode-sling' && <SlingMode />}
+          {screen === 'mode-gideon' && <GideonMode />}
+          {screen === 'access' && <AccessScreen />}
+          {screen === 'stages' && <StagesScreen />}
+        </Rescue>
       </div>
       <Toasts />
     </div>

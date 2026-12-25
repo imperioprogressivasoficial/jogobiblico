@@ -1,5 +1,5 @@
 // Service worker: guarda o jogo no aparelho para abrir rápido e funcionar sem internet.
-const CACHE = 'david-runner-v3';
+const CACHE = 'david-runner-v5';
 const CORE = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png'];
 
 // Na instalação, guarda também os arquivos que o index.html referencia (JS, CSS e, via CSS, as fontes).
