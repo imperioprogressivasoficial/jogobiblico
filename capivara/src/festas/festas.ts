@@ -390,7 +390,7 @@ export class Festas {
     j.innerHTML = `<div class="cartao ganhou"><h2>${t.presente}</h2><img src="${fotos[`r_${t.roupa}`]}" alt=""><button class="acao verde" id="b-veste"><span>Vestir</span></button><button class="texto" id="b-guarda">Guardar</button></div>`;
     const fim = (veste: boolean) => () => {
       this.m.fecha();
-      if (veste) { e.usa['cabeca' as Parte] = t.roupa; this.m.veste(); capi.agir('gira'); this.m.brilhos(14); } else som.toque();
+      if (veste) { e.usa['cabeca' as Parte] = t.roupa; this.m.veste(); capi.agir('gira'); this.m.brilhos(14); som.faz('veste'); } else som.toque();
       this.m.salva();
       void this.m.fala(`f_${t.id}`);
     };

@@ -169,11 +169,11 @@ export class Loja {
     if (this.usando(p) === r.id) { // tocar de novo tira
       this.escolhida = '';
       if (this.prova[p] === r.id) delete this.prova[p]; else e.usa[p] = '';
-      m.som.bolha();
+      m.som.faz('tira');
     } else {
       this.escolhida = r.id;
       if (this.tem(r)) { delete this.prova[p]; e.usa[p] = r.id; m.salva(); } else this.prova[p] = r.id;
-      m.som.brilho(); if (!m.capi.agindo) m.capi.pular();
+      m.som.faz('veste'); if (!m.capi.agindo) m.capi.pular();
     }
     m.veste({ ...e.usa, ...this.prova }); this.marca();
   }
