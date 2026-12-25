@@ -73,6 +73,8 @@ export class Oficina {
     const { e, retrata } = this.m, l = e.garagem.filter((id) => (!so || id === so) && (temDeco(e.oficina.usa[id]) || this.retratos.has(id)) && this.retratos.get(id) !== JSON.stringify(e.oficina.usa[id]));
     if (!l.length) return [];
     const feitos = l.map((id) => veiculoDe(e, id));
+    // o brilho das luzinhas é feito para a tela inteira: na foto pequena ele viraria uma mancha
+    for (const v of feitos) v.obj.traverse((o) => { if ((o as THREE.Points).isPoints) o.visible = false; });
     retrata(l.map((id, i) => [`v_${id}`, feitos[i].obj, -0.75]));
     feitos.forEach((v) => v.obj.userData.solta?.());
     for (const id of l) this.retratos.set(id, JSON.stringify(e.oficina.usa[id]));
