@@ -308,7 +308,11 @@
     "mundo_mar": "Quanto peixinho! Deus fez o mar inteiro!",
     "mundo_mar2": "Olha a baleia! Que amiga grandona!",
     "mundo_neve": "Que friozinho gostoso! Olha a neve!",
-    "mundo_neve2": "Gorro, cachecol e um abraço quentinho!"
+    "mundo_neve2": "Gorro, cachecol e um abraço quentinho!",
+    "dupla_espera": "Vou esperar aqui, acenando!",
+    "dupla_oi": "Oba! Que bom que você veio!",
+    "dupla_fruta": "Obrigada pela frutinha!",
+    "dupla_tchau": "Tchau! Foi muito bom brincar!"
   },
   "capim": {
     "comeu3": "Obrigado, Papai do Céu, pela comidinha!",
@@ -354,7 +358,8 @@
     "ed_boa2": "Isso! Obrigado por cuidar de mim!",
     "fe_grato": "Obrigado, Papai do Céu, por tudo isso!",
     "fe_or1": "Bom dia, Papai do Céu! Obrigado por mais um dia. Amém!",
-    "fe_or2": "Papai do Céu, obrigado por esta comidinha gostosa. Amém!"
+    "fe_or2": "Papai do Céu, obrigado por esta comidinha gostosa. Amém!",
+    "dupla_fruta": "Obrigado pela frutinha!"
   },
   "ovelha": {
     "oi": "Oi! Eu sou a Lãzinha!",

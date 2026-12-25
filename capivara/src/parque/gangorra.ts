@@ -89,7 +89,9 @@ export class Gangorra extends Base {
     const { q, passou } = this.tempo(i);
     const vale = this.jaFoi[i] ? 0.06 : Math.max(0.1, q);
     if (q > 0.5 && !this.jaFoi[i]) this.jaFoi[i] = true;
-    if (passou || q < 0.05) this.forca[i] += vale * IMPULSO; else this.guarda[i] = Math.max(this.guarda[i], vale);
+    // paradas e apertando juntas, as forças se anulariam: a segunda espera a vez dela
+    const juntas = this.alcance < 0.05 && this.forca[1 - i] > 0;
+    if (!juntas && (passou || q < 0.05)) this.forca[i] += vale * IMPULSO; else this.guarda[i] = Math.max(this.guarda[i], vale);
   }
 
   passo(dt: number): void {
@@ -126,7 +128,7 @@ export class Gangorra extends Base {
     const A = this.alcance;
     this.jaFoi[alto] = false;
     this.bracos[alto] = Math.random() < 0.3 ? Math.floor(Math.random() * 2) : 2;
-    if (this.guarda[baixo]) { this.forca[baixo] += this.guarda[baixo] * IMPULSO; this.guarda[baixo] = 0; this.m.som.pulo(); }
+    if (this.guarda[baixo] && A >= 0.05) { this.forca[baixo] += this.guarda[baixo] * IMPULSO; this.guarda[baixo] = 0; this.m.som.pulo(); }
     // o amigo também dá o impulso dele, sozinho
     if (baixo === 1 && !this.dupla) { this.forca[1] += A < 0.16 ? 0.17 : 0.085; this.agacha[1] = 0.8; }
     if (alto === 0 && A > 0.13) { this.m.conta(); if (A > 0.27 && Math.random() < 0.4) this.m.som.cuic(); }
