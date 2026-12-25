@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { Lugar } from '../cenarios';
 import type { Luz } from './ceu';
-import { Obra, tempo } from './obra';
+import { economia, Obra, tempo } from './obra';
 import type { Clima } from './temas';
 
 type P4 = [number, number, number, number];
@@ -13,6 +13,14 @@ export const LUZES: Record<'nuvens' | 'chuva', { fora: Luz; casa: Luz }> = {
 };
 
 /* ---------- nuvens de verdade, com volume ---------- */
+/** Tira os triângulos que ficam inteiros dentro de outra bola da nuvem: ninguém vê, mas o celular desenhava. */
+function semDentro(g: THREE.BufferGeometry, outras: P4[]): THREE.BufferGeometry {
+  const p = g.attributes.position.array, ix = g.index!.array, fica: number[] = [];
+  const quem = Array.from({ length: p.length / 3 }, (_, i) => new Set(outras.filter(([x, y, z, r]) => Math.hypot(p[i * 3] - x, p[i * 3 + 1] - y, p[i * 3 + 2] - z) < r * 0.96)));
+  for (let i = 0; i < ix.length; i += 3) if (![...quem[ix[i]]].some((o) => quem[ix[i + 1]].has(o) && quem[ix[i + 2]].has(o))) fica.push(ix[i], ix[i + 1], ix[i + 2]);
+  g.setIndex(fica);
+  return g;
+}
 let bolota: THREE.BufferGeometry | null = null;
 function nuvem(): THREE.BufferGeometry {
   if (bolota) return bolota;
@@ -20,7 +28,7 @@ function nuvem(): THREE.BufferGeometry {
   const o = new Obra();
   const bolas: P4[] = [[0, 0.34, 0, 0.5], [-0.5, 0.18, 0.05, 0.38], [0.52, 0.2, 0.02, 0.4], [-0.95, 0.02, 0, 0.27], [0.97, 0.03, 0.02, 0.28], [0.22, 0.56, 0.02, 0.33], [-0.24, 0.52, 0.06, 0.31], [0.02, 0.05, 0.26, 0.38], [-0.42, 0.02, 0.24, 0.29], [0.45, 0.02, 0.25, 0.31], [-0.72, 0.26, -0.02, 0.24], [0.76, 0.3, 0, 0.23], [-0.02, 0.76, -0.02, 0.2], [0.42, 0.62, 0.08, 0.18]];
   for (let i = 0; i < 16; i++) { const a = o.s(-1.5, 1.5); bolas.push([Math.sin(a) * o.s(0.4, 0.92), 0.16 + Math.cos(a) * 0.48 + o.s(-0.08, 0.05), o.s(-0.05, 0.22), o.s(0.13, 0.2)]); }
-  for (const [x, y, z, r] of bolas) l.push(new THREE.SphereGeometry(r, 16, 11).translate(x, y, z));
+  for (const [x, y, z, r] of bolas) l.push(semDentro(new THREE.SphereGeometry(r, economia.leve ? 11 : 16, economia.leve ? 8 : 11).translate(x, y, z), bolas.filter((b) => b[0] !== x || b[1] !== y || b[2] !== z)));
   const g = mergeGeometries(l);
   // as bolas se juntam: a luz enxerga a nuvem inteira, com a barriga mais fria
   const [p, n] = [g.attributes.position, g.attributes.normal];
