@@ -201,11 +201,17 @@ export class Festas {
   saudacao(): string { return this.kit ? `f_${this.festa}` : 'saudade'; }
   painel(): void {
     const antes = this.festa;
-    painelTemas({ prontas: [...Object.keys(KITS), ...CLIMAS.map((c) => c.id)], som: this.m.som, mudou: () => { this.troca(); this.chega(this.lugar); }, fecha: () => { this.m.fecha(); if (this.kit && this.festa !== antes) void this.m.fala(this.saudacao()); } });
+    painelTemas({ prontas: [...Object.keys(KITS), ...CLIMAS.map((c) => c.id)], som: this.m.som, mudou: () => { this.troca(); this.ceuDeSempre(); this.chega(this.lugar); }, fecha: () => { this.m.fecha(); if (this.kit && this.festa !== antes) void this.m.fala(this.saudacao()); } });
   }
   /** Só para gerar public/arte/festa_*.webp. */
   arteClima(c: Clima): THREE.Object3D { return arteClima(c); }
   arte(id: Festa): THREE.Object3D { const o = new Obra(); KITS[id]!.peca(o); return o.fecha(); }
+  /** O céu volta ao normal antes de o tema novo pintar o dele. */
+  private ceuDeSempre(): void {
+    const { cena, cenarios } = this.m, c = cenarios[this.lugar].ceu;
+    cena.background = new THREE.Color(c);
+    if (FORA(this.lugar)) cena.fog?.color.set(c); else cena.fog = null;
+  }
   /** Troca o tema na hora, sem recarregar. */
   troca(): void {
     this.festa = festaAtual();

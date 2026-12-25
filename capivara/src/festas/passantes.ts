@@ -51,13 +51,13 @@ const MONTA: Record<Exclude<Festa, 'natal'>, (g: THREE.Group) => Peca> = {
     const s = new THREE.Group();
     s.position.x = 1.5;
     s.add(peca((o) => {
-      o.cor(0xffc83c, 0.28, 'liso', 0.42).forma(estrela(5, 0.52), 0.24, 0, 0, 0, 0, 0, 0, 0.62, 0.14, 4).cor(0xfff3c4, 0.3, 'liso', 0.55).forma(estrela(5, 0.52), 0.3, 0, 0, 0, 0, 0, 0, 0.3, 0.1, 4);
-      o.halo(0, 0, 0.4, 0xffd870, 3.1, 0, 0.62);
+      o.cor(0xf2b233, 0.3, 'liso', 0.16).forma(estrela(5, 0.52), 0.24, 0, 0, 0, 0, 0, 0, 0.62, 0.14, 4).cor(0xffe7a6, 0.35, 'liso', 0.2).forma(estrela(5, 0.52), 0.3, 0, 0, 0, 0, 0, 0, 0.3, 0.1, 4);
+      o.halo(0, 0, -0.3, 0xffd870, 2.3, 0, 0.3);
     }));
     g.add(s, peca((o) => {
-      [0xffc83c, 0xfff0c0, 0x9fc0ff].forEach((c, i) => { const d = (i - 1) * 0.2; o.cor(c, 0.4, 'pano', 0.4).fio([[1.2, d, 0], [0.5, d * 1.3 + 0.08, 0], [-0.3, d * 1.5 - 0.05, 0.05], [-1.1, d * 1.8 + 0.07, 0], [-1.9 + i * 0.2, d * 2 - 0.04, 0]], 0.04 - i * 0.006, 40); });
-      for (let i = 0; i < 40; i++) { const q = i / 39, a = i * 2.4; o.halo(1.1 - q * 3.6, Math.sin(a) * (0.12 + q * 0.5), Math.cos(a) * 0.25, [0xffdf8a, 0xffffff, 0xbcd2ff][i % 3], (0.8 - q * 0.5) * (0.5 + o.s(0, 0.8)), 0.05 + o.s(0, 0.9), 0.62 * (1 - q * 0.7)); }
-      for (let i = 0; i < 7; i++) o.cor(i % 2 ? 0xffc83c : 0xfff3c4, 0.3, 'liso', 0.4).forma(estrela(5, 0.5), 0.2, 0.55 - i * 0.44, Math.sin(i * 2.1) * (0.2 + i * 0.05), 0.12, 0, 0, i, 0.11, 0.08, 3);
+      [0xffc83c, 0xfff0c0, 0x9fc0ff].forEach((c, i) => { const d = (i - 1) * 0.2; o.cor(c, 0.4, 'pano', 0.12).fio([[1.2, d, 0], [0.5, d * 1.3 + 0.08, 0], [-0.3, d * 1.5 - 0.05, 0.05], [-1.1, d * 1.8 + 0.07, 0], [-1.9 + i * 0.2, d * 2 - 0.04, 0]], 0.04 - i * 0.006, 40); });
+      for (let i = 0; i < 22; i++) { const q = i / 21, a = i * 2.4; o.halo(1.1 - q * 3.6, Math.sin(a) * (0.12 + q * 0.5), Math.cos(a) * 0.25, [0xffdf8a, 0xffffff, 0xbcd2ff][i % 3], (0.5 - q * 0.3) * (0.5 + o.s(0, 0.7)), 0.05 + o.s(0, 0.9), 0.4 * (1 - q * 0.6)); }
+      for (let i = 0; i < 7; i++) o.cor(i % 2 ? 0xf2b233 : 0xfff0c0, 0.3, 'liso', 0.18).forma(estrela(5, 0.5), 0.2, 0.55 - i * 0.44, Math.sin(i * 2.1) * (0.2 + i * 0.05), 0.12, 0, 0, i, 0.11, 0.08, 3);
     }));
     return { l: 2.3, a: 0.75, dur: 7, balanca: 0.03, mexe: (t, c) => { s.rotation.z = Math.sin(t * 1.4) * 0.22; s.scale.setScalar(1 + Math.sin(t * 3) * 0.035 + (c > 0 ? 0.16 : 0)); } };
   },
