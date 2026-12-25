@@ -170,10 +170,10 @@ export const corrida: Historia = {
     p.poeira(co.c.raiz.position, 12);
     await p.anda('coelho', 3.4, 0.4, 1.4, 11);
     await p.espera(0.6);
-    // volta com a fita enrolada na cabeça
-    fita.o.visible = true; fita.o.position.set(0, -0.12, 0.3); fita.o.rotation.set(0, 0, 0.12); fita.o.scale.set(0.55, 1, 1);
-    co.c.topo.add(fita.o);
-    p.jogo = () => fita.onda(p.t);
+    // volta com a fita amarrada na cabeça
+    const faixa = amarrada();
+    co.c.topo.add(faixa.o);
+    p.jogo = () => faixa.voa(p.t);
     som.fx('sopro', 0.5, 1.3);
     await p.anda('coelho', 0.15, 0.85, 0, 9);
     p.poeira(co.c.raiz.position, 9);
@@ -181,6 +181,8 @@ export const corrida: Historia = {
     await p.diz('coelho', 'co6');
 
     /* chegam os três juntos */
+    faixa.o.removeFromParent();
+    fita.o.visible = true;
     fim.g.add(fita.o);
     fita.o.position.copy(p0).z += 0.02; fita.o.rotation.set(0, 0, 0); fita.o.scale.set(1, 1, 1);
     for (const [a, x] of [[eu, 0], [co, -0.78], [ta, 0.78]] as const) { a.c.raiz.position.set(x, 0, -5.6); a.c.raiz.rotation.y = 0; a.giro = 0; a.c.humor = 'feliz'; }
@@ -292,6 +294,16 @@ function portico(nome: string, cor: number): { g: THREE.Group } {
   faixa.geometry.computeVertexNormals();
   g.add(faixa);
   return { g };
+}
+/** A mesma fita amarrada na testa, com as pontas ao vento. */
+function amarrada(): { o: THREE.Group; voa: (t: number) => void } {
+  const o = new THREE.Group();
+  const tira = new THREE.MeshStandardMaterial({ color: 0xe8505b, roughness: 0.6, side: THREE.DoubleSide });
+  const volta = malha(new THREE.CylinderGeometry(0.47, 0.54, 0.1, 48, 1, true), tira, 0, -0.13, 0.05);
+  const pontas = [0.5, 0.95].map((g) => { const f = malha(new THREE.PlaneGeometry(0.42, 0.1, 10, 1).translate(0.21, 0, 0), tira, 0.5, -0.13, -0.1); f.userData.g = g; return f; });
+  o.add(volta, ...pontas, malha(new THREE.SphereGeometry(0.07, 14, 10), tira, 0.52, -0.13, -0.08));
+  o.rotation.x = -0.1;
+  return { o, voa: (t) => pontas.forEach((f, i) => { f.rotation.set(0, 0.5 + Math.sin(t * 6 + i) * 0.18, f.userData.g - 0.55 + Math.sin(t * 7 + i * 2) * 0.14); }) };
 }
 /** A fita vermelha da chegada, ondulando. */
 function fazFita(): { o: THREE.Mesh; onda: (t: number) => void } {

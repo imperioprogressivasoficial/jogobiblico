@@ -137,6 +137,7 @@ export function mascote(m: Mesa) {
   function passo(dt: number): void {
     const b = eu();
     t += dt;
+    lado(dt);
     if (dono !== e.mascote) entrou();
     e.mascote.visto = Date.now();
     $('#lado').classList.toggle('some', !e.aprendeu);
@@ -173,6 +174,14 @@ export function mascote(m: Mesa) {
     f.atualizar(dt, vel);
     pedindo(dt, b);
   }
+  /** Enquanto a criança cuida dele, ela chega para o lado e fica olhando. */
+  function lado(dt: number): void {
+    const quer = +(cuidando && m.onde() !== 'banho');
+    if (!quer && abriu <= 0) return;
+    abriu = quer ? abriu + (1 - abriu) * (1 - Math.exp(-dt * 3.5)) : abriu * Math.exp(-dt * 5);
+    if (!quer && abriu < 0.004) abriu = 0;
+    capi.raiz.position.x = -0.34 * abriu; capi.raiz.position.z = -0.35 * abriu; capi.raiz.rotation.y = 0.42 * abriu;
+  }
   const dormindo = () => document.body.classList.contains('dormindo');
 
   /* ---------- pedidos ---------- */
@@ -202,7 +211,8 @@ export function mascote(m: Mesa) {
   let agua = 0;
   const cena2 = new THREE.Group();
   const bolhas: { o: THREE.Mesh; p: THREE.Vector3 }[] = [];
-  const LUGAR = v3(0, 0, 1.25);
+  const LUGAR = v3(0.4, 0, 1.25);
+  let abriu = 0; // quanto ela já se afastou para dar lugar a ele
   function abre(): void {
     if (cuidando || !f || !m.livre() || naVila()) { if (naVila()) m.aviso('Em casa você cuida dele!'); return; }
     m.fechaJanela();
@@ -221,12 +231,10 @@ export function mascote(m: Mesa) {
   }
   function enquadra(seg = 0): void {
     const { l, a } = m.medida;
-    const r = l / a;
-    const alto = Math.max(1.55 * tamanho() / 0.53 + 0.35, (1.15 * (0.55 + tamanho())) / r);
+    // cabem os dois: ela inteira atrás, ele na frente, acima dos botões
+    const alto = Math.max((1.62 * a) / l, 4 * capi.tamanho - 1.45);
     const d = alto / 2 / Math.tan(THREE.MathUtils.degToRad(m.cam.fov / 2));
-    // ele fica um pouco acima do meio, porque os botões ocupam embaixo
-    const y = 0.3 - alto * 0.045;
-    m.olhaDe(v3(0, y + d * 0.17, LUGAR.z + d), v3(0, y, LUGAR.z), seg);
+    m.olhaDe(v3(0, 0.215 * alto + d * 0.1, LUGAR.z + d), v3(0, 0.215 * alto, LUGAR.z), seg);
     m.cam.updateProjectionMatrix();
   }
   function fecha(): void {
@@ -273,14 +281,14 @@ export function mascote(m: Mesa) {
     ta = 0;
     if (k === 'fome') {
       const p = prato(b.tipo);
-      p.position.set(0.02, 0, LUGAR.z + 0.43 * tamanho() / 0.4 + 0.08);
+      p.position.set(LUGAR.x + 0.02, 0, LUGAR.z + 0.43 * tamanho() / 0.4 + 0.08);
       p.userData.y = 0;
       cena2.add(p);
       som.fx('cesta', 0.5, 1.3);
       f.agir('pula');
     } else if (k === 'carinho') dica('Passe o dedo nele!');
     else if (k === 'banho') { dica('Esfregue para fazer espuma'); limpa = 0; f.molhado = 1; som.agua(); }
-    else { f.pose = 'deita'; camada.classList.add('noite'); const o = coisa('pillowblue', 0.75 * tamanho() / 0.4); o.scale.y = 0.5; o.position.set(0, 0, LUGAR.z + 0.02); cena2.add(o); som.sino(392); dica('Shhh...'); }
+    else { f.pose = 'deita'; camada.classList.add('noite'); const o = coisa('pillowblue', 0.75 * tamanho() / 0.4); o.scale.y = 0.5; o.position.set(LUGAR.x, 0, LUGAR.z + 0.02); cena2.add(o); som.sino(392); dica('Shhh...'); }
     medidores();
   }
   function termina(k: Cuidado): void {
@@ -315,7 +323,7 @@ export function mascote(m: Mesa) {
     const p = f!;
     if (faz === 'fome') {
       if (ta > 0.6 && ta - dt <= 0.6) p.comer(3.2);
-      if (ta > 0.6 && Math.floor(ta / 0.45) !== Math.floor((ta - dt) / 0.45) && ta < 3.8) { som.fx(b.tipo === 'coelhinho' ? 'croc2' : 'croc1', 0.28, 1.2 + Math.random() * 0.3); m.solta('migalha', v3(sorte(0.1), 0.12, LUGAR.z + 0.4), 0.014, v3(sorte(0.5), 0.6, 0.2), 0.6, 3); }
+      if (ta > 0.6 && Math.floor(ta / 0.45) !== Math.floor((ta - dt) / 0.45) && ta < 3.8) { som.fx(b.tipo === 'coelhinho' ? 'croc2' : 'croc1', 0.28, 1.2 + Math.random() * 0.3); m.solta('migalha', v3(LUGAR.x + sorte(0.1), 0.12, LUGAR.z + 0.4), 0.014, v3(sorte(0.5), 0.6, 0.2), 0.6, 3); }
       const g = cena2.children[0]?.userData.comida as THREE.Object3D | undefined;
       if (g) g.scale.setScalar(Math.max(0.02, 1 - Math.max(0, ta - 0.8) / 3));
       if (ta > 4) { limpaCena(); termina('fome'); }
@@ -323,9 +331,9 @@ export function mascote(m: Mesa) {
       for (const x of bolhas) x.o.position.copy(x.p).multiplyScalar(p.raiz.scale.y / 0.4).add(p.raiz.position);
       if (agua > 0) {
         agua += dt;
-        if (Math.random() < dt * 60) m.solta('agua', v3(sorte(0.5), 0.95, LUGAR.z + sorte(0.35)), 0.022, v3(0, -1.6, 0), 0.55, 1);
+        if (Math.random() < dt * 60) m.solta('agua', v3(LUGAR.x + sorte(0.5), 0.95, LUGAR.z + sorte(0.35)), 0.022, v3(0, -1.6, 0), 0.55, 1);
         if (bolhas.length && Math.random() < dt * 24) cena2.remove(bolhas.pop()!.o);
-        if (agua > 2.4) { agua = 0; limpaCena(); p.agir('sacode'); som.fx('mato1', 0.35, 1.4); for (let i = 0; i < 16; i++) m.solta('agua', v3(sorte(0.4), 0.4, LUGAR.z), 0.02, v3(sorte(2.4), 1 + Math.random(), sorte(1.4)), 0.7, 4); p.molhado = 0; p.sujo = 0; ta = 0; termina('banho'); }
+        if (agua > 2.4) { agua = 0; limpaCena(); p.agir('sacode'); som.fx('mato1', 0.35, 1.4); for (let i = 0; i < 16; i++) m.solta('agua', v3(LUGAR.x + sorte(0.4), 0.4, LUGAR.z), 0.02, v3(sorte(2.4), 1 + Math.random(), sorte(1.4)), 0.7, 4); p.molhado = 0; p.sujo = 0; ta = 0; termina('banho'); }
       }
     } else if (faz === 'sono') {
       b.sono = Math.min(100, b.sono + dt * 13);
@@ -400,7 +408,7 @@ export function mascote(m: Mesa) {
   }
   function batiza(p: (typeof PETS)[number]): void {
     const j = $('#janela');
-    j.innerHTML = `<div class="cartao filhotes"><button class="redondo fechar" aria-label="Voltar">${I.volta}</button><img class="grande" src="./bichos/${p.tipo}.webp" alt=""><form><h2>Qual vai ser o nome?</h2><input maxlength="12" autocomplete="off" aria-label="Nome do filhotinho" placeholder="${p.nomes[0]}"><div class="nomes">${p.nomes.map((n) => `<button type="button">${n}</button>`).join('')}</div><button class="acao verde" type="submit"><span>Levar por</span>${I.moeda}<span>${p.preco}</span></button></form><p class="menor">“O justo cuida bem dos seus animais.” Provérbios 12:10</p></div>`;
+    j.innerHTML = `<div class="cartao filhotes"><button class="redondo fechar" aria-label="Voltar">${I.volta}</button><form><h2>Qual vai ser o nome?</h2><img class="grande" src="./bichos/${p.tipo}.webp" alt=""><input maxlength="12" autocomplete="off" aria-label="Nome do filhotinho" placeholder="${p.nomes[0]}"><div class="nomes">${p.nomes.map((n) => `<button type="button">${n}</button>`).join('')}</div><button class="acao verde" type="submit"><span>Levar por</span>${I.moeda}<span>${p.preco}</span></button></form><p class="menor">“O justo cuida bem dos seus animais.”<br>Provérbios 12:10</p></div>`;
     const campo = j.querySelector('input')!;
     j.querySelector<HTMLElement>('.fechar')!.onclick = () => { som.toque(); loja(); };
     j.querySelectorAll<HTMLElement>('.nomes button').forEach((b) => { b.onclick = () => { som.toque(); campo.value = b.textContent!; }; });
@@ -424,7 +432,7 @@ export function mascote(m: Mesa) {
     /** Some enquanto uma história está no palco. */
     some(): void { caixa.visible = false; quer.className = ''; },
     /** Ela trocou de cômodo: ele vem correndo atrás. */
-    mudou(): void { if (cuidando) fecha(); chega(); },
+    mudou(): void { if (cuidando) fecha(); abriu = 0; chega(); },
     toca(r: THREE.Ray): boolean { if (!acerta(r) || naVila()) return false; som.cuic(); f!.agir('pula'); abre(); return true; },
   };
 }

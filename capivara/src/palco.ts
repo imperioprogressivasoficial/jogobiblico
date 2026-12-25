@@ -289,7 +289,7 @@ export class Palco {
   }
   coracoes(a: Ator, n = 4): void { const s = a.c.raiz.scale.y * a.c.tamanho; for (let i = 0; i < n; i++) this.m.solta('coracao', a.c.raiz.position.clone().add(v3(sorte(1.3) * s, (1.6 + sorte(0.5)) * s, 0.7 * s)), 0.06, v3(sorte(0.5), 0.8 + Math.random() * 0.5, 0), 1.2); }
   brilhos(p: THREE.Vector3, n = 8): void { for (let i = 0; i < n; i++) { const r = Math.random() * 6.28; this.m.solta('brilho', p.clone().add(v3(Math.cos(r) * 0.2, sorte(0.3), Math.sin(r) * 0.2)), 0.045 + Math.random() * 0.04, v3(Math.cos(r) * 0.9, 0.7 + Math.random(), 0.3), 1, 1.4); } this.m.som.brilho(); }
-  poeira(p: THREE.Vector3, n = 5, cor = PO): void { for (let i = 0; i < n; i++) { const o = new THREE.Mesh(BOLINHA, cor); o.scale.setScalar(0.07 + Math.random() * 0.07); this.voa(o, p.clone().add(v3(sorte(0.4), 0.06, sorte(0.3))), v3(sorte(0.7), 0.35 + Math.random() * 0.4, 0.2 + Math.random() * 0.5), 0.6, 0); } }
+  poeira(p: THREE.Vector3, n = 5, cor = PO): void { for (let i = 0; i < n; i++) { const o = new THREE.Mesh(BOLINHA, cor); o.scale.setScalar(0.05 + Math.random() * 0.06); this.voa(o, p.clone().add(v3(sorte(0.9), 0.05, -0.12 - Math.random() * 0.2)), v3(sorte(1), 0.18 + Math.random() * 0.25, sorte(0.3)), 0.6, 0); } }
   folhas(p: THREE.Vector3, n = 14, forca = 2.4, cores = VERDES): void { for (let i = 0; i < n; i++) { const o = new THREE.Mesh(FOLHA, cores[i % cores.length]); o.scale.setScalar(0.6 + Math.random() * 0.7); o.rotation.set(Math.random() * 6, Math.random() * 6, Math.random() * 6); const r = Math.random() * 6.28; this.voa(o, p.clone().add(v3(sorte(1.2), sorte(1), sorte(0.6))), v3(Math.cos(r) * forca, 1 + Math.random() * forca, Math.sin(r) * forca * 0.6), 1.8 + Math.random(), 2.6, 5); } }
   confete(): void { const a = this.quadro; for (let i = 0; i < 46; i++) { const o = new THREE.Mesh(PAPEL, FESTA[i % FESTA.length]); o.rotation.set(Math.random() * 6, Math.random() * 6, 0); this.voa(o, v3(a.x + sorte(a.largo * 1.3), a.y + a.alto * 0.55 + Math.random() * 1.6, a.z + sorte(1.8)), v3(sorte(0.5), -0.5 - Math.random() * 0.5, 0), 3.6, 0.22, 7); } }
 
@@ -380,7 +380,7 @@ export function cesta(raio = 0.34, fita = 0xff7fa6): THREE.Group {
   return g;
 }
 const BOLINHA = new THREE.SphereGeometry(1, 10, 8);
-const PO = new THREE.MeshStandardMaterial({ color: 0xf0dfc0, roughness: 1 });
+const PO = new THREE.MeshStandardMaterial({ color: 0xf0dfc0, roughness: 1, transparent: true, opacity: 0.6, depthWrite: false });
 const formaF = new THREE.Shape();
 formaF.moveTo(0, -0.11);
 formaF.quadraticCurveTo(0.075, 0, 0, 0.11);

@@ -123,7 +123,7 @@ function enfeita(topo: THREE.Group, ate: number, de = 0): THREE.Object3D[] {
 /** Oito flores, duas cestas: só vale quando ficar igual. */
 async function dividir(p: Palco, flores: THREE.Object3D[]): Promise<void> {
   const { som } = p.m;
-  p.camera(0, 0.8, 0.35, 3.3, 4.2, 0.9, 0.3);
+  p.camera(0, 0.8, 0.35, 3.75, 4.2, 0.9, 0.3);
   void Promise.all([p.anda('ovelha', -1.0, -0.15, 0.25), p.anda('ovelha2', 1.0, -0.15, -0.25)]).catch(() => 0);
   const cestas = [-0.98, 0.98].map((x, i) => { const c = cesta(0.4, i ? 0xffc14d : 0x8fc7ff); c.position.set(x, 0, 0.95); c.userData.pega = `c${i}`; p.grupo.add(c); return c; });
   const dono = flores.map(() => -1);
@@ -153,7 +153,9 @@ async function dividir(p: Palco, flores: THREE.Object3D[]): Promise<void> {
   p.aoSoltar = () => {
     if (na < 0) return;
     const f = flores[na];
-    const k = cestas.findIndex((c) => Math.hypot(c.position.x - f.position.x, c.position.z - f.position.z) < 0.72);
+    // vale o que a criança vê: a flor por cima da cesta na tela
+    const [vi, passo] = [p.naTela(f.position.clone().add(v3(0, 0.12, 0))), p.naTela(v3(1, 0, 0.95)).x - p.naTela(v3(0, 0, 0.95)).x];
+    const k = cestas.findIndex((c) => { const q = p.naTela(c.position.clone().add(v3(0, 0.2, 0))); return Math.hypot(q.x - vi.x, q.y - vi.y) < passo * 0.72; });
     dono[na] = k;
     if (k < 0) destino[na].copy(chao[na]);
     else {

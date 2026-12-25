@@ -39,7 +39,7 @@ export const leao: Historia = {
     l.c.humor = 'normal'; l.c.careta = '';
 
     /* treino: segura o botão e solta no verde */
-    p.camera(0, 1.05, 0.1, 3.3, 4.4, 0.9);
+    p.camera(0, 1.05, 0.1, 3.3, 4.4, 0.9, 0.24);
     const flor = modelo('n_flower_a', 0.42, 0.86, 0, 0.95);
     const bicho = borboleta();
     p.grupo.add(flor, bicho.g);
@@ -96,8 +96,10 @@ export const leao: Historia = {
     const ceuAntes = ceu.clone();
     let desce = 0;
     let quer = 1;
+    assusta = 99; // a borboleta vai embora e a flor se fecha
+    const florTam = flor.scale.x;
     const antes = p.jogo;
-    p.jogo = (dt) => { antes(dt); desce += (quer - desce) * (1 - Math.exp(-dt * 1.3)); nevoa.near = THREE.MathUtils.lerp(guarda[0], 7.6, desce); nevoa.far = THREE.MathUtils.lerp(guarda[1], 13, desce); nevoa.color.setHex(guarda[2]).lerp(claro, desce); ceu.copy(ceuAntes).lerp(claro, desce); };
+    p.jogo = (dt) => { antes(dt); desce += (quer - desce) * (1 - Math.exp(-dt * 1.3)); flor.scale.setScalar(Math.max(0.001, Math.min(flor.scale.x, florTam * (1 - desce * 1.15))));  nevoa.near = THREE.MathUtils.lerp(guarda[0], 7.6, desce); nevoa.far = THREE.MathUtils.lerp(guarda[1], 13, desce); nevoa.color.setHex(guarda[2]).lerp(claro, desce); ceu.copy(ceuAntes).lerp(claro, desce); };
     som.vento(1.6);
     p.a('ovelha').c.careta = 'aflito';
     await p.espera(1.2);
@@ -107,7 +109,7 @@ export const leao: Historia = {
     p.dica('Agora segure até o fim!');
     for (let f = 0; f < 0.93;) { f = await forca(p, [0.93, 1]); if (f < 0.93) p.m.aviso('Mais forte! Segure até encher tudo.'); }
     p.baixo(''); p.dica('');
-    p.camera(0, 1.05, -0.4, 3.9, 5, 0.5);
+    p.camera(0, 1.05, -0.2, 4.5, 5, 0.5, 0.3);
     await ruge(p, 1.25);
     quer = 0;
     const c = await p.entra('ovelha2', 0.5, -13, 0);
@@ -116,9 +118,10 @@ export const leao: Historia = {
     p.vira('leao', -0.5); p.vira('coelho', Math.PI - 0.4); p.vira('ovelha', Math.PI - 0.6);
     await p.espera(1);
     p.m.som.fx('../../bichos/me2', 0.7, 1.05, 0.9);
-    await p.anda('ovelha2', 0.62, 0.55, 0, 4.4);
+    void Promise.all([p.anda('capi', -1.24, 0.42, 0.35, 1.6), p.anda('ovelha', -0.66, -1, 0.3, 1.6), p.anda('coelho', 0.66, -1, -0.3, 1.6)]).catch(() => 0);
+    await p.anda('ovelha2', 1.24, 0.42, -0.35, 4.4);
     p.a('ovelha').c.careta = '';
-    p.vira('ovelha', 0.5); p.vira('coelho', -0.5); p.vira('leao', 0.1);
+    p.vira('leao', 0.1);
     c.c.pular();
     p.coracoes(c, 6);
     await p.diz('ovelha2', 'le1');
@@ -161,7 +164,7 @@ function foge(p: Palco, v: Voz): void {
 }
 async function volta(p: Palco, v: Voz): Promise<void> {
   const lado = v === 'ovelha' ? -1 : 1;
-  await p.anda(v, lado * 1.0, -0.95, -lado * 0.35, 1.9);
+  await p.anda(v, v === 'ovelha' ? -0.5 : 0.95, -1.05, -lado * 0.25, 1.9);
   p.alegres(v);
   p.a(v).c.pular();
   p.m.som.cuic();

@@ -7,9 +7,9 @@ window.joga = async (h, para = () => false, escolhas = []) => {
   const q = (s) => document.querySelector(s);
   let t = 0;
   for (; t < 260; t += 0.134) {
-    const P = __capi.ajuda().palco;
-    if (!P || q('.ganhou') || para(P, t)) break;
     await anda(0.134);
+    const P = __capi.ajuda().palco;
+    if (!P || para(P, t) || q('.ganhou')) break;
     const v = (n) => P.a(n).c.raiz.position.clone();
     const meio = (n) => { const p = v(n); p.y += 0.55; return P.naTela(p); };
     if (q('#palco .fala.on')) { if (Math.random() < 0.5) { dedo('down', 200, 70); dedo('up', 200, 70); } }
