@@ -38,6 +38,7 @@ import { Parque } from './parque/parque';
 import { passeio } from './passeio';
 import { Som } from './som';
 import { sonoriza } from './toques';
+import { TROFEUS, prontas, temPremio, viu } from './jornada';
 import { PREDIOS, casa, veiculo, type Predio } from './vila';
 
 const NOMES: Record<Lugar, string> = { cozinha: 'Cozinha', banho: 'Banho', quintal: 'Quintal', quarto: 'Quarto', vila: 'Passear', igreja: 'Igreja', escola: 'Escola', mercado: 'Mercado', parque: 'Parquinho' };
@@ -295,6 +296,7 @@ function pinta(): void {
   $('#fase').textContent = nomeFase();
   $('#xp').style.width = `${faltaNivel(e.xp) * 100}%`;
   $('#moedas').textContent = String(e.moedas);
+  olhaMissoes();
   for (const m of MEDIDAS) {
     const d = $(`#m-${m}`);
     d.querySelector('u')!.style.width = `${Math.max(4, e[m])}%`;
@@ -531,13 +533,37 @@ function retratoEmocao(q: Emocao): string {
   capi.assenta();
   return url;
 }
-/** Quadro "Como eu estou": o que precisa, o que sente e como cresce. */
+/** Pega o prêmio da missão: uma estrela, moedas e, de tempos em tempos, um presente. */
+function pegaMissao(id: string): void {
+  if (!umaVez(`missao_${id}`)) return;
+  e.estrelas++;
+  const t = TROFEUS.indexOf(e.estrelas), antes = nivel(e.xp);
+  if (t >= 0) { som.festa(); aviso(`${e.estrelas} estrelas! Presente de ${40 + t * 20} moedas!`); } else som.brilho();
+  capi.agir('comemora');
+  coracoes(6);
+  premio(10, 12 + (t >= 0 ? 40 + t * 20 : 0));
+  gravar(e);
+  if (nivel(e.xp) === antes) crescimento();
+}
+let prontasAntes = 0, prontasDe: typeof e | null = null;
+/** Missão que acabou de ficar pronta: a medalha chama. */
+function olhaMissoes(): void {
+  if (!e.nome || !e.aprendeu) { $('#b-fase').classList.remove('novo'); return; }
+  const n = prontas(e).length;
+  if (prontasDe === e && n > prontasAntes) { aviso('Missão cumprida! Toque na medalha.'); som.brilho(); }
+  prontasAntes = n;
+  prontasDe = e;
+  $('#b-fase').classList.toggle('novo', temPremio(e));
+}
+/** Quadro da medalha: missões, mapa da jornada, o que precisa, o que sente e como cresce. */
 function crescimento(): void {
   if (jogo || inicio || dormindo) return;
   som.toque();
   telaPainel({
     e, retratoFase, retratoEmocao, nomeFase, vai, fecha: fechaJanela, nivel: () => nivel(e.xp), toque: () => som.toque(),
     foto: (m) => arte(m === 'sede' ? 'agua' : m),
+    pega: pegaMissao,
+    jornada: { e, foto: arte, fotos, retratoFase, moeda: I.moeda, roupas: (n) => ROUPAS.filter((r) => r.nivel === n && !r.festa).map((r) => ({ nome: r.nome, foto: fotos[`r_${r.id}`] })) },
     sente: (q) => { if (!CASA.includes(lugar)) vai('cozinha'); giro.alvo = 0; setTimeout(() => void emocoes.sente(q), 350); },
   });
 }
@@ -674,6 +700,7 @@ async function ora(): Promise<void> {
     const hoje = new Date().toLocaleDateString('pt-BR');
     const primeira = e.orou !== hoje;
     e.orou = hoje;
+    viu(e, 'orou');
     ganha('alegria', 10);
     coracoes(6);
     const [t, ref] = VERSICULOS[Math.floor(Date.now() / 864e5) % VERSICULOS.length];
@@ -961,6 +988,7 @@ const aula = new Aula({
   },
 });
 function ensina(aconteceu: string): void {
+  if (!inicio && e.aprendeu) viu(e, aconteceu);
   if (e.aprendeu || inicio) return;
   if (aconteceu === 'inicio') aula.comeca(); else aula.viu(aconteceu);
 }
@@ -1066,6 +1094,7 @@ function come(): void {
     return;
   }
   e.repete = { id: c.id, n: vezes };
+  viu(e, `come_${c.id}`);
   if (vezes > 2 && temOutra) setTimeout(() => { enjoada = Math.max(enjoada, 3); }, 1900);
   setTimeout(marcaEnjoo, 1900);
   if (guardada) { e.despensa[c.id]--; bandeja(); }
@@ -1285,6 +1314,7 @@ function termina(): void {
   for (const a of amigos) a.raiz.visible = true;
   enquadra();
   const novo = p > e.recorde;
+  viu(e, 'jogou');
   e.recorde = Math.max(e.recorde, p);
   ganha('alegria', Math.min(45, 8 + p));
   e.sono = Math.max(0, e.sono - 6);
