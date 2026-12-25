@@ -28,16 +28,15 @@ export const AMIGOS = [
   { id: 'jumento', nome: 'Tobias', nivel: 8 },
 ] as const;
 
-/** Almeida Revista e Corrigida antiga (domínio público). */
+/** Almeida, edição de 1911 (domínio público), conferidos palavra por palavra; só a grafia é a de hoje. */
 export const VERSICULOS = [
   ['O Senhor é o meu pastor; nada me faltará.', 'Salmos 23:1'],
   ['Este é o dia que fez o Senhor; regozijemo-nos e alegremo-nos nele.', 'Salmos 118:24'],
   ['Em paz também me deitarei e dormirei.', 'Salmos 4:8'],
   ['Tudo quanto tem fôlego louve ao Senhor.', 'Salmos 150:6'],
-  ['Lâmpada para os meus pés é tua palavra, e luz para o meu caminho.', 'Salmos 119:105'],
-  ['Regozijai-vos, sempre, no Senhor.', 'Filipenses 4:4'],
-  ['Deixai vir os pequeninos a mim.', 'Marcos 10:14'],
-  // daqui para baixo: Almeida, edição de 1911 (domínio público), conferidos palavra por palavra
+  ['A tua palavra é uma lâmpada para os meus pés e uma luz para o meu caminho.', 'Salmos 119:105'],
+  ['Regozijai-vos sempre no Senhor.', 'Filipenses 4:4'],
+  ['Deixai vir os meninos a mim.', 'Marcos 10:14'],
   ['E viu Deus tudo quanto tinha feito, e eis que era muito bom.', 'Gênesis 1:31'],
   ['O Senhor teu Deus é contigo, por onde quer que andares.', 'Josué 1:9'],
   ['O homem vê o que está diante dos olhos, porém o Senhor olha para o coração.', '1 Samuel 16:7'],
@@ -273,7 +272,7 @@ export function ler(): Estado {
     e.sentiu = contas(e.sentiu);
     e.hoje = { dia: texto(h.dia), feitos: textos(h.feitos), xp: conta(h.xp), jogos: conta(h.jogos), viu: textos(h.viu), dicas: contas(h.dicas), ...(ms.length === 3 ? { missoes: ms } : {}) };
     const f = objeto(e.fe);
-    e.fe = { ouviu: textos(f.ouviu), frutos: textos(f.frutos), novos: textos(f.novos), dias: objeto(f.dias) as Estado['fe']['dias'], sentidos: conta(f.sentidos), cestas: conta(f.cestas), gratos: conta(f.gratos) };
+    e.fe = { ouviu: textos(f.ouviu), frutos: textos(f.frutos), novos: textos(f.novos), dias: soTextos(f.dias), sentidos: conta(f.sentidos), cestas: conta(f.cestas), gratos: conta(f.gratos) };
     e.surpresas = textos(e.surpresas);
     e.escolhas = lerEscolhas(e.escolhas);
     passou(e);
