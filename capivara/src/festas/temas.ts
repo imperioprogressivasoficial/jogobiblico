@@ -50,6 +50,4 @@ export function escolhe(e: Partial<Escolha>): void {
 export const festaAtual = (): Festa | '' => (escolha.festa === 'auto' ? festaDoDia() : escolha.festa);
 export const tema = (id: string) => FESTAS.find((f) => f.id === id);
 /** Entram na lojinha só para quem ganhou. */
-export const ROUPAS_FESTA = [
-  { id: 'festa_natal', parte: 'cabeca' as const, nome: 'Tiara da estrela', preco: 0, nivel: 1, festa: true },
-];
+export const ROUPAS_FESTA = ([['natal', 'Tiara da estrela'], ['anonovo', 'Chapéu de festa'], ['pascoa', 'Coroa de flores'], ['maes', 'Tiara de corações'], ['saojoao', 'Chapéu de palha'], ['pais', 'Boina do papai'], ['criancas', 'Boné de hélice']] as const).map(([id, nome]) => ({ id: `festa_${id}`, parte: 'cabeca' as const, nome, preco: 0, nivel: 1, festa: true }));

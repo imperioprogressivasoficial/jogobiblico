@@ -141,7 +141,7 @@ export class Atelie {
   }
   private tecidos(c: HTMLElement): void { this.cartoes(c, TECIDOS.map(([t, nome, a, b, est]) => ({ id: String(t), nome, foto: (i) => fotoDe(i, { nome: `rolo_${t}`, faz: () => rolo({ a, b, est, tec: t }), rx: 0.3, ry: -0.42 }) })), String(this.x.tec), (t) => { const q = TECIDOS.find((k) => k[0] === t)!; this.x.tec = q[0]; [this.r.a, this.r.b] = [q[2], q[3]]; this.muda(); }); }
   private cores(c: HTMLElement): void {
-    c.innerHTML = `<div class="tres">${(['a', 'b', 'c'] as const).map((k) => `<button data-qual="${k}" class="${k === this.corN ? 'ativo' : ''}" aria-label="Cor ${'abc'.indexOf(k) + 1}"><img alt=""></button>`).join('')}</div><div class="linhas"></div>`;
+    c.innerHTML = `<div class="trio">${(['a', 'b', 'c'] as const).map((k) => `<button data-qual="${k}" class="${k === this.corN ? 'ativo' : ''}" aria-label="Cor ${'abc'.indexOf(k) + 1}"><img alt=""></button>`).join('')}</div><div class="linhas"></div>`;
     const deLinha = (i: HTMLImageElement, cor: string) => fotoDe(i, { nome: `linha_${cor}`, faz: () => carretel(cor, 0.12, 0.22), rx: 0.42, ry: 0 });
     const tres = [...c.querySelectorAll<HTMLElement>('[data-qual]')]; const pinta = () => tres.forEach((b) => { const i = b.querySelector('img')!; i.className = ''; deLinha(i, this.r[b.dataset.qual as 'a']); });
     const l = c.querySelector<HTMLElement>('.linhas')!; const lista = Object.keys(CORES).filter((k) => k !== 'ouro' && k !== 'prata');
@@ -210,7 +210,7 @@ export class Atelie {
 
   /* ---------- enfeitar ---------- */
   private enfeites(c: HTMLElement): void {
-    c.innerHTML = '<div class="tipos"></div><div class="tintas"></div>'; const tipos = c.querySelector<HTMLElement>('.tipos')!, tintas = c.querySelector<HTMLElement>('.tintas')!;
+    c.innerHTML = '<div class="tipos"></div><div class="linhinhas"></div>'; const tipos = c.querySelector<HTMLElement>('.tipos')!, tintas = c.querySelector<HTMLElement>('.linhinhas')!;
     const enche = () => this.cartoes(tipos, Object.keys(ENFEITES).map((k) => ({ id: k, foto: (i) => fotoDe(i, { nome: `enf_${k}_${this.enf.cor}`, faz: () => { const g = new THREE.Group(); ENFEITES[k](this.enf.cor).forEach((q) => g.add(new THREE.Mesh(q.g, q.m))); return g; }, rx: 0.18, ry: -0.35 }) })), this.enf.tipo, (k) => { this.enf.tipo = k; });
     tintas.innerHTML = CORES_ENF.map((k) => `<button data-cor="${k}" aria-label="${CORES[k][1]}" class="${k === this.enf.cor ? 'ativo' : ''}" style="--c:#${CORES[k][0].toString(16).padStart(6, '0')}"></button>`).join('');
     tintas.querySelectorAll<HTMLElement>('button').forEach((b) => { b.onclick = () => { this.m.som.toque(); this.enf.cor = b.dataset.cor!; tintas.querySelectorAll('button').forEach((o) => o.classList.toggle('ativo', o === b)); enche(); }; });
@@ -307,7 +307,7 @@ export class Atelie {
   }
   private fim(): void {
     const { m } = this; const n = m.premio(); const j = $('#janela'); j.className = 'on atelie desfile fim';
-    j.innerHTML = `<div class="etiqueta"><strong></strong>${n ? `<em>+${n}${I.moeda}</em>` : ''}</div><div class="depois"><button class="acao verde" id="b-chega">${I.certo}<span>Adorei!</span></button><button class="acao azul" id="b-outra"><span>Criar outra</span></button><button class="acao ouro" id="b-arruma"><span>Mudar</span></button></div>`;
+    j.innerHTML = `<div class="desfilou"><strong></strong>${n ? `<em>+${n}${I.moeda}</em>` : ''}</div><div class="depois"><button class="acao verde" id="b-chega">${I.certo}<span>Adorei!</span></button><button class="acao azul" id="b-outra"><span>Criar outra</span></button><button class="acao ouro" id="b-arruma"><span>Mudar</span></button></div>`;
     j.querySelector('strong')!.textContent = this.r.nome;
     $('#b-chega').onclick = () => { m.som.toque(); this.fecha(); };
     $('#b-outra').onclick = () => { m.som.toque(); this.fecha(); this.abre(); };

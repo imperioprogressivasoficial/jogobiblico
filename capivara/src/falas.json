@@ -157,6 +157,26 @@
   "f_pais2": "O Papai do Céu também me ama!",
   "f_criancas": "Feliz Dia das Crianças! Vamos brincar?",
   "f_criancas2": "Deus me fez! E Deus fez você também!",
+  "ov1": "Calma, gente! Faz carinho nelas, faz?",
+  "ov2": "Agora vamos ouvir. Uma de cada vez!",
+  "ov3": "Então vamos dividir. Tem que ficar igual!",
+  "ov4": "Quatro pra cada uma! Deu certinho!",
+  "ov_licao": "Quem faz as pazes deixa Jesus feliz!",
+  "co1": "Posso correr também? Preparar... já!",
+  "co2": "Olha! Correu tanto que dormiu!",
+  "co3": "Ih! O vento levou a fita da chegada!",
+  "co4": "Pulinho, só você corre tão rápido!",
+  "co_licao": "Correr junto é bem melhor!",
+  "le1": "O seu rugido é forte demais! Vamos treinar baixinho?",
+  "le2": "Judá, agora a gente precisa do rugido mais forte do mundo!",
+  "le_licao": "Deus deu um dom pra cada um. É pra ajudar os outros!",
+  "ju1": "Cuidado, Tobias! Vai cair tudo!",
+  "ju2": "Pedir ajuda não é feio! Quem vem ajudar?",
+  "ju_licao": "Dividindo o peso, tudo fica mais leve!",
+  "co5": "Filó, eu te ajudo!",
+  "co6": "Vamos juntos? Um, dois, três!",
+  "m_adota": "Um filhotinho! Vou cuidar muito bem dele!",
+  "m_saudade": "Ele tava com saudade da gente!",
   "atelie": "Oba! Vamos criar uma roupa?",
   "at_corta": "Arrasta a tesoura pra cortar!",
   "at_costura": "Passa o dedo na linha!",
@@ -209,7 +229,16 @@
   "h2": "Um dia, uma ovelhinha se perdeu.",
   "h3": "O pastor procurou, procurou, até achar!",
   "h4": "Ele voltou tão feliz que fez uma festa! Jesus também cuida assim de você.",
-  "parque": "Oba! Eu brinco com você!"
+  "parque": "Oba! Eu brinco com você!",
+  "pede_ovelhas": "Me ajuda? A gente brigou!",
+  "ov1": "Essas flores são minhas! Eu achei primeiro!",
+  "ov2": "Ufa! A minha zanga passou.",
+  "ov3": "Meu nariz acha flor de longe! Eu queria levar pra minha mamãe.",
+  "ov4": "Ei! Ela ficou com mais!",
+  "ov5": "Desculpa, Canela. Eu gritei com você.",
+  "ov6": "Já sei! Eu acho as flores com o meu nariz...",
+  "le1": "Cadê a Canela? Ela se perdeu na neblina!",
+  "ju1": "Eu ajudo! Me dá um pouquinho!"
  },
  "coelho": {
   "oi": "Oi! Eu sou o Pulinho!",
@@ -219,7 +248,15 @@
   "h2": "Deus disse: haja luz! E a luz apareceu.",
   "h3": "Depois, ele fez o mar, as plantas e todos os bichinhos.",
   "h4": "E fez as pessoas também! E Deus viu que tudo era muito bom.",
-  "parque": "Pula, pula! Vamos brincar!"
+  "parque": "Pula, pula! Vamos brincar!",
+  "pede_corrida": "Ninguém corre comigo. Me ajuda?",
+  "co1": "Eu sou o mais rápido de todos! Ninguém me alcança!",
+  "co2": "Tchauzinho! Já volto!",
+  "co3": "Hihihi! Faz cosquinha não! Já cheguei?",
+  "co4": "Acordei! Acordei! É hora da escola?",
+  "co5": "Hmm... cenourinha... só mais cinco minutinhos...",
+  "co6": "Peguei! Agora vamos chegar todos juntos?",
+  "ju1": "Eu também ajudo!"
  },
  "leao": {
   "oi": "Oi! Eu sou o Judá!",
@@ -229,7 +266,13 @@
   "h2": "Por causa disso, colocaram Daniel na cova dos leões.",
   "h3": "Mas Deus mandou um anjo, que fechou a boca dos leões!",
   "h4": "Daniel saiu sem nenhum arranhão. Deus cuidou dele!",
-  "parque": "Pode deixar, eu seguro firme!"
+  "parque": "Pode deixar, eu seguro firme!",
+  "pede_leao": "Todo mundo foge de mim. Me ajuda?",
+  "le1": "Oi, gente! Vamos brincar?",
+  "le2": "Ué... cadê todo mundo?",
+  "le3": "Miau? Saiu um miau!",
+  "le4": "Eles voltaram! Agora eu sei falar baixinho!",
+  "le5": "O meu rugido serviu pra ajudar!"
  },
  "jumento": {
   "oi": "Oi! Eu sou o Tobias!",
@@ -239,10 +282,36 @@
   "h2": "Ele foi montado num jumentinho, igual a mim!",
   "h3": "O povo colocou as suas capas pelo caminho.",
   "h4": "E todos louvavam a Deus com muita alegria!",
-  "parque": "Eu ajudo a empurrar!"
+  "parque": "Eu ajudo a empurrar!",
+  "pede_jumento": "Ufa! Tá pesado... Me ajuda?",
+  "ju1": "Deixa comigo! Eu sou forte, levo tudo sozinho!",
+  "ju2": "Eu consigo... eu consigo... opa!",
+  "ju3": "Ai, ai... sozinho não deu.",
+  "ju4": "Sobe nas minhas costas, Filó! Pra isso eu sou forte!",
+  "ju5": "Dividindo ficou levinho! Obrigado, amigos!"
  },
  "noel": {
   "ho": "Ho, ho, ho! Feliz Natal!",
   "presente": "Ho, ho, ho! Um presente para você!"
+ },
+ "ovelha2": {
+  "oi": "Oi! Eu sou a Canela!",
+  "ov1": "São minhas! Elas grudaram na minha lã!",
+  "ov3": "Tudo gruda na minha lã! Eu queria enfeitar a igreja.",
+  "ov4": "Ei! Ela ficou com mais!",
+  "ov5": "Desculpa, Lãzinha! Me dá um abraço?",
+  "ov6": "E eu carrego todas na minha lã!",
+  "le1": "Eu ouvi o rugido e achei o caminho!"
+ },
+ "tartaruga": {
+  "oi": "Oi! Eu sou a Filó!",
+  "co1": "Eu sou devagar. Mas eu não paro!",
+  "co2": "Com licença! Devagar e sempre!",
+  "co3": "Ai, que longe! Vou chegar só amanhã...",
+  "co4": "Uhuuu! Meu casco escorrega!",
+  "co5": "Chegamos! Todo mundo ganhou!",
+  "ju1": "Eu levo a leve. E sem parar!",
+  "ju2": "Ai, minhas perninhas cansaram...",
+  "co6": "Opa! Que vento bom no casco!"
  }
 }
