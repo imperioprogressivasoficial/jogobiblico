@@ -17,7 +17,7 @@ export interface Mesa {
 const $ = <T extends HTMLElement>(q: string) => document.querySelector<T>(q)!;
 const um = <T>(l: readonly T[]) => l[Math.floor(Math.random() * l.length)];
 const mistura = <T>(l: readonly T[]) => l.map((v) => [Math.random(), v] as const).sort((a, b) => a[0] - b[0]).map((x) => x[1]);
-export const NOME_PREDIO: Record<Predio, string> = { casa: 'Casa', igreja: 'Igreja', escola: 'Escola', mercado: 'Mercado', parque: 'Parquinho' };
+export const NOME_PREDIO: Record<Predio, string> = { casa: 'Casa', igreja: 'Igreja', escola: 'Escola', mercado: 'Mercado', parque: 'Parquinho', academia: 'Academia' };
 
 /** "Jesus me ama" (William Bradbury, 1862), nos seis sininhos: dó ré mi sol lá dó. */
 const SINOS = [523.25, 587.33, 659.25, 783.99, 880, 1046.5];
@@ -79,8 +79,9 @@ export function passeio(m: Mesa) {
     if (rota || editando) return;
     som.toque();
     const [x, z] = PREDIOS[p];
-    const rua = p === 'parque' ? 3.1 : z + 2.3; // o parquinho fica do lado de cá da rua
-    rota = { destino: p, pts: [new THREE.Vector3(0, 0, rua), new THREE.Vector3(x * 0.86, 0, rua), p === 'parque' ? new THREE.Vector3(x * 0.8, 0, 3.5) : new THREE.Vector3(x * 0.97, 0, z + 1.25)] };
+    const perto = p === 'parque' || p === 'academia'; // ficam do lado de cá da rua
+    const rua = perto ? 3.1 : z + 2.3;
+    rota = { destino: p, pts: [new THREE.Vector3(0, 0, rua), new THREE.Vector3(x * 0.86, 0, rua), perto ? new THREE.Vector3(x * 0.8, 0, 3.5) : new THREE.Vector3(x * 0.97, 0, z + 1.25)] };
     if (e.veiculo) { som.motor(e.veiculo === 'bicicleta'); void m.fala('carro'); }
     $('#placas').className = '';
   }
