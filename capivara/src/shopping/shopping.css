@@ -7,7 +7,7 @@
 #corredor .rumo.esq { left: 6px; } #corredor .rumo.dir { right: 6px; padding: 0 23px 4px 9px; }
 #corredor.on .rumo { pointer-events: auto; } #corredor [hidden] { display: none; } #corredor .rumo:active { translate: 0 3px; }
 @media (max-width: 380px) { #corredor .rumo { min-width: 100px; height: 44px; font-size: 17px; } }
-@media (max-height: 700px) { #corredor .rumo { bottom: calc(env(safe-area-inset-bottom) + 200px); } #bandeja.shopping { padding-block: 4px 10px; } #bandeja.shopping .brinq img { width: min(100%, 72px); } }
+@media (max-height: 700px) { #corredor .rumo { bottom: calc(env(safe-area-inset-bottom) + 200px); } #bandeja.shopping { padding-block: 4px 10px; } #bandeja.shopping .brinq > img { width: min(100%, 72px); } }
 /* dentro da loja sobra só a placa de sair, acima dos botões */
 .em-sala #corredor .rumo { bottom: calc(env(safe-area-inset-bottom) + 284px); } .em-sala #corredor .rumo::before { height: 18px; }
 /* duas fileiras: em cima o que escolher, embaixo o que fazer */
@@ -18,19 +18,19 @@
 .sorveteria [data-sabor], .sorveteria [data-cobre] { flex: 0 1 62px; min-width: 0; aspect-ratio: 1; padding: 3px; border: var(--traco); border-radius: 50%; background: #fff6e2; box-shadow: 0 4px 0 #0003; }
 .sorveteria :is([data-sabor], [data-cobre]):active { transform: translateY(3px) scale(.96); }
 .sorveteria [data-cobre].usa { background: #ffe08a; box-shadow: 0 0 0 3px #ffd23f, 0 4px 0 3px #0003; }
-.sorveteria img { width: 100%; height: 100%; object-fit: contain; pointer-events: none; transform: scale(1.55); }
+.sorveteria button > img { width: 100%; height: 100%; object-fit: contain; pointer-events: none; transform: scale(1.55); }
 #b-lambe img { box-sizing: border-box; width: 104px; height: 104px; padding: 0; } #b-lambe span { font-size: 20px; } #b-lambe:active img { transform: scale(.92); }
 /* a loja de brinquedos */
 .prateleiras .opta .brinq { flex: 0 1 78px; min-width: 0; } .prateleiras .brinq svg { width: 17px; height: 17px; } .prateleiras .brinq span { display: flex; align-items: center; gap: 3px; padding-inline: 7px; font-size: 15px; }
-.prateleiras .brinq.preso img { filter: grayscale(.55) brightness(.93); opacity: .75; } .prateleiras .brinq.preso span { background: #e2d8c6; }
+.prateleiras .brinq.preso > img { filter: grayscale(.55) brightness(.93); opacity: .75; } .prateleiras .brinq.preso span { background: #e2d8c6; }
 .prateleiras .redondo { flex: none; width: 38px; height: 46px; } .prateleiras [data-pag="1"] svg { scale: -1 1; }
 .prateleiras strong { flex: none; padding: 3px 13px 5px; border: var(--traco); border-radius: 13px; background: #fff6e2; font: 400 21px 'Lilita One'; } .prateleiras .acao.preso { background: #a99a87; }
 /* a moeda do preço é pequena, do tamanho da letra (a regra geral é para as figuras grandes dos botões) */
 #bandeja :is(.sorveteria, .prateleiras) .acao .moedinha { width: 28px; height: 28px; margin: -5px 1px -6px 4px; }
 /* em casa: os brinquedos dela em fila */
 .brinquedos { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 7px; width: 100%; pointer-events: auto; }
-.brinquedos .brinq { flex: 0 0 62px; } .brinquedos .brinq img { width: 60px; height: 60px; } .brinquedos .redondo { flex: none; width: 46px; height: 50px; }
+.brinquedos .brinq { flex: 0 0 62px; } .brinquedos .brinq > img { width: 60px; height: 60px; } .brinquedos .redondo { flex: none; width: 46px; height: 50px; }
 .brincando :is(#bandeja, #lado, #chama, #quer-pet) { opacity: 0; pointer-events: none !important; } .brincando #bandeja * { pointer-events: none !important; }
 @media (max-width: 380px) { .prateleiras strong { font-size: 18px; padding-inline: 9px; } .prateleiras .opta { gap: 5px; } }
-@media (max-height: 700px) { .em-sala #corredor .rumo { bottom: calc(env(safe-area-inset-bottom) + 252px); } #b-lambe img { width: 88px; height: 88px; } .opta .acao { min-height: 46px; } #bandeja :is(.sorveteria, .prateleiras) { gap: 6px; } .brinquedos .brinq { flex-basis: 54px; } .brinquedos .brinq img { width: 52px; height: 52px; } }
+@media (max-height: 700px) { .em-sala #corredor .rumo { bottom: calc(env(safe-area-inset-bottom) + 252px); } #b-lambe img { width: 88px; height: 88px; } .opta .acao { min-height: 46px; } #bandeja :is(.sorveteria, .prateleiras) { gap: 6px; } .brinquedos .brinq { flex-basis: 54px; } .brinquedos .brinq > img { width: 52px; height: 52px; } }
 .na-loja #corredor { visibility: hidden; }

@@ -266,7 +266,7 @@ export class Praia {
     const antes = mar.fase;
     mar.passo(dt);
     // cada onda que quebra na areia faz o seu chiadinho
-    if (!mar.manda && mar.fase < antes && t - this.onda > 2) { this.onda = t; som.fx('sopro', 0.16, 0.5 + Math.random() * 0.08); som.fx('agua3', 0.07, 0.6, 0.25); }
+    if (!mar.manda && mar.fase < antes && t - this.onda > 2) { this.onda = t; som.faz('onda', 0.7 + Math.random() * 0.3); }
     // quando a festa ou a chuva troca o céu, o da praia dá licença
     const ceu = cenario.grupo.getObjectByName('ceu');
     if (ceu) ceu.visible = this.m.dia();

@@ -2,7 +2,7 @@
 As vozes foram desenhadas por texto: não são de nenhuma criança de verdade.
 uso: python vozes.py grava <modelo Base> <pasta bruta> [quem,quem] [semente]   -> só as que faltam ou mudaram
      python vozes.py confere <pasta bruta>                                     -> ouve tudo; apaga as que saíram erradas
-     python vozes.py entrega <pasta bruta>                                     -> mp3 em public/voz"""
+     python vozes.py entrega <pasta bruta> [quem,quem]                         -> mp3 em public/voz"""
 import json, sys, os, time, hashlib, glob, re, difflib, subprocess
 A = os.path.dirname(os.path.abspath(__file__)); R = A + '/..'
 F = json.load(open(R + '/src/falas.json')); F['capim'] = {**F['capi'], **F['capim']}  # menino: as mesmas falas, trocando 'obrigada' por 'obrigado'
@@ -29,7 +29,8 @@ if modo == 'confere':
     import librosa, numpy as np
     from faster_whisper import WhisperModel
     m = WhisperModel('small', device='cpu', compute_type='int8', cpu_threads=2); B = sys.argv[2]
-    n = lambda s: re.sub(r'[^\w ]', '', s.lower()); bons = set(json.load(open(B + '/bons.json'))) if os.path.exists(B + '/bons.json') else set()
+    NUM = dict(zip('0 1 2 3 4 5 6 7 8 9 10'.split(), 'zero um dois três quatro cinco seis sete oito nove dez'.split()))  # quem ouve escreve o número em algarismo
+    n = lambda s: ' '.join(NUM.get(x, x) for x in re.sub(r'[^\w ]', '', s.lower()).split()); bons = set(json.load(open(B + '/bons.json'))) if os.path.exists(B + '/bons.json') else set()
     for q in F:
         for k, t in F[q].items():
             f = f'{B}/{q}_{k}.{cod(t)}.wav'; b = os.path.basename(f)
@@ -42,7 +43,7 @@ if modo == 'confere':
             else: os.replace(f, f + '.ruim')
 if modo == 'entrega':
     B = sys.argv[2]; falta = []
-    for q in F:
+    for q in (sys.argv[3].split(',') if len(sys.argv) > 3 else F):
         for k, t in F[q].items():
             f = f'{B}/{q}_{k}.{cod(t)}.wav'
             if not os.path.exists(f): falta.append(f'{q}_{k}'); continue

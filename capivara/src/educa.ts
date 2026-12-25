@@ -59,6 +59,7 @@ export class Educa {
     d.querySelector<HTMLElement>('[data-e=certo]')!.onclick = () => fim(true);
     const outro = d.querySelector<HTMLElement>('[data-e=outro]');
     if (outro) outro.onclick = () => fim(false);
+    p.som.faz('dica');
     p.fala(c.fala);
     return true;
   }

@@ -54,7 +54,7 @@ export function escola(m: Sala) {
             som.faz('errado');
             capi.negar();
             void m.fala('quase');
-            if (q.ajuda) j.querySelector<HTMLElement>('.ajudinha')!.hidden = false;
+            if (q.ajuda) { j.querySelector<HTMLElement>('.ajudinha')!.hidden = false; som.faz('dica'); }
             // conta um erro por pergunta, e ela volta daqui a duas (só uma vez)
             if (primeira) { responde(e, tipo, false); if (!repetida) volta.push([q, 2]); }
             primeira = false;
@@ -66,7 +66,7 @@ export function escola(m: Sala) {
           b.classList.add('acertou');
           const u = j.querySelector('.quadro-negro u');
           if (u) u.textContent = q.encaixa ?? q.certo;
-          som.faz('certo');
+          som.faz('certo', 1, [0, 2, 4, 7, 9][feitas - 1] ?? 0);
           capi.agir(um(['palmas', 'gira', 'comemora'] as const));
           void m.fala(um(['certo1', 'certo2']));
           m.salva();
@@ -82,6 +82,8 @@ export function escola(m: Sala) {
       m.coracoes(8);
       const estrelas = dePrimeira >= ACERTOS ? 3 : dePrimeira >= 3 ? 2 : 1;
       m.fim(subiu ? 'Você avançou!' : 'Parabéns!', m.ganhou(tipo, 6, 2 + estrelas), `<div class="simbolo letras">${Array.from({ length: 3 }, (_, i) => `<img src="./arte/i/m_estrela.webp" alt="" class="${i < estrelas ? '' : 'falta'}">`).join('')}</div><p class="menor">${subiu ? `Agora vem: ${DEGRAUS[tipo][s.n]}.` : `Treinando: ${DEGRAUS[tipo][s.n]}.`}</p>`, () => aula(tipo));
+      som.estrelinhas(estrelas);
+      if (subiu) som.faz('avanca');
       void m.fala(subiu ? 'esc_sobe' : 'licao', undefined, true);
     };
     proxima();
