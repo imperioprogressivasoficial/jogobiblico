@@ -554,7 +554,7 @@ function bandeja(): void {
     if (!dormindo) { $('#b-orar').onclick = ora; $('#b-maquia').onclick = () => { if (!mexe.ocupado && !capi.ocupada) { giro.alvo = 0; mexe.ocupado = true; camarim.abre(); } }; }
     $('#b-dormir').onclick = () => (dormindo ? acorda() : dorme());
   } else {
-    b.innerHTML = `<button class="acao verde" id="b-jogar"><img src="${fotos.laranja}" alt=""><span>Pegar laranjas</span></button><button class="item grande" id="b-beber"><img src="${arte('agua')}" alt=""><span>Beber</span></button>`;
+    b.innerHTML = `<button class="item grande" id="b-jogar"><img src="${fotos.laranja}" alt=""><span>Laranjas</span></button><button class="item grande" id="b-beber"><img src="${arte('agua')}" alt=""><span>Beber</span></button>`;
     $('#b-beber').onclick = () => { som.toque(); void mexe.bebe(); };
     $('#b-jogar').onclick = () => cortina(comeca, 0, 'jogo');
   }
@@ -1405,9 +1405,16 @@ function enquadra(seg = 0): void {
   const fora = comAmigos(lugar);
   const loja = lugar === 'mercado';
   const alto = jogo ? 5.1 : loja ? 4.8 : fora ? 4.5 : 3.95;
-  const largo = jogo ? 3.5 : loja ? 3.7 : fora ? (amigos.length > 2 ? 4.25 : 3.4) : 2.5;
+  const largo = jogo ? 3.5 : loja ? 3.7 : fora ? (amigos.length > 2 ? 4.25 : lugar === 'quintal' ? 3.8 : 3.4) : 2.5;
   const d = Math.max(alto, largo / a) / 2 / Math.tan(THREE.MathUtils.degToRad(cam.fov / 2));
-  olhaDe(v3(0, jogo ? 2.5 : 1.75, d + 0.4), v3(0, jogo ? 2.0 : 1.12, 0), seg);
+  let olho = jogo ? 2.0 : 1.12;
+  if (lugar === 'quintal' && !jogo) {
+    // a beirinha do laguinho fica sempre acima dos botões, em qualquer celular e com ela de qualquer tamanho
+    const livre = 1 - (2 * ($('#bandeja').getBoundingClientRect().top - 4)) / medida.a;
+    const desce = Math.atan2(1.75, d + 0.4 - 2.42) - Math.atan(-livre * Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)));
+    olho = Math.max(0.2, Math.min(olho, 1.75 - Math.tan(desce) * (d + 0.4)));
+  }
+  olhaDe(v3(0, jogo ? 2.5 : 1.75, d + 0.4), v3(0, olho, 0), seg);
   cam.updateProjectionMatrix();
   largura = Math.min(2.4, Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)) * a * d - 0.55);
 }
