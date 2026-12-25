@@ -1415,7 +1415,7 @@ function passo(dt: number): void {
   if (filme) { filme.passo(dt); return; }
   desliza(dt);
   aula.passo(dt);
-  const acabou = !inicio && !jogo && contaTempo(dt);
+  const acabou = !inicio && contaTempo(dt) && !jogo; // joguinho também conta; o aviso espera ele acabar
   if (ajuda?.ativa) { ajuda.passo(dt); voaGotas(dt); return; }
   if (!inicio && !jogo) { if (acabou) descansa(); mexe.passo(dt); emocoes.passo(dt); rotina.esfrega(raio.ray, dt, apertado); rotina.respira(performance.now() / 1000); }
   if (estudio.grupo.visible) estudio.passo(dt);
