@@ -14,8 +14,4 @@
 
 /* tela de carregar */
 #abrindo.natal { background: linear-gradient(#0f3a30, #153f35 40%, #113a31); }
-/* a logo continua a mesma; o enfeite da festa chega logo abaixo dela */
-#abrindo .enfeite { width: min(74vw, 30vh, 320px); height: auto; margin: -34px 0 -4px; animation: enfeita .6s .15s ease-out both; }
-#abrindo.festa .logo { width: min(92vw, 50vh, 420px); }
-@keyframes enfeita { from { opacity: 0; transform: translateY(14px) } }
-@media (prefers-reduced-motion: reduce) { #abrindo .enfeite, .ganhou img { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .ganhou img { animation: none; } }

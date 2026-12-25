@@ -50,19 +50,17 @@ const KITS: Record<Festa, Kit> = {
     canta: [[G3, A3, G3, E4 / 2], [G3, A3, G3, E4 / 2], [D4, D4, B3], [C4, C4, G3], [A3, A3, C4, B3, A3], [G3, A3, G3, E4 / 2], [D4, D4, F4, D4, B3], [C4, E4]].map((l) => l.map((f) => f * 2)),
   },
 };
-// a tela de carregar já chega enfeitada
+/** Datas que já têm logo própria em public/arte/logo_<id>.webp. */
+const LOGOS: Festa[] = ['natal'];
+// a tela de carregar já chega no clima da festa
 {
   const [t, a] = [tema(festaAtual()), document.querySelector<HTMLElement>('#abrindo')];
   if (t && a) {
-    const [f, logo] = [new Image(), a.querySelector('img')!];
-    f.onload = () => {
-      if (t.id === 'natal') logo.replaceWith(f);
-      else { logo.classList.add('logo'); f.className = 'enfeite'; logo.after(f); }
-      a.classList.add('festa', t.id);
-      a.querySelector('p')!.firstChild!.textContent = `${t.frase} `;
-    };
-    f.alt = t.id === 'natal' ? 'Capibara' : '';
-    f.src = `./arte/${t.id === 'natal' ? 'logo_natal' : `enfeite_${t.id}`}.webp`;
+    a.querySelector('p')!.firstChild!.textContent = `${t.frase} `;
+    const f = new Image();
+    f.onload = () => { a.querySelector('img')!.replaceWith(f); a.classList.add('festa', t.id); };
+    f.alt = 'Capibara';
+    if (LOGOS.includes(t.id)) f.src = `./arte/logo_${t.id}.webp`;
   }
 }
 const FORA = (l: Lugar) => l === 'quintal' || l === 'vila';
