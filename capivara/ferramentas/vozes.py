@@ -30,8 +30,8 @@ if modo == 'confere':
     import librosa, numpy as np
     from faster_whisper import WhisperModel
     m = WhisperModel('small', device='cpu', compute_type='int8', cpu_threads=2); B = sys.argv[2]
-    NUM = dict(zip('0 1 2 3 4 5 6 7 8 9 10'.split(), 'zero um dois três quatro cinco seis sete oito nove dez'.split()), novi='nove', dezi='dez', des='dez', desu='dez')  # quem ouve escreve o número em algarismo
-    n = lambda s: ' '.join(NUM.get(x, x) for x in re.sub(r'[^\w ]', '', s.lower()).split()); bons = set(json.load(open(B + '/bons.json'))) if os.path.exists(B + '/bons.json') else set()
+    NUM = dict(zip('0 1 2 3 4 5 6 7 8 9 10'.split(), 'zero um dois três quatro cinco seis sete oito nove dez'.split()), novi='nove', seti='sete', dezi='dez', des='dez', desu='dez')  # quem ouve escreve o número em algarismo
+    n = lambda s: ' '.join(NUM.get(x, x) for x in re.sub(r'[^\w ]', '', s.lower()).split() if not re.fullmatch(r'u+h+u+|(hi)+|h?i+h?|o+h+', x)); bons = set(json.load(open(B + '/bons.json'))) if os.path.exists(B + '/bons.json') else set()
     for q in F:
         for k, t in F[q].items():
             f = f'{B}/{q}_{k}.{cod(t)}.wav'; b = os.path.basename(f)
