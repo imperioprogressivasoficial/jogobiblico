@@ -2,11 +2,11 @@ import type { Ajustes } from './ajustes';
 import { AFINADOS, ESCALA, GRANDES, GRAVACOES, IMPORTANTE, IRMAS, LUGARES, MIUDOS, MUSICAS, NA_HORA, OUTRAS, PACOTES, PAUSA, RODANDO, SOLTA, SOLTOS, SONS, type Camada, type Nome } from './sons';
 
 export type Canal = 'musica' | 'efeitos' | 'voz';
-/** Trecho que se repete em cada música, em segundos. Os dois pontos ficam 0,12 s depois da emenda, onde o fim e o começo são iguais: o MP3 atrasa uns 35 ms ao abrir, e antes disso o pulo estalava. */
+/** Trecho que se repete em cada música, em segundos. Os dois pontos ficam uns 0,12 s depois da emenda, onde o fim e o começo são iguais: o MP3 atrasa uns 35 ms ao abrir, e antes disso o pulo estalava. */
 const FAIXAS: Record<string, [number, number]> = {
-  casa: [0.42308, 59.5], casa2: [0.40297, 69.94], vila: [0.42036, 64.42], vila2: [0.38662, 50.94], quintal: [0.43215, 51.86], quintal2: [0.39163, 50.42],
-  mercado: [0.42, 60.42], mercado2: [0.43179, 51.86], escola: [0.42, 32.42], jogo: [0.40667, 45.74], jogo2: [0.41587, 40.14], jogo3: [0.41429, 34.7],
-  igreja: [0.42, 57.02], igreja2: [0.39819, 56.42], quarto: [0.42, 76.42], quarto2: [0.42, 58.02], quarto3: [0.41943, 66.5], banho: [0.42, 37.7751], banho2: [0.42, 48.42],
+  casa: [0.42308, 59.5], casa2: [0.40297, 69.94], vila: [0.42036, 64.42], vila2: [0.50162, 51.055], quintal: [0.43215, 51.86], quintal2: [0.39163, 50.42],
+  mercado: [0.42, 60.42], mercado2: [0.39179, 51.82], escola: [0.42, 32.42], jogo: [0.52167, 45.855], jogo2: [0.34587, 40.07], jogo3: [0.41429, 34.7],
+  igreja: [0.45, 57.05], igreja2: [0.39819, 56.42], quarto: [0.42, 76.42], quarto2: [0.42, 58.02], quarto3: [0.41943, 66.5], banho: [0.42, 37.7751], banho2: [0.42, 48.42],
   praia: [0.4201, 64.42], praia2: [0.42, 67.62], academia: [0.4084, 46.86], academia2: [0.42005, 64.42],
 };
 /** Tom de cada música, em semitons a partir do dó (medido na gravação): as notinhas dos efeitos combinam com ela. */
