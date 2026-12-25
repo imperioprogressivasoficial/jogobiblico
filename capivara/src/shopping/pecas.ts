@@ -195,6 +195,11 @@ export function camiseta(o: Obra, cor: number): void {
 export function batom(o: Obra): void { o.cor(0xdcae45, 0.3).tubo(0.12, 0.12, 0.3, 0, 0, 0, 0, 0, 0, 28).cor(0xf6dc96, 0.3).tubo(0.095, 0.095, 0.14, 0, 0.3, 0, 0, 0, 0, 28).cor(0xcf4d68, 0.35).tubo(0.078, 0.078, 0.2, 0, 0.44, 0, 0, 0, 0, 28).bola(0.078, 0, 0.64, 0, 1, 1.3, 1); }
 /** Monta uma peça avulsa. */
 export const monta = (f: (o: Obra) => void): THREE.Group => { const o = new Obra(); f(o); return o.fecha(); };
+/** Sabores e coberturas, um de cada. */
+export const retratosSorvete = (): [string, THREE.Object3D, number][] => [
+  ...SABORES.map((s, i): [string, THREE.Object3D, number] => [`s_${s.id}`, monta((o) => bolaSorvete(o, s.cor, s.grao, RAIO, i + 1)), -0.3]),
+  ...COBERTURAS.map((c): [string, THREE.Object3D, number] => [`s_${c.id}`, monta((o) => { bolaSorvete(o, 0xfdf3df, 0xf3e3c4, RAIO, 2); cobertura(o, c.id); }), -0.3]),
+];
 export function retratosShopping(): [string, THREE.Object3D, number][] {
   return [
     ['s_roupas', monta((o) => camiseta(o, LILAS)), -0.3],

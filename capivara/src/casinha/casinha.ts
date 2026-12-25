@@ -452,7 +452,7 @@ export class Casinha {
     const bolas = (campo: string, l: { id: string; nome: string; tom: string }[], atual: string) => `<div class="bolas" data-rola="${campo}">${l.map((x) => `<button data-${campo}="${x.id}" class="${atual === x.id ? 'ativo' : ''}" aria-label="${x.nome}"><i style="--c:${x.tom}"></i></button>`).join('')}</div>`;
     const figs = (campo: string, l: { id: string; nome: string }[], atual: string) => `<div class="figuras" data-rola="${campo}">${l.map((x) => `<button data-${campo}="${x.id}" class="${atual === x.id ? 'ativo' : ''}"><img src="${this.foto(campo, x.id)}" alt=""><span>${x.nome}</span></button>`).join('')}</div>`;
     const j = this.janela('casinha porfora', `${this.lados(false)}<div class="rola"><div class="modelos">${CASAS.map((x) => `<button data-modelo="${x.id}" class="${c.modelo === x.id ? 'ativo' : ''}"><img src="${fotos[`casa_${x.id}`]}" alt=""><span>${x.nome}</span></button>`).join('')}</div><h3>Parede</h3>${bolas('parede', PAREDES, c.parede)}<h3>Telhado</h3>${bolas('telhado', TELHADOS, c.telhado)}<h3>Porta</h3>${bolas('porta', PORTAS.map((x) => (x.id || !['casinha', 'sobrado'].includes(c.modelo) ? x : { ...x, tom: TELHADOS.find((t) => t.id === c.telhado)?.tom ?? x.tom })), c.porta ?? '')}<h3>Janelas</h3>${bolas('janela', JANELAS, c.janela ?? '')}<h3>Cerca</h3>${figs('cerca', CERCAS, c.cerca ?? '')}<h3>Jardim</h3>${figs('jardim', JARDINS, c.jardim ?? '')}</div><button class="acao verde" id="b-pronta"><span>Pronto</span></button>`);
-    for (const k of ['modelo', 'parede', 'telhado', 'porta', 'janela', 'cerca', 'jardim'] as const) j.querySelectorAll<HTMLElement>(`[data-${k}]`).forEach((b) => { b.onclick = () => { c[k] = b.dataset[k]!; this.m.som.brilho(); this.m.trocaCasa(); for (let i = 0; i < 8; i++) this.m.faisca(V(-1.72 + (Math.random() - 0.5) * 1.8, 0.4 + Math.random() * 1.3, 1.1)); this.painelFora(); }; });
+    for (const k of ['modelo', 'parede', 'telhado', 'porta', 'janela', 'cerca', 'jardim'] as const) j.querySelectorAll<HTMLElement>(`[data-${k}]`).forEach((b) => { b.onclick = () => { c[k] = b.dataset[k]!; this.m.som.toque(); this.m.trocaCasa(); for (let i = 0; i < 8; i++) this.m.faisca(V(-1.72 + (Math.random() - 0.5) * 1.8, 0.4 + Math.random() * 1.3, 1.1)); this.painelFora(); }; });
     this.ligaLados(j);
   }
   private painelCima(): void {
@@ -488,12 +488,12 @@ export class Casinha {
     em('[data-tinta]', (b) => {
       const k = al.k, cores = (q.cores ??= {});
       if (b.dataset.tinta) cores[k] = b.dataset.tinta; else delete cores[k];
-      this.m.som.brilho();
+      this.m.som.toque();
       this.mudou(c, this.peca(al.mv));
       this.m.salva();
       this.painelComodo();
     });
-    for (const k of ['quadro', 'canto'] as const) em(`[data-${k}]`, (b) => { q[k] = b.dataset[k] || undefined; this.m.som.brilho(); this.mudou(c); const o = this.pecas[c].getObjectByName(k); if (o) this.pula(o); this.m.salva(); this.painelComodo(); });
+    for (const k of ['quadro', 'canto'] as const) em(`[data-${k}]`, (b) => { q[k] = b.dataset[k] || undefined; this.m.som.toque(); this.mudou(c); const o = this.pecas[c].getObjectByName(k); if (o) this.pula(o); this.m.salva(); this.painelComodo(); });
     j.querySelectorAll('.corpo .ativo').forEach((b) => b.scrollIntoView({ block: 'nearest', inline: 'nearest' }));
   }
   private poe(campo: 'parede' | 'piso', id: string): void {
@@ -502,7 +502,7 @@ export class Casinha {
     const pago = !p?.preco || (this.casa.tenho ?? []).includes(id);
     if (!pago) this.prova = { campo, id, antes: q[campo] };
     q[campo] = id || undefined;
-    this.m.som.brilho();
+    this.m.som.toque();
     this.mudou(c);
     const [x, z] = POS[c];
     for (let i = 0; i < 14; i++) this.m.faisca(campo === 'parede' ? V(x + (Math.random() - 0.5) * 5, 0.8 + Math.random() * 2.8, z + F + 0.3) : V(x + (Math.random() - 0.5) * 5, 0.15, z + D - Math.random() * 2));

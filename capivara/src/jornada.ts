@@ -1,0 +1,84 @@
+/** A jornada: missões de cada dia, estrelas que nunca se perdem e o mapa do que chega em cada nível. */
+import './jornada.css';
+import { querMexer } from './academia/energia';
+import { BRINQUEDOS } from './shopping/brinquedos';
+import { AMIGOS, FASES, VEICULOS, VERSICULOS, nivel, type Estado } from './dados';
+
+export interface Missao { id: string; nome: string; quantas: number; foto: string; conta: RegExp; desde?: number }
+/** `conta`: os acontecimentos que valem. Com mais de uma, cada acontecimento diferente vale um. */
+const MISSOES: Missao[] = [
+  { id: 'comidas', nome: 'Me dar 3 comidas diferentes', quantas: 3, foto: 'fome', conta: /^come_/ },
+  { id: 'agua', nome: 'Me dar água', quantas: 1, foto: 'agua', conta: /^bebeu$/ },
+  { id: 'banho', nome: 'Me deixar limpinha', quantas: 1, foto: 'banho', conta: /^limpou$/ },
+  { id: 'dentes', nome: 'Escovar meus dentes', quantas: 1, foto: 'escova', conta: /^escovou$/ },
+  { id: 'orar', nome: 'Orar comigo', quantas: 1, foto: 'orar', conta: /^orou$/ },
+  { id: 'dormir', nome: 'Me botar para dormir', quantas: 1, foto: 'sono', conta: /^dormiu$/ },
+  { id: 'laranjas', nome: 'Brincar no quintal', quantas: 1, foto: 'quintal', conta: /^jogou/ },
+  { id: 'historia', nome: 'Ouvir uma história na igreja', quantas: 1, foto: 'conversar', conta: /^historia_/, desde: 2 },
+  { id: 'cantar', nome: 'Cantar na igreja', quantas: 1, foto: 'cantar', conta: /^musica$/, desde: 2 },
+  { id: 'aula', nome: 'Aprender na escola', quantas: 1, foto: 'luz', conta: /^(conta|letra)$/ },
+  { id: 'parque', nome: 'Ir em 2 brinquedos do parque', quantas: 2, foto: 'q_gangorra', conta: /^parque_/, desde: 2 },
+  { id: 'treino', nome: 'Treinar na academia', quantas: 1, foto: 'a_esteira', conta: /^academia_/, desde: 2 },
+  { id: 'ajudar', nome: 'Ajudar um amigo', quantas: 1, foto: 'abraco', conta: /^ajuda_/, desde: 3 },
+  { id: 'passear', nome: 'Visitar 3 lugares da cidade', quantas: 3, foto: 'vila', conta: /^foi_(?!cozinha|banho|quarto|quintal|vila)/ },
+  { id: 'bonita', nome: 'Me maquiar', quantas: 1, foto: 'm_batom', conta: /^maquiou$/, desde: 4 },
+];
+const dia = () => new Date().toLocaleDateString('pt-BR');
+const hoje = (e: Estado) => (e.hoje.dia === dia() ? e.hoje : (e.hoje = { dia: dia(), feitos: [] }));
+/** As três de hoje: mudam todo dia e são as mesmas o dia inteiro. */
+export function deHoje(e: Estado): Missao[] {
+  const h = hoje(e);
+  if (!h.missoes) {
+    const pode = MISSOES.filter((m) => nivel(e.xp) >= (m.desde ?? 1));
+    let s = [...h.dia].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 100003, 7);
+    h.missoes = querMexer(e) ? ['treino'] : []; // quando ela precisa se mexer, a academia é a primeira
+    while (h.missoes.length < 3) { s = (s * 7919 + 13) % 100003; const m = pode[s % pode.length]; if (!h.missoes.includes(m.id)) h.missoes.push(m.id); }
+  }
+  return h.missoes.map((id) => MISSOES.find((m) => m.id === id)!).filter(Boolean);
+}
+const vistos = (e: Estado, m: Missao) => new Set([...(hoje(e).viu ?? []), ...hoje(e).feitos].filter((x) => m.conta.test(x))).size;
+export const feita = (e: Estado, m: Missao) => vistos(e, m) >= m.quantas;
+export const pegou = (e: Estado, m: Missao) => hoje(e).feitos.includes(`missao_${m.id}`);
+/** Anota um acontecimento do dia que ainda não fica guardado em `feitos`. */
+export function viu(e: Estado, id: string): void { const l = (hoje(e).viu ??= []); if (!l.includes(id)) l.push(id); }
+export const prontas = (e: Estado) => deHoje(e).filter((m) => feita(e, m));
+export const temPremio = (e: Estado) => prontas(e).some((m) => !pegou(e, m));
+
+/** Presentes por juntar estrelas (uma por missão). Ninguém perde estrela por faltar um dia. */
+export const TROFEUS = [5, 15, 30, 60, 100, 150, 220, 300, 400, 500];
+const CAPITULOS = ['Primeiros passos', 'Nossa rua', 'Coração que ajuda', 'Grandes passeios', 'Mãos que constroem', 'Luz do mundo'];
+/** Um versículo no fim de cada capítulo do mapa. */
+const LUZ = [6, 0, 5, 4, 3, 1].map((i) => VERSICULOS[i]);
+
+export interface MesaJornada { e: Estado; foto(id: string): string; fotos: Record<string, string>; retratoFase(i: number): string; roupas(n: number): { nome: string; foto?: string }[]; moeda: string }
+export function telaMissoes({ e, foto, fotos, moeda }: MesaJornada): string {
+  const l = deHoje(e), n = e.estrelas, alvo = TROFEUS.find((t) => t > n), de = [0, ...TROFEUS].filter((t) => t <= n).pop()!;
+  return `<div class="jornada"><div class="missoes">${l.map((m) => { const v = Math.min(m.quantas, vistos(e, m)), ok = feita(e, m), ja = pegou(e, m);
+    return `<div class="${ja ? 'ja' : ok ? 'ok' : ''}"><img src="${fotos[m.foto] ?? foto(m.foto)}" alt=""><span><strong>${m.nome}</strong>${m.quantas > 1 ? `<i><u style="width:${(v / m.quantas) * 100}%"></u></i>` : ''}</span>${ja ? '<b class="feito" aria-label="Feita">✓</b>' : ok ? `<button class="acao verde" data-pega="${m.id}"><span>Pegar</span></button>` : `<em>${moeda}12</em>`}</div>`; }).join('')}</div>
+    <div class="estrelas"><b>★ ${n}</b><i><u style="width:${alvo ? Math.max(4, ((n - de) / (alvo - de)) * 100) : 100}%"></u></i><b>${alvo ? `★ ${alvo}` : ''}</b></div>
+    <p>${l.every((m) => pegou(e, m)) ? 'Tudo feito! Amanhã tem missão nova.' : alvo ? `Cada missão vale uma estrela. Com ${alvo} estrelas tem presente!` : 'Você pegou todos os presentes de estrela!'}</p></div>`;
+}
+const ALTO = 86;
+const lado = (n: number) => 48 + Math.round(17 * Math.sin(n * 1.05));
+export function telaMapa({ e, fotos, retratoFase, roupas }: MesaJornada): string {
+  const eu = nivel(e.xp), fim = Math.max(30, eu + 3);
+  let y = 0, risco = '', html = '';
+  for (let n = 1; n <= fim; n++) {
+    if ((n - 1) % 5 === 0 && CAPITULOS[(n - 1) / 5]) { const c = (n - 1) / 5; html += `<h3 style="top:${y}px">${CAPITULOS[c]}</h3>`; y += 40; }
+    const chega: [string, string][] = [];
+    const f = FASES.findIndex((x) => x.nivel === n);
+    if (f > 0) chega.push([retratoFase(f), FASES[f][e.sexo]]);
+    for (const a of AMIGOS) if (a.nivel === n) chega.push([`./amigos/${a.id}.webp`, a.nome]);
+    for (const b of BRINQUEDOS) if (b.nivel === n) chega.push([fotos[`br_${b.id}`] ?? fotos.s_brinquedo ?? '', b.nome]);
+    for (const v of VEICULOS) if (v.nivel === n) chega.push([fotos[`v_${v.id}`] ?? '', v.nome]);
+    const r = roupas(n);
+    if (r.length && (chega.length || r.length > 3)) chega.push([r.find((x) => x.foto)?.foto ?? '', r.length > 1 ? `${r.length} roupas` : r[0].nome]);
+    else for (const x of r) chega.push([x.foto ?? '', x.nome]);
+    const x = lado(n), m = y + ALTO / 2 - 6;
+    risco += `${n === 1 ? 'M' : 'L'}${x} ${m}`;
+    html += `<div class="passo ${n < eu ? 'foi' : n === eu ? 'aqui' : 'vem'}" style="top:${y}px;--x:${x}px"><b>${n}</b><span>${chega.slice(0, 3).map(([i, t]) => `<i>${i ? `<img src="${i}" alt="" loading="lazy">` : ''}<small>${t}</small></i>`).join('') || `<i class="so"><small>${n === 1 ? 'Começo da jornada' : `+ ${20 + n * 5} moedas`}</small></i>`}</span></div>`;
+    y += ALTO;
+    if (n % 5 === 0 && LUZ[n / 5 - 1]) { const [t, ref] = LUZ[n / 5 - 1]; html += `<blockquote class="${n < eu ? '' : 'vem'}" style="top:${y}px">${n < eu ? `${t} <cite>${ref}</cite>` : 'Um versículo espera aqui'}</blockquote>`; y += 72; }
+  }
+  return `<div class="jornada"><div class="mapa"><div style="height:${y}px"><svg style="width:100px;height:${y}px" viewBox="0 0 100 ${y}" aria-hidden="true"><path d="${risco}"/></svg>${html}</div></div></div>`;
+}

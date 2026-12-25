@@ -4,10 +4,15 @@ import type { Capivara } from '../capivara';
 import type { Lugar } from '../cenarios';
 import type { Estado } from '../dados';
 import type { Som } from '../som';
+import { retratosBrinquedos } from './brinquedos';
+import { beleza, type Penteadeira } from './beleza';
 import { FONTE, PARADAS, PASSO, PRACA, xDe, type IdParada, type Salao } from './lugar';
+import { LojaBrinquedos } from './loja';
+import { retratosSorvete } from './pecas';
+import { Sorveteria, type MesaSorvete } from './sorvete';
 import './shopping.css';
 
-export interface Mesa {
+export interface Mesa extends Omit<MesaSorvete, 'grupo'> {
   e: Estado; cena: THREE.Scene; cam: THREE.PerspectiveCamera; cenario: Salao; som: Som; capi: Capivara; fotos: Record<string, string>;
   /** Espera `d` segundos chamando `f` de 0 a 1. Mudar de lugar cancela. */
   faz(d: number, f?: (k: number, t: number) => void): Promise<void>;
@@ -20,8 +25,13 @@ export interface Mesa {
   fala(id: string): Promise<number>;
   coracoes(n: number): void;
   brilhos(n: number): void;
+  /** O cantinho de maquiagem que já existe. */
+  camarim(): Penteadeira;
   solta(tipo: 'agua' | 'migalha' | 'brilho', p: THREE.Vector3, tam: number, v: THREE.Vector3, vida: number, peso?: number): void;
   roupas(): void;
+  /** Tira as fotos dos botões das lojas. */
+  retrata(l: [string, THREE.Object3D, number][]): void;
+  leva(brinquedo: string): void;
 }
 /** Uma loja com sala própria. */
 export interface Sala {
@@ -34,6 +44,8 @@ export interface Sala {
   passo?(dt: number): void;
   /** Botão voltar: devolve true se resolveu aqui dentro. */
   volta?(): boolean;
+  /** Agora não dá para sair pela placa (comendo, no espelho). */
+  presa?(): boolean;
   /** Toque na sala. */
   toca?(raio: THREE.Raycaster): void;
 }
@@ -56,14 +68,22 @@ export class Shopping {
   private naPorta = false;
   private placas = document.createElement('div');
   private salas: Partial<Record<IdLoja, Sala>> = {};
+  private salao: ReturnType<typeof beleza>;
 
   constructor(private m: Mesa) {
     this.placas.id = 'corredor';
     this.placas.innerHTML = RUMO('esq') + RUMO('dir');
     document.querySelector('#ui')!.append(this.placas);
-    this.placas.querySelectorAll<HTMLElement>('.rumo').forEach((b, i) => { b.onclick = () => { this.m.som.toque(); this.vira(i ? 1 : -1); }; });
+    this.placas.querySelectorAll<HTMLElement>('.rumo').forEach((b, i) => { b.onclick = () => { this.m.som.toque(); if (this.dentro) this.sai(); else this.vira(i ? 1 : -1); }; });
+    const { grupo } = m.cenario;
+    this.salas.beleza = this.salao = beleza(grupo, m.camarim, m.ocupa, () => this.sai());
+    this.salas.sorvete = new Sorveteria({ ...m, ocupa: (sim) => { m.ocupa(sim); this.pinta(); }, grupo });
+    this.salas.brinquedo = new LojaBrinquedos({ ...m, grupo });
   }
-  poeSala(id: IdLoja, s: Sala): void { this.salas[id] = s; }
+  /** Ela terminou de se maquiar (aqui ou no quarto). */
+  maquiou(): void { this.salao.pronta(); }
+  /** A loja aberta agora, para os testes. */
+  get sala(): Sala | undefined { return this.dentro ? this.salas[this.dentro] : undefined; }
   /** Quanto as perninhas dela mexem. */
   get anda(): number { return this.passada; }
   private get aqui(): boolean { return this.m.onde() === 'shopping'; }
@@ -72,6 +92,8 @@ export class Shopping {
   chega(l: Lugar): void {
     this.larga();
     if (l !== 'shopping') { this.pinta(); return; }
+    // as fotos das lojas só na primeira visita, para o jogo abrir depressa
+    if (!this.m.fotos.br_bola) this.m.retrata([...retratosSorvete(), ...retratosBrinquedos()]);
     this.m.cenario.salao.visible = true;
     // ela vem andando da porta da rua até a fonte
     this.poe(xDe(PRACA) - 2.6);
@@ -110,8 +132,7 @@ export class Shopping {
   }
   /** Tocar na fonte espirra água, e ela acha graça. */
   private espirra(): void {
-    this.m.som.fx('gota', 0.5, 1.1);
-    this.m.som.fx('gota', 0.4, 1.4, 0.12);
+    this.m.som.fx('agua2', 0.35, 1.25);
     const o = new THREE.Vector3(FONTE.x - this.x, 1.25, FONTE.z);
     for (let i = 0; i < 22; i++) { const a = Math.random() * 6.28; this.m.solta('agua', o.clone(), 0.03 + Math.random() * 0.03, new THREE.Vector3(Math.sin(a) * 1.1, 1.5 + Math.random() * 1.3, Math.cos(a) * 0.9), 1.1, 3.2); }
     if (this.rumo === null && !this.naPorta) { this.m.capi.pular(); this.m.som.cuic(); }
@@ -144,6 +165,7 @@ export class Shopping {
       document.body.classList.add('na-loja');
       this.m.ocupa(false);
       s.abre();
+      this.entra = null;
       this.pinta();
       this.m.bandeja();
       this.m.enquadra();
@@ -186,10 +208,11 @@ export class Shopping {
 
   /* ---------- tela ---------- */
   private pinta(): void {
-    const on = this.aqui && !this.dentro && !this.naPorta && !this.entra;
+    // dentro da loja sobra uma placa só, a de voltar para o salão
+    const on = this.aqui && !this.naPorta && !this.entra && !(this.dentro && this.salas[this.dentro]?.presa?.());
     this.placas.className = on ? 'on' : '';
     this.placas.querySelectorAll<HTMLElement>('.rumo').forEach((b, i) => {
-      const p = PARADAS[this.onde + (i ? 1 : -1)];
+      const p = this.dentro ? (i ? undefined : { nome: 'Shopping' }) : PARADAS[this.onde + (i ? 1 : -1)];
       b.hidden = !p;
       if (p) { b.querySelector('span')!.textContent = p.nome; b.setAttribute('aria-label', `Ir para: ${p.nome}`); }
     });

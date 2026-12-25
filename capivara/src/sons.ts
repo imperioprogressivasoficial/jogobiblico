@@ -47,7 +47,7 @@ export const SONS = {
   certo: [['kal', 0.45, [7, 12], 0, 0.09], ['gloc', 0.22, [12], 0.09]], errado: [['toc', 0.5, 0.85], ['kal', 0.26, [4, 2], 0.05, 0.13]], giz: [['giz', 0.7]],
   // natureza, amigos e portas
   passarinho: [[PASSARO, 0.8]], ovelha: [['ovelha', 0.7]], coelho: [['coelho', 0.8]], leao: [['leao', 0.7]], jumento: [['jumento', 0.65]],
-  porta_casa: [['porta', 0.7]], porta_igreja: [['portaigreja', 0.7]], porta_escola: [['porta', 0.6, 0.92], ['recreio', 0.45, 1, 0.3]], porta_mercado: [['loja', 0.7]], porta_parque: [['recreio', 0.5], ['mato1', 0.5]], porta_shopping: [['loja', 0.7], ['kal', 0.25, [4, 7, 12], 0.5, 0.12]],
+  porta_casa: [['porta', 0.7]], porta_igreja: [['portaigreja', 0.7]], porta_escola: [['porta', 0.6, 0.92], ['recreio', 0.45, 1, 0.3]], porta_mercado: [['loja', 0.7]], porta_parque: [['recreio', 0.5], ['mato1', 0.5]], porta_academia: [['sineta', 0.4, 1.04], ['recreio', 0.35, 1.06, 0.3]], porta_shopping: [['loja', 0.7], ['kal', 0.25, [4, 7, 12], 0.5, 0.12]],
   // cada veículo saindo e parando
   parte_pe: [['oi', 0.5, 1.1], ['pano1', 0.4, 1.1]], parte_bicicleta: [['sineta', 0.75]], parte_moto: [['moto', 0.8]],
   parte_carro: [['buzina', 0.4], ['carro', 0.8, 1, 0.25]], parte_van: [['portacarro', 0.6, 0.85], ['carro', 0.8, 0.85, 0.2]], parte_carrao: [['portacarro', 0.6, 1.1], ['carro', 0.75, 0.94, 0.2]], parte_corrida: [['carro', 0.8, 1.18]],
@@ -70,7 +70,7 @@ export const PACOTES: Record<string, string> = {
   filme: `guizos ${PASSARO} sopro mato1 pop2 boing ${CUIC} vupt pouso carro turbo caixinha kal gloc estrelas ovelha coelho leao jumento`,
   casa: 'croc1 croc2 croc3 folha1 folha2 mole1 mole2 suco chupa lambe engole arroto ronca mosca registra pano2 trovao',
   banho: 'agua1 agua3 chuveiro esponja', quarto: 'respira', quintal: 'pgra1 pgra2 mole1 plof ovelha coelho leao jumento', jogo: 'plof',
-  vila: 'motor lambreta turbo corrente motofim porta portaigreja loja recreio registra', igreja: 'papel', escola: 'giz recreio', mercado: 'leitor registra carrinho pano2', shopping: 'leitor registra pano2 loja lambe chupa engole',
+  vila: 'motor lambreta turbo corrente motofim porta portaigreja loja recreio registra', igreja: 'papel', escola: 'giz recreio', mercado: 'leitor registra carrinho pano2', shopping: 'leitor registra pano2 loja lambe chupa engole mole1 mole2 croc1 croc2 croc3 maraca',
 };
 /** O chão de cada lugar. */
 export const PISO: Record<string, 'madeira' | 'azulejo' | 'grama'> = { casa: 'azulejo', banho: 'azulejo', quarto: 'madeira', quintal: 'grama', jogo: 'grama', vila: 'azulejo', igreja: 'madeira', escola: 'madeira', mercado: 'azulejo', shopping: 'azulejo' };

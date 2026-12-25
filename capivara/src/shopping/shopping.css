@@ -1,6 +1,6 @@
 #bandeja.shopping { gap: 6px; padding: 6px 8px 14px; }
 #bandeja.shopping button { pointer-events: auto; }
-#bandeja.shopping .usa img { background: #ffe9a8; box-shadow: 0 0 0 3px #ffd23f, 0 4px 0 3px #0003; }
+#bandeja.shopping .brinq.usa img { background: #ffe9a8; box-shadow: 0 0 0 3px #ffd23f, 0 4px 0 3px #0003; }
 /* as placas de seta do corredor, iguais às da rua */
 #corredor { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .2s; } #corredor.on { opacity: 1; }
 #corredor .rumo { position: absolute; bottom: calc(env(safe-area-inset-bottom) + 236px); min-width: 112px; height: 48px; padding: 0 9px 4px 23px; border: 0; background: none; font: 400 19px 'Lilita One'; color: #fff; white-space: nowrap; }
@@ -8,3 +8,26 @@
 #corredor.on .rumo { pointer-events: auto; } #corredor [hidden] { display: none; } #corredor .rumo:active { translate: 0 3px; }
 @media (max-width: 380px) { #corredor .rumo { min-width: 100px; height: 44px; font-size: 17px; } }
 @media (max-height: 700px) { #corredor .rumo { bottom: calc(env(safe-area-inset-bottom) + 200px); } #bandeja.shopping { padding-block: 4px 10px; } #bandeja.shopping .brinq img { width: min(100%, 72px); } }
+/* dentro da loja sobra só a placa de sair, acima dos botões */
+.na-loja #corredor .rumo { bottom: calc(env(safe-area-inset-bottom) + 284px); } .na-loja #corredor .rumo::before { height: 18px; }
+/* duas fileiras: em cima o que escolher, embaixo o que fazer */
+#bandeja :is(.sorveteria, .lojinha) { display: flex; flex-direction: column; gap: 9px; width: 100%; }
+#bandeja .opta { display: flex; justify-content: center; align-items: center; gap: 7px; }
+.opta button:disabled { opacity: .45; }
+.opta .acao { min-height: 52px; } .opta .acao span { display: flex; align-items: center; gap: 5px; } .opta .acao svg { flex: none; width: 25px; height: 25px; }
+.sorveteria [data-sabor], .sorveteria [data-cobre] { flex: 0 1 62px; min-width: 0; aspect-ratio: 1; padding: 3px; border: var(--traco); border-radius: 50%; background: #fff6e2; box-shadow: 0 4px 0 #0003; }
+.sorveteria :is([data-sabor], [data-cobre]):active { transform: translateY(3px) scale(.96); }
+.sorveteria [data-cobre].usa { background: #ffe08a; box-shadow: 0 0 0 3px #ffd23f, 0 4px 0 3px #0003; }
+.sorveteria img { width: 100%; height: 100%; object-fit: contain; pointer-events: none; transform: scale(1.55); }
+#b-lambe img { box-sizing: border-box; width: 104px; height: 104px; padding: 0; } #b-lambe span { font-size: 20px; } #b-lambe:active img { transform: scale(.92); }
+/* a loja de brinquedos */
+.lojinha .opta .brinq { flex: 0 1 78px; min-width: 0; } .lojinha .brinq svg { width: 17px; height: 17px; } .lojinha .brinq span { display: flex; align-items: center; gap: 3px; padding-inline: 7px; font-size: 15px; }
+.lojinha .brinq.preso img { filter: grayscale(.55) brightness(.93); opacity: .75; } .lojinha .brinq.preso span { background: #e2d8c6; }
+.lojinha .redondo { flex: none; width: 38px; height: 46px; } .lojinha [data-pag="1"] svg { scale: -1 1; }
+.lojinha strong { flex: none; padding: 3px 13px 5px; border: var(--traco); border-radius: 13px; background: #fff6e2; font: 400 21px 'Lilita One'; } .lojinha .acao.preso { background: #a99a87; }
+/* em casa: os brinquedos dela em fila */
+.brinquedos { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 7px; width: 100%; pointer-events: auto; }
+.brinquedos .brinq { flex: 0 0 62px; } .brinquedos .brinq img { width: 60px; height: 60px; } .brinquedos .redondo { flex: none; width: 46px; height: 50px; }
+.brincando :is(#bandeja, #lado, #chama, #quer-pet) { opacity: 0; pointer-events: none !important; } .brincando #bandeja * { pointer-events: none !important; }
+@media (max-width: 380px) { .lojinha strong { font-size: 18px; padding-inline: 9px; } .lojinha .opta { gap: 5px; } }
+@media (max-height: 700px) { .na-loja #corredor .rumo { bottom: calc(env(safe-area-inset-bottom) + 252px); } #b-lambe img { width: 88px; height: 88px; } .opta .acao { min-height: 46px; } #bandeja :is(.sorveteria, .lojinha) { gap: 6px; } .brinquedos .brinq { flex-basis: 54px; } .brinquedos .brinq img { width: 52px; height: 52px; } }

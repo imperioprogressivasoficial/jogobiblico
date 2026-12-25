@@ -76,6 +76,8 @@ export interface Estado {
   orou: string;
   casa: Casa;
   garagem: string[];
+  /** Os da loja do shopping; o último usado fica no fim. */
+  brinquedos: string[];
   veiculo: string;
   /** Comidas trazidas do mercado, prontas para usar na cozinha. */
   despensa: Record<string, number>;
@@ -90,7 +92,9 @@ export interface Estado {
   /** Pintura do rosto (imagem pequena) e a cor do batom. */
   maquiagem: { folha: string; batom: string };
   /** O que já rendeu moedas hoje. */
-  hoje: { dia: string; feitos: string[]; /** Experiência já ganha hoje. */ xp?: number };
+  hoje: { dia: string; feitos: string[]; /** Experiência já ganha hoje. */ xp?: number; /** Missões do dia e o que já aconteceu para elas. */ missoes?: string[]; viu?: string[] };
+  /** Uma por missão cumprida; nunca diminui. */
+  estrelas: number;
   /** Qual régua de níveis este salvo usa (a 2 é a da jornada longa). */
   regua: number;
   recorde: number;
@@ -175,7 +179,7 @@ export const FASES = [{ nivel: 1, menina: 'Bebê', menino: 'Bebê' }, { nivel: 5
 export const fase = (xp: number) => (nivel(xp) >= FASES[2].nivel ? 2 : nivel(xp) >= FASES[1].nivel ? 1 : 0);
 export const MEDIDAS: Medida[] = ['fome', 'sede', 'banho', 'alegria', 'sono'];
 
-const novo = (): Estado => ({ nome: '', sexo: 'menina', cor: '', aprendeu: false, moedas: 40, xp: 0, regua: 2, fome: 45, sede: 55, banho: 40, alegria: 60, sono: 70, peso: 0, tem: [], repete: { id: '', n: 0 }, sentiu: {}, maquiagem: { folha: '', batom: '' }, usa: { cabeca: '', corpo: '', rosto: '' }, orou: '', casa: casaPadrao(), garagem: [], veiculo: '', despensa: {}, ajudou: [], mascote: lerCanil(null), hoje: { dia: '', feitos: [] }, recorde: 0, quando: Date.now() });
+const novo = (): Estado => ({ nome: '', sexo: 'menina', cor: '', aprendeu: false, moedas: 40, xp: 0, regua: 2, estrelas: 0, fome: 45, sede: 55, banho: 40, alegria: 60, sono: 70, peso: 0, tem: [], repete: { id: '', n: 0 }, sentiu: {}, maquiagem: { folha: '', batom: '' }, usa: { cabeca: '', corpo: '', rosto: '' }, orou: '', casa: casaPadrao(), brinquedos: [], garagem: [], veiculo: '', despensa: {}, ajudou: [], mascote: lerCanil(null), hoje: { dia: '', feitos: [] }, recorde: 0, quando: Date.now() });
 
 export function ler(): Estado {
   try {
@@ -185,6 +189,7 @@ export function ler(): Estado {
     for (const m of MEDIDAS) e[m] = Number.isFinite(e[m]) ? e[m] : 50;
     if (!Number.isFinite(e.peso)) e.peso = 0;
     if (!Number.isFinite(e.xp)) e.xp = 0;
+    if (!Number.isFinite(e.estrelas)) e.estrelas = 0;
     if (s.regua !== 2) { e.xp = paraRegua2(e.xp); e.regua = 2; }
     if (!Array.isArray(e.tem)) e.tem = [];
     if (!e.usa || typeof e.usa !== 'object') e.usa = novo().usa;
@@ -192,6 +197,7 @@ export function ler(): Estado {
     if (e.usa.cabeca === 'laranja') e.usa.cabeca = ''; // a laranja saiu da cabeça de vez
     e.casa = { ...casaPadrao(), ...(s.casa ?? {}) };
     if (!Array.isArray(e.garagem)) e.garagem = [];
+    if (!Array.isArray(e.brinquedos)) e.brinquedos = [];
     if (!e.despensa || typeof e.despensa !== 'object') e.despensa = {};
     if (!Array.isArray(e.ajudou)) e.ajudou = [];
     e.mascote = lerCanil(e.mascote);
