@@ -1,6 +1,6 @@
 /* ateliê: o manequim fica em cima e a mesa de costura embaixo */
 #bandeja.atelie .acao { padding: 6px 18px; pointer-events: auto; }
-.no-atelie footer, .no-atelie .medidas, .no-atelie #b-loja, .no-atelie #b-ajustes, .no-atelie .moedas { visibility: hidden; }
+.no-atelie footer, .no-atelie #lado, .no-atelie #chama, .no-atelie .medidas, .no-atelie #b-loja, .no-atelie #b-ajustes, .no-atelie .moedas { visibility: hidden; }
 #janela.atelie { background: none; place-items: end center; padding: 0 8px calc(env(safe-area-inset-bottom) + 10px); touch-action: none; }
 .atelie .balcao { width: min(100%, 640px); min-width: 0; box-sizing: border-box; padding: 14px 12px 12px; overflow: visible; border-radius: 22px; display: flex; flex-direction: column; }
 /* fita métrica na beirada */

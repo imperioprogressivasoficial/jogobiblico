@@ -1,5 +1,5 @@
 /* loja de roupas: a capibara prova em cima e a vitrine fica embaixo */
-.na-loja footer, .na-loja .medidas, .na-loja #placas, .na-loja #b-loja, .na-loja #b-ajustes { visibility: hidden; }
+.na-loja footer, .na-loja #lado, .na-loja #chama, .na-loja .medidas, .na-loja #placas, .na-loja #b-loja, .na-loja #b-ajustes { visibility: hidden; }
 #janela.lojinha { background: none; place-items: end center; padding: 0 8px calc(env(safe-area-inset-bottom) + 10px); touch-action: none; }
 .lojinha .balcao { display: flex; flex-direction: column; width: min(100%, 640px); min-width: 0; box-sizing: border-box; height: 49vh; height: 49dvh; padding: 10px 10px 0; overflow: visible; border-radius: 22px; }
 .lojinha .balcao::before { content: ''; position: absolute; left: -4px; right: -4px; top: -20px; height: 30px; border: 4px solid var(--tinta); border-bottom: 0; border-radius: 16px 16px 0 0; background: repeating-linear-gradient(90deg, #ef7f72 0 26px, #fff8ea 26px 52px); z-index: -1; }
