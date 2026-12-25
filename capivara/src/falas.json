@@ -224,7 +224,31 @@
   "praia_protegida": "Prontinho! Agora o sol não arde!",
   "praia_coco": "Que sede! Me dá água de coco?",
   "praia_protetor_fim": "Ahhh! Que água de coco gostosa!",
-  "praia_historia_fim": "Deus cuidou do Jonas. E cuida de mim também!"
+  "praia_historia_fim": "Deus cuidou do Jonas. E cuida de mim também!",
+  "j_laranjas": "Arraste o dedo para eu pegar as laranjas!",
+  "j_encheu": "Oba! A cesta está cheinha!",
+  "j_corda": "Toque na tela para eu pular!",
+  "j_corda2": "Batam a corda, amigos!",
+  "j_embalo": "Olha o meu embalo!",
+  "j_corda_fim": "Eba! Que pulos lindos!",
+  "j_ops": "Opa! Enroscou!",
+  "j_ops2": "Ih, a minha patinha!",
+  "j_amarelinha": "Vamos pular amarelinha!",
+  "j_pedra": "Toque para eu jogar a pedrinha!",
+  "j_pula": "Agora toque nas casas!",
+  "j_ceu": "Cheguei no céu!",
+  "j_busca": "Falta pegar a pedrinha!",
+  "j_naopisa": "Aí não! É a casa da pedrinha!",
+  "j_joaninha": "Espera a joaninha passar!",
+  "j_peguei": "Peguei!",
+  "j_am_fim": "Fui até o céu e voltei!",
+  "j_varetas": "Lá vão as varetas!",
+  "j_solta": "Toque na vareta que está solta!",
+  "j_cuidado": "Devagarinho, sem mexer nas outras!",
+  "j_presa": "Ops! Essa está presa!",
+  "j_presa2": "Opa! O monte balançou!",
+  "j_preta": "Uau! A pretinha vale dez!",
+  "j_var_fim": "Tiramos todas!"
  },
  "capim": {
   "comeu3": "Obrigado, Papai do Céu, pela comidinha!",
@@ -283,7 +307,13 @@
   "ov5": "Desculpa, Canela. Eu gritei com você.",
   "ov6": "Já sei! Eu acho as flores com o meu nariz...",
   "le1": "Cadê a Canela? Ela se perdeu na neblina!",
-  "ju1": "Eu ajudo! Me dá um pouquinho!"
+  "ju1": "Eu ajudo! Me dá um pouquinho!",
+  "j_vem": "Eu ajudo com a minha lã!",
+  "j_quica": "Boing! Que fofinho!",
+  "j_devagar": "Agora devagarinho!",
+  "j_rapido": "Agora rapidinho!",
+  "j_foguinho": "Foguinho!",
+  "j_vez": "Agora é a minha vez!"
  },
  "coelho": {
   "oi": "Oi! Eu sou o Pulinho!",
@@ -301,7 +331,13 @@
   "co4": "Acordei! Acordei! É hora da escola?",
   "co5": "Hmm... cenourinha... só mais cinco minutinhos...",
   "co6": "Peguei! Agora vamos chegar todos juntos?",
-  "ju1": "Eu também ajudo!"
+  "ju1": "Eu também ajudo!",
+  "j_vem": "Olha o meu pulão!",
+  "j_chuva": "Chuva de laranja!",
+  "j_devagar": "Agora devagarinho!",
+  "j_rapido": "Agora rapidinho!",
+  "j_foguinho": "Foguinho!",
+  "j_vez": "Agora é a minha vez!"
  },
  "leao": {
   "oi": "Oi! Eu sou o Judá!",
@@ -317,7 +353,14 @@
   "le2": "Ué... cadê todo mundo?",
   "le3": "Miau? Saiu um miau!",
   "le4": "Eles voltaram! Agora eu sei falar baixinho!",
-  "le5": "O meu rugido serviu pra ajudar!"
+  "le5": "O meu rugido serviu pra ajudar!",
+  "j_vem": "Ai, meu nariz coça!",
+  "j_atchim": "A... a... atchim!",
+  "j_desculpa": "Ops! Desculpa!",
+  "j_devagar": "Agora devagarinho!",
+  "j_rapido": "Agora rapidinho!",
+  "j_foguinho": "Foguinho!",
+  "j_vez": "Agora é a minha vez!"
  },
  "jumento": {
   "oi": "Oi! Eu sou o Tobias!",
@@ -333,7 +376,14 @@
   "ju2": "Eu consigo... eu consigo... opa!",
   "ju3": "Ai, ai... sozinho não deu.",
   "ju4": "Sobe nas minhas costas, Filó! Pra isso eu sou forte!",
-  "ju5": "Dividindo ficou levinho! Obrigado, amigos!"
+  "ju5": "Dividindo ficou levinho! Obrigado, amigos!",
+  "j_vem": "Hum, que cheirinho bom!",
+  "j_nham": "Nhac! Era minha!",
+  "j_nham2": "Só mais uma!",
+  "j_devagar": "Agora devagarinho!",
+  "j_rapido": "Agora rapidinho!",
+  "j_foguinho": "Foguinho!",
+  "j_vez": "Agora é a minha vez!"
  },
  "noel": {
   "ho": "Ho, ho, ho! Feliz Natal!",

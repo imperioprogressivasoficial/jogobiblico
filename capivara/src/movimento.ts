@@ -12,6 +12,16 @@ export interface Fazendo {
   fala: number; mastiga: number; pede: number; sentada: number; ato: { nome: Ato; t: number } | null; salto: number; tam: number;
 }
 
+/** Quem dirige o corpo num joguinho: soma giros nas juntas depois da pose normal. Com `ja`, entra direto, sem a mola. */
+export interface Pose {
+  gira(j: Junta, x: number, y: number, z: number, ja?: boolean): void;
+  braco(lado: 1 | -1, sobe: number, frente: number, gira?: number, ja?: boolean): void;
+  mao(lado: 1 | -1, sobe: number, dentro: number, ja?: boolean): void;
+  move(c: Extra, q: number, ja?: boolean): void;
+  /** Cala o balanço normal dos braços (0 a 1). */
+  cala(q: number): void;
+}
+
 const suave = (a: number, b: number, x: number) => { const q = Math.min(1, Math.max(0, (x - a) / (b - a))); return q * q * (3 - 2 * q); };
 /** Os canais: três giros por junta, mais o quadril, a altura e o amassar e esticar. */
 const JUNTAS = ['corpo', 'peito', 'cabeca', 'orE', 'orD', 'brE', 'brD', 'anE', 'anD', 'peE', 'peD'] as const;
@@ -78,6 +88,15 @@ export class Movimento {
   altura = 0;
   /** Quanto a barriga enche de ar. */
   ar = 0;
+  /** Pose extra dos joguinhos. */
+  jeito: ((p: Pose) => void) | null = null;
+  private readonly mexe: Pose = {
+    gira: (j, x, y, z, ja) => this.gira(ja ? this.rapido : this.alvo, j, x, y, z),
+    braco: (l, sobe, frente, gira = 0, ja = false) => this.braco(ja ? this.rapido : this.alvo, l, sobe, frente, gira),
+    mao: (l, sobe, dentro, ja) => this.mao(ja ? this.rapido : this.alvo, l, sobe, dentro),
+    move: (c, q, ja) => { (ja ? this.rapido : this.alvo)[canal[c]] += q; },
+    cala: (q) => { for (let i = onde.brE; i < onde.peE; i++) { this.alvo[i] *= 1 - q; this.rapido[i] *= 1 - q; } },
+  };
 
   private gira(m: Float32Array, j: Junta, x: number, y: number, z: number): void { const i = onde[j]; m[i] += x; m[i + 1] += y; m[i + 2] += z; }
   /** Braço e antebraço de um lado (1 = esquerdo dela), espelhando sozinho. */
@@ -303,6 +322,8 @@ export class Movimento {
       if (this.altura < cai) this.altura = Math.max(0, cai);
       this.subia = (this.altura - altAntes) / dt;
     }
+
+    this.jeito?.(this.mexe);
 
     // dois gestos ao mesmo tempo (pular coçando, falar batendo palma) não podem somar além do que o braço alcança
     for (const [i, s] of [[onde.brE, 1], [onde.brD, -1]] as const) {

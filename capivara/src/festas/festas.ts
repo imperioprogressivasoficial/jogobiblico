@@ -121,6 +121,7 @@ export class Festas {
   private get kit(): Kit | undefined { return this.festa ? KITS[this.festa] : undefined; }
   private get clima(): Clima { return escolha.clima; }
   private get luz(): Luz | null {
+    if (this.folga) return null;
     const f = FORA(this.lugar);
     if (this.clima !== 'normal') return LUZES[this.clima][f ? 'fora' : 'casa'];
     return f ? (this.kit?.luz ?? null) : null;
@@ -129,6 +130,7 @@ export class Festas {
   /** Chamado toda vez que ela chega num lugar. */
   chega(l: Lugar): void {
     this.lugar = l;
+    this.folga = false;
     this.monta(l);
     this.nubla(l);
     this.presentes.chega(l);
@@ -152,6 +154,9 @@ export class Festas {
     if (this.vidro) this.vidro.color.copy(this.corVidro);
     this.oferece();
   }
+  /** Nos joguinhos é sempre dia claro, sem festa nem chuva; ao voltar, `chega` acende tudo de novo. */
+  descansa(): void { this.folga = true; this.noel?.para(); this.passante?.para(); this.ceu.pinta(null); this.sol.set(0xfff1dc); this.m.sol.color.copy(this.sol); this.arCor.set(0xffffff); }
+  private folga = false;
   /** Nuvens, chuva, poças e a parede do clima. */
   private nubla(l: Lugar): void {
     const [c, grupo] = [this.clima, this.m.cenarios[l].grupo];

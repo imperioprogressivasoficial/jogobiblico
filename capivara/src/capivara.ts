@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { baixa } from './baixa';
-import { DURA, Movimento, SALTO, type Ato, type Fazendo } from './movimento';
-export type { Ato } from './movimento';
+import { DURA, Movimento, SALTO, type Ato, type Fazendo, type Pose } from './movimento';
+export type { Ato, Pose } from './movimento';
 
 export type Especie = 'capi' | 'ovelha' | 'coelho' | 'leao' | 'jumento' | 'tartaruga';
 interface Traco { camadas: number; pelo: number; fio: number; nariz: 'capi' | 'bolinha' | 'fendas'; corNariz: number; orelha: [number, number, number]; olho: [number, number] }
@@ -459,6 +459,14 @@ export class Capivara {
     return this.boca.getWorldPosition(out);
   }
 
+  /** Pose extra que um joguinho soma por cima da normal (null = nenhuma). */
+  set jeito(f: ((p: Pose) => void) | null) { this.mov.jeito = f; }
+  /** Osso do peito, para prender a cesta. */
+  get peito(): THREE.Bone { return this.ossos[8]; }
+  /** Palma da mão no mundo (1 = esquerda dela). */
+  pontoMao(lado: 1 | -1, out: THREE.Vector3): THREE.Vector3 {
+    return this.ossos[lado > 0 ? 9 : 10].localToWorld(out.set(0.25 * lado, -0.17, 0.13));
+  }
   /** A pele e os ossos, para prender espuma no corpo. */
   get pele(): THREE.BufferGeometry { return this.geo; }
   osso(i: number): THREE.Object3D { return this.ossos[i]; }

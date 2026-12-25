@@ -90,13 +90,10 @@ b.soneca { position: fixed; top: 46%; translate: -28vw 0; z-index: 3; color: #ff
 #noite b { position: absolute; top: 33%; color: #fff; font: 400 40px 'Lilita One'; animation: zz 2.6s linear forwards; }
 @keyframes zz { from { opacity: 0; scale: .5 } 25% { opacity: 1 } to { opacity: 0; translate: 34px -110px; scale: 1.3 } }
 #placar { display: none; position: absolute; inset: calc(env(safe-area-inset-top) + 12px) 14px auto; align-items: center; justify-content: space-between; }
-#vidas { display: flex; gap: 3px; font-size: 33px; width: 108px; } #vidas .foi { opacity: .28; filter: grayscale(1); }
 #pontos { font: 400 58px/1 'Lilita One'; color: #fff; -webkit-text-stroke: 7px var(--tinta); paint-order: stroke fill; }
 #b-sair { margin-left: 64px; }
 .jogando #placar { display: flex; } .jogando header, .jogando footer { display: none; }
 .jogando #aviso { bottom: calc(env(safe-area-inset-bottom) + 30px); }
-.bateu #tela { animation: treme .3s; }
-@keyframes treme { 25% { transform: translateX(-9px) } 60% { transform: translateX(8px) } }
 
 #janela { position: fixed; inset: 0; display: none; place-items: center; padding: 18px; background: #2a1408a8; z-index: 5; pointer-events: auto; }
 #janela.on { display: grid; }
@@ -112,10 +109,9 @@ b.soneca { position: fixed; top: 46%; translate: -28vw 0; z-index: 3; color: #ff
 .grade button { background: #fff; border-radius: 16px; padding: 8px 6px 11px; border: var(--traco); display: grid; justify-items: center; }
 .grade .usa { background: #ffe9a8; } .grade img { width: 84px; height: 84px; } .grade strong { font-size: 16px; line-height: 1.2; }
 .grade span { display: inline-flex; gap: 5px; align-items: center; margin-top: 7px; padding: 3px 17px; border: 2px solid var(--tinta); border-radius: 9px; background: var(--verde); color: #fff; font: 400 17px 'Lilita One'; } .grade .caro span { background: #b7a48d; }
-.total { display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 8px; font: 400 62px/1 'Lilita One'; } .total img { width: 76px; }
 .texto { margin-top: 14px; min-height: 44px; padding: 0 24px; font-size: 19px; text-decoration: underline; }
 @media (max-height: 640px) { .item { width: 66px } .item img { width: 62px; height: 62px; padding: 7px } .item.grande img { width: 70px; height: 70px } nav button { height: 54px } nav i { width: 50px; height: 50px; margin-top: -26px } nav img { width: 40px; height: 40px } .acao { min-height: 54px } #fala { top: calc(env(safe-area-inset-top) + 108px) } }
-@media (prefers-reduced-motion: reduce) { .medida.baixa, .bateu #tela { animation: none } }
+@media (prefers-reduced-motion: reduce) { .medida.baixa { animation: none } }
 body:has(#janela.on) #aviso { bottom: calc(env(safe-area-inset-bottom) + 18px); }
 #fala { white-space: normal; width: max-content; max-width: 330px; text-align: center; line-height: 1.2; translate: -50% -100%; top: calc(env(safe-area-inset-top) + 178px); }
 #fala.ovelha, #fala.leao { transform-origin: 20% 120%; } #fala.ovelha::after, #fala.leao::after { left: 22%; } #fala.coelho::after, #fala.jumento::after { left: 78%; }
@@ -306,3 +302,4 @@ body:has(#janela.on.inicio) footer { visibility: hidden; }
 #bandeja { transition: opacity .3s; } .bebendo #bandeja { opacity: 0; pointer-events: none; }
 .bebendo #bandeja * { pointer-events: none; }
 #fala { z-index: 4; } .aprendendo #fala { margin-top: 50px; }
+#b-jogar .capinha { padding: 0 !important; object-fit: cover; }
