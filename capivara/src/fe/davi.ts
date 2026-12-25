@@ -82,7 +82,7 @@ export const davi: Conto = {
     await t.pula(pedra, testa, 0.75, 0.75);
 
     /* plim! o elmo desce no nariz, ele escorrega e senta */
-    som.sino(1568); som.fx('toing', 0.3, 1.2);
+    som.sino(1568); som.fx('boing', 0.3, 1.2);
     p.brilhos(testa, 6);
     void t.pula(pedra, v3(1.2, 0.03, 0.4), 0.7, 0.8).catch(() => 0);
     const r = G.c.raiz;

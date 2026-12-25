@@ -111,7 +111,7 @@ const { chromium } = require('playwright');
 
   /* ---------- surpresas ---------- */
   /** Toca no ponto do mundo (ou no pixel) e diz se achou. */
-  const toca = (x, y, z) => p.evaluate(([x, y, z]) => { const k = __capi, v = k.capi.raiz.position.clone().set(x, y, z).project(k.cam), t = k.rend.domElement, q = { clientX: (v.x + 1) / 2 * innerWidth, clientY: (1 - v.y) / 2 * innerHeight, bubbles: true, pointerId: 1 }; t.dispatchEvent(new PointerEvent('pointerdown', q)); t.dispatchEvent(new PointerEvent('pointerup', q)); return [q.clientX | 0, q.clientY | 0]; }, [x, y, z]);
+  const toca = (x, y, z) => p.evaluate(([x, y, z]) => { const k = __capi; k.cam.updateMatrixWorld(); const v = k.capi.raiz.position.clone().set(x, y, z).project(k.cam), t = k.rend.domElement, q = { clientX: (v.x + 1) / 2 * innerWidth, clientY: (1 - v.y) / 2 * innerHeight, bubbles: true, pointerId: 1 }; t.dispatchEvent(new PointerEvent('pointerdown', q)); t.dispatchEvent(new PointerEvent('pointerup', q)); return [q.clientX | 0, q.clientY | 0]; }, [x, y, z]);
   const acha = async (id, l, pontos, espera = 5) => {
     if (await p.evaluate(() => document.body.dataset.lugar) !== l) { await p.evaluate((l) => __capi.vai(l), l); await anda(1.6); }
     const m0 = (await est()).moedas; let onde = '';
@@ -123,7 +123,7 @@ const { chromium } = require('playwright');
   const LUGAR = {
     casa: async () => { await acha('radio', 'cozinha', ['radio']); await acha('paes', 'cozinha', ['toaster', 'toaster', 'toaster']); await acha('meia', 'banho', ['washer', 'washer', 'washer']); await acha('belem', 'quarto', ['vidro', 'vidro', 'vidro']); await anda(8); await acha('urso', 'quarto', ['bear', 'bear', 'bear']); await acha('vagalumes', 'quarto', [[1.6, 3.9, -2.69], [1.4, 4.1, -2.69], [1.6, 3.9, -2.69], [1.4, 4.1, -2.69]]); },
     quintal: async () => { await acha('lua', 'quintal', ['lua']); await acha('borboleta', 'quintal', ['borboleta', 'borboleta', 'borboleta'], 8); await anda(6); await acha('arco', 'quintal', [[-1, 7.5, -9], [1, 7.5, -9], [-1, 7.5, -9], [0.5, 7.5, -9]]); await acha('passarinho', 'quintal', [], 30); },
-    cidade: async () => { await p.evaluate(() => { __capi.e.fe.ouviu.push('noe'); }); await acha('pomba', 'vila', ['pomba']); await acha('vitral', 'igreja', [[-1.42, 2.6, -2.59], [1.42, 2.6, -2.59]]); await acha('laranjas', 'mercado', ['displayfruit', 'displayfruit', 'displayfruit']); await acha('novelo', 'atelie', ['novelo']); },
+    cidade: async () => { await p.evaluate(() => { __capi.e.fe.ouviu.push('noe'); }); await acha('pomba', 'vila', ['pomba']); await acha('vitral', 'igreja', [[-1.42, 2.6, -2.59], [1.42, 2.6, -2.59]]); await acha('laranjas', 'mercado', ['displayfruit', 'displayfruit', 'displayfruit']); await acha('novelo', 'atelie', ['novelo'], 30); },
     passeio: async () => { await acha('ovelha', 'parque', ['ovelha']); await acha('zaqueu', 'parque', ['zaqueu', 'zaqueu', 'zaqueu']); await acha('caracol', 'academia', ['caracol']); await acha('peixao', 'praia', [[0.4, 0, -7], [0.4, 0, -7], [0.4, 0, -7]]); },
   };
   if (LUGAR[parte]) await LUGAR[parte]();
