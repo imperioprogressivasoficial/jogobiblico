@@ -1,3 +1,4 @@
+import { nomeLimpo } from './texto';
 import * as THREE from 'three';
 import './atelie.css';
 import { agulha, carretel, MANEQUIM, NO_ESPELHO, rolo, tesoura } from './atelie-lugar';
@@ -285,7 +286,7 @@ export class Atelie {
     enche();
   }
   private guarda(): void {
-    const { m, r } = this; const { e } = m; r.nome = r.nome.replace(/[<>&"]/g, '').trim() || sorteia(NOMES);
+    const { m, r } = this; const { e } = m; r.nome = nomeLimpo(r.nome, 16) || sorteia(NOMES);
     for (const q of this.x.enf) { q[1] = +q[1].toFixed(3); q[2] = +q[2].toFixed(3); }
     const i = e.criadas.findIndex((o) => o.id === this.editando);
     if (i >= 0) e.criadas[i] = r; else { r.id = `cria_${Date.now().toString(36)}`; e.criadas.unshift(r); if (e.criadas.length > 40) e.criadas.pop(); }

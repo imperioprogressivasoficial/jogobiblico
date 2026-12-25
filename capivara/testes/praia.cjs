@@ -1,7 +1,7 @@
 // brinca na praia: node testes/praia.cjs chega|castelo|conchas|ondas|surfe|pequena|media|grande|protetor|historia|sai|menu|tela  (TELA=360x640, XP=0 bebê)
 const {chromium}=require('playwright');(async()=>{const parte=process.argv[2]||'castelo';let ruim=0;const ok=(n,v,x='')=>{if(!v)ruim++;console.log(parte,v?'ok ':'FALHOU',n,x)};
 const [w,h]=(process.env.TELA||'390x844').split('x').map(Number);
-const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});const p=await b.newPage({viewport:{width:w,height:h}});p.setDefaultTimeout(90000);
+const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});const p=await b.newPage({bypassCSP:true,viewport:{width:w,height:h}});p.setDefaultTimeout(90000);
 p.on('pageerror',e=>ok('sem erro',false,e.message));p.on('response',r=>r.status()>=400&&!/favicon|\/voz\//.test(r.url())&&ok('arquivo',false,r.url()));
 await p.addInitScript(x=>{if(localStorage.getItem('capivara.perfis'))return;localStorage.setItem('capivara.perfis','[{"id":"a","jogador":"Ana"}]');localStorage.setItem('capivara.v1.a',JSON.stringify({aprendeu:true,nome:'Pipoca',sexo:'menina',cor:'',moedas:100,xp:x,fome:80,sede:30,banho:80,alegria:40,sono:80,tem:[],usa:{cabeca:'',corpo:'',rosto:''},recorde:0,som:true,quando:Date.now()}))},+(process.env.XP||60));
 await p.goto(`http://localhost:${process.env.PORTA||4330}/?teste`);await p.waitForFunction(()=>document.body.classList.contains('pronto'));

@@ -40,6 +40,13 @@ export const CABECA: Record<string, Faz> = {
     return [T(touca(b, (_, k) => 0.045 + 0.062 * sin(Math.min(1, (1 - k) * 1.5 + 0.02) * PI * 0.5), { ru: 7, rv: 2.4 }), pano({ ...t, lado: THREE.DoubleSide })), T(aba, pano({ a: t.b, lado: THREE.DoubleSide })), T(junta([...gomos, bola(0.04, { p: [0, 1.985, -0.04], e: [1, 0.6, 1] })]), pano({ a: t.b })),
       T(cola(chapa(F.redondo(0.085), 0.03), cab(0, 56 * G, 0.115), v3(0, 0.75, 1)), pano({ a: t.c })), T(cola(chapa(F.estrela(0.06), 0.03), cab(0, 56 * G, 0.135), v3(0, 0.75, 1)), pano({ a: t.b }))];
   },
+  /** Só na bicicleta e na moto: casca grossa, frisos de ar, beirada e a tira que fecha embaixo do queixo. */
+  capacete: (t) => {
+    const b = (az: number) => mistura(43, 20, liso(0.6, 2.7, abs(az))) * G;
+    const frisos = [-34, 0, 34].map((g) => fita(Array.from({ length: 30 }, (_, j) => { const el = mistura(58, 146, j / 29) * G; const az = g * G; const n = v3(cos(el) * sin(az), sin(el), cos(el) * cos(az)); return { p: cabD(n.x, n.y, n.z, 0.115 + 0.04 * Math.min(1, 1.6 * sin((j / 29) * PI))).p, n }; }), 0.1, 0.035));
+    const tira = [1, -1].map((s) => tubo(Array.from({ length: 12 }, (_, i) => { const p = cabD(s * sin(0.86 + i * 0.165), cos(0.86 + i * 0.165), 0.12 + i * 0.045, 0.035).p; return [p.x, p.y, p.z] as P3; }), 0.034, { n: 8 }));
+    return [T(touca(b, (_, k) => 0.07 + 0.075 * sin(Math.min(1, (1 - k) * 1.5 + 0.02) * PI * 0.5), { ru: 7, rv: 2.4 }), massa(0xf0463b, { rug: 0.28 })), T(junta(frisos), massa(0xfff4e0, { rug: 0.35 })), T(barrado(b, 0.075, 0.085, 0.015, 0.05), massa(0x3a4a63, { rug: 0.5 })), T(junta(tira), massa(0x3a4a63, { rug: 0.6 }))];
+  },
   boina: (t) => {
     const c = torno([[0, 0.17], [0.16, 0.172], [0.31, 0.14], [0.40, 0.07], [0.405, 0.015], [0.33, -0.035], [0.27, -0.05]], { n: 48, ru: 9, rv: 3, onda: (a, v) => 0.016 * sin(a * 9) * liso(0.4, 0.8, v) });
     const tomba: P3 = [0.1, 0, -0.2];
