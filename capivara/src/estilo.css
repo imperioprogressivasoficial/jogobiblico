@@ -114,7 +114,7 @@ b.soneca { position: fixed; top: 46%; translate: -28vw 0; z-index: 3; color: #ff
 @media (max-height: 640px) { .item { width: 66px } .item img { width: 62px; height: 62px; padding: 7px } .item.grande img { width: 70px; height: 70px } nav button { height: 54px } nav i { width: 50px; height: 50px; margin-top: -26px } nav img { width: 40px; height: 40px } .acao { min-height: 54px } #fala { top: calc(env(safe-area-inset-top) + 108px) } }
 @media (prefers-reduced-motion: reduce) { .medida.baixa { animation: none } }
 body:has(#janela.on) #aviso { bottom: calc(env(safe-area-inset-bottom) + 18px); }
-#fala { white-space: normal; width: max-content; max-width: 330px; text-align: center; line-height: 1.2; translate: -50% -100%; top: calc(env(safe-area-inset-top) + 178px); }
+#fala { white-space: normal; width: max-content; max-width: min(330px, calc(100vw - 16px)); text-align: center; line-height: 1.2; translate: -50% -100%; top: calc(env(safe-area-inset-top) + 178px); }
 #fala.ovelha, #fala.leao { transform-origin: 20% 120%; } #fala.ovelha::after, #fala.leao::after { left: 22%; } #fala.coelho::after, #fala.jumento::after { left: 78%; }
 .quarto { gap: 12px; } .quarto .acao { padding: 6px 24px; }
 .acao.ouro { background: #ffb52e; }
@@ -127,6 +127,8 @@ body:has(#janela.on) #aviso { bottom: calc(env(safe-area-inset-bottom) + 18px); 
 .chegou { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-bottom: 16px; } .chegou div { width: 98px; background: #fff; border: 2px solid var(--tinta); border-radius: 12px; padding: 6px; font-size: 13px; line-height: 1.15; } .chegou img { width: 62px; height: 62px; display: block; margin: auto; }
 .versiculo blockquote { font: 400 25px/1.28 'Lilita One'; margin: 16px 0 8px; } .versiculo cite { display: block; font-style: normal; font-size: 18px; margin-bottom: 16px; color: #8a5a22; }
 .cartao .amigo { border-radius: 50%; margin: 0 0 10px; }
+/* o botão fica sempre à vista, mesmo quando o cartão precisa rolar */
+.rodape { position: sticky; bottom: 0; z-index: 2; margin: 0 -18px -22px; padding: 16px 18px 22px; background: linear-gradient(#fff8ea00, var(--creme) 14px); }
 
 /* começo */
 .comecando header, .comecando footer { display: none; }
@@ -219,7 +221,7 @@ button { transition: transform .12s; }
 @media (max-height: 700px) { [data-lugar=vila] #fala { top: calc(env(safe-area-inset-top) + 124px); } #placas button { min-height: 40px; font-size: 17px; padding: 2px 13px; } }
 .conto { padding-right: 46px !important; }
 body:has(#janela.on.inicio) footer { visibility: hidden; }
-.prateleira { grid-template-columns: repeat(5, 1fr); gap: 5px; } .prateleira button { font-size: 12.5px; padding: 3px 0 5px; border-radius: 15px; } .prateleira img { width: 48px; } .compras .cartao { padding-inline: 12px; }
+.prateleira { grid-template-columns: repeat(5, 1fr); gap: 5px; } .prateleira button { font-size: 12.5px; padding: 3px 0 5px; border-radius: 15px; } .prateleira img { width: 48px; } .compras .cartao { padding-inline: 12px; } @media (max-width: 400px) { .prateleira { grid-template-columns: repeat(4, 1fr); } .prateleira button { font-size: 13px; } }
 
 /* configurações */
 .canal { display: grid; grid-template-columns: 44px 1fr 74px; align-items: center; gap: 0 10px; background: #fff; border: var(--traco); border-radius: 14px; padding: 10px 12px 6px; margin-bottom: 10px; text-align: left; }
@@ -284,7 +286,7 @@ body:has(#janela.on.inicio) footer { visibility: hidden; }
 #bandeja.cozinha .item { width: calc((100% - 24px) / 4); scroll-snap-align: start; }
 #bandeja.cozinha .item > img { width: min(100%, 80px); height: auto; aspect-ratio: 1; }
 #bandeja.cozinha .item span { font-size: clamp(13px, 3.8vw, 16px); padding-inline: clamp(3px, 1.6vw, 9px); white-space: nowrap; }
-@media (max-width: 335px) { #bandeja.cozinha .item { width: calc((100% - 16px) / 3); } }
+@media (max-width: 335px) { #bandeja.cozinha .item { width: calc((100% - 16px) / 3); } .nivel { min-height: 42px; } .nivel > b { width: 40px; height: 40px; margin-left: -8px; } .nivel strong, .nivel.longo strong { font-size: 14px; } .nivel > b span { font-size: 19px; } .moedas { font-size: 18px; padding: 0 8px 0 23px; } }
 @media (min-width: 540px) { #bandeja.cozinha .item { width: calc((100% - 32px) / 5); } }
 @media (max-height: 640px) { .seta { top: 17px; height: 46px; } }
 .item.enjoou img { filter: grayscale(.75) brightness(.92); } #bandeja .item.enjoou span { font-size: 0; background: #a6cf62; } .item.enjoou span::after { content: 'Enjoou'; font-size: clamp(12px, 3.5vw, 15px); } .item.enjoou span svg, .item.enjoou span img { display: none; }
@@ -300,7 +302,9 @@ body:has(#janela.on.inicio) footer { visibility: hidden; }
 #aula i { width: 10px; height: 10px; border-radius: 50%; background: #dcc3a0; } #aula i.feita { background: #46b45a; } #aula i.agora { background: #ff9a2b; scale: 1.35; }
 #aula button { min-height: 44px; padding: 6px 14px; border: 3px solid var(--tinta); border-radius: 14px; background: #fff3dc; color: var(--tinta); font: inherit; font-size: 15px; box-shadow: 0 3px 0 #0003; }
 @media (max-width: 350px) { .cores.fila { grid-template-columns: repeat(3, 56px); justify-content: center; gap: 8px 18px; } }
-#bandeja { transition: opacity .3s; } .bebendo #bandeja { opacity: 0; pointer-events: none; }
-.bebendo #bandeja * { pointer-events: none; }
+#bandeja { transition: opacity .3s; } .bebendo :is(#bandeja, #lado) { opacity: 0; pointer-events: none; }
+.bebendo :is(#bandeja, #lado) * { pointer-events: none; }
 #fala { z-index: 4; } .aprendendo #fala { margin-top: 50px; }
+/* dormindo em tela baixa: o balão desce para o cobertor e o rostinho fica livre */
+@media (max-height: 700px) { .dormindo #fala { top: 47%; transform-origin: 50% -20%; } .dormindo #fala::after { bottom: auto; top: -10px; border-width: 3px 0 0 3px; } }
 #b-jogar .capinha { padding: 0 !important; object-fit: cover; }

@@ -15,7 +15,7 @@ import { BAIRROS, CENTRO, PREDIOS, bairroDe, veiculo, type Predio, type Veiculo 
 export interface Mesa {
   e: Estado; som: Som; capi: Capivara; cena: THREE.Scene; cam: THREE.PerspectiveCamera; amigos: Capivara[]; fotos: Record<string, string>;
   fala(id: string, quem?: never | string, semBalao?: boolean): Promise<number>;
-  premio(xp: number, moedas?: number): void; alegra(q: number): void; coracoes(n: number): void; aviso(t: string): void;
+  premio(xp: number, moedas?: number): void; alegra(q: number): void; /** Capacete ou cinto antes de sair: devolve se parou para pôr. */ protege(depois?: () => void): boolean; coracoes(n: number): void; aviso(t: string): void;
   vai(l: Lugar): void; passa(troca: () => unknown, l: Lugar): void; onde(): Lugar; bandeja(): void; pinta(): void; salva(): void; fechaJanela(): void; enquadra(): void; soCasa(sim: boolean): void; cidade: THREE.Object3D; /** O painel da casinha, por fora e por dentro. */ arruma(fim: (dentro: boolean) => void): void; ora(): void; abreLoja(): void; criaRoupa(): void; minhasRoupas(): void;
 }
 const $ = <T extends HTMLElement>(q: string) => document.querySelector<T>(q)!;
@@ -92,6 +92,7 @@ export function passeio(m: Mesa) {
   /** Vai pela rua até o bairro do lado; `depois` é o prédio aonde ela quer chegar. */
   function viaja(k: number, depois?: Predio): void {
     if (rota || editando || !BAIRROS[k] || k === bairro) return;
+    if (m.protege(() => viaja(k, depois))) return;
     som.toque();
     const [a, b] = [BAIRROS[bairro].x, BAIRROS[k].x];
     rota = { viagem: k, destino: depois, pts: [new THREE.Vector3(a, 0, 2.5), new THREE.Vector3(b, 0, 2.5), new THREE.Vector3(b, 0, PARADA.z)] };
@@ -125,6 +126,7 @@ export function passeio(m: Mesa) {
   }
   function segue(p: Predio): void {
     if (rota || editando) return;
+    if (m.protege(() => segue(p))) return;
     if (bairroDe(p) !== bairro) { viaja(bairroDe(p), p); return; }
     som.toque();
     const [x, z] = PREDIOS[p], b = BAIRROS[bairro].x, dx = x - b;
@@ -211,6 +213,7 @@ export function passeio(m: Mesa) {
         m.pinta();
         m.salva();
         m.fechaJanela();
+        if (m.protege(() => m.coracoes(4))) return;
         if (r.id) { som.motor(); void m.fala('carro'); m.coracoes(4); }
       };
     });

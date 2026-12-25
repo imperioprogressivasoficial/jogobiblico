@@ -241,9 +241,10 @@ export function brinquedos(m: Caixa) {
     j.querySelector('.cartao')!.classList.add('fim');
     const eu = vez;
     for (let i = 0; i < quantas; i++) setTimeout(() => { if (eu === vez) som.sino([659, 784, 1047][i]); }, 380 + i * 330);
-    if (subiu) { const ganha = () => { m.fechaJanela(); m.premio(xp, moedas); m.salva(); }; j.querySelector<HTMLElement>('#b-chega')!.onclick = ganha; j.querySelector<HTMLElement>('.fechar')!.onclick = ganha; m.salva(); return; }
+    // o prêmio cai logo, mesmo que a criança feche o jogo nesta tela; se subiu de nível, a festa vem depois do Continuar
     m.premio(xp, moedas);
     m.salva();
+    if (subiu) { for (const q of ['#b-chega', '.fechar']) j.querySelector<HTMLElement>(q)!.onclick = () => { som.toque(); m.fechaJanela(); }; return; }
     void m.fala('fim');
     j.querySelector<HTMLElement>('#b-chega')!.onclick = () => { som.toque(); abre(); };
     j.querySelector<HTMLElement>('#b-denovo')!.onclick = () => comeca(x);

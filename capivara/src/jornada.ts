@@ -28,6 +28,8 @@ const MISSOES: Missao[] = [
 ];
 const dia = () => new Date().toLocaleDateString('pt-BR');
 const hoje = (e: Estado) => (e.hoje.dia === dia() ? e.hoje : (e.hoje = { dia: dia(), feitos: [] }));
+/** O caderninho do dia (começa vazio todo dia). */
+export const doDia = hoje;
 /** As três de hoje: mudam todo dia e são as mesmas o dia inteiro. */
 export function deHoje(e: Estado): Missao[] {
   const h = hoje(e);

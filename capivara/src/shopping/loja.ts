@@ -14,6 +14,8 @@ export interface MesaLoja {
   e: Estado; som: Som; capi: Capivara; fotos: Record<string, string>; grupo: THREE.Group;
   faz(d: number, f?: (k: number, t: number) => void): Promise<void>;
   bandeja(): void; fala(id: string): Promise<number>; aviso(t: string): void; pinta(): void; salva(): void; coracoes(n: number): void; brilhos(n: number): void;
+  /** Conversa antes de gastar tudo. */
+  poupa(segue: () => void): boolean;
   /** Vai para casa e já brinca com ele. */
   leva(id: string): void;
 }
@@ -93,12 +95,13 @@ export class LojaBrinquedos implements Sala {
     el.querySelectorAll<HTMLElement>('[data-br]').forEach((x) => { x.onclick = () => this.mostra(BRINQUEDOS.findIndex((q) => q.id === x.dataset.br)); });
     el.querySelector<HTMLElement>('#b-leva')!.onclick = () => (tem ? (som.toque(), this.m.leva(b.id)) : this.compra());
   }
-  private compra(): void {
+  private compra(certeza = false): void {
     const { e, som, capi } = this.m, b = BRINQUEDOS[this.escolhido];
     const nega = (t: string) => { som.nao(); capi.negar(); this.m.aviso(t); };
     if (b.nivel > nivel(e.xp)) { nega(`Libera no nível ${b.nivel}. Cuide de mim e brinque comigo!`); return; }
     const falta = b.preco - e.moedas;
     if (falta > 0) { nega(`Falta${falta > 1 ? 'm' : ''} ${falta} moeda${falta > 1 ? 's' : ''}. Brinque e cuide de mim para ganhar!`); return; }
+    if (!certeza && falta > -6 && this.m.poupa(() => { if (this.g?.visible) this.compra(true); })) return;
     e.moedas -= b.preco;
     e.brinquedos.push(b.id);
     som.faz('compra');

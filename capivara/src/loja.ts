@@ -14,7 +14,7 @@ import type { Som } from './som';
 interface Mundo {
   e: Estado; som: Som; capi: Capivara; cena: THREE.Scene; cam: THREE.PerspectiveCamera;
   olha(p: THREE.Vector3, a: THREE.Vector3, seg?: number): void; tela(): { l: number; a: number };
-  veste(usa?: Partial<Record<Parte, string>>): void; aviso(t: string): void; comprou(): void; salva(): void; pinta(): void; fechou(): void; edita?(r: Roupa): void;
+  veste(usa?: Partial<Record<Parte, string>>): void; aviso(t: string): void; /** Conversa antes de gastar tudo. */ aconselha?(segue: () => void): boolean; comprou(): void; salva(): void; pinta(): void; fechou(): void; edita?(r: Roupa): void;
 }
 /** Abas: a parte, o desenho (foto de uma peça), altura do foco e quanto do corpo aparece, e para que lado ela vira. */
 const ABAS: [Parte, string, string, number, number, number][] = [
@@ -177,11 +177,12 @@ export class Loja {
     }
     m.veste({ ...e.usa, ...this.prova }); this.marca();
   }
-  private botao(): void {
+  private botao(certeza = false): void {
     const r = achaRoupa(this.escolhida); const { m } = this; const { e } = m; if (!r) return;
     if (this.tem(r)) { this.toca(r); return; }
     if (r.nivel > nivel(e.xp)) { m.som.nao(); m.aviso(`Libera no nível ${r.nivel}. Cuide de mim e brinque comigo!`); return; }
     if (e.moedas < r.preco) { m.som.nao(); m.aviso(`Faltam ${r.preco - e.moedas} moedas. Pegue laranjas no quintal!`); return; }
+    if (!certeza && r.preco > 9 && e.moedas - r.preco < 6 && m.aconselha?.(() => this.botao(true))) return;
     e.moedas -= r.preco; e.tem.push(r.id); e.usa[r.parte] = r.id; delete this.prova[r.parte];
     m.comprou(); m.veste({ ...e.usa, ...this.prova }); m.salva(); m.pinta(); this.marca();
   }

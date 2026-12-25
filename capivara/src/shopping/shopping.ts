@@ -32,6 +32,7 @@ export interface Mesa extends Omit<MesaSorvete, 'grupo'> {
   /** Tira as fotos dos botões das lojas. */
   retrata(l: [string, THREE.Object3D, number][]): void;
   leva(brinquedo: string): void;
+  poupa(segue: () => void): boolean;
 }
 /** Uma loja com sala própria. */
 export interface Sala {

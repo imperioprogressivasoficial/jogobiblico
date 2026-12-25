@@ -22,6 +22,8 @@ export interface MesaBrinca {
   olha(p: THREE.Vector3, a: THREE.Vector3, seg?: number): void; enquadra(seg?: number): void;
   /** A caixa de joguinhos do quarto (memória, quebra-cabeça, siga o som). */
   joguinhos(): void;
+  /** Com muito sono, ela propõe dormir antes de brincar. */
+  descansada(joga: () => void): void;
   retrata(l: [string, THREE.Object3D, number][]): void;
   bandeja(): void; fala(id: string): Promise<number>; pinta(): void; salva(): void;
   ganha(m: 'alegria', q: number): void; premio(xp: number, moedas?: number): void; umaVez(motivo: string): boolean; coracoes(n: number): void;
@@ -102,7 +104,7 @@ export class Brinquedoteca {
     const p = V(), x = this.mostra.filter((q) => q.g.visible && raio.ray.intersectBox(q.caixa, p)).sort((a, b) => a.caixa.distanceToPoint(raio.ray.origin) - b.caixa.distanceToPoint(raio.ray.origin))[0];
     if (!x) return false;
     this.m.som.toque();
-    void this.brinca(x.id);
+    this.pede(x.id);
     return true;
   }
 
@@ -113,7 +115,7 @@ export class Brinquedoteca {
   abre(l: Lugar): boolean { if (!this.daqui(l).length) return false; this.aberta = true; this.m.bandeja(); return true; }
   liga(): void {
     const b = document.querySelector<HTMLElement>('#b-brincar');
-    if (b) b.onclick = () => { this.m.som.toque(); const q = this.daqui(this.m.onde()); if (q.length === 1) void this.brinca(q[0].id); else { this.aberta = true; this.m.bandeja(); } };
+    if (b) b.onclick = () => { this.m.som.toque(); const q = this.daqui(this.m.onde()); if (q.length === 1) this.pede(q[0].id); else { this.aberta = true; this.m.bandeja(); } };
   }
   botoes(l: Lugar): boolean {
     if (!this.aberta || (l !== 'quarto' && l !== 'quintal')) return false;
@@ -122,7 +124,7 @@ export class Brinquedoteca {
     b.querySelector<HTMLElement>('#b-guarda')!.onclick = () => { som.toque(); this.aberta = false; this.m.bandeja(); };
     const j = b.querySelector<HTMLElement>('#b-joguinhos');
     if (j) j.onclick = () => { som.toque(); this.m.joguinhos(); };
-    b.querySelectorAll<HTMLElement>('[data-br]').forEach((x) => { x.onclick = () => { som.toque(); void this.brinca(x.dataset.br!); }; });
+    b.querySelectorAll<HTMLElement>('[data-br]').forEach((x) => { x.onclick = () => { som.toque(); this.pede(x.dataset.br!); }; });
     return true;
   }
   /** Botão voltar do aparelho: para a brincadeira, ou fecha os brinquedos. */
@@ -135,6 +137,7 @@ export class Brinquedoteca {
   }
 
   /* ---------- brincar ---------- */
+  private pede(id: string): void { this.m.descansada(() => void this.brinca(id)); }
   async brinca(id: string): Promise<void> {
     const { m } = this, b = BRINQUEDOS.find((x) => x.id === id);
     if (!b || this.com || !m.livre() || m.onde() !== b.onde) return;

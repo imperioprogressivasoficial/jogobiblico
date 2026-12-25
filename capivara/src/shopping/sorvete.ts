@@ -20,6 +20,8 @@ export interface MesaSorvete {
   premio(xp: number, moedas?: number): void; umaVez(motivo: string): boolean; coracoes(n: number): void;
   solta(tipo: 'migalha' | 'brilho', p: THREE.Vector3, tam: number, v: THREE.Vector3, vida: number, peso?: number): void;
   corMigalha(c: number): void;
+  /** Conversa antes, se ela está cheia, sujinha ou já comeu muito doce hoje. */
+  aconselha(segue: () => void): boolean; doce(): void;
 }
 /** Cada bola custa isto; a cobertura é presente da casa. */
 const PRECO = 4, LAMBIDAS = 3;
@@ -188,15 +190,17 @@ export class Sorveteria implements Sala {
   volta(): boolean { if (!this.comendo) return false; this.acaba(false); return true; }
 
   /* ---------- comer ---------- */
-  private come(): void {
+  private come(certeza = false): void {
     const { e, som, capi } = this.m, n = this.bolas.length;
-    if (!n || this.comendo) return;
+    if (!n || this.comendo || !this.g?.visible) return;
     const nega = (f: string) => { som.nao(); capi.negar(); void this.m.fala(f); };
     if (e.fome > 90 && e.peso >= 0.98) { nega('cheia'); return; }
     const vezes = e.repete.id === 'sorvete' ? e.repete.n + 1 : 1;
     if (vezes > 3) { nega('enjoei'); capi.balanca(0.8); return; }
     const falta = n * PRECO - e.moedas;
     if (falta > 0) { nega('moedas'); this.m.aviso(`Faltam ${falta} moeda${falta > 1 ? 's' : ''}. Pegue laranjas no quintal!`); return; }
+    if (!certeza && this.m.aconselha(() => this.come(true))) return;
+    this.m.doce();
     e.repete = { id: 'sorvete', n: vezes };
     e.moedas -= n * PRECO;
     som.faz('paga');

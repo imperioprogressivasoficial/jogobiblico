@@ -28,3 +28,13 @@ export function arruma<T extends object>(padrao: T, veio: unknown): Partial<T> {
 }
 export const entre = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 export const palavras = (l: readonly unknown[]): string[] => [...new Set(l.filter((x): x is string => typeof x === 'string' && x.length > 0 && x.length <= 60))];
+/** Boas escolhas da educação positiva: [boas, todas] de cada conselho. */
+export function lerEscolhas(v: Record<string, unknown>): Record<string, [number, number]> {
+  const r: Record<string, [number, number]> = {};
+  for (const [k, x] of Object.entries(v).slice(0, 40)) {
+    if (!/^[a-z]{2,12}$/.test(k) || !Array.isArray(x) || x.length !== 2 || !x.every((n) => typeof n === 'number' && n >= 0)) continue;
+    const t = Math.floor(Math.min(1e6, x[1]));
+    if (t) r[k] = [Math.min(t, Math.floor(x[0])), t];
+  }
+  return r;
+}
