@@ -878,6 +878,7 @@ async function entra(id: string): Promise<void> {
   pinta();
   if (!e.nome) { escolheSexo(); return; }
   comecaJogo();
+  if (!e.aprendeu) { setTimeout(() => ensina('inicio'), 900); return; } // fechou o jogo no meio da aula: ela recomeça
   void fala((festas?.saudacao() ?? 'saudade') as never);
 }
 function escolheSexo(): void {
