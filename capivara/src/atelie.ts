@@ -23,7 +23,8 @@ type Passo = 'peca' | 'tecido' | 'cor' | 'estampa' | 'cortar' | 'costurar' | 'en
 const PASSOS: [Passo, string][] = [['peca', 'O que vamos fazer?'], ['tecido', 'Escolha o tecido'], ['cor', 'Escolha as cores'], ['estampa', 'Escolha a estampa'], ['cortar', 'Arraste a tesoura'], ['costurar', 'Passe o dedo na linha'], ['enfeites', 'Toque na roupa para enfeitar'], ['nome', 'Que nome ela vai ter?']];
 /** Tipo, nome, barra mais comprida e mais curta. */
 const TIPOS: [Criada['tipo'], string, number, number][] = [['vestido', 'Vestido', 0.13, 0.42], ['blusa', 'Blusa', 0.25, 0.54], ['conjunto', 'Blusa e saia', 0.13, 0.42], ['moletom', 'Moletom', 0.27, 0.5], ['jaqueta', 'Jaqueta', 0.27, 0.52], ['tunica', 'Túnica', 0.13, 0.4]];
-const TECIDOS: [Tecido, string][] = [['algodao', 'Algodão'], ['trico', 'Tricô'], ['jeans', 'Jeans'], ['veludo', 'Veludo'], ['cetim', 'Cetim'], ['borracha', 'De chuva']];
+/** Tecido, nome e as cores com que ele aparece no rolo. */
+const TECIDOS: [Tecido, string, string, string, string][] = [['algodao', 'Algodão', 'rosa', 'branco', 'bolinhas'], ['trico', 'Tricô', 'coral', 'creme', 'liso'], ['jeans', 'Jeans', 'azul', 'creme', 'liso'], ['veludo', 'Veludo', 'roxo', 'lilas', 'liso'], ['cetim', 'Cetim', 'ceu', 'branco', 'liso'], ['borracha', 'De chuva', 'amarelo', 'branco', 'liso']];
 const MANGA = 0.46;
 const GOLAS: Criada['gola'][] = ['redonda', 'v', 'quadrada', 'canoa', 'alta'];
 const CORES_ENF = ['amarelo', 'pink', 'vermelho', 'branco', 'ceu', 'azul', 'mar', 'verde', 'lilas', 'roxo', 'ouro', 'prata'];
@@ -36,9 +37,10 @@ const POR_DEDO = 46; // distância boa para dedinho de criança
 function manequim(): THREE.Group {
   const g = new THREE.Group(); const poeM = (geo: THREE.BufferGeometry, m: THREE.Material) => { const o = new THREE.Mesh(geo, m); o.castShadow = o.receiveShadow = true; g.add(o); return o; };
   poeM(oCorpo(), malha({ a: 'creme', b: 'caramelo', tec: 'algodao', corte: { manga: 0.45, barra: 0.21, gola: 'alta' }, fofo: -0.04 })).frustumCulled = false;
-  poeM(poe(torno([[0, 0.17], [0.03, 0.17], [0.05, 0.13], [0.035, 0.10], [0.1, 0.075], [0.3, 0.05], [0.37, 0.0], [0.37, 0], [0.34, -0.05]], { n: 48, ez: 0.8 }), { p: [0, 1.0, 0.03] }), massa('marrom', { rug: 0.4 }));
-  poeM(junta([cilindro(0.045, 0.045, 0.34, { p: [0, 0.17, 0.05] }), poe(torno([[0, 0.06], [0.05, 0.06], [0.07, 0.03], [0.05, -0.02]], { n: 24 }), { p: [0, 0.2, 0.05] })]), metal('ouro', 0.3));
-  poeM(torno([[0, 0.07], [0.1, 0.07], [0.28, 0.05], [0.36, 0.03], [0.37, 0.0]], { n: 48 }).translate(0, 0, 0.05), massa('marrom', { rug: 0.4 }));
+  poeM(poe(torno([[0.34, -0.07], [0.37, -0.03], [0.365, 0.0], [0.29, 0.06], [0.12, 0.095], [0, 0.10]], { n: 48, ez: 0.8 }), { p: [0, 1.0, 0.03] }), pano({ a: 'creme' }));
+  poeM(poe(torno([[0.07, 0.05], [0.06, 0.07], [0.036, 0.09], [0.052, 0.13], [0.034, 0.165], [0, 0.17]], { n: 32 }), { p: [0, 1.03, 0.03] }), massa('caramelo', { rug: 0.4 }));
+  poeM(junta([cilindro(0.045, 0.045, 0.34, { p: [0, 0.17, 0.05] }), poe(torno([[0.05, -0.02], [0.07, 0.03], [0.05, 0.06], [0, 0.06]], { n: 24 }), { p: [0, 0.2, 0.05] })]), metal('ouro', 0.3));
+  poeM(torno([[0.37, 0.0], [0.36, 0.03], [0.28, 0.05], [0.1, 0.07], [0, 0.07]], { n: 48 }).translate(0, 0, 0.05), massa('marrom', { rug: 0.4 }));
   return g;
 }
 
@@ -89,7 +91,7 @@ export class Atelie {
     const { m } = this; this.aberto = true; this.feito = false; this.editando = edita?.id ?? '';
     this.r = edita ? structuredClone(edita) : this.nova(); this.x = this.r.extra as Criada; this.x.linha = !!edita;
     document.body.classList.add('no-atelie');
-    m.capi.raiz.position.set(0.2, 0, -1.45); m.capi.raiz.rotation.y = 0.7;
+    m.capi.raiz.position.set(0.3, 0, -1.72); m.capi.raiz.rotation.y = 0.62;
     this.vaiPara(edita ? 'cor' : 'peca'); this.poeRoupa(this.r); m.som.fx('sopro', 0.3, 1.2);
   }
   private monta(): HTMLElement {
@@ -137,7 +139,7 @@ export class Atelie {
   private pecas(c: HTMLElement): void {
     this.cartoes(c, TIPOS.map(([t, nome, barra]) => ({ id: t, nome, foto: (i) => foto(i, this.com({ tipo: t, manga: 0.24, barra: barra + 0.07, gola: 'redonda', tec: 'algodao' }, { a: 'rosa', b: 'branco', c: 'pink', est: t === 'jaqueta' || t === 'moletom' ? 'liso' : 'bolinhas' })) })), this.x.tipo, (t) => { const q = TIPOS.find((k) => k[0] === t)!; Object.assign(this.x, { tipo: q[0], manga: MANGA, barra: q[2], enf: [], linha: false }); this.muda(); });
   }
-  private tecidos(c: HTMLElement): void { this.cartoes(c, TECIDOS.map(([t, nome]) => ({ id: String(t), nome, foto: (i) => fotoDe(i, { nome: `rolo_${t}_${this.r.a}`, faz: () => rolo({ a: this.r.a, b: this.r.b, tec: t }), rx: 0.3, ry: -0.42 }) })), String(this.x.tec), (t) => { this.x.tec = t as Tecido; this.muda(); }); }
+  private tecidos(c: HTMLElement): void { this.cartoes(c, TECIDOS.map(([t, nome, a, b, est]) => ({ id: String(t), nome, foto: (i) => fotoDe(i, { nome: `rolo_${t}`, faz: () => rolo({ a, b, est, tec: t }), rx: 0.3, ry: -0.42 }) })), String(this.x.tec), (t) => { const q = TECIDOS.find((k) => k[0] === t)!; this.x.tec = q[0]; [this.r.a, this.r.b] = [q[2], q[3]]; this.muda(); }); }
   private cores(c: HTMLElement): void {
     c.innerHTML = `<div class="tres">${(['a', 'b', 'c'] as const).map((k) => `<button data-qual="${k}" class="${k === this.corN ? 'ativo' : ''}" aria-label="Cor ${'abc'.indexOf(k) + 1}"><img alt=""></button>`).join('')}</div><div class="linhas"></div>`;
     const deLinha = (i: HTMLImageElement, cor: string) => fotoDe(i, { nome: `linha_${cor}`, faz: () => carretel(cor, 0.12, 0.22), rx: 0.42, ry: 0 });
@@ -166,10 +168,10 @@ export class Atelie {
   /** Som, tesourada e retalhos caindo do lugar do corte. */
   private cortou(n: number): void {
     this.snip = 0.32; this.m.som.fx('folha1', 0.2, 1.7 + Math.random() * 0.3);
-    const [u, cor] = [v3(), this.r]; const mt = pano({ a: cor.a, b: cor.b, c: cor.c, est: cor.est, lado: THREE.DoubleSide }); mt.map!.repeat.multiplyScalar(5);
+    const u = v3(); const cor = this.r; const mt = pano({ a: cor.a, b: cor.b, c: cor.c, est: cor.est, lado: THREE.DoubleSide }); mt.map!.repeat.multiplyScalar(5);
     for (let i = 0; i < n && this.retalhos.length < 34; i++) {
       const s = Math.random() < 0.5 ? -1 : 1; const x = this.x;
-      if (this.corta === 'manga') { noBraco(x.manga + 0.03, Math.random() * 6, 0.17).toArray(u.toArray()); u.copy(noBraco(x.manga + 0.03, Math.random() * 6, 0.17)); u.x *= s; } else if (this.corta === 'barra') { const az = (Math.random() - 0.5) * 2.4; u.copy(tor(az, x.barra, longe(x, x.barra, az))); } else u.copy(tor((Math.random() - 0.5) * 0.7, 0.93, 0.08));
+      if (this.corta === 'manga') { u.copy(noBraco(x.manga + 0.03, Math.random() * 6, 0.17)); u.x *= s; } else if (this.corta === 'barra') { const az = (Math.random() - 0.5) * 2.4; u.copy(tor(az, x.barra, longe(x, x.barra, az))); } else u.copy(tor((Math.random() - 0.5) * 0.7, 0.93, 0.08));
       const f = new THREE.Shape(); const q = 0.035 + Math.random() * 0.03; f.moveTo(-q, -q * 0.7); f.lineTo(q * 0.8, -q); f.lineTo(q, q * 0.6); f.lineTo(-q * 0.5, q); f.closePath();
       const o = new THREE.Mesh(chapa(f, 0.008, 0.002, 2), mt); o.position.copy(u); o.castShadow = true; this.g!.add(o);
       this.retalhos.push({ m: o, v: v3((Math.random() - 0.5) * 0.7, 0.3 + Math.random() * 0.5, 0.3 + Math.random() * 0.4), w: v3(Math.random() * 7, Math.random() * 7, Math.random() * 7), vida: 1.5 });
@@ -291,7 +293,7 @@ export class Atelie {
   }
   private desfila(): void {
     const { m } = this; this.passoN = 'desfile'; this.t = 0; this.tes.obj.visible = this.agu.visible = false;
-    const j = $('#janela'); j.className = 'on atelie desfile'; j.innerHTML = '';
+    const j = $('#janela'); j.className = 'on atelie desfile'; j.innerHTML = ''; this.g!.visible = false;
     m.capi.raiz.position.set(-2.7, 0, -0.5); m.capi.raiz.rotation.y = 1.4; m.som.festa(); this.foca(0.9);
   }
   /** Chega andando, se olha no espelho, vira para a criança e dá uma voltinha. */
@@ -316,7 +318,7 @@ export class Atelie {
     this.aberto = false; this.mexe = 0; this.dedo = null; this.tiraGuia(); this.tes.obj.visible = this.agu.visible = false;
     for (const q of this.retalhos) { q.m.removeFromParent(); q.m.geometry.dispose(); } this.retalhos = [];
     j.className = ''; j.innerHTML = ''; delete j.dataset.passo; j.onpointerdown = j.onpointermove = j.onpointerup = j.onpointercancel = null; document.body.classList.remove('no-atelie');
-    m.capi.raiz.position.set(0, 0, 0); m.capi.raiz.rotation.y = 0; if (!this.feito) this.chega(true); else this.g!.rotation.y = -0.22;
+    m.capi.raiz.position.set(0, 0, 0); m.capi.raiz.rotation.y = 0; this.g!.visible = true; if (!this.feito) this.chega(true); else this.g!.rotation.y = -0.22;
     fechaEstudio(); m.veste(); m.salva(); m.fechou();
   }
   /** O armário das roupas que ela criou. */
@@ -342,11 +344,11 @@ export class Atelie {
   /* ---------- câmera e tempo ---------- */
   foca(seg = 0): void {
     const { cam } = this.m; const { l, a } = this.m.tela(); const t = Math.tan(THREE.MathUtils.degToRad(cam.fov / 2));
-    if (this.passoN === 'desfile') { const alto = Math.max(2.9, (2.55 * a) / l); const d = alto / 2 / t; this.m.olha(v3(0, 1.35, d - 0.4), v3(0, 1.02 - (alto - 2.9) * 0.05, -0.4), seg); return; }
-    const p = document.querySelector<HTMLElement>('.atelie .balcao')?.getBoundingClientRect(); if (!p) return;
-    const topo = Math.min(78, a * 0.12); const livre = Math.max(130, p.top - topo - 8); const perto = this.passoN === 'cortar' || this.passoN === 'costurar' || this.passoN === 'enfeites';
-    const cabe = Math.max(((perto ? 1.16 : 1.36) * a) / livre, ((perto ? 1.72 : 1.8) * a) / l); const d = cabe / 2 / t; const meio = 0.62 + cabe * ((topo + livre / 2) / a - 0.5); const c = MANEQUIM;
-    this.m.olha(v3(c.x, meio + d * 0.1, c.z + d + 0.3), v3(c.x, meio, c.z + 0.1), seg);
+    if (this.passoN === 'desfile') { const alto = Math.max(2.9, (2.55 * a) / l); const d = alto / 2 / t; const y = 0.98 - (alto - 2.9) * 0.24; this.m.olha(v3(-0.16, y + 0.3, d - 0.4), v3(-0.16, y, -0.4), seg); return; } // os botões ficam embaixo
+    const p = document.querySelector<HTMLElement>('.atelie .balcao')?.offsetTop; if (!p) return;
+    const topo = Math.min(78, a * 0.12); const livre = Math.max(130, p - topo - 14); const perto = this.passoN === 'cortar' || this.passoN === 'costurar' || this.passoN === 'enfeites';
+    const cabe = Math.max(((perto ? 1.16 : 1.36) * a) / livre, ((perto ? 2 : 2.35) * a) / l); const d = cabe / 2 / t; const meio = 0.62 + cabe * ((topo + livre / 2) / a - 0.5); const c = MANEQUIM;
+    const x = c.x - (perto ? 0 : 0.1); this.m.olha(v3(x, Math.max(0.7, meio + d * 0.1), c.z + d + 0.3), v3(x, meio, c.z + 0.1), seg);
   }
   passo(dt: number): void {
     if (this.g) this.g.scale.setScalar(1);
@@ -363,7 +365,7 @@ export class Atelie {
       const q = this.doPonto(this.feitos); // a agulha sobe e desce em cima do próximo ponto
       if (q) { this.pos.lerp(q.p, 1 - Math.exp(-dt * 16)); this.agu.position.copy(this.pos).addScaledVector(q.n, 0.05 + 0.05 * Math.abs(Math.sin(agora * (this.dedo || this.sozinha ? 18 : 4)))); this.agu.rotation.set(0.5, 0, -0.5); }
     }
-    for (let i = this.retalhos.length - 1; i >= 0; i--) { const q = this.retalhos[i]; q.vida -= dt; q.v.y -= dt * 3.4; q.v.multiplyScalar(1 - dt * 0.8); q.m.position.addScaledVector(q.v, dt); q.m.rotation.x += q.w.x * dt; q.m.rotation.y += q.w.y * dt; if (q.m.position.y < 0.02) { q.m.position.y = 0.02; q.v.set(0, 0, 0); q.w.set(0, 0, 0); } if (q.vida < 0.3) q.m.scale.setScalar(Math.max(0.01, q.vida / 0.3)); if (q.vida <= 0) { q.m.removeFromParent(); q.m.geometry.dispose(); this.retalhos.splice(i, 1); } }
+    for (let i = this.retalhos.length - 1; i >= 0; i--) { const q = this.retalhos[i]; q.vida -= dt; q.v.y -= dt * 3.4; q.v.multiplyScalar(1 - dt * 0.8); q.m.position.addScaledVector(q.v, dt); q.m.rotation.x += q.w.x * dt; q.m.rotation.y += q.w.y * dt; if (q.m.position.y < 0.02) { q.m.position.y = 0.02; q.v.set(0, 0, 0); q.w.set(0, 0, 0); } if (q.vida < 0.3) q.m.scale.setScalar(Math.max(0.01, q.vida / 0.3)); if (q.vida <= 0) { q.m.removeFromParent(); q.m.geometry.dispose(); (q.m.material as THREE.Material).dispose(); this.retalhos.splice(i, 1); } }
   }
   private moveTesoura(dt: number, agora: number): void {
     const { x } = this; const o = this.tes.obj; const M = new THREE.Matrix4(); const p = v3(); const convida = !this.dedo && this.parado > 1.2 ? Math.sin(agora * 3) * 0.035 : 0;

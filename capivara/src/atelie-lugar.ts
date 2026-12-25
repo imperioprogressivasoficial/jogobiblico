@@ -94,7 +94,8 @@ export function atelieFora(): THREE.Group {
   // letreiro: um botão grande de madeira de cada lado
   malha(g, caixa(1.26, 0.34, 0.09, [0, 1.17, 0.72], 0.12), mat(0x8a5a86, 0.6)); const l = letreiro('ATELIÊ', 1.0, 0.27, '#fff6e2'); l.position.set(0, 1.345, 0.772); g.add(l);
   for (const s of [1, -1]) { const b = new THREE.Group(); malha(b, torno([[0, 0.03], [0.1, 0.03], [0.125, 0.055], [0.165, 0.05], [0.175, 0.01], [0.16, -0.03]], { n: 36, passo: 3 }).rotateX(PI / 2), massa(s > 0 ? 'amarelo' : 'mar', { rug: 0.3 })); malha(b, junta([[1, 1], [-1, 1], [1, -1], [-1, -1]].map(([x, y]) => bola(0.02, { p: [0.038 * x, 0.038 * y, 0.032], n: 10 }))), ESCURA, false); b.position.set(s * 0.74, 1.35, 0.76); g.add(b); }
-  return g;
+  g.scale.setScalar(1.22); const fora = new THREE.Group(); fora.add(g);
+  return fora;
 }
 
 /* ---------- por dentro ---------- */

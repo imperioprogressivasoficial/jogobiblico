@@ -18,7 +18,8 @@ const PARTES: Parte[] = ['corpo', 'pescoco', 'costas', 'cabeca', 'rosto', 'maos'
 
 /** Outro lado da mesma peça (luva e sapato direitos). */
 function espelho(g: THREE.BufferGeometry): THREE.BufferGeometry {
-  const e = g.clone(); const [p, n, i] = [e.getAttribute('position'), e.getAttribute('normal'), e.getIndex()!];
+  const e = g.clone(); if (!e.getIndex()) e.setIndex(Array.from({ length: e.getAttribute('position').count }, (_, k) => k));
+  const [p, n, i] = [e.getAttribute('position'), e.getAttribute('normal'), e.getIndex()!];
   for (let k = 0; k < p.count; k++) { p.setX(k, -p.getX(k)); n.setX(k, -n.getX(k)); }
   for (let k = 0; k < i.count; k += 3) { const a = i.getX(k); i.setX(k, i.getX(k + 1)); i.setX(k + 1, a); }
   return e;

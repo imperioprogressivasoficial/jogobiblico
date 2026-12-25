@@ -17,10 +17,10 @@ interface Mundo {
 }
 /** Abas: a parte, o desenho (foto de uma peça), altura do foco e quanto do corpo aparece, e para que lado ela vira. */
 const ABAS: [Parte, string, string, number, number, number][] = [
-  ['cabeca', 'Chapéus e laços', 'lacao_c0', 1.62, 1.5, 0], ['rosto', 'Óculos', 'coracao_r0', 1.5, 1.2, 0], ['pescoco', 'Colares e gravatas', 'borboleta_p2', 1.0, 1.5, 0], ['corpo', 'Blusas e vestidos', 'camiseta_c0', 0.78, 1.7, 0], ['maos', 'Luvas', 'mitene_m1', 0.86, 1.75, 0], ['pes', 'Botas e sapatos', 'galocha_p1', 0.52, 1.5, 0], ['costas', 'Mochilas e asas', 'escolar_c0', 0.95, 2.1, Math.PI - 0.62],
+  ['cabeca', 'Chapéus e laços', 'lacao_c0', 1.7, 1.42, 0], ['rosto', 'Óculos', 'coracao_r0', 1.52, 1.12, 0], ['pescoco', 'Colares e gravatas', 'borboleta_p2', 1.12, 1.3, 0], ['corpo', 'Blusas e vestidos', 'camiseta_c0', 0.9, 1.7, 0], ['maos', 'Luvas', 'mitene_m1', 0.9, 1.6, 0], ['pes', 'Botas e sapatos', 'galocha_p1', 0.4, 1.0, 0], ['costas', 'Mochilas e asas', 'escolar_c0', 0.95, 1.8, Math.PI - 0.62],
 ];
 type Filtro = 'todos' | 'menina' | 'menino' | 'meus';
-const FILTROS: [Filtro, string, string][] = [['todos', 'Todos', 'jardim_c0'], ['menina', 'Menina', 'lacarote_p0'], ['menino', 'Menino', 'bone_c0'], ['meus', 'Meus', 'escolar_c5']];
+const FILTROS: [Filtro, string, string][] = [['todos', 'Todos', './arte/i/loja.webp'], ['menina', 'Menina', 'lacao_c2'], ['menino', 'Menino', 'bone_c0'], ['meus', 'Meus', './arte/i/alegria.webp']];
 
 const { PI } = Math;
 /** Cantinho do provador: parede listrada, cortina, tapete e as araras com roupas penduradas. */
@@ -38,8 +38,8 @@ function provador(): THREE.Group {
   poeM(new THREE.CylinderGeometry(1.3, 1.32, 0.02, 72).translate(0, -0.006, 0.1), beira, false); poeM(new THREE.CylinderGeometry(1.12, 1.12, 0.024, 72).translate(0, -0.005, 0.1), tap, false);
   // cortinas dos dois lados
   const cort = pano({ a: 'coral', tec: 'veludo', lado: THREE.DoubleSide });
-  for (const s of [1, -1]) poeM(sup(90, 20, (u, v) => { const x = 1.72 + u * 1.35; const cinta = 1 - 0.42 * Math.exp(-(((v - 0.62) / 0.16) ** 2)); return v3(s * (3.07 - (3.07 - x) * cinta), 3.5 - v * 3.5, -1.55 + 0.1 * Math.sin(u * 44) * (0.6 + 0.4 * v)); }, { ru: 6, rv: 6 }), cort);
-  poeM(new THREE.CylinderGeometry(0.035, 0.035, 8, 16).rotateZ(PI / 2).translate(0, 3.42, -1.55), ouro);
+  for (const s of [1, -1]) poeM(sup(90, 20, (u, v) => { const x = 1.72 + u * 1.35; const cinta = 1 - 0.42 * Math.exp(-(((v - 0.62) / 0.16) ** 2)); return v3(s * (3.07 - (3.07 - x) * cinta), 3.5 - v * 3.5, -1.55 + 0.1 * Math.sin(u * 44) * (0.6 + 0.4 * v)); }, { ru: 6, rv: 6 }), cort, false);
+  poeM(new THREE.CylinderGeometry(0.035, 0.035, 8, 16).rotateZ(PI / 2).translate(0, 3.42, -1.55), ouro, false);
   // araras com roupas
   const cores = [['mar', 'bolinhas'], ['amarelo', 'liso'], ['lilas', 'listras'], ['menta', 'liso'], ['coral', 'xadrez'], ['ceu', 'estrelas']];
   const camisa = () => { const f = new THREE.Shape(); f.moveTo(-0.11, 0.3); f.quadraticCurveTo(0, 0.2, 0.11, 0.3); f.lineTo(0.27, 0.22); f.lineTo(0.36, 0.02); f.lineTo(0.25, -0.04); f.lineTo(0.21, 0.04); f.lineTo(0.22, -0.34); f.quadraticCurveTo(0, -0.38, -0.22, -0.34); f.lineTo(-0.21, 0.04); f.lineTo(-0.25, -0.04); f.lineTo(-0.36, 0.02); f.lineTo(-0.27, 0.22); f.closePath(); return chapa(f, 0.07, 0.03); };
@@ -84,7 +84,7 @@ export class Loja {
       <div class="filtros">${FILTROS.map(([f, n]) => `<button data-filtro="${f}"><img alt=""><span>${n}</span></button>`).join('')}</div>
       <div class="vitrine"></div></div>`;
     j.querySelectorAll<HTMLImageElement>('[data-aba] img').forEach((i, k) => foto(i, achaRoupa(ABAS[k][2])!));
-    j.querySelectorAll<HTMLImageElement>('[data-filtro] img').forEach((i, k) => foto(i, achaRoupa(FILTROS[k][2])!));
+    j.querySelectorAll<HTMLImageElement>('[data-filtro] img').forEach((i, k) => { const f = FILTROS[k][2]; if (f[0] === '.') { i.className = 'pronta'; i.src = f; } else foto(i, achaRoupa(f)!); });
     j.querySelector<HTMLElement>('.fechar')!.onclick = () => { m.som.toque(); this.fecha(); };
     j.querySelectorAll<HTMLElement>('[data-aba]').forEach((b) => { b.onclick = () => { m.som.toque(); this.aba = b.dataset.aba as Parte; this.escolhida = this.prova[this.aba] ?? ''; this.enche(); this.foca(0.6); }; });
     j.querySelectorAll<HTMLElement>('[data-filtro]').forEach((b) => { b.onclick = () => { m.som.toque(); this.filtro = b.dataset.filtro as Filtro; this.enche(); }; });
@@ -110,18 +110,19 @@ export class Loja {
     if (!this.aberta) return;
     const { cam, capi } = this.m; const { l, a } = this.m.tela();
     const [, , , y, alto, lado] = ABAS.find((x) => x[0] === this.aba)!;
-    const painel = document.querySelector<HTMLElement>('.balcao')!.getBoundingClientRect(); const topo = Math.min(84, a * 0.13); const livre = Math.max(120, painel.top - topo - 10);
+    const painel = document.querySelector<HTMLElement>('.balcao')!.offsetTop; const topo = Math.min(76, a * 0.12); const livre = Math.max(110, painel - topo - (a > 640 ? 88 : 46)); // sobra lugar para o botão de comprar
     const t = Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)); const k = 0.55 + 0.45 * capi.tamanho;
     const cabe = Math.max((alto * k * a) / livre, (1.75 * k * a) / l); const d = cabe / 2 / t;
     const yy = y * (this.aba === 'cabeca' || this.aba === 'rosto' ? 0.08 + 0.92 * capi.tamanho + (1 - capi.tamanho) * 0.35 : capi.tamanho);
     const meio = yy + cabe * ((topo + livre / 2) / a - 0.5);
-    this.m.olha(v3(0, meio + 0.16 * d * 0.3, d + 0.25), v3(0, meio, 0), seg);
+    this.m.olha(v3(0, Math.max(this.aba === 'pes' ? 1.5 : 0.7, meio + 0.05 * d), d + 0.25), v3(0, meio, 0), seg); // nunca por baixo do chão
     if (this.solto <= 0 || seg) { this.solto = 0; this.giro = ((this.giro + PI) % (2 * PI)) - PI; } this.alvo = lado;
   }
   private alvo = 0;
   passo(dt: number): void {
     if (!this.aberta) return;
     const r = this.m.capi.raiz;
+    for (const o of this.m.cena.children) if (o.visible && o.type === 'Group' && o !== r && o !== this.cenario) { o.visible = false; if (!this.antes!.vis.includes(o)) this.antes!.vis.push(o); } // o que chegou depois
     if (!this.dedo && this.solto > 0) this.solto -= dt;
     if (!this.dedo && this.solto <= 0) { const falta = Math.atan2(Math.sin(this.alvo - this.giro), Math.cos(this.alvo - this.giro)); this.giro += falta * (1 - Math.exp(-dt * 4)); }
     r.position.x = r.position.z = 0; r.position.y = 0;

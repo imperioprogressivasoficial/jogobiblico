@@ -629,7 +629,7 @@ const atelie = new Atelie({
 });
 poeCriadas(() => e.criadas);
 function abreLoja(parte?: Parte): void {
-  if (jogo || inicio) return;
+  if (jogo || inicio || mexe.ocupado) return;
   if (dormindo) acorda();
   lojinha.abre(parte);
 }
@@ -1251,7 +1251,7 @@ function olhaDe(p: THREE.Vector3, a: THREE.Vector3, seg = 0): void {
 const suave = (x: number) => x * x * x * (x * (x * 6 - 15) + 10);
 /** Arrastar o fundo vira a câmera para os lados do cômodo: -1 é a parede da esquerda, 1 a da direita. */
 const giro = { alvo: 0, k: 0, de: 0 };
-const podeGirar = () => !jogo && !inicio && !filme && !dormindo && !mexe.ocupado && lugar !== 'vila';
+const podeGirar = () => !jogo && !lojinha.aberta && !atelie.aberto && !inicio && !filme && !dormindo && !mexe.ocupado && lugar !== 'vila';
 function desliza(dt: number): void {
   const alvo = podeGirar() ? giro.alvo : 0;
   const parado = Math.abs(alvo - giro.k) < 0.0005;

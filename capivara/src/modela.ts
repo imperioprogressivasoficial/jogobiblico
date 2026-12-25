@@ -107,6 +107,7 @@ export function curva(pts: P3[] | THREE.Vector3[], fecha = false, tensao = 0.5):
 }
 /** Perfil [raio, altura] girado em volta do eixo y. n: lados; onda: mexe no raio; ex, ez: achata. Pontos repetidos fazem quina. */
 export function torno(perfil: [number, number][], o: { n?: number; ex?: number; ez?: number; ru?: number; rv?: number; passo?: number; onda?: (a: number, v: number) => number; cai?: (a: number, r: number) => number } = {}): THREE.BufferGeometry {
+  const vai = perfil.reduce((k, p, i) => (i ? k + (p[0] + perfil[i - 1][0]) * (p[1] - perfil[i - 1][1]) : 0), 0) < 0; if (vai) perfil = [...perfil].reverse(); // sempre com o lado de fora para fora
   const partes: [number, number][][] = [[perfil[0]]];
   for (let i = 1; i < perfil.length; i++) { const u = partes[partes.length - 1]; if (perfil[i][0] === perfil[i - 1][0] && perfil[i][1] === perfil[i - 1][1]) partes.push([perfil[i]]); else u.push(perfil[i]); }
   const total = perfil.reduce((s, p, i) => (i ? s + Math.hypot(p[0] - perfil[i - 1][0], p[1] - perfil[i - 1][1]) : 0), 0);
@@ -117,7 +118,7 @@ export function torno(perfil: [number, number][], o: { n?: number; ex?: number; 
     const l = pt.length === 2 ? [v3(pt[0][0], pt[0][1]), v3(pt[1][0], pt[1][1])] : c.getPoints(nv);
     const N = l.length - 1;
     const g = sup(o.n ?? 40, N, (u, v) => {
-      const p = l[Math.round(v * N)]; const a = u * 2 * PI; const r = max(0, p.x) * (1 + (o.onda?.(a, v) ?? 0));
+      const p = l[Math.round(v * N)]; const a = u * 2 * PI; const r = max(0, p.x) * (1 + (o.onda?.(a, vai ? 1 - v : v) ?? 0));
       return v3(sin(a) * r * (o.ex ?? 1), p.y + (o.cai?.(a, r) ?? 0), cos(a) * r * (o.ez ?? 1));
     }, { fecha: true, ru: o.ru ?? 1, vira: false });
     const uv = g.getAttribute('uv'); const k = (o.rv ?? 1) / total;
@@ -134,7 +135,7 @@ export function tubo(pts: P3[] | THREE.Vector3[], r: number | ((t: number) => nu
   const g = sup(o.l ?? 12, n, (u, v) => {
     const i = Math.round(v * n); const p = c.getPointAt(o.fecha && i === n ? 0 : v); const a = -u * 2 * PI; const k = raio(v);
     return p.addScaledVector(q.normals[i], cos(a) * k).addScaledVector(q.binormals[i], sin(a) * k * (o.achata ?? 1));
-  }, { fecha: true, ru: o.ru, rv: o.rv });
+  }, { fecha: true, vira: true, ru: o.ru, rv: o.rv });
   return o.fecha ? g : junta([g, ...[0, 1].map((e) => bola(raio(e), { p: c.getPointAt(e).toArray() as P3, n: 10 }))]);
 }
 /** Fita chata pela linha: cada ponto diz para onde a face olha. */
@@ -146,7 +147,7 @@ export function fita(pts: { p: THREE.Vector3; n: THREE.Vector3 }[], larg: number
     const i = Math.round(v * N) % m; const a = u * 2 * PI; const e = (x: number, k: number) => Math.sign(x) * abs(x) ** k;
     const pe = o.fecha ? 1 : min(1, sqrt(max(0, 1 - (2 * v - 1) ** 40)) + 0.02);
     return pts[i].p.clone().addScaledVector(lado[i], e(cos(a), 0.55) * w(v) * 0.5 * pe).addScaledVector(pts[i].n, e(sin(a), 0.8) * esp * 0.5);
-  }, { fecha: true, ru: o.ru ?? 1, rv: o.rv ?? 1, vira: false });
+  }, { fecha: true, ru: o.ru ?? 1, rv: o.rv ?? 1, vira: true });
 }
 export function bola(r: number, o: { p?: P3; e?: P3; g?: P3; n?: number } = {}): THREE.BufferGeometry {
   const n = o.n ?? 20;
@@ -162,7 +163,7 @@ export function poe<G extends THREE.BufferGeometry>(g: G, o: { p?: P3; e?: P3; g
   if (o.p) g.translate(...o.p);
   return g;
 }
-function vira(g: THREE.BufferGeometry): void { const i = g.getIndex(); if (i) for (let k = 0; k < i.count; k += 3) { const a = i.getX(k); i.setX(k, i.getX(k + 1)); i.setX(k + 1, a); } }
+function vira(g: THREE.BufferGeometry): void { if (!g.getIndex()) g.setIndex(Array.from({ length: g.getAttribute('position').count }, (_, k) => k)); const i = g.getIndex()!; for (let k = 0; k < i.count; k += 3) { const a = i.getX(k); i.setX(k, i.getX(k + 1)); i.setX(k + 1, a); } }
 /** Encosta a peça (feita de frente, virada para z) num ponto, olhando para n. */
 export function cola(g: THREE.BufferGeometry, p: THREE.Vector3, n: THREE.Vector3, giro = 0): THREE.BufferGeometry {
   const z = n.clone().normalize(); const x = v3(0, 1, 0).cross(z); if (x.lengthSq() < 1e-4) x.set(1, 0, 0); x.normalize();
@@ -207,7 +208,7 @@ export function laco(r = 0.2, o: { pontas?: boolean; gordo?: number; dobras?: nu
       const vinco = 1 - 0.34 * (1 - v) * abs(sin(a * (o.dobras ?? 2))) - 0.16 * liso(0.9, 0.2, v) * abs(cos(a)) ** 8;
       const x = r * 1.12 * (0.05 + 0.95 * t);
       return v3(s * x, cos(a) * alto * (1 + 0.1 * v) + v * r * 0.12, sin(a) * fundo * vinco + r * 0.05 * sin(v * PI));
-    }, { fecha: true, vira: s > 0, ru: 2, rv: 1 }));
+    }, { fecha: true, vira: s < 0, ru: 2, rv: 1 }));
     if (o.pontas) l.push(poe(sup(10, 16, (u, v) => {
       const x = (u - 0.5) * r * (0.22 + 0.34 * v); const bico = v === 1 ? abs(u - 0.5) * r * 0.42 : 0;
       return v3(x + v * r * 0.36, -v * r * 1.12 - bico + 0, (0.10 * sin(v * 5) + 0.05 * cos(u * 6.3)) * r);
@@ -232,5 +233,5 @@ export function touca(borda: (az: number) => number, fora: number | ((az: number
     const a = ((j - fim) / 5) * PI; // vira a beirada para dentro
     if (j <= fim + 5) return cab(az, b - sin(a) * e * 1.1, f(az, 1) - (e / 2) * (1 - cos(a)));
     return cab(az, b + 0.12 * (j - fim - 5), f(az, 1) - e);
-  }, { fecha: true, ru: o.ru ?? 10, rv: o.rv ?? 4 });
+  }, { fecha: true, vira: true, ru: o.ru ?? 10, rv: o.rv ?? 4 });
 }
