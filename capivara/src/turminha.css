@@ -1,0 +1,11 @@
+/* quem passeia junto com ela, na telinha dos filhotinhos */
+.filhotes .leva { margin: -4px 0 0; font: 400 17px/1.2 'Lilita One'; color: #8a5a22; }
+.filhotes .folha .bicho { display: grid; align-content: start; gap: 6px; }
+.filhotes .folha .bicho .junto { display: flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px; padding: 5px 8px; border-radius: 14px; background: #ffe9b8; box-shadow: 0 3px 0 var(--tinta); }
+.filhotes .folha .bicho .junto svg { width: 22px; height: 22px; flex: none; opacity: .45; }
+.filhotes .folha .bicho .junto > span { display: inline; padding: 0; border: 0; background: none; color: var(--tinta); font: 400 17px/1.1 'Lilita One'; }
+.filhotes .folha .bicho .junto.vai { background: #a9dd86; }
+.filhotes .folha .bicho .junto.vai svg { opacity: 1; }
+.filhotes .folha .bicho .junto:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--tinta); }
+.filhotes .folha .bicho .junto:disabled { box-shadow: none; opacity: 1; }
+@media (max-width: 370px) { .filhotes .folha .bicho .junto { gap: 5px; padding: 5px 4px; } .filhotes .folha .bicho .junto > span { font-size: 15px; padding: 0; } }

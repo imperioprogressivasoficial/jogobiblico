@@ -1,5 +1,6 @@
 /** O filhotinho de estimação: corpo de pelinho igual ao dela, nove ossos e molas para tudo assentar macio. */
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { baixa } from './baixa';
 import { Capivara } from './capivara';
 
@@ -20,6 +21,13 @@ const N = 9 * 3 + 3;
 const [ALTO, ESTICA, FRENTE] = [27, 28, 29];
 const RIGIDO = Array.from({ length: N }, (_, i) => { const o = Math.floor(i / 3); return o === CABECA ? [13, 0.55] : o === ORE || o === ORD ? [15, 0.24] : o === RABO ? [12, 0.35] : i === ESTICA ? [20, 0.3] : [16, 0.72]; });
 
+/** Várias pecinhas paradas da mesma cor viram uma só: três bichinhos na tela sem pesar. */
+function une(pecas: THREE.Mesh[]): THREE.Mesh {
+  const l = pecas.map((o) => { o.updateMatrix(); return o.geometry.applyMatrix4(o.matrix); }), g = mergeGeometries(l);
+  l.forEach((x) => x.dispose());
+  return new THREE.Mesh(g, pecas[0].material);
+}
+
 export class Filhote {
   readonly raiz = new THREE.Group();
   readonly olhar = new THREE.Vector2();
@@ -30,8 +38,11 @@ export class Filhote {
   idade = 0;
   sujo = 0;
   molhado = 0;
+  /** De carona: orelhinhas para trás, no vento. */
+  vento = 0;
   private uni = { uSujo: { value: 0 }, uMolhado: { value: 0 }, uPelo: { value: 0.03 }, uFio: { value: 105 }, uVeste: { value: 0 }, uPeso: { value: 0 }, uMaq: { value: null }, uMaqL: { value: 0 } };
   private ossos: THREE.Bone[] = [];
+  private camadas: THREE.SkinnedMesh[] = [];
   private pivos: number[][];
   private olhos: THREE.Group[] = [];
   private fechados: THREE.Mesh[] = [];
@@ -86,12 +97,24 @@ export class Filhote {
       m.receiveShadow = true;
       m.renderOrder = i;
       this.raiz.add(m);
+      this.camadas.push(m);
     }
     const molde = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }));
     const raio = new THREE.Raycaster();
     this.rosto((x, y) => { raio.set(new THREE.Vector3(x, y, 3), new THREE.Vector3(0, 0, -1)); return raio.intersectObject(molde)[0]?.point.z ?? 0.4; });
     for (let i = 0; i < 30; i++) this.atualizar(1 / 30);
     return this;
+  }
+  /** Quantas camadas de pelo aparecem: na rua ele é pequenininho e precisa de poucas. */
+  pelagem(q: number): void {
+    const n = this.camadas.length, k = Math.min(q, n), quais = new Set(Array.from({ length: k }, (_, i) => Math.round((i * (n - 1)) / Math.max(1, k - 1))));
+    this.camadas.forEach((m, i) => { m.visible = quais.has(i); });
+  }
+  /** Ficou em casa: devolve a memória da placa. */
+  solta(): void {
+    this.raiz.removeFromParent();
+    this.raiz.traverse((o) => { const m = o as THREE.Mesh; if (!m.isMesh) return; m.geometry.dispose(); (m.material as THREE.Material).dispose(); });
+    this.camadas[0]?.skeleton.dispose();
   }
   private pai(i: number): number { return i === ORE || i === ORD ? CABECA : this.pato && (i === TE || i === TD) ? CORPO : CORPO; }
 
@@ -112,7 +135,7 @@ export class Filhote {
       b1.position.set(er * 0.28, er * 0.42, er * 0.5); b1.scale.z = 0.35;
       const b2 = new THREE.Mesh(new THREE.SphereGeometry(er * 0.14, 10, 8), branco);
       b2.position.set(-er * 0.3, -er * 0.34, er * 0.5); b2.scale.z = 0.35;
-      olho.add(bola, b1, b2);
+      olho.add(bola, une([b1, b2]));
       olho.rotation.y = 0.3 * l;
       poe(olho, ex * l, ey, z + 0.012);
       this.olhos.push(olho);
@@ -141,9 +164,8 @@ export class Filhote {
     poe(nariz, 0, ny, frente(0, ny) + 0.014);
     const larg = 0.075;
     const pts = Array.from({ length: 25 }, (_, i) => { const x = ((i - 12) / 12) * larg; const y = ny - 0.082 + Math.abs(x) * 0.16 - 0.026 * Math.sin((Math.abs(x) / larg) * Math.PI); return new THREE.Vector3(x, y - cy, frente(x, y) + 0.009 - cz); });
-    cab.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 36, 0.0092, 8), linha));
     const risco = [ny - 0.078, ny - 0.05, ny - 0.022].map((y) => new THREE.Vector3(0, y - cy, frente(0, y) + 0.009 - cz));
-    cab.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(risco), 8, 0.008, 8), linha));
+    cab.add(une([new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 36, 0.0092, 8), linha), new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(risco), 8, 0.008, 8), linha)]));
     // boquinha aberta com língua
     const dentro = new THREE.Mesh(new THREE.SphereGeometry(0.05, 20, 14), new THREE.MeshStandardMaterial({ color: 0x6a2124, roughness: 0.8 }));
     dentro.scale.set(1, 1, 0.4);
@@ -151,10 +173,14 @@ export class Filhote {
     lingua.scale.set(1, 1.05, 0.4); lingua.position.set(0, -0.026, 0.016);
     this.boca.add(dentro, lingua);
     poe(this.boca, 0, ny - 0.108, frente(0, ny - 0.1) - 0.004);
-    if (this.especie === 'gatinho') for (const l of [1, -1]) for (const k of [-1, 0, 1]) {
-      const b = new THREE.Mesh(new THREE.CylinderGeometry(0.0022, 0.0035, 0.17, 5), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.6 }));
-      b.rotation.z = Math.PI / 2 + k * 0.17 * l; b.rotation.y = -0.35 * l;
-      poe(b, 0.2 * l, 0.755 + k * 0.022, frente(0.12 * l, 0.75) + 0.0);
+    if (this.especie === 'gatinho') {
+      const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.6 });
+      cab.add(une([1, -1].flatMap((l) => [-1, 0, 1].map((k) => {
+        const b = new THREE.Mesh(new THREE.CylinderGeometry(0.0022, 0.0035, 0.17, 5), m);
+        b.rotation.z = Math.PI / 2 + k * 0.17 * l; b.rotation.y = -0.35 * l;
+        b.position.set(0.2 * l, 0.755 + k * 0.022 - cy, frente(0.12 * l, 0.75) - cz);
+        return b;
+      }))));
     }
   }
   /** Coleira com medalhinha de coração. */
@@ -219,6 +245,7 @@ export class Filhote {
     }
     if (this.comendo > 0) { gira(CABECA, pato ? 0.75 : 0.62); if (!pato) { gira(CORPO, 0.12); gira(FE, -0.12); gira(FD, -0.12); } else gira(CORPO, 0.35); }
     if (this.carinho > 0) gira(CABECA, -0.12, 0, Math.sin(t * 5) * 0.14);
+    if (this.vento > 0.02) { const q = this.vento; gira(CABECA, -0.14 * q); for (const [o, l] of [[ORE, 1], [ORD, -1]]) gira(o, -0.5 * q + Math.sin(t * 19 + o) * 0.09 * q, 0, 0.3 * l * q * (this.especie === 'cachorrinho' ? 1.6 : 0.3)); }
     let salto = 0;
     let rodada = 0;
     if (this.graca) {
@@ -242,13 +269,27 @@ export class Filhote {
     for (let i = 0; i < 9; i++) b[i].rotation.set(x[i * 3], x[i * 3 + 1], x[i * 3 + 2]);
     // o que é ritmado entra direto, por cima
     const escala = Math.max(0.05, this.raiz.scale.y);
-    this.fase += dt * Math.min(this.especie === 'coelhinho' ? 9 : 17, Math.max(7, (vel / escala) * 5.2)) * (anda > 0.02 ? 1 : 0);
+    // devagar ele trota; com pressa galopa, com passadas mais compridas, para as patinhas não patinarem
+    const v = vel / escala;
+    const g = pato ? 0 : THREE.MathUtils.smoothstep(v, 3.4, 6);
+    const ritmo = this.especie === 'coelhinho' ? Math.min(19, Math.max(7, v * 2.4)) : pato ? Math.min(25, Math.max(7, v * 5.2)) : THREE.MathUtils.lerp(Math.min(19, Math.max(7, v * 5.2)), Math.min(27, 10 + v * 0.95), g);
+    this.fase += dt * ritmo * (anda > 0.02 ? 1 : 0);
     const s = Math.sin(this.fase);
     let sobe = 0;
     if (anda > 0.02) {
-      if (pato) { b[TE].rotation.x += s * 0.75 * anda; b[TD].rotation.x -= s * 0.75 * anda; b[CORPO].rotation.z += Math.cos(this.fase) * 0.13 * anda; b[CABECA].rotation.z -= Math.cos(this.fase) * 0.09 * anda; b[CABECA].rotation.x += Math.sin(this.fase * 2) * 0.07 * anda; sobe = Math.abs(s) * 0.02 * anda; b[FE].rotation.z += 0.16 * anda; b[FD].rotation.z -= 0.16 * anda; }
-      else if (this.especie === 'coelhinho') { const p = Math.max(0, s); sobe = p * 0.17 * anda; b[CORPO].rotation.x += -Math.cos(this.fase) * 0.2 * anda; for (const o of [FE, FD]) b[o].rotation.x += Math.cos(this.fase) * 0.7 * anda; for (const o of [TE, TD]) b[o].rotation.x -= Math.cos(this.fase + 0.4) * 0.8 * anda; b[CABECA].rotation.x += Math.cos(this.fase) * 0.13 * anda; for (const [o, l] of [[ORE, 1], [ORD, -1]]) { b[o].rotation.x -= p * 0.3 * anda; b[o].rotation.z -= p * 0.1 * l * anda; } }
-      else { const p = 0.62 * anda; b[FE].rotation.x += s * p; b[TD].rotation.x += s * p; b[FD].rotation.x -= s * p; b[TE].rotation.x -= s * p; sobe = Math.abs(Math.cos(this.fase)) * 0.028 * anda; b[CORPO].rotation.z += Math.sin(this.fase) * 0.035 * anda; b[CABECA].rotation.x += Math.sin(this.fase * 2) * 0.05 * anda; for (const [o, l] of [[ORE, 1], [ORD, -1]]) b[o].rotation.z += Math.abs(Math.cos(this.fase)) * 0.16 * l * anda * (this.especie === 'cachorrinho' ? 1 : 0.3); }
+      if (pato) { const c = Math.min(1, v / 8); b[TE].rotation.x += s * (0.75 + 0.3 * c) * anda; b[TD].rotation.x -= s * (0.75 + 0.3 * c) * anda; b[CORPO].rotation.z += Math.cos(this.fase) * 0.13 * anda; b[CORPO].rotation.x += 0.16 * c; b[CABECA].rotation.z -= Math.cos(this.fase) * 0.09 * anda; b[CABECA].rotation.x += Math.sin(this.fase * 2) * 0.07 * anda; sobe = Math.abs(s) * (0.02 + 0.05 * c) * anda; const bate = 0.16 * anda + c * (0.55 + 0.45 * Math.sin(t * 26)); b[FE].rotation.z += bate; b[FD].rotation.z -= bate; }
+      else if (this.especie === 'coelhinho') { const p = Math.max(0, s); sobe = p * (0.17 + 0.06 * g) * anda; b[CORPO].rotation.x += -Math.cos(this.fase) * 0.2 * anda; for (const o of [FE, FD]) b[o].rotation.x += Math.cos(this.fase) * 0.7 * anda; for (const o of [TE, TD]) b[o].rotation.x -= Math.cos(this.fase + 0.4) * 0.8 * anda; b[CABECA].rotation.x += Math.cos(this.fase) * 0.13 * anda; for (const [o, l] of [[ORE, 1], [ORD, -1]]) { b[o].rotation.x -= p * 0.3 * anda; b[o].rotation.z -= p * 0.1 * l * anda; } }
+      else {
+        const p = 0.62 * anda * (1 - g), c = Math.cos(this.fase);
+        b[FE].rotation.x += s * p; b[TD].rotation.x += s * p; b[FD].rotation.x -= s * p; b[TE].rotation.x -= s * p;
+        sobe = Math.abs(c) * 0.028 * anda * (1 - g) + (0.02 + 0.11 * Math.max(0, s)) * g;
+        // galope: as de trás empurram juntas, ele se estica no ar e cai nas da frente
+        b[TE].rotation.x += Math.sin(this.fase + 0.18) * 0.95 * g; b[TD].rotation.x += Math.sin(this.fase - 0.18) * 0.95 * g;
+        b[FE].rotation.x -= Math.sin(this.fase - 0.35) * 0.9 * g; b[FD].rotation.x -= Math.sin(this.fase - 0.05) * 0.9 * g;
+        b[CORPO].rotation.x -= c * 0.13 * g; b[CABECA].rotation.x += c * 0.1 * g - 0.06 * g; b[RABO].rotation.x -= 0.25 * g;
+        b[CORPO].rotation.z += s * 0.035 * anda * (1 - g); b[CABECA].rotation.x += Math.sin(this.fase * 2) * 0.05 * anda * (1 - g);
+        for (const [o, l] of [[ORE, 1], [ORD, -1]]) { b[o].rotation.z += Math.abs(c) * 0.16 * l * anda * (this.especie === 'cachorrinho' ? 1 + g * 1.4 : 0.3); b[o].rotation.x -= 0.22 * g; }
+      }
     }
     const abana = this.j.abana * (dorme ? 0 : feliz ? 1 : triste ? 0.12 : 0.45 + anda * 0.3);
     b[RABO].rotation.y += Math.sin(t * (this.especie === 'gatinho' ? 3.2 : feliz ? 17 : 9)) * 0.62 * abana;
