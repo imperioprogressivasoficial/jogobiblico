@@ -1,8 +1,9 @@
 import type { Parte } from './dados';
 import { CORES, PANOS } from './estampas';
+import { ROUPAS_FESTA } from './festas/temas';
 
 /** Uma roupinha da loja (ou feita no ateliê). para: quem costuma usar (o filtro da loja), mas todo mundo pode vestir tudo. */
-export interface Roupa { id: string; parte: Parte; nome: string; preco: number; nivel: number; para: 'menina' | 'menino' | 'todos'; forma: string; a: string; b: string; c: string; est: string; extra?: unknown }
+export interface Roupa { id: string; parte: Parte; nome: string; preco: number; nivel: number; para: 'menina' | 'menino' | 'todos'; forma: string; a: string; b: string; c: string; est: string; /** Presente de uma festa: só aparece para quem ganhou. */ festa?: boolean; extra?: unknown }
 
 const TODOS = 'vermelho.branco.marinho azul.creme.amarelo amarelo.branco.coral verde.creme.marrom menta.branco.coral marinho.vermelho.branco coral.creme.mar mar.branco.amarelo caramelo.creme.marrom cinza.branco.vermelho ceu.branco.marinho mostarda.branco.marinho roxo.amarelo.branco pessego.branco.mar preto.branco.vermelho'.split(' ');
 const MENINA = 'rosa.branco.pink lilas.branco.roxo bebe.pink.branco menta.rosa.branco coral.bebe.branco amarelo.rosa.branco roxo.lilas.branco ceu.rosa.branco pink.bebe.branco pessego.branco.coral vinho.bebe.ouro branco.rosa.pink'.split(' ');
@@ -77,6 +78,7 @@ function faz(parte: Parte, l: Linha, k: number): Roupa[] {
 export const ROUPAS: Roupa[] = [
   ...DE_ANTES.map(([id, parte, nome, preco, nivel, forma, t]): Roupa => { const [c, est] = t.split('/'); const [a, b, d] = c.split('.'); return { id, parte, nome, preco, nivel, forma, a, b, c: d, est, para: /passadeira/.test(id) || id === 'bolinhas' || id === 'oculos' ? 'menina' : 'todos' }; }),
   ...(Object.keys(LINHAS) as Parte[]).flatMap((p) => LINHAS[p].flatMap((l, k) => faz(p, l, k))),
+  ...ROUPAS_FESTA.map((r): Roupa => ({ ...r, para: 'todos', forma: 'objeto', a: 'amarelo', b: 'branco', c: 'vermelho', est: 'liso' })),
 ];
 const POR_ID = new Map(ROUPAS.map((r) => [r.id, r]));
 /** Roupas que a criança criou no ateliê entram aqui. */
@@ -85,4 +87,4 @@ export function poeCriadas(f: () => Roupa[]): void { criadas = f; }
 export const achaRoupa = (id: string): Roupa | undefined => POR_ID.get(id) ?? criadas().find((r) => r.id === id);
 export const daParte = (p: Parte): Roupa[] => [...criadas().filter((r) => r.parte === p), ...ROUPAS.filter((r) => r.parte === p)].sort((a, b) => a.nivel - b.nivel || a.preco - b.preco);
 /** O que mostrar quando ela sobe de nível: três novidades, uma de cada tipo. */
-export const chegaram = (n: number, sexo: string): Roupa[] => { const visto = new Set<Parte>(); return ROUPAS.filter((r) => r.nivel === n && (r.para === 'todos' || r.para === sexo) && !visto.has(r.parte) && visto.add(r.parte)).sort((a, b) => b.preco - a.preco).slice(0, 3); };
+export const chegaram = (n: number, sexo: string): Roupa[] => { const visto = new Set<Parte>(); return ROUPAS.filter((r) => r.nivel === n && !r.festa && (r.para === 'todos' || r.para === sexo) && !visto.has(r.parte) && visto.add(r.parte)).sort((a, b) => b.preco - a.preco).slice(0, 3); };

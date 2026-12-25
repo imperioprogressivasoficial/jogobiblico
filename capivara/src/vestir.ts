@@ -3,6 +3,7 @@ import type { Capivara } from './capivara';
 import { achaRoupa, type Roupa } from './catalogo';
 import type { Parte } from './dados';
 import { PESO } from './estampas';
+import { roupaFesta } from './festas/festas';
 import { FORMATOS, type Pedaco } from './pecas';
 import { numeros } from './pecas-corpo';
 
@@ -62,9 +63,10 @@ export class Armario {
       const folga = quer.corpo && (p === 'pescoco' || p === 'costas') ? 0.03 : 0;
       const id = r ? [r.id, r.a, r.b, r.c, r.est, JSON.stringify(r.extra ?? 0)].join() : '';
       if (ja?.id === id && ja.folga === folga) continue;
-      if (ja) { raiz.remove(ja.g); jogaFora(ja.g, geo); this.postas.delete(p); }
+      if (ja) { ja.g.removeFromParent(); jogaFora(ja.g, geo); this.postas.delete(p); }
       if (!r) continue;
       const posta: Posta = { id, folga, g: new THREE.Group(), cobre: 9 };
+      if (r.forma === 'objeto') { posta.g.add(roupaFesta(r.id)); (p === 'rosto' ? this.capi.olhosAcessorio : this.capi.topo).add(posta.g); this.postas.set(p, posta); continue; }
       for (const d of pedacos(r)) {
         if (d.corte) posta.corte = d.corte;
         if (d.cobre) posta.cobre = Math.min(posta.cobre, d.cobre);
@@ -92,6 +94,7 @@ const TRAS = new Set<Parte>(['costas']);
 /** A peça parada, virada para a câmera, com o enquadramento dela. */
 export function vitrine(r: Roupa, corpo: THREE.BufferGeometry): { obj: THREE.Group; rx: number; ry: number } {
   const g = new THREE.Group();
+  if (r.forma === 'objeto') g.add(roupaFesta(r.id));
   for (const d of pedacos(r)) {
     if (!d.corte) g.add(new THREE.Mesh(d.g, d.m));
     else g.add(new THREE.Mesh(corpo, d.m));

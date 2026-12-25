@@ -46,12 +46,21 @@ export function tira(r: Roupa, o?: Outra): HTMLCanvasElement {
   s.remove(g); jogaFora(g, corpo ?? undefined);
   return rend.domElement;
 }
+/** O mesmo traço marrom dos ícones do jogo em volta da foto. */
+let papel: CanvasRenderingContext2D | null = null; let tinta: CanvasRenderingContext2D | null = null;
+export function traca(o: HTMLCanvasElement): HTMLCanvasElement {
+  const nova = () => { const c = document.createElement('canvas'); c.width = c.height = LADO; return c.getContext('2d')!; };
+  papel ??= nova(); tinta ??= nova(); const [p, t] = [papel, tinta];
+  t.globalCompositeOperation = 'copy'; t.drawImage(o, 0, 0); t.globalCompositeOperation = 'source-in'; t.fillStyle = '#6b3516'; t.fillRect(0, 0, LADO, LADO);
+  p.clearRect(0, 0, LADO, LADO); for (let i = 0; i < 16; i++) { const a = (i / 16) * Math.PI * 2; p.drawImage(t.canvas, Math.cos(a) * 3.1, Math.sin(a) * 3.1); }
+  p.drawImage(o, 0, 0); return p.canvas;
+}
 function anda(): void {
   const q = fila.shift();
   if (!q) { rodando = false; return; }
   const k = q.o ? `o_${q.o.nome}` : chave(q.r);
   if (!q.img.isConnected || prontas.has(k)) { const u = prontas.get(k); if (u && q.img.isConnected) mostra(q.img, u); anda(); return; }
-  tira(q.r, q.o).toBlob((b) => { if (!b) return; const u = URL.createObjectURL(b); prontas.set(k, u); mostra(q.img, u); }, 'image/png');
+  traca(tira(q.r, q.o)).toBlob((b) => { if (!b) return; const u = URL.createObjectURL(b); prontas.set(k, u); mostra(q.img, u); }, 'image/png');
   requestAnimationFrame(anda);
 }
 const mostra = (i: HTMLImageElement, u: string) => { i.onload = () => i.classList.add('pronta'); i.src = u; };

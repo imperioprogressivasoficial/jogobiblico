@@ -320,14 +320,14 @@ export function passeio(m: Mesa) {
   /** Botões de baixo de cada lugar da rua. */
   function botoes(l: Lugar): boolean {
     const b = $('#bandeja');
-    const lista: [string, string, string, () => void][] | null =
+    const lista: [string, string, string, () => void, string?][] | null =
       l === 'vila' ? [['garagem', 'Garagem', 'ouro', garagem], ['obra', 'Minha casa', 'verde', arruma]]
       : l === 'igreja' ? [['historia', 'História', 'verde', historias], ['canta', 'Cantar', 'azul', canta], ['orar', 'Orar', 'ouro', m.ora]]
       : l === 'escola' ? [['conta', '123', 'verde', () => aula('conta')], ['letra', 'ABC', 'azul', () => aula('letra')]]
-      : l === 'mercado' ? [['compras', 'Comprinhas', 'verde', compras], ['roupas', 'Roupas', 'azul', m.abreLoja]]
-      : l === 'atelie' ? [['criar', 'Criar roupa', 'verde', m.criaRoupa], ['minhas', 'Minhas', 'ouro', m.minhasRoupas], ['roupas', 'Loja', 'azul', m.abreLoja]] : null;
+      : l === 'mercado' ? [['compras', 'Comprinhas', 'verde', compras], ['roupas', 'Roupas', 'azul', m.abreLoja, './arte/i/loja.webp']]
+      : l === 'atelie' ? [['criar', 'Criar roupa', 'verde', m.criaRoupa, m.fotos.p_tesoura], ['minhas', 'Minhas', 'ouro', m.minhasRoupas], ['roupas', 'Loja', 'azul', m.abreLoja, './arte/i/loja.webp']] : null;
     if (!lista) return false;
-    b.innerHTML = lista.map(([id, n, c]) => `<button class="acao ${c}" id="b-${id}"><span>${n}</span></button>`).join('');
+    b.innerHTML = lista.map(([id, n, c, , i]) => `<button class="acao ${c}" id="b-${id}">${i ? `<img src="${i}" alt="">` : ''}<span>${n}</span></button>`).join('');
     for (const [id, , , f] of lista) $(`#b-${id}`).onclick = () => { if (!rota) { som.toque(); f(); } };
     return true;
   }

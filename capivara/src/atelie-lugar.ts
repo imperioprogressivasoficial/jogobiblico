@@ -142,7 +142,7 @@ export function atelieDentro(): Cenario & { espelho: Reflector } {
   const E = 0.6, H = 2.15; const forma = new THREE.Shape(); forma.moveTo(-E, 0); forma.lineTo(-E, H - E); forma.absarc(0, H - E, E, PI, 0, true); forma.lineTo(E, 0); forma.closePath();
   const vidro = new THREE.ShapeGeometry(forma, 40); const uv = vidro.getAttribute('uv'); const ps = vidro.getAttribute('position'); for (let i = 0; i < uv.count; i++) uv.setXY(i, ps.getX(i) / (2 * E) + 0.5, ps.getY(i) / H);
   const espelho = new Reflector(vidro, { textureWidth: 420, textureHeight: 760, color: 0xb9b4ae, multisample: 2 });
-  espelho.position.copy(ESPELHO).setY(0.34); espelho.rotation.y = -0.3; (espelho as unknown as { camera: THREE.Camera }).camera.layers.set(NO_ESPELHO); g.add(espelho);
+  espelho.position.copy(ESPELHO).setY(0.34); espelho.rotation.y = -0.3; { const e = espelho as unknown as { getReflectionCamera(c: THREE.Camera): THREE.Camera }; const dela = e.getReflectionCamera; e.getReflectionCamera = (c) => { const r = dela.call(e, c); r.layers.set(NO_ESPELHO); return r; }; } g.add(espelho);
   // não precisa refazer o reflexo em todo quadro
   const reflete = espelho.onBeforeRender; let vez = 0; espelho.onBeforeRender = function (...a) { if (vez++ % 2 === 0) reflete.apply(this, a); };
   const beira: P3[] = [[-E, 0, 0], [-E, 0.5, 0], [-E, 1, 0], ...Array.from({ length: 17 }, (_, i): P3 => { const a = PI - (i / 16) * PI; return [cos(a) * E, H - E + sin(a) * E, 0]; }), [E, 1, 0], [E, 0.5, 0], [E, 0, 0]];

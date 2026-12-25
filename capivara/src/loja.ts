@@ -130,7 +130,7 @@ export class Loja {
   private usando(p: Parte): string { return this.prova[p] ?? this.m.e.usa[p]; }
   private lista(): Roupa[] {
     const { e } = this.m; const n = nivel(e.xp); const f = this.filtro;
-    const l = daParte(this.aba).filter((r) => (f === 'todos' ? true : f === 'meus' ? e.tem.includes(r.id) || !!r.extra : r.para === f || r.para === 'todos'));
+    const l = daParte(this.aba).filter((r) => (!r.festa || e.tem.includes(r.id)) && (f === 'todos' ? true : f === 'meus' ? e.tem.includes(r.id) || !!r.extra : r.para === f || r.para === 'todos'));
     // o que já dá para levar vem primeiro; o que ainda está fechado fica no fim
     return l.sort((a, b) => +(a.nivel > n) - +(b.nivel > n));
   }

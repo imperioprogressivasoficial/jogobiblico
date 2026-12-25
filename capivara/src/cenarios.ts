@@ -4,6 +4,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 
 import { casaPadrao, PAREDES } from './dados';
+import { roupaFesta } from './festas/festas';
 import * as Vila from './vila';
 import { atelieDentro } from './atelie-lugar';
 
@@ -88,6 +89,7 @@ export function modelo(nome: string, tam = 1, x = 0, y = 0, z = 0, giro = 0): TH
 export function roupa(id: string): THREE.Object3D {
   const g = new THREE.Group();
   const mat = (color: number, roughness = 0.8) => new THREE.MeshStandardMaterial({ color, roughness });
+  if (id.startsWith('festa_')) g.add(roupaFesta(id));
   if (id === 'coroa') g.add(modelo('coroa', 0.52, 0, -0.07, 0));
   if (id.startsWith('passadeira')) {
     const tipo = id.slice(11);
@@ -211,8 +213,8 @@ export function montar(): Record<Lugar, Cenario> & { vila: ReturnType<typeof Vil
   const coz = sala(listras('#f7bd55', '#f2b045'), azulejo('#e9bd7d', '#c48f4e', 11, 7), 0xffffff);
   coz.add(
     modelo('kitchenfridge', 3.3, -1.95, 0, -2.0), modelo('kitchencabinetdrawer', 1.45, -0.72, 0, -1.9), modelo('kitchensink', 1.5, 0.62, 0, -1.9), modelo('kitchenstove', 1.45, 1.98, 0, -1.9), modelo('kitchencabinet', 1.45, 3.35, 0, -1.9),
-    modelo('kitchencabinetupperdouble', 1.75, 1.75, 2.55, -2.25), modelo('toaster', 0.5, -0.95, 1.42, -1.9, 0.2), modelo('plantsmall1', 0.62, 0.02, 1.42, -2.1), modelo('rugrounded', 3.6, 0, 0.01, 0.3),
-    modelo('c_laranja', 0.27, -0.5, 1.42, -1.55), modelo('c_laranja', 0.27, -0.26, 1.42, -1.66), modelo('c_maca', 0.26, -0.33, 1.42, -1.42),
+    modelo('kitchencabinetupperdouble', 1.75, 1.75, 2.55, -2.25), modelo('toaster', 0.5, -0.95, 1.42, -1.9, 0.2), modelo('plantsmall1', 0.62, 1.42, 1.42, -2.15), modelo('rugrounded', 3.6, 0, 0.01, 0.3),
+    modelo('c_laranja', 0.27, 1.2, 1.42, -1.6), modelo('c_laranja', 0.27, 1.44, 1.42, -1.7), modelo('c_maca', 0.26, 1.36, 1.42, -1.46),
   );
   janela(coz, -0.35, 3.05, 1.7, 1.35, 0x4db4f5);
 
