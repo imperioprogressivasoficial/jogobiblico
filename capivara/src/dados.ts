@@ -1,3 +1,4 @@
+import { lerCanil, type Canil } from './canil';
 import { ROUPAS_FESTA } from './festas/temas';
 
 export const COMIDAS = [
@@ -78,6 +79,10 @@ export interface Estado {
   veiculo: string;
   /** Comidas trazidas do mercado, prontas para usar na cozinha. */
   despensa: Record<string, number>;
+  /** Histórias dos bichos que ela já resolveu. */
+  ajudou: string[];
+  /** Os filhotinhos de estimação. */
+  mascote: Canil;
   /** A última comida e quantas vezes seguidas: repetida demais, enjoa. */
   repete: { id: string; n: number };
   /** Quantas vezes a criança ajudou em cada sentimento. */
@@ -168,7 +173,7 @@ export const FASES = [{ nivel: 1, menina: 'Bebê', menino: 'Bebê' }, { nivel: 3
 export const fase = (xp: number) => (nivel(xp) >= FASES[2].nivel ? 2 : nivel(xp) >= FASES[1].nivel ? 1 : 0);
 export const MEDIDAS: Medida[] = ['fome', 'sede', 'banho', 'alegria', 'sono'];
 
-const novo = (): Estado => ({ nome: '', sexo: 'menina', cor: '', aprendeu: false, moedas: 40, xp: 0, fome: 45, sede: 55, banho: 40, alegria: 60, sono: 70, peso: 0, tem: [], repete: { id: '', n: 0 }, sentiu: {}, maquiagem: { folha: '', batom: '' }, usa: { cabeca: '', corpo: '', rosto: '' }, orou: '', casa: casaPadrao(), garagem: [], veiculo: '', despensa: {}, hoje: { dia: '', feitos: [] }, recorde: 0, quando: Date.now() });
+const novo = (): Estado => ({ nome: '', sexo: 'menina', cor: '', aprendeu: false, moedas: 40, xp: 0, fome: 45, sede: 55, banho: 40, alegria: 60, sono: 70, peso: 0, tem: [], repete: { id: '', n: 0 }, sentiu: {}, maquiagem: { folha: '', batom: '' }, usa: { cabeca: '', corpo: '', rosto: '' }, orou: '', casa: casaPadrao(), garagem: [], veiculo: '', despensa: {}, ajudou: [], mascote: lerCanil(null), hoje: { dia: '', feitos: [] }, recorde: 0, quando: Date.now() });
 
 export function ler(): Estado {
   try {
@@ -184,6 +189,8 @@ export function ler(): Estado {
     e.casa = { ...casaPadrao(), ...(s.casa ?? {}) };
     if (!Array.isArray(e.garagem)) e.garagem = [];
     if (!e.despensa || typeof e.despensa !== 'object') e.despensa = {};
+    if (!Array.isArray(e.ajudou)) e.ajudou = [];
+    e.mascote = lerCanil(e.mascote);
     if (typeof e.repete?.n !== 'number') e.repete = { id: '', n: 0 };
     if (typeof e.maquiagem?.folha !== 'string') e.maquiagem = { folha: '', batom: '' };
     if (!e.sentiu || typeof e.sentiu !== 'object') e.sentiu = {};

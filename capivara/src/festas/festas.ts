@@ -338,6 +338,7 @@ export class Festas {
     b.cor(0xdf4148, 0.5).cubo(0.53, 0.13, 0.53, 0, 0.35, 0, 0, 0, 0, 0.03).cor(0xffd04a, 0.35).cubo(0.105, 0.135, 0.545, 0, 0.35, 0, 0, 0, 0, 0.01).cubo(0.545, 0.135, 0.105, 0, 0.35, 0, 0, 0, 0, 0.01);
     laco(b, 0, 0.55, 0, 0.19, 0xffd04a, -0.35);
     const tampa = b.fecha();
+    g.name = 'presente';
     g.add(a.fecha(), tampa);
     g.position.set(-0.98, 0, 0.12);
     g.scale.setScalar(0.88);
