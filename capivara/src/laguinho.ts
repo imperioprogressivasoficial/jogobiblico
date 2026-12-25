@@ -89,6 +89,8 @@ export class Laguinho {
     const x = l * (1.15 - 2.3 * k);
     this.peixe.visible = true;
     this.peixe.position.set(x, 4 * k * (1 - k) * 1.15 - 0.12, 0);
+    // sai e volta para a água: cresce no primeiro pedacinho do pulo e encolhe no último
+    this.peixe.scale.setScalar(Math.min(1, 0.02 + k * 5.5, 0.02 + (1 - k) * 5.5));
     this.peixe.rotation.z = Math.atan2(4 * (1 - 2 * k) * 1.15, 2.3) * -l;
     this.peixe.rotation.y = l > 0 ? Math.PI : 0;
     if (l > 0) this.peixe.rotation.z *= -1;

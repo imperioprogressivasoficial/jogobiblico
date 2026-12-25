@@ -44,6 +44,7 @@ export class Protetor extends Jogo {
   private pingos: Pingo[] = [];
   private frasco = faz((o) => protetor(o, 0, 0, 0, 1.5));
   private coco = faz((o) => coco(o));
+  private cresce = 1;
   private canudo = faz((o) => { for (let i = 0; i < 6; i++) o.cor(i % 2 ? T.creme : T.coral, 0.5).tubo(0.02, 0.02, 1 / 6 + 0.004, 0, i / 6, 0, 0, 0, 0, 10); });
   private quem: Passageiro | null = null;
   private fase: 'creme' | 'troca' | 'coco' | 'fim' = 'creme';
@@ -128,7 +129,7 @@ export class Protetor extends Jogo {
       this.segura = THREE.MathUtils.smoothstep(k, 0.35, 1);
     }))) return;
     this.segura = 1;
-    this.canudo.visible = true;
+    this.canudo.visible = true; this.canudo.scale.setScalar(0.001); this.cresce = 0;
     som.fx('pop2', 0.6, 1.1);
     this.fase = 'coco';
     this.espera = 1;
@@ -178,7 +179,9 @@ export class Protetor extends Jogo {
     // o canudo vai do furo do coco até a boquinha
     const a = c.localToWorld(new THREE.Vector3(0.02, ALTO - 0.05, 0.02)), b = capi.pontoBoca(new THREE.Vector3()).add(new THREE.Vector3(0, -0.005, 0.035 * s)), d = b.clone().sub(a);
     this.canudo.position.copy(a);
-    this.canudo.scale.set(s, d.length(), s);
+    this.cresce = Math.min(1, this.cresce + dt / 0.22);
+    const g = 0.02 + 0.98 * THREE.MathUtils.smoothstep(this.cresce, 0, 1);
+    this.canudo.scale.set(s * g, d.length() * g, s * g);
     this.canudo.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize());
   }
   larga(): void {

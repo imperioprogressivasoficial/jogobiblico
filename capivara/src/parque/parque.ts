@@ -1,5 +1,7 @@
 /** O parquinho: escolher o amigo e o brinquedo, subir, brincar, contar e descer. */
 import * as THREE from 'three';
+import { Caminho, embaloDe, Virada } from '../caminho';
+import { mola } from '../mexe';
 import type { Capivara } from '../capivara';
 import type { Cenario, Lugar } from '../cenarios';
 import { AMIGOS } from '../dados';
@@ -55,6 +57,8 @@ export class Parque implements Contrato {
   private descendo = false;
   /** Quanto as perninhas dela mexem agora. */
   private chegando = 0;
+  /** O mesmo para o amigo, na volta da gangorra. */
+  private voltando = 0;
   private antes = new Map<Capivara, { p: THREE.Vector3; r: number; s: number }>();
   private dica = 0;
   private hora = -1;
@@ -116,11 +120,12 @@ export class Parque implements Contrato {
     this.chegando = 1;
     r.position.set(x - 2.3, 0, z + 0.5);
     r.rotation.y = 1.4;
-    void this.m.faz(1.15, (k) => {
-      r.position.set(x - 2.3 * (1 - k), 0, z + 0.5 * (1 - k));
-      r.rotation.y = 1.4 + (giro - 1.4) * THREE.MathUtils.smoothstep(k, 0.72, 1);
-      this.chegando = Math.max(0.0001, 1 - THREE.MathUtils.smoothstep(k, 0.86, 1));
-    }).then(() => { this.chegando = 0; this.m.capi.freia(0.8); });
+    const c = new Caminho(r.position, [new THREE.Vector3(x, 0, z)], 2.6);
+    void this.m.faz(c.dura, (k, t) => {
+      const [rumo, vel] = c.em(t, r.position);
+      r.rotation.y = rumo + (giro - rumo) * THREE.MathUtils.smoothstep(k, 0.72, 1);
+      this.chegando = Math.max(0.0001, Math.min(1, vel / 0.5));
+    }).then(() => { this.chegando = 0; this.m.capi.freia(0.6); });
     this.amigo.acenar();
   }
   private solta(): void {
@@ -202,7 +207,7 @@ export class Parque implements Contrato {
       this.brincando = b;
       this.m.ocupa(true);
       document.body.classList.add('no-brinquedo');
-      for (const a of this.turma) a.raiz.visible = a === this.amigo;
+      for (const a of this.turma) if (a !== this.amigo) { if (longe) a.raiz.visible = false; else this.some(a, false); }
       b.mede(this.m.capi.tamanho);
       if (longe) this.perto(b);
       this.m.bandeja();
@@ -217,6 +222,12 @@ export class Parque implements Contrato {
   perto(b: Base): void {
     const l = { gangorra: [], balanco: [[-0.7, 2.7, Math.PI], [1.9, -2.4, -1.4]], escorregador: [[-1.6, -3.4, 1.2], [1.7, -3.9, -1.4]], roda: [[-2.9, 1.5, 1.8], [2.9, 1.5, -1.8]] }[b.id];
     [this.m.capi, this.amigo].forEach((c, i) => { const [x, z, r] = l[i]; b.grupo.localToWorld(c.raiz.position.set(x, 0, z)).setY(0); c.raiz.rotation.set(0, r + b.grupo.rotation.y, 0); });
+  }
+  /** Sem cortina, quem não brinca sai de cena encolhendo e volta crescendo. */
+  private some(a: Capivara, volta: boolean): void {
+    const s = a.raiz.scale.x;
+    if (volta) a.raiz.scale.setScalar(0.001);
+    void this.m.faz(volta ? 0.45 : 0.25, (k) => { const q = volta ? mola(k) : 1 - k * k; a.raiz.scale.setScalar(s * Math.max(0.001, q)); if (k >= 1 && !volta) { a.raiz.visible = false; a.raiz.scale.setScalar(s); } });
   }
   private toca(): void {
     const b = this.brincando;
@@ -249,6 +260,7 @@ export class Parque implements Contrato {
       this.solta();
       this.m.ocupa(false);
       this.arruma();
+      if (b.id === 'gangorra') for (const a of this.turma) if (a !== this.amigo) this.some(a, true);
       this.luz(new THREE.Vector3(0, 0.8, 0.4), 1.35);
       this.m.bandeja();
       this.m.enquadra(b.id === 'gangorra' ? 0.9 : 0);
@@ -259,14 +271,19 @@ export class Parque implements Contrato {
   }
   /** Volta andando da gangorra até a calçadinha. */
   private volta(): Promise<unknown> {
-    const l = [this.m.capi, this.amigo].map((c, i) => ({ r: c.raiz, de: c.raiz.position.clone(), g: c.raiz.rotation.y, ate: CASA[i] }));
-    return this.m.faz(1.05, (k) => {
-      const q = k * k * (3 - 2 * k);
-      l.forEach(({ r, de, g, ate }) => {
-        r.position.set(de.x + (ate[0] - de.x) * q, 0, de.z + (ate[1] - de.z) * q);
-        r.rotation.set(0, g + (ate[2] * 0.6 - g) * THREE.MathUtils.smoothstep(k, 0, 0.35) + ate[2] * 0.4 * THREE.MathUtils.smoothstep(k, 0.7, 1), 0);
+    const l = [this.m.capi, this.amigo].map(({ raiz: r }, i) => {
+      const [casa, de] = [CASA[i], r.position.clone().setY(0)], ate = new THREE.Vector3(casa[0], 0, casa[1]);
+      return { r, casa, gira: new Virada(), vai: new Caminho(de, [ate], 2.5, embaloDe(r.rotation.y, de, ate)) };
+    });
+    let antes = 0;
+    return this.m.faz(Math.max(...l.map((x) => x.vai.dura)) + 0.35, (k, t) => {
+      l.forEach(({ r, casa, gira, vai }, i) => {
+        const [rumo, vel] = vai.em(t, r.position);
+        r.rotation.set(0, k < 1 ? gira.passo(r.rotation.y, t < vai.dura - 0.12 ? rumo : casa[2], t - antes, 15) : casa[2], 0);
+        if (i) this.voltando = Math.min(1, vel / 0.5); else this.chegando = Math.max(0.0001, Math.min(1, vel / 0.5));
       });
-      this.chegando = Math.sin(Math.min(1, k * 1.05) * Math.PI) ** 0.5;
+      antes = t;
+      if (k >= 1) this.chegando = this.voltando = 0;
     });
   }
   /** Botão voltar do aparelho. */
@@ -313,7 +330,7 @@ export class Parque implements Contrato {
     }
     const a = this.amigo;
     a.olhar.set(Math.sin(t / 1.9) * 0.3, 0.05);
-    a.atualizar(dt, b.gente.length ? b.gente[1].anda : this.chegando);
+    a.atualizar(dt, b.gente.length ? b.gente[1].anda : this.voltando);
     b.passo(dt);
     // o botão acende na hora boa de tocar
     const h = Math.round(b.hora() * 10) / 10;

@@ -1,5 +1,6 @@
 /** Os três treinos: esteira, bicicleta e pesinho. Cada um move o corpo todo, por cima da animação normal dela. */
 import * as THREE from 'three';
+import { Caminho, embaloDe, Virada } from '../caminho';
 import type { Capivara } from '../capivara';
 import { Obra } from '../festas/obra';
 import { curva, type Mundo, type Vista } from '../parque/base';
@@ -69,13 +70,15 @@ export abstract class Treino {
     const r = p.c.raiz;
     const de = r.position.clone().setY(this.grupo.position.y);
     const ate = this.grupo.localToWorld(V(x, 0, z));
-    const d = ate.clone().sub(de);
-    const dist = d.length();
-    if (dist > 0.05) {
-      const seg = dist / (2.4 * (0.45 + 0.55 * p.tam));
-      const lado = Math.atan2(d.x, d.z);
-      await this.m.faz(seg, (k, t) => { r.position.lerpVectors(de, ate, k); r.rotation.y += curva(lado - r.rotation.y) * 0.2; p.anda = Math.min(1, t * 6) * Math.min(1, (1 - k) * seg * 7); });
-    }
+    const c = new Caminho(de, [ate], 2.4 * (0.45 + 0.55 * p.tam), embaloDe(r.rotation.y, de, ate));
+    const gira = new Virada();
+    let antes = 0;
+    if (c.longo > 0.05) await this.m.faz(c.dura, (_, t) => {
+      const [lado, vel] = c.em(t, r.position);
+      r.rotation.y = gira.passo(r.rotation.y, lado, t - antes, 17);
+      antes = t;
+      p.anda = Math.min(1, vel / 0.5);
+    });
     const g = r.rotation.y;
     const falta = curva(giro + this.grupo.rotation.y - g);
     if (Math.abs(falta) > 0.06) await this.m.faz(0.16 + Math.abs(falta) * 0.1, (k) => { r.rotation.y = g + falta * k * k * (3 - 2 * k); p.anda = 0.6 * (1 - k); });

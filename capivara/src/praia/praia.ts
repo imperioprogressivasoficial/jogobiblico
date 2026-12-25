@@ -1,5 +1,6 @@
 /** A praia: chegar com os amigos, escolher a brincadeira, brincar, fazer festa e voltar para a areia. */
 import * as THREE from 'three';
+import { Caminho } from '../caminho';
 import type { Capivara } from '../capivara';
 import type { Lugar } from '../cenarios';
 import { AMIGOS } from '../dados';
@@ -99,11 +100,12 @@ export class Praia {
     this.chegando = 1;
     r.position.set(x - 2.3, 0, z + 0.5);
     r.rotation.y = 1.4;
-    void this.m.faz(1.15, (k) => {
-      r.position.set(x - 2.3 * (1 - k), 0, z + 0.5 * (1 - k));
-      r.rotation.y = 1.4 + (giro - 1.4) * THREE.MathUtils.smoothstep(k, 0.72, 1);
-      this.chegando = Math.max(0.0001, 1 - THREE.MathUtils.smoothstep(k, 0.86, 1));
-    }).then(() => { this.chegando = 0; this.m.capi.freia(0.8); });
+    const c = new Caminho(r.position, [new THREE.Vector3(x, 0, z)], 2.6);
+    void this.m.faz(c.dura, (k, t) => {
+      const [rumo, vel] = c.em(t, r.position);
+      r.rotation.y = rumo + (giro - rumo) * THREE.MathUtils.smoothstep(k, 0.72, 1);
+      this.chegando = Math.max(0.0001, Math.min(1, vel / 0.5));
+    }).then(() => { this.chegando = 0; this.m.capi.freia(0.6); });
     this.turma[0]?.acenar();
   }
   private solta(): void {

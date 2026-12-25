@@ -6,9 +6,9 @@ import { Base, curva, type Mundo, type Vista } from './base';
 import { CALHA, DEGRAUS, escorregador } from './pecas';
 import { suave } from './pose';
 
-const [T, U] = [new THREE.Vector3(), new THREE.Vector3()];
-/** Etapas da volta: espera na fila, sobe, senta, desce, pousa, volta andando. */
-const [FILA, SOBE, SENTA, DESCE, POUSA, VOLTA] = [0, 1, 2, 3, 4, 5];
+const [T, U, P] = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
+/** Etapas da volta: espera na fila, sobe, senta, desce, pousa, volta andando. A última é de quem está indo embora. */
+const [FILA, SOBE, SENTA, DESCE, POUSA, VOLTA, SAIU] = [0, 1, 2, 3, 4, 5, 6];
 interface Vez { e: number; k: number; v: number; pede: number; espera: number; de: THREE.Vector3; ry: number }
 
 export class Escorregador extends Base {
@@ -50,16 +50,20 @@ export class Escorregador extends Base {
     // quem está no alto ou na calha termina de descer com um pulinho
     g.marca(...this.pe(i));
     const de = r.position.clone();
-    const para = this.grupo.localToWorld(new THREE.Vector3(i ? 1.45 : -1.45, 0, 2.6));
+    const [rx, rz, senta, segura] = [r.rotation.x, r.rotation.z, g.senta, g.segura[0]];
+    const para = this.grupo.worldToLocal(de.clone());
+    this.grupo.localToWorld(para.set(i ? 1.45 : -1.45, 0, Math.min(2.6, para.z)));
+    if (this.vez[i]) this.vez[i].e = SAIU;
     if (r.position.y > 0.05) {
       g.c.pular();
-      await this.m.faz(0.6, (k) => { r.position.lerpVectors(de, para, suave(0, 1, k)); r.position.y = de.y * (1 - k * k) + Math.sin(k * Math.PI) * 0.35; g.senta = Math.min(g.senta, 1 - k); r.rotation.x *= 0.9; });
+      await this.m.faz(0.6, (k) => { r.position.lerpVectors(de, para, suave(0, 1, k)); r.position.y = de.y * (1 - k * k) + Math.sin(k * Math.PI) * 0.35; g.senta = senta * (1 - suave(0, 0.8, k)); g.segura = [segura * (1 - suave(0, 0.3, k)), segura * (1 - suave(0, 0.3, k))]; r.rotation.x = rx * (1 - k); r.rotation.z = rz * (1 - k); });
     }
     g.senta = 0; g.monta = 0; g.anda = 0;
     r.position.y = 0;
     r.rotation.set(0, r.rotation.y, 0);
   }
-  protected async sossega(): Promise<void> { /* aqui não balança */ }
+  /** Quem já está na calha termina de descer. */
+  protected async sossega(): Promise<void> { for (let n = 0; n < 60 && this.vez.some((v) => v.e === DESCE || v.e === POUSA); n++) await this.m.faz(0.05); }
   larga(): void { super.larga(); this.vez = []; }
 
   impulso(i: 0 | 1): void {
@@ -96,7 +100,10 @@ export class Escorregador extends Base {
     let [peito, cabeca, perna, riso, sobe] = [0, 0, -1.0, 0.15, 0];
     let [anda, senta] = [0, 0];
     const poe = (x: number, y: number, z: number) => this.grupo.localToWorld(r.position.set(x, y, z));
+    // a mão corre de um lugar de segurar para o outro, sem trocar num pulo
+    const pega = (m: number, x: number, y: number, z: number) => { this.grupo.localToWorld(P.set(x, y, z)); g.pega[m].lerp(P, g.segura[m] < 0.05 ? 1 : 1 - Math.exp(-dt * 16)); };
     const segura = (q: number) => { const a = 1 - Math.exp(-dt * 9); g.segura = [g.segura[0] + (q - g.segura[0]) * a, g.segura[1] + (q - g.segura[1]) * a]; };
+    if (v.e === SAIU) { for (const x of [g.peito, g.cabeca, g.riso, g.vira]) x.passo(0, dt); for (const x of g.ergue) x.passo(0, dt); return; }
     if (v.e === FILA) {
       segura(0);
       if (v.k < 1) {
@@ -126,7 +133,7 @@ export class Escorregador extends Base {
       // as mãos correm pelo corrimão, um palmo à frente do corpo
       const zm = Math.min(-0.5, z0 - 0.55 + (z1 + 0.35 - (z0 - 0.55)) * kk + 0.42);
       const ym = zm > z1 ? 2.2 : zm < z0 + 0.1 ? 0.8 + (zm - z0) * 1.4 : 0.95 + ((zm - z0 - 0.1) / (z1 - z0 - 0.2)) * 1.35;
-      for (const m of [0, 1]) this.grupo.localToWorld(g.pega[m].set((m ? -1 : 1) * 0.69, Math.min(ym, alto * kk + 1.15 * me), zm));
+      for (const m of [0, 1]) pega(m, (m ? -1 : 1) * 0.69, Math.min(ym, alto * kk + 1.15 * me), zm);
       segura(0.96);
       if (v.k >= 1) { this.troca(i, SENTA); v.pede = 0; }
     } else if (v.e === SENTA) {
@@ -137,12 +144,12 @@ export class Escorregador extends Base {
       T.copy(U.set(0, y, -0.3)); this.grupo.localToWorld(T);
       if (v.espera < 0.6) { r.position.x += (T.x - r.position.x) * e; r.position.z += (T.z - r.position.z) * e; r.position.y += (T.y - r.position.y) * e; r.rotation.set(0, m0, r.rotation.z * (1 - e)); }
       else { r.position.copy(T); r.rotation.set(0, m0, 0); }
-      for (const m of [0, 1]) this.grupo.localToWorld(g.pega[m].set((m ? -1 : 1) * 0.64, 1.6 + 0.42 * me, 0.02));
+      for (const m of [0, 1]) pega(m, (m ? -1 : 1) * 0.64, 1.6 + 0.42 * me, 0.02);
       segura(1);
       perna = -1.15 + Math.sin(this.t * 6 + i) * 0.1;
       riso = 0.4;
       peito = 0.04 + Math.sin(this.t * 2) * 0.02;
-      if (v.espera > 0.7 && (v.pede || (i === 1 && !this.dupla && v.espera > 1.5) || v.espera > 7)) { this.troca(i, DESCE); v.v = 0.9; v.pede = 0; this.m.som.vento(1.1); }
+      if (this.ativo && v.espera > 0.7 && (v.pede || (i === 1 && !this.dupla && v.espera > 1.5) || v.espera > 7)) { this.troca(i, DESCE); v.v = 0.9; v.pede = 0; this.m.som.vento(1.1); }
     } else if (v.e === DESCE) {
       senta = 1;
       const x0 = 0.25 / this.longo;

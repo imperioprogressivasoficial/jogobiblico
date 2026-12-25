@@ -10,9 +10,9 @@ import { bola, chapa, cilindro, F, junta, mistura, poe, sup, torno, tubo, v3, ty
 const { PI, sin, cos, abs } = Math;
 const mat = (color: number, roughness = 0.8) => new THREE.MeshStandardMaterial({ color, roughness });
 const CREME = mat(0xfff5e4), MADEIRA = mat(0xb87a45, 0.6), ESCURA = mat(0x7b4a2a, 0.65), OURO = metal('ouro', 0.3), PRATA = metal('prata', 0.28), ACO = massa(0xd9dfe6, { met: 0.35, rug: 0.32 });
-const malha = (g: THREE.Object3D, geo: THREE.BufferGeometry, m: THREE.Material, sombra = true) => { const o = new THREE.Mesh(geo, m); o.castShadow = sombra; o.receiveShadow = true; g.add(o); return o; };
-const caixa = (w: number, h: number, d: number, p: P3, r = 0.04) => new RoundedBoxGeometry(w, h, d, 4, Math.min(r, w / 2.1, h / 2.1, d / 2.1)).translate(p[0], p[1] + h / 2, p[2]);
-const letreiro = (texto: string, w: number, h: number, cor: string) => new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ roughness: 0.7, transparent: true, map: desenho(512, Math.round((512 * h) / w), 1, 1, (c) => { const H = (512 * h) / w; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = `${H * 0.72}px "Lilita One"`; c.fillStyle = cor; c.fillText(texto, 256, H * 0.54, 486); }) }));
+export const malha = (g: THREE.Object3D, geo: THREE.BufferGeometry, m: THREE.Material, sombra = true) => { const o = new THREE.Mesh(geo, m); o.castShadow = sombra; o.receiveShadow = true; g.add(o); return o; };
+export const caixa = (w: number, h: number, d: number, p: P3, r = 0.04) => new RoundedBoxGeometry(w, h, d, 4, Math.min(r, w / 2.1, h / 2.1, d / 2.1)).translate(p[0], p[1] + h / 2, p[2]);
+export const letreiro = (texto: string, w: number, h: number, cor: string) => new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ roughness: 0.7, transparent: true, map: desenho(512, Math.round((512 * h) / w), 1, 1, (c) => { const H = (512 * h) / w; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = `${H * 0.72}px "Lilita One"`; c.fillStyle = cor; c.fillText(texto, 256, H * 0.54, 486); }) }));
 
 /** Carretel de linha em pé. */
 export function carretel(cor: string, r = 0.1, h = 0.24, longe = economia.leve): THREE.Group {

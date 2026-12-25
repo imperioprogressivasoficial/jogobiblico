@@ -19,6 +19,8 @@ export class Ator {
   private pulo: { t: number; antes: number; dur: number; alt: number; de: THREE.Vector3; para: THREE.Vector3; braco: number; cai?: () => void } | null = null;
   private rota: { x: number; z: number; vel: number; fim?: () => void } | null = null;
   private anda = 0;
+  /** Velocidade de agora: sai com embalo e chega freando. */
+  private vel = 0;
 
   /** `doLaco`: o corpo dela já é atualizado pelo laço do jogo; aqui só dizemos quanto anda. */
   constructor(readonly c: Capivara, escala = 1, private readonly doLaco = false) {
@@ -61,9 +63,11 @@ export class Ator {
       const r = this.rota;
       const [dx, dz] = [r.x - p.x, r.z - p.z];
       const d = Math.hypot(dx, dz);
-      const passo = Math.min(d, r.vel * dt * Math.min(1, 0.35 + d * 1.4));
-      if (d < 0.02) { this.rota = null; c.freia(1); r.fim?.(); } else { p.x += (dx / d) * passo; p.z += (dz / d) * passo; this.angulo = Math.atan2(dx, dz); anda = Math.min(1, 0.4 + d); }
+      this.vel = Math.min(this.vel + r.vel * 8 * dt, r.vel * Math.min(1, 0.3 + d * 1.6));
+      const passo = Math.min(d, this.vel * dt);
+      if (d < 0.02) { this.rota = null; c.freia(0.6); r.fim?.(); } else { p.x += (dx / d) * passo; p.z += (dz / d) * passo; this.angulo = Math.atan2(dx, dz); anda = Math.min(1, this.vel / c.raiz.scale.x / 0.55); }
     }
+    if (!this.rota) this.vel = 0;
     if (this.pulo) {
       const j = this.pulo;
       j.t += dt;

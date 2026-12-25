@@ -1,5 +1,6 @@
 /** Castelo de areia: enche o baldinho com a pá, vira, levanta a torre e depois enfeita. */
 import * as THREE from 'three';
+import { nasce, some } from '../surge';
 import { TINTA as T } from '../parque/pecas';
 import { Jogo, type Mesa, type Regras, type Vista } from './jogo';
 import { AREIA, BALDE, balde, bandeirinha, concha, faz, pazinha, torre } from './pecas';
@@ -100,11 +101,11 @@ export class Castelo extends Jogo {
     if (!(await this.anima(0.13, (k) => { pa.position.set(de.x, de.y - 0.1 * sobe(k), de.z); pa.rotation.x = r.x - 0.35 * sobe(k); }))) return;
     som.faz('areia');
     this.poeira(this.mundo(MONTE, 0.12), 5, 0.8);
-    this.punhado.visible = true;
+    this.punhado.visible = true; nasce(this.punhado, 0.12);
     const a = pa.position.clone(), rx = pa.rotation.x;
     if (!(await this.anima(0.2, (k) => { const q = sobe(k); pa.position.lerpVectors(a, boca, q); pa.position.y += Math.sin(k * Math.PI) * 0.16; pa.rotation.set(rx + (-1.15 - rx) * q, 0.3, -0.35 * (1 - q) - 0.75 * q); }))) return;
     if (!(await this.anima(0.12, (k) => { pa.rotation.z = -0.75 - 1.15 * sobe(k); }))) return;
-    this.punhado.visible = false;
+    some(this.punhado, 0.12, () => { this.punhado.visible = false; });
     som.fx('mato1', 0.35, 1.5);
     this.poeira(this.mundo(this.balde.position, 0.42), 5, 0.5);
     const n = this.pas++;
@@ -122,8 +123,8 @@ export class Castelo extends Jogo {
     som.fx('vupt', 0.4, 1.1);
     if (!(await this.anima(0.55, (k) => {
       const q = sobe(k);
-      b.position.set(de.x + (x - de.x) * q, (alto + 0.02) * q + Math.sin(k * Math.PI) * 0.62, de.z + (z - de.z) * q);
-      b.rotation.set(Math.PI * sobe(Math.min(1, Math.max(0, (k - 0.3) / 0.55))), 0.5 * (1 - q), 0);
+      b.position.set(de.x + (x - de.x) * q, (alto + 0.02) * q + Math.sin(q * Math.PI) * 0.62, de.z + (z - de.z) * q);
+      b.rotation.set(Math.PI * sobe(Math.min(1, Math.max(0, (k - 0.2) / 0.68))), 0.5 * (1 - q), 0);
       b.scale.setScalar(1 + (s - 1) * q);
     }))) return;
     som.faz('pouso');
@@ -140,14 +141,14 @@ export class Castelo extends Jogo {
     capi.agir('palmas');
     som.faz('certo');
     if (this.feitas === 1) void this.m.fala('praia_torre');
-    if (this.feitas === 2) { this.muro.visible = true; void this.anima(0.5, (k) => { this.muro.scale.y = sobe(Math.min(1, k * 1.6)) * gelatina(k); }); this.poeira(this.mundo(new THREE.Vector3(0, 0.1, 0.4), 0), 6); }
+    if (this.feitas === 2) { this.muro.visible = true; this.muro.scale.y = 0.001; void this.anima(0.5, (k) => { this.muro.scale.y = sobe(Math.min(1, k * 1.6)) * gelatina(k); }); this.poeira(this.mundo(new THREE.Vector3(0, 0.1, 0.4), 0), 6); }
     const a = b.position.clone();
     const acabou = this.feitas === TORRES.length;
     if (!(await this.anima(0.42, (k) => { const q = sobe(k); b.position.lerpVectors(a, ESPERA, q); b.position.y += Math.sin(k * Math.PI) * 0.25; b.rotation.set(Math.PI * (1 - q), 0.5 * q, 0); b.scale.setScalar(s + (1 - s) * q); }))) return;
     this.descansa();
     this.mexendo = false;
     if (acabou) {
-      this.pa.visible = false;
+      some(this.pa, 0.25, () => { this.pa.visible = false; });
       const f = this.m.fotos;
       this.escolhas = [{ id: 'concha', nome: 'Concha', foto: f.q_p_concha }, { id: 'bandeira', nome: 'Bandeira', foto: f.q_p_bandeira }, { id: 'estrela', nome: 'Estrela', foto: f.q_p_estrelamar }];
       void this.m.fala('praia_enfeita');
@@ -172,7 +173,7 @@ export class Castelo extends Jogo {
       this.m.som.fx('pop3', 0.7, 0.9 + n * 0.08);
       this.m.solta('brilho', this.mundo(new THREE.Vector3(x, y + 0.2, z), 0), 0.07, new THREE.Vector3(0, 0.7, 0.2), 0.8);
       this.r.conta();
-      if (ultimo && await this.anima(0.5)) { this.escolhas = []; this.balde.visible = false; this.r.acaba(); }
+      if (ultimo && await this.anima(0.5)) { this.escolhas = []; some(this.balde, 0.25, () => { this.balde.visible = false; }); this.r.acaba(); }
     });
   }
   private mundo(p: THREE.Vector3, y: number): THREE.Vector3 { return this.grupo.localToWorld(p.clone().setY(p.y + y)); }

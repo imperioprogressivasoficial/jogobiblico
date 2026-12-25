@@ -1,5 +1,6 @@
 /** Copo de água e copo de suco: a capibara segura com as duas patinhas e bebe aos goles. */
 import * as THREE from 'three';
+import { some } from './surge';
 
 export const ehBebida = (id: string): boolean => id === 'agua' || id === 'suco';
 const COR: Record<string, number> = { agua: 0x6fcdf2, suco: 0xff8412 };
@@ -44,7 +45,7 @@ export class Goles {
   passo(dt: number, boca: THREE.Vector3): boolean {
     this.t += dt;
     const { o, t } = this;
-    const chega = s(t / 0.4);
+    const chega = s(t / 0.5);
     const vira = s((t - 0.3) / 1.5) * (1 - s((t - DURA + 0.3) / 0.3));
     // a beira do copo encosta na boquinha e o copo vai virando em volta dela
     const a = -0.28 - vira * 0.85;
@@ -54,11 +55,11 @@ export class Goles {
     if (this.dados < GOLES.length && t >= GOLES[this.dados]) { this.dados++; this.gole(this.dados === GOLES.length); }
     const liq = o.userData.liquido as THREE.Mesh;
     const resta = 1 - s((t - 0.5) / 1.55);
-    liq.scale.set(0.82 + resta * 0.18, Math.max(0.02, resta), 0.82 + resta * 0.18);
+    const fim = Math.min(1, resta / 0.14); // o último golinho fecha no meio do fundo
+    liq.scale.set((0.82 + resta * 0.18) * fim, Math.max(0.02, resta), (0.82 + resta * 0.18) * fim);
     liq.visible = resta > 0.03;
     if (t < DURA) return false;
-    o.removeFromParent();
-    (liq.material as THREE.Material).dispose();
+    some(o, 0.2, () => { o.removeFromParent(); (liq.material as THREE.Material).dispose(); });
     return true;
   }
 }

@@ -65,6 +65,7 @@ export class Camarim {
     this.aberto = true;
     this.usou = false;
     document.body.classList.add('maquiando');
+    this.m.capi.quieta = true;
     this.m.aproxima();
     this.m.fala('maquia1');
     const d = document.createElement('div');
@@ -88,6 +89,7 @@ export class Camarim {
   fecha(): void {
     if (!this.aberto) return;
     this.aberto = false;
+    this.m.capi.quieta = false;
     this.ultimo = null;
     document.querySelector('#camarim')?.remove();
     document.body.classList.remove('maquiando');
@@ -119,7 +121,6 @@ export class Camarim {
       this.carimba(f.id, x, y);
       this.m.som.fx('mole2', 0.3, 1.4);
       this.m.brilha(q.p, 6);
-      this.m.capi.pular();
       this.poe();
       return;
     }

@@ -4,6 +4,7 @@ import { achaRoupa, type Roupa } from './catalogo';
 import type { Parte } from './dados';
 import { PESO } from './estampas';
 import { roupaFesta } from './festas/festas';
+import { envolve } from './medidas';
 import { FORMATOS, type Pedaco } from './pecas';
 import { numeros } from './pecas-corpo';
 
@@ -76,6 +77,7 @@ export class Armario {
           const m = new THREE.SkinnedMesh(d.corte ? geo : prende(lado < 0 ? { ...d, g: outro! } : d, lado, folga), d.m);
           m.bind(esq, new THREE.Matrix4()); m.frustumCulled = false; m.castShadow = !d.corte; m.receiveShadow = true;
           m.renderOrder = d.m.transparent ? 40 : 30;
+          envolve(m);
           posta.g.add(m);
         }
       }

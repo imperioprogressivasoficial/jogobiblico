@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { some } from './surge';
 
 /** Cor de dentro de cada comida, a que aparece na mordida. */
 const POLPA: Record<string, number> = { alface: 0xcfe88a, laranja: 0xffa62b, cenoura: 0xffb25a, maca: 0xfff0c4, banana: 0xfff1bd, melancia: 0xff5a5f, picole: 0xffb3c8, rosquinha: 0xeec07c, bolinho: 0xf0c887 };
@@ -62,5 +63,6 @@ export class Mordida {
   /** Arranca o próximo pedaço. */
   arranca(): void { this.cortes[this.dadas].copy(this.plano[this.dadas]); this.dadas++; }
   segue(): void { this.o.updateWorldMatrix(true, false); this.volta.value.copy(this.o.matrixWorld).invert(); }
-  solta(): void { this.o.removeFromParent(); for (const m of this.feitos) m.dispose(); }
+  /** O último pedacinho entra na boca. */
+  solta(): void { some(this.o, 0.17, () => { this.o.removeFromParent(); for (const m of this.feitos) m.dispose(); }); }
 }

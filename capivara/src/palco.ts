@@ -1,5 +1,6 @@
 /** O palquinho das histórias: a clareira, os bichos que andam e falam, o dedo da criança e os botões grandes. */
 import * as THREE from 'three';
+import { embala } from './caminho';
 import { Capivara, type Ato, type Especie } from './capivara';
 import { desenho, modelo } from './cenarios';
 import type { Estado } from './dados';
@@ -25,7 +26,7 @@ export const sorte = (a: number) => (Math.random() - 0.5) * a;
 export class Saiu extends Error {}
 
 /** Um bicho em cena. */
-export interface Ator { c: Capivara; voz: Voz; tam: number; vai: THREE.Vector3 | null; vel: number; giro: number; anda: number; ritmo: number; chegou: (() => void) | null; olha: THREE.Vector2 | null; /** A história cuida do giro. */ livre: boolean; antes: { p: THREE.Vector3; e: number; g: THREE.Euler; pai: THREE.Object3D | null; humor: Capivara['humor']; visivel: boolean } }
+export interface Ator { c: Capivara; voz: Voz; tam: number; vai: THREE.Vector3 | null; vel: number; /** Velocidade de agora. */ indo: number; giro: number; anda: number; ritmo: number; chegou: (() => void) | null; olha: THREE.Vector2 | null; /** A história cuida do giro. */ livre: boolean; antes: { p: THREE.Vector3; e: number; g: THREE.Euler; pai: THREE.Object3D | null; humor: Capivara['humor']; visivel: boolean } }
 interface Espera { f: () => boolean; ok: () => void; nao: (e: Error) => void }
 export interface Dedo { baixo: boolean; x: number; y: number; dx: number; dy: number; raio: THREE.Ray }
 
@@ -171,7 +172,7 @@ export class Palco {
     let a = this.atores.get(voz);
     if (!a) {
       const r = c.raiz;
-      a = { c, voz, tam, vai: null, vel: 1.5, giro, anda: 0, ritmo: 0, chegou: null, olha: null, livre: false, antes: { p: r.position.clone(), e: r.scale.x, g: r.rotation.clone(), pai: r.parent, humor: c.humor, visivel: r.visible } };
+      a = { c, voz, tam, vai: null, vel: 1.5, indo: 0, giro, anda: 0, ritmo: 0, chegou: null, olha: null, livre: false, antes: { p: r.position.clone(), e: r.scale.x, g: r.rotation.clone(), pai: r.parent, humor: c.humor, visivel: r.visible } };
       this.atores.set(voz, a);
     }
     this.grupo.add(c.raiz);
@@ -286,6 +287,7 @@ export class Palco {
     o.position.copy(p);
     this.grupo.add(o);
     this.voando.push({ o, v, vida, total: vida, peso, giro, tam: o.scale.x });
+    o.scale.setScalar(0.01);
   }
   coracoes(a: Ator, n = 4): void { const s = a.c.raiz.scale.y * a.c.tamanho; for (let i = 0; i < n; i++) this.m.solta('coracao', a.c.raiz.position.clone().add(v3(sorte(1.3) * s, (1.6 + sorte(0.5)) * s, 0.7 * s)), 0.06, v3(sorte(0.5), 0.8 + Math.random() * 0.5, 0), 1.2); }
   brilhos(p: THREE.Vector3, n = 8): void { for (let i = 0; i < n; i++) { const r = Math.random() * 6.28; this.m.solta('brilho', p.clone().add(v3(Math.cos(r) * 0.2, sorte(0.3), Math.sin(r) * 0.2)), 0.045 + Math.random() * 0.04, v3(Math.cos(r) * 0.9, 0.7 + Math.random(), 0.3), 1, 1.4); } this.m.som.brilho(); }
@@ -304,9 +306,10 @@ export class Palco {
       if (a.vai) {
         const d = v3(a.vai.x - r.position.x, 0, a.vai.z - r.position.z);
         const falta = d.length();
-        if (falta < a.vel * dt + 0.015) { r.position.set(a.vai.x, r.position.y, a.vai.z); a.vai = null; a.c.freia(0.7); const f = a.chegou; a.chegou = null; f?.(); }
-        else { r.position.addScaledVector(d, (a.vel * dt) / falta); alvo = Math.atan2(d.x, d.z); mexe = 1; }
-      }
+        a.indo = embala(a.indo, a.vel, falta, dt);
+        if (falta < a.indo * dt + 0.015) { r.position.set(a.vai.x, r.position.y, a.vai.z); a.vai = null; a.c.freia(0.7); const f = a.chegou; a.chegou = null; f?.(); }
+        else { r.position.addScaledVector(d, (a.indo * dt) / falta); alvo = Math.atan2(d.x, d.z); mexe = Math.min(1, a.indo / 0.45); }
+      } else a.indo = 0;
       if (!a.livre) r.rotation.y += Math.atan2(Math.sin(alvo - r.rotation.y), Math.cos(alvo - r.rotation.y)) * (1 - Math.exp(-dt * 8));
       const q = this.falando && this.falando.a !== a ? this.falando.a.c.raiz.position : null;
       // quem escuta olha para quem fala
@@ -322,7 +325,7 @@ export class Palco {
       g.v.multiplyScalar(1 - dt * 0.7);
       g.o.position.addScaledVector(g.v, dt);
       if (g.o.position.y < 0.02 && g.peso) { g.o.position.y = 0.02; g.v.set(0, 0, 0); } else { g.o.rotation.x += dt * g.giro; g.o.rotation.y += dt * g.giro * 0.7; }
-      g.o.scale.setScalar(g.tam * Math.min(1, (g.vida / g.total) * 4));
+      g.o.scale.setScalar(g.tam * Math.max(0.01, Math.min(1, (g.vida / g.total) * 4, (g.total - g.vida) / 0.12)));
       if (g.vida <= 0) { this.grupo.remove(g.o); this.voando.splice(i, 1); }
     }
     this.balao();

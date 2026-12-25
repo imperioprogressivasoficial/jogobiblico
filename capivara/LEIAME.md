@@ -13,8 +13,10 @@ Jogo de cuidar de uma capivara 3D (comida, banho, carinho, sono), com um joguinh
 - Moedas de cada atividade: cheias na primeira vez do dia. O mercado paga sempre. O que se compra lá vai para a cozinha.
 - Modelos da rua (`public/modelos/mundo.glb`): Kenney Car Kit, Mini Shop e Furniture Kit (CC0), juntados com `ferramentas/junta.py`. Casas, igreja, escola, mercado, bicicleta e moto são feitos em código.
 - Testes automáticos: com `npx vite preview --port 4330` ligado, `node testes/cuidar.cjs inicio|comer|roupa|banho|jogo|nivel` e `node testes/cidade.cjs rua|igreja|escola|mercado` e `node testes/som.cjs musica|ajustes|fila|volta|limite` e `node testes/abertura.cjs filme|pular|nocelular` e `node testes/efeitos.cjs arquivos|comeco|casa|corpo|banho|gestos|rua|cidade|jogo|novos|mistura`.
+- Animação travada ou bugada: `node testes/trancos.cjs <parte> liso|firme|fraco` (partes em `testes/trancos-cenas.cjs`; `tempo` mede o engasgo da primeira vez). Acusa salto, parada seca, tremor, pé escorregando, coisa que some ou aparece de repente e bicho duro. `TIRA=<pasta> DE= CADA= N=12 SO=<cena>` tira a sequência de fotos. Movimento novo: `Caminho` e `Virada` (`src/caminho.ts`) para andar, `nasce` e `some` (`src/surge.ts`) para o que entra e sai de cena.
 - Configurações (`src/ajustes.ts`): música, sons e voz separados, trocar de jogador e área dos pais (apagar jogador, privacidade, créditos). Valem para o aparelho todo (`capivara.ajustes`).
 - App Android e Google Play: `android/`, `loja/` e o guia `LOJA.md`.
+- App para iPhone e iPad e App Store: `ios/`, `loja/apple/` e o guia `LOJA-APPLE.md`. Quem monta e testa é um Mac do GitHub (`.github/workflows/capibara-ios.yml`).
 
 ## Filme de abertura
 - 15 segundos, 32 batidas da música da casa (130 por minuto): amanhece, ela acorda, sai de carro, os amigos chegam e o nome do jogo cai letra por letra.
@@ -69,7 +71,7 @@ O FreePD.com saiu do ar; as cópias vieram do espelho `a.ocv.me/pub/stuff/music/
 
 - **Idades** (`fase` em `src/dados.ts`): bebê (nível 1), jovem (nível 3) e adulta (nível 6). O tamanho de cada uma está em `IDADES`, em `src/capivara.ts`.
 - **Peso** (`peso`, de -1 a 1): comer com a barriga cheia engorda, ficar com fome emagrece, pegar laranjas gasta. A forma do corpo é feita em `gordo()`, em `src/capivara.ts`.
-- **Carregamento**: `vite.config.ts` cria cópias apertadas (`.z`) dos modelos e do programa; `src/baixa.ts` lê e mostra o andamento. No app Android elas não entram.
+- **Carregamento**: `vite.config.ts` cria cópias apertadas (`.z`) dos modelos e do programa; `src/baixa.ts` lê e mostra o andamento. Nos apps das lojas elas não entram.
 - **Tamanho da tela**: sempre pelo tamanho do `#tela`, nunca por `innerHeight` (no iPhone ele encolhe com o teclado aberto).
 - **Testes**: `node testes/corpo.cjs cresce|peso|tela`.
 

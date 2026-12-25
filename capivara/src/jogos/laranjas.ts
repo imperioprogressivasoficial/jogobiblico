@@ -1,6 +1,7 @@
 /** Laranjas na cesta: elas balançam no galho, caem, a capibara apanha e põe na cesta, que vai enchendo de verdade. */
 import * as THREE from 'three';
 import { modelo } from '../cenarios';
+import { some } from '../surge';
 import { Ator, escalaDela, puxa, suave } from './ator';
 import type { Jogo, Palco, Partida } from './nucleo';
 import { cesta, copa, lugares, tronco } from './pecas';
@@ -42,6 +43,8 @@ export const laranjas: Jogo = { id: 'laranjas', nome: 'Laranjas na cesta', abre:
 export class Colheita implements Partida {
   itens: Cai[] = [];
   private soltas: Solta[] = [];
+  /** Quanto o quadril vira a mais do que o peito quando ela corre de lado. */
+  private quadril = 0;
   naCesta = 0;
   perdidas = 0;
   private quantos = 0;
@@ -87,6 +90,8 @@ export class Colheita implements Partida {
     c.peito.add(this.cesta);
     c.jeito = (q) => {
       q.cala(1);
+      // o quadril e os pés viram para o lado da corrida; o peito, a cabeça e a cesta continuam de frente
+      q.gira('corpo', 0, this.quadril, 0, true); q.gira('peito', 0, -this.quadril, 0, true);
       const salto = this.salto >= 0 && this.salto < 0.12;
       if (salto) { q.move('qy', -0.15); q.move('estica', -0.08); }
       const alto = this.ergue;
@@ -133,7 +138,7 @@ export class Colheita implements Partida {
     const e = perto === undefined ? livres[Math.floor(Math.random() * livres.length)] : livres.sort((a, b) => Math.abs(a.g.x * this.largura - perto) - Math.abs(b.g.x * this.largura - perto))[0];
     let o = e.g.o!;
     const lugar = o.position.clone();
-    if (tipo !== 'laranja') { this.p.grupo.remove(o); o = this.forma(tipo); o.position.copy(lugar); this.p.grupo.add(o); }
+    if (tipo !== 'laranja') { some(o, 0.18); o = this.forma(tipo); o.position.copy(lugar); this.p.grupo.add(o); }
     e.g.o = null; e.g.t = -0.9;
     this.ultimoX = lugar.x;
     this.itens.push({ o, tipo, t: 0, estado: 'balanca', v: v3(), tam: TAM[tipo], lado: 1, galho: e.i, giro: acaso(-2, 2), vaga: -1, de: lugar, subiu: false });
@@ -158,7 +163,7 @@ export class Colheita implements Partida {
   /** O cacto cai na cesta: ela dá um pulinho e as laranjas saltam. No fácil todas voltam para dentro. */
   private espeta(it: Cai): void {
     const { m, nivel } = this.p;
-    this.p.grupo.remove(it.o);
+    some(it.o, 0.14);
     this.itens.splice(this.itens.indexOf(it), 1);
     m.som.ai();
     this.p.fala('ai');
@@ -197,9 +202,12 @@ export class Colheita implements Partida {
     // ela corre até o dedo
     const antes = capi.raiz.position.x;
     const alvo = this.festa >= 0 ? 0 : this.x;
-    capi.raiz.position.x += (alvo - antes) * puxa(dt, 11 - Math.abs(m.e.peso) * 4);
-    this.vel = (capi.raiz.position.x - antes) / Math.max(dt, 0.001);
+    // arranca com embalo e freia antes de chegar, em vez de sair voando no mesmo quadro
+    const longe = alvo - antes, quer = Math.sign(longe) * Math.min(9.5, Math.abs(longe) * (11 - Math.abs(m.e.peso) * 4), Math.sqrt(120 * Math.abs(longe)));
+    this.vel += THREE.MathUtils.clamp(quer - this.vel, -80 * dt, 80 * dt);
+    capi.raiz.position.x += this.vel * dt;
     capi.raiz.rotation.y += (THREE.MathUtils.clamp(this.vel * 0.15, -0.7, 0.7) - capi.raiz.rotation.y) * puxa(dt, 10);
+    this.quadril += (THREE.MathUtils.clamp(this.vel * 0.5, -1.25, 1.25) - THREE.MathUtils.clamp(this.vel * 0.15, -0.7, 0.7) - this.quadril) * puxa(dt, 9);
     if (this.salto >= 0) {
       this.salto += dt;
       const q = THREE.MathUtils.clamp((this.salto - 0.12) / 0.42, 0, 1);
@@ -334,7 +342,7 @@ export class Colheita implements Partida {
       if (s.volta) { s.o.position.set(s.de.x, s.de.y + Math.max(0, y), s.de.z); s.o.rotation.x += dt * s.v.y; if (y <= 0 && s.t > 0.02) { s.o.position.copy(s.de); this.soltas.splice(i, 1); } continue; }
       s.o.position.set(s.de.x + s.v.x * s.t, Math.max(0.12, s.de.y + y), s.de.z + s.v.z * s.t);
       s.o.rotation.z -= dt * 6;
-      if (s.t > 1.5) { this.p.grupo.remove(s.o); this.soltas.splice(i, 1); }
+      if (s.t > 1.3) { some(s.o, 0.2); this.soltas.splice(i, 1); }
     }
   }
   private visitas(dt: number): void {
@@ -356,11 +364,13 @@ export class Colheita implements Partida {
     m.som.festa();
     this.p.fala('j_encheu');
     // os amigos correm para ver a cesta cheia
-    if (this.visita) { this.visita.sai(); this.visita = null; }
+    const ja = this.visita?.festeja();
+    this.visita = null;
+    if (ja) this.torcida.push(ja);
     (['ovelha', 'coelho'] as const).forEach((id, i) => {
       const c = m.turma.get(id);
-      if (!c) return;
       const l = i ? 1 : -1;
+      if (!c || c === ja?.c || (ja && ja.p.x * l > 0)) return;
       c.raiz.visible = true;
       c.humor = 'feliz';
       const a = new Ator(c, 0.74).poe(l * (this.largura + 1.6), Z_AMIGO, -l * 1.2);
@@ -443,7 +453,7 @@ class Visita {
     if (this.id === 'jumento' && this.fez < 2 && it.o.position.y < 1.35 * this.a.c.raiz.scale.y && it.o.position.y > 0.7) {
       this.fez++;
       it.estado = 'boca';
-      this.j.p.grupo.remove(it.o);
+      some(it.o, 0.1);
       this.j.itens.splice(this.j.itens.indexOf(it), 1);
       this.a.c.comer(); this.a.c.abrirBoca(0);
       som.morde('suco', this.fez); som.mastiga('suco', 0.4);
@@ -486,6 +496,14 @@ class Visita {
       if (passou(2.6)) j.p.fala('j_desculpa', 'leao');
       if (this.t > 4) embora();
     }
+  }
+  /** A cesta encheu no meio da visita: larga o que fazia e comemora junto, em vez de sumir. */
+  festeja(): Ator {
+    const { a } = this;
+    a.pose = null; a.c.abrirBoca(0); a.c.olhar.set(0, 0.2);
+    const pula = () => { a.angulo = -this.lado * 0.35; a.c.agir('comemora'); };
+    if (Math.abs(a.p.x - this.x) < 0.1) pula(); else a.vai(this.x, Z_AMIGO, 2.4, pula);
+    return a;
   }
   sai(): void { this.a.larga(); this.a.c.abrirBoca(0); this.a.c.raiz.visible = false; }
 }

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { baixa } from './baixa';
+import { envolve, frenteDe } from './medidas';
 import { DURA, Movimento, SALTO, type Ato, type Fazendo, type Pose } from './movimento';
 export type { Ato, Pose } from './movimento';
 
@@ -53,6 +54,8 @@ export class Capivara {
   sente: '' | 'medo' | 'raiva' | 'tristeza' = '';
   /** Enche o peito de ar (0 a 1), no exercício de respirar. */
   respiro = 0;
+  /** Bem quietinha, olhando para a frente, enquanto a criança passa a maquiagem. */
+  quieta = false;
   readonly topo = new THREE.Group();
   readonly olhosAcessorio = new THREE.Group();
   humor: Humor = 'normal';
@@ -165,13 +168,8 @@ export class Capivara {
 
     // medidas da superfície para encaixar olhos, nariz e boca (malha parada, antes dos ossos)
     const molde = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }));
-    const raio = new THREE.Raycaster();
     this.parada = molde;
-    const frente = (x: number, y: number) => {
-      raio.set(new THREE.Vector3(x, y, 3), new THREE.Vector3(0, 0, -1));
-      const hit = raio.intersectObject(molde)[0];
-      return hit ? hit.point.z : 0.5;
-    };
+    const frente = frenteDe(g);
 
     for (let i = 0; i < this.tr.camadas; i++) {
       const m = new THREE.SkinnedMesh(g, Capivara.pelo(i / Math.max(1, this.tr.camadas - 1), this.uni));
@@ -180,6 +178,7 @@ export class Capivara {
       m.castShadow = i === 0;
       m.receiveShadow = true;
       m.renderOrder = i;
+      envolve(m);
       this.raiz.add(m);
       this.camadas.push(m);
       if (i === 0) this.corpo = m;
@@ -215,7 +214,7 @@ export class Capivara {
     this.gravata.visible = !!this.gravata.userData.dela && camisa;
   }
 
-  agir(nome: Ato): void { if (this.orando <= 0 && (!this.ato || nome === 'gira')) this.ato = { nome, t: 0 }; }
+  agir(nome: Ato): void { if (!this.quieta && this.orando <= 0 && (!this.ato || (nome === 'gira' && this.ato.nome !== 'gira'))) this.ato = { nome, t: 0 }; }
   get agindo(): boolean { return this.ato !== null; }
 
   /** Uma camada do pelo (0 = pele). O filhotinho usa a mesma. */
@@ -483,7 +482,7 @@ export class Capivara {
   abrirBoca(q: number): void { this.abrindo = q; }
   /** Parou de andar, caiu na tina: o corpo balança e assenta. */
   freia(q = 1.3): void { this.mov.tranco(q); }
-  pular(): void { if (this.salto < 0) this.salto = 0; }
+  pular(): void { if (this.salto < 0 && !this.quieta) this.salto = 0; }
   acenar(): void { this.aceno = 1.6; }
   negar(): void { this.recusa = 0.8; }
   acariciar(): void { this.carinho = 0.9; }
@@ -509,6 +508,9 @@ export class Capivara {
     // às vezes pisca duas vezes seguidas
     if (this.piscar < -0.13) this.piscar = Math.random() < 0.2 ? 0.12 : 1.6 + Math.random() * 3.2;
 
+    if (this.quieta) { this.ato = null; this.aceno = this.recusa = this.carinho = this.treme = 0; this.olhar.set(0, 0); this.piscar = Math.max(this.piscar, 0.4); }
+    this.mov.quieta = this.quieta;
+
     this.idadeVista += (this.idade - this.idadeVista) * k(2.4);
     this.pesoVisto += (this.peso - this.pesoVisto) * k(2.5);
     this.treme = Math.max(0, this.treme - dt);
@@ -523,7 +525,7 @@ export class Capivara {
     vai('olharX', this.olhar.x, 7); vai('olharY', this.olhar.y, 7);
     vai('andando', Math.min(1, andando), 9); vai('triste', +triste, 3); vai('dorme', +dorme, 3); vai('feliz', +(this.humor === 'feliz'), 3);
     vai('reza', +(this.orando > 0.2), 5); vai('joelho', +this.joelhos, 7); vai('medo', +(this.sente === 'medo'), 9); vai('raiva', +(this.sente === 'raiva'), 8); vai('carinho', +(this.carinho > 0), 7); vai('aceno', +(this.aceno > 0.25), 10); vai('recusa', Math.min(1, this.recusa * 2.5), 16);
-    vai('fala', +(this.falando > 0.15), 6); vai('mastiga', +(this.mastigando > 0.2), 9); vai('pede', this.abrindo, 9); vai('sentada', +(this.assento.y > 0), 12);
+    vai('fala', +(this.falando > 0.15 && !this.quieta), 6); vai('mastiga', +(this.mastigando > 0.2), 9); vai('pede', this.abrindo, 9); vai('sentada', +(this.assento.y > 0), 12);
     f.salto = this.salto;
     f.tam = tam;
     let bocao = 0;

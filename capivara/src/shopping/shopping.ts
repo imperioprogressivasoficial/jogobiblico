@@ -1,5 +1,6 @@
 /** O shopping: ela passeia pelo salão, para na frente de cada loja e entra pela porta. */
 import * as THREE from 'three';
+import { embala } from '../caminho';
 import type { Capivara } from '../capivara';
 import type { Lugar } from '../cenarios';
 import type { Estado } from '../dados';
@@ -66,6 +67,9 @@ export class Shopping {
   private rumo: number | null = null;
   private entra: IdLoja | null = null;
   private passada = 0;
+  private vel = 0;
+  /** Corpos por segundo: quem anda é o salão, então o passo não sai da posição dela. */
+  ritmo = 0;
   private naPorta = false;
   private placas = document.createElement('div');
   private salas: Partial<Record<IdLoja, Sala>> = {};
@@ -102,7 +106,7 @@ export class Shopping {
   private larga(): void {
     if (this.dentro) this.salas[this.dentro]?.fecha();
     this.dentro = this.entra = this.rumo = null;
-    this.passada = 0;
+    this.passada = this.vel = this.ritmo = 0;
     this.naPorta = false;
     this.onde = PRACA;
     document.body.classList.remove('em-sala');
@@ -114,6 +118,8 @@ export class Shopping {
   private vai(i: number): void {
     if (i < 0 || i >= PARADAS.length) return;
     this.onde = i;
+    // mudou de ideia no meio do caminho: freia e volta, sem inverter de uma vez
+    if (this.rumo !== null && Math.sign(this.rumo - this.x) !== Math.sign(xDe(i) - this.x)) this.vel = -this.vel;
     this.rumo = xDe(i);
     this.entra = null;
     this.pinta();
@@ -255,14 +261,16 @@ export class Shopping {
     if (this.rumo !== null) {
       const falta = this.rumo - this.x, d = Math.abs(falta), l = Math.sign(falta);
       r.rotation.y += (l * 1.42 - r.rotation.y) * (1 - Math.exp(-dt * 11));
-      const v = 2.7 * Math.min(1.9, 0.5 + d * 0.8), p = Math.min(d, v * dt);
+      this.vel = embala(this.vel, 3.4 + capi.tamanho, d, dt, this.vel < 0 ? 16 : 7);
+      const p = Math.min(d, this.vel * dt);
       this.poe(this.x + l * p);
-      this.passada = Math.min(1, 0.35 + d * 1.2);
-      if (d - p < 0.012) {
+      this.passada = Math.min(1, Math.abs(this.vel) / 0.5);
+      this.ritmo = Math.abs(this.vel) / r.scale.x / capi.tamanho;
+      if (p >= 0 && d - p < 0.012) {
         this.poe(this.rumo);
         this.rumo = null;
-        this.passada = 0;
-        capi.freia(0.7);
+        this.passada = this.vel = this.ritmo = 0;
+        capi.freia(0.6);
         if (this.entra) { const id = this.entra; void this.porta(id); }
       }
     } else if (!this.naPorta && Math.abs(r.rotation.y) > 0.002) r.rotation.y *= Math.exp(-dt * 9);

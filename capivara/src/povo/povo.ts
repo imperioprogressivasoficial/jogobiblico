@@ -5,6 +5,7 @@ import type { Capivara } from '../capivara';
 import { Obra, solta3D } from '../festas/obra';
 import type { Ato, Pose } from '../movimento';
 import type { Som } from '../som';
+import { nasce, some } from '../surge';
 import { BAIRROS } from '../vila';
 import { Bicho, buscaPovo, pelagemDaRua } from './bicho';
 import { PERDIDAS, POSE, canteiroIgreja, pedido } from './coisas';
@@ -31,6 +32,7 @@ export class Vizinho {
   private no = 0; private espera = 0; private anda = 0; private vez = 0;
   /** Segundos que ainda fica virado para a criança. */ atento = 0;
   conversa = 0;
+  /** Quanto o exercício manda nos braços (0 a 1): entra e sai aos poucos quando ele acena ou faz outra coisa. */ private forte = 1;
   constructor(readonly m: Morador, h: Hora) {
     this.turno = m[h];
     const usa = this.turno.faz in POSES || this.turno.faz === 'mostra' || this.turno.faz === 'passeia' || m.sempre;
@@ -61,7 +63,7 @@ export class Vizinho {
     if (faz === 'rega') { const w = THREE.MathUtils.smoothstep(Math.sin(t * 0.9), -0.2, 0.35) * livre; p.gira('peito', 0.16 * w, 0, 0); p.gira('cabeca', 0.14 * w, Math.sin(t * 0.7) * 0.1, 0); this.b.solta = w > 0.6 ? 1 : 0; }
     if (faz === 'le') p.gira('cabeca', 0.22 * livre, Math.sin(t * 0.8) * 0.12 * livre, 0);
     if (faz === 'mostra' && this.pose) p.gira('peito', 0, Math.sin(t * 1.3) * 0.08, Math.sin(t * 1.7) * 0.04);
-    if (faz === 'treina' && !this.b.agindo && livre > 0.5) { const s = Math.abs(Math.sin(t * 3.2)); for (const l of [1, -1] as const) { p.braco(l, 1.7 * s, 0.1, 0, true); p.mao(l, 0.2 * s, 0, true); } p.move('qy', s * 0.06 - 0.03, true); }
+    if (faz === 'treina') { const s = Math.abs(Math.sin(t * 3.2)) * this.forte; for (const l of [1, -1] as const) { p.braco(l, 1.7 * s, 0.1, 0, true); p.mao(l, 0.2 * s, 0, true); } p.move('qy', s * 0.06 - 0.03 * this.forte, true); }
   }
   /** Vira para a criança, acena e fala. */
   atende(seg: number): void {
@@ -76,7 +78,9 @@ export class Vizinho {
     const { b, turno } = this, r = b.raiz; this.t += dt;
     this.atento = Math.max(0, this.atento - dt); this.tchau = Math.max(0, this.tchau - dt);
     this.quer += (+(this.tchau > 0) - this.quer) * (1 - Math.exp(-dt * 9));
+    this.forte += (+(!b.agindo && this.quer < 0.5) - this.forte) * (1 - Math.exp(-dt * 7));
     let ry = turno.onde[2], mexe = 0;
+    const [x0, z0] = [r.position.x, r.position.z];
     if (this.atento > 0) ry = this.olhaPara(capi.x * 0.5 + r.position.x * 0.5, 9);
     else {
       if (turno.faz === 'ora') b.reza = true;
@@ -104,7 +108,7 @@ export class Vizinho {
     this.anda += (mexe - this.anda) * (1 - Math.exp(-dt * 7));
     const g = Math.atan2(Math.sin(ry - r.rotation.y), Math.cos(ry - r.rotation.y)); r.rotation.y += g * (1 - Math.exp(-dt * 5));
     b.olhar.set(this.atento > 0 ? 0 : Math.sin(this.t * 0.37) * 0.5, this.atento > 0 ? 0.55 : 0.05);
-    b.atualizar(dt, Math.max(this.anda, Math.min(1, Math.abs(g) * 1.2) * +(Math.abs(g) > 0.25)), 1.25);
+    b.atualizar(dt, Math.max(this.anda, Math.min(1, Math.abs(g) * 1.2) * THREE.MathUtils.smoothstep(Math.abs(g), 0.15, 0.4)), dt > 0 ? Math.hypot(r.position.x - x0, r.position.z - z0) / dt / this.m.tam : 0);
   }
 }
 
@@ -119,6 +123,7 @@ export class Povo {
   private vezes: Record<string, number> = {};
   private falando = 0;
   private baloes = new Map<string, THREE.Group>();
+  private ligado = new WeakMap<THREE.Object3D, boolean>();
   private busca: { v: Vizinho; itens: { o: THREE.Group; p: THREE.Vector3; t: number }[]; falta: number } | null = null;
   constructor(private m: MesaPovo) {
     this.grupo.name = 'povo';
@@ -147,17 +152,19 @@ export class Povo {
     const rua = this.m.rua(), sim = this.pronto && this.m.ligado() && !!rua && !rua.editando;
     this.grupo.visible = sim;
     if (!sim || !rua) return;
-    this.quadro++; this.falando -= dt;
+    this.quadro += dt * 60; this.falando -= dt;
     // meia largura da rua que cabe na tela, com folga
     const meia = 3.1 + Math.max(0, this.m.cam.aspect - 0.56) * 7, capi = this.m.capi.raiz.position, eu = V.set(capi.x + rua.longe, 0, capi.z);
-    let nasce = true;
+    let livre = true;
     for (let k = 0; k < BAIRROS.length; k++) {
       const perto = Math.abs(BAIRROS[k].x - rua.longe) < meia + 3.2;
       for (const g of this.doBairro(k)) {
         let v = this.vindo.get(g.id);
-        if (!v && perto && nasce) { nasce = false; v = new Vizinho(g, this.h); this.vindo.set(g.id, v); this.grupo.add(v.b.raiz); }
+        if (!v && perto && livre) { livre = false; v = new Vizinho(g, this.h); this.vindo.set(g.id, v); this.grupo.add(v.b.raiz); }
         if (!v) continue;
-        const vis = perto && Math.abs(v.b.raiz.position.x - rua.longe) < meia + 0.4;
+        // só sai de cena quem já passou inteiro da beirada da tela
+        const a = v.b.raiz.position, fundo = Math.hypot(this.m.cam.position.y - 0.8, this.m.cam.position.z - a.z);
+        const vis = perto && Math.abs(a.x - rua.longe - this.m.cam.position.x) < Math.max(meia + 0.4, fundo * Math.tan((this.m.cam.fov * Math.PI) / 360) * this.m.cam.aspect + 0.75);
         v.b.raiz.visible = vis;
         if (vis) v.passo(dt, eu, v.turno.com ? this.vindo.get(v.turno.com) : undefined);
       }
@@ -179,8 +186,8 @@ export class Povo {
       const quer = !this.busca && !andando && v.b.raiz.visible && v.m.bairro === this.vista && !this.m.jaFez(`povo_${v.m.id}`);
       if (quer && !b) { const o = new Obra(); pedido(o, v.m.ajuda.peca); b = o.fecha(); b.children[0].castShadow = false; b.scale.setScalar(0.62); this.grupo.add(b); this.baloes.set(v.m.id, b); }
       if (!b) continue;
-      b.visible = quer;
-      if (quer) { const alto = v.m.raca === 'raposa' || v.m.raca === 'jumento' ? 2.3 : 2.1; b.position.copy(v.b.raiz.position).add(D.set(0.08, alto * v.m.tam + Math.sin(this.quadro * 0.06) * 0.025, 0.05)); b.rotation.x = -0.4; }
+      if (quer !== (this.ligado.get(b) ?? false)) { this.ligado.set(b, quer); if (quer) { b.visible = true; nasce(b); } else some(b, 0.16, () => { b!.visible = false; }); }
+      if (b.visible) { const alto = v.m.raca === 'raposa' || v.m.raca === 'jumento' ? 2.3 : 2.1; b.position.copy(v.b.raiz.position).add(D.set(0.08, alto * v.m.tam + Math.sin(this.quadro * 0.06) * 0.025, 0.05)); b.rotation.x = -0.4; }
     }
   }
   private junta(dt: number): void {

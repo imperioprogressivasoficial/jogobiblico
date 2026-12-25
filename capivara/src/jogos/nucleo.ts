@@ -7,6 +7,7 @@ import type { Estado } from '../dados';
 import { nivel as nivelDe, sobeCom } from '../dados';
 import { paga } from '../dinheiro';
 import { faixaDe } from '../esperto';
+import { epocaDeNatal } from '../festas/temas';
 import { viu } from '../jornada';
 import { I } from '../icones';
 import type { Som } from '../som';
@@ -39,7 +40,7 @@ export interface Partida {
 }
 export interface Dedo { x: number; y: number; apertado: boolean; raio: THREE.Raycaster }
 /** Um joguinho na lista. Para criar outro: um arquivo em `src/jogos`, uma foto em `public/jogos/<id>.webp` e uma linha em `lista.ts`. */
-export interface Jogo { id: string; nome: string; /** Nível em que ele aparece aberto. */ abre: number; /** Altura do rosto na foto (0 a 100), para a capa não cortar. */ foco: number; /** Figura da barrinha: um nome de `fotos`... */ icone: string; /** ...ou um objeto 3D, fotografado com o nome `j_<id>`. */ objeto?(): THREE.Object3D; cria(p: Palco): Partida }
+export interface Jogo { id: string; nome: string; /** Nível em que ele aparece aberto. */ abre: number; /** Só na época do Natal (até o Dia de Reis) ou quando a criança escolhe o tema de Natal. */ natal?: boolean; /** Altura do rosto na foto (0 a 100), para a capa não cortar. */ foco: number; /** Figura da barrinha: um nome de `fotos`... */ icone: string; /** ...ou um objeto 3D, fotografado com o nome `j_<id>`. */ objeto?(): THREE.Object3D; cria(p: Palco): Partida }
 export interface FichaJogo { e: number[][]; r: number[]; n: Nivel; viu: boolean; /** Partidas perfeitas seguidas (ou difíceis demais, em negativo): é o que faz sugerir outra dificuldade. */ s?: number }
 
 const $ = <T extends HTMLElement>(q: string) => document.querySelector<T>(q)!;
@@ -118,7 +119,7 @@ export function joguinhos(m: Mesa, lista: Jogo[]) {
   function abre(): void {
     const j = $('#janela');
     j.className = 'on brincar';
-    j.innerHTML = `<div class="cartao"><button class="redondo fechar" aria-label="Fechar">${I.fechar}</button><h2>Joguinhos</h2><div class="jogos">${lista.map((x) => {
+    j.innerHTML = `<div class="cartao"><button class="redondo fechar" aria-label="Fechar">${I.fechar}</button><h2>Joguinhos</h2><div class="jogos">${lista.filter((x) => !x.natal || epocaDeNatal()).map((x) => {
       const f = ficha(x.id);
       const tem = f.e.flat().reduce((a, b) => a + (b || 0), 0);
       if (!aberto(x)) return `<button data-jogo="${x.id}" class="preso"><img src="${foto(x)}" alt=""><strong>${x.nome}</strong><span><img src="${m.arte('nivel')}" alt="">Nível ${x.abre}</span></button>`;

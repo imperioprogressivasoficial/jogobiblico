@@ -1,5 +1,6 @@
 /** O que todo brinquedo do parquinho tem: chegar andando, subir com um pulinho, brincar e descer. */
 import * as THREE from 'three';
+import { Caminho, embaloDe, Virada } from '../caminho';
 import type { Capivara } from '../capivara';
 import type { Som } from '../som';
 import type { Brinquedo, NomeBrinquedo } from './contrato';
@@ -83,19 +84,15 @@ export abstract class Base implements Brinquedo {
     const r = g.c.raiz;
     const pts = [...meio, [x, z] as [number, number]].map(([a, b]) => this.mundo(a, b));
     const v = 2.5 * (0.45 + 0.55 * g.tam);
-    for (const p of pts) {
-      const de = r.position.clone().setY(0);
-      const d = p.clone().sub(de);
-      const dist = d.length();
-      if (dist < 0.05) continue;
-      const lado = Math.atan2(d.x, d.z);
-      const fim = p === pts[pts.length - 1];
-      await this.m.faz(dist / v, (k, t) => {
-        r.position.lerpVectors(de, p, k);
-        r.rotation.y += curva(lado - r.rotation.y) * 0.2;
-        g.anda = Math.min(1, t * 6) * (fim ? Math.min(1, (1 - k) * (dist / v) * 7) : 1);
-      });
-    }
+    const c = new Caminho(r.position.clone().setY(0), pts, v, embaloDe(r.rotation.y, r.position, pts[0]));
+    const gira = new Virada();
+    let antes = 0;
+    if (c.longo > 0.05) await this.m.faz(c.dura, (_, t) => {
+      const [lado, vel] = c.em(t, r.position);
+      r.rotation.y = gira.passo(r.rotation.y, lado, t - antes, 17);
+      antes = t;
+      g.anda = Math.min(1, vel / 0.5);
+    });
     g.anda = 0;
     const de = r.rotation.y;
     const falta = curva(giro + this.grupo.rotation.y - de);

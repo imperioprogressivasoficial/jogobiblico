@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { CaixaRedonda as RoundedBoxGeometry } from './leve/caixa';
 import { sombreia } from './cenarios';
-import { mola, suave, type Mexe, type Palco } from './mexe';
+import { embalo, suave, type Mexe, type Palco } from './mexe';
+import { nasce, some } from './surge';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const mat = (color: number, roughness = 0.6, extra: THREE.MeshStandardMaterialParameters = {}) => new THREE.MeshStandardMaterial({ color, roughness, ...extra });
@@ -56,7 +57,7 @@ export class Rotina {
     this.m.andando = 0;
     capi.joelhos = true;
     capi.orar(20);
-    await this.m.faz(0.6, (k) => { r.position.y = -0.17 * s * mola(k); });
+    await this.m.faz(0.6, (k) => { r.position.y = -0.17 * s * embalo(k); });
     som.fx('mole1', 0.22, 0.8);
   }
   /** O que a criança pediu enquanto ela ainda se levantava. */
@@ -109,7 +110,7 @@ export class Rotina {
     await this.m.faz(0.3, (k) => { r.position.y = cama.y - Math.sin(k * Math.PI) * 0.07; });
     // deita de costas, com a cabeça no travesseiro
     const [y1, z1] = [0.88 + 0.36 * s, -0.55 - (1 - s) * 0.95];
-    await this.m.faz(1.0, (k) => { const q = suave(k); r.rotation.x = -DEITA * mola(k); r.position.y = THREE.MathUtils.lerp(cama.y, y1, q); r.position.z = THREE.MathUtils.lerp(cama.z, z1, q); });
+    await this.m.faz(1.0, (k) => { const q = suave(k); r.rotation.x = -DEITA * embalo(k); r.position.y = THREE.MathUtils.lerp(cama.y, y1, q); r.position.z = THREE.MathUtils.lerp(cama.z, z1, q); });
     capi.assento.y = 0;
     this.coberta.visible = true;
     this.cobre(0);
@@ -123,7 +124,7 @@ export class Rotina {
     const s = this.p.capi.tamanho;
     const meia = 0.1 + 0.48 * s; // dos pés até o peito
     const pe = this.p.capi.raiz.position.z + 0.2;
-    this.coberta.scale.set(0.84, this.altura * (0.4 + 0.6 * q), 0.05 + meia * q);
+    this.coberta.scale.set(0.84, Math.max(0.001, this.altura * (0.4 + 0.6 * q) * suave(q * 6)), 0.05 + meia * q); // começa rente ao colchão
     this.coberta.position.set(1.65, 0.8, pe - this.coberta.scale.z);
   }
   /** Coberta respirando com ela. */
@@ -141,7 +142,7 @@ export class Rotina {
     this.coberta.visible = false;
     const de = r.position.clone();
     capi.assento.y = 0.01;
-    await this.m.faz(0.75, (k) => { const q = suave(k); r.rotation.x = -DEITA * (1 - mola(k)); r.position.set(1.66, THREE.MathUtils.lerp(de.y, 0.88, q), THREE.MathUtils.lerp(de.z, 0.1, q)); });
+    await this.m.faz(0.75, (k) => { const q = suave(k); r.rotation.x = -DEITA * (1 - embalo(k)); r.position.set(1.66, THREE.MathUtils.lerp(de.y, 0.88, q), THREE.MathUtils.lerp(de.z, 0.1, q)); });
     capi.agir('espreguica');
     await this.m.faz(1.5);
     capi.assento.y = 0;
@@ -176,7 +177,7 @@ export class Rotina {
     this.limpeza = 0;
     this.espera = 0;
     this.escova.visible = true;
-    capi.raiz.parent!.add(this.escova);
+    capi.raiz.parent!.add(nasce(this.escova));
     this.escova.position.copy(this.boca()).add(V(0.42, -0.3, 0.3));
     document.body.classList.add('escovando');
     this.conta();
@@ -185,7 +186,7 @@ export class Rotina {
     // enxágua, mostra os dentes brilhando e volta para a tina
     this.escovando = false;
     document.body.classList.remove('escovando');
-    this.escova.removeFromParent();
+    some(this.escova);
     som.agua();
     const b = this.boca();
     for (let i = 0; i < 16; i++) this.p.solta('agua', b.clone().add(V((Math.random() - 0.5) * 0.3, 0, 0.1)), 0.022, V((Math.random() - 0.5) * 0.9, 0.5 + Math.random() * 0.6, 0.6), 0.7, 4);
@@ -237,7 +238,7 @@ export class Rotina {
       e.position.copy(cab.worldToLocal(b.clone().add(V((Math.random() - 0.5) * 0.36, (Math.random() - 0.6) * 0.17, 0.05 + Math.random() * 0.05))));
       e.userData.r = 0.026 + Math.random() * 0.032;
       e.scale.setScalar(e.userData.r as number);
-      cab.add(e);
+      cab.add(nasce(e, 0.14));
       this.espumas.push(e);
       if (Math.random() < 0.35) { this.p.solta('bolha', b.clone().add(V((Math.random() - 0.5) * 0.3, 0.05, 0.2)), 0.045, V((Math.random() - 0.5) * 0.3, 0.4, 0.1), 1.5, -0.08); som.bolha(); }
     }

@@ -134,7 +134,7 @@ export class Quadro implements Partida {
   private readonly torcida: Ator[] = [];
   private readonly pedra = pedra();
   private naMao = true;
-  private voo: { t: number; dur: number; de: THREE.Vector3; para: THREE.Vector3; alt: number; fim(): void } | null = null;
+  private voo: { t: number; dur: number; de: THREE.Vector3; para: THREE.Vector3; mao: boolean; alt: number; fim(): void } | null = null;
   private readonly luz: THREE.Mesh;
   private readonly luz2: THREE.Mesh;
   private readonly mira: THREE.Mesh;
@@ -144,6 +144,8 @@ export class Quadro implements Partida {
   private pe: 0 | 1 | -1 = 0;
   private ergue = 0;
   private bambo = 0;
+  /** Compasso do bambear: vai somando, porque a rapidez muda. */
+  private vaivem = 0;
   private lanca = 0;
   private abaixa = 0;
   private guardado = false;
@@ -187,7 +189,7 @@ export class Quadro implements Partida {
     this.ela.pose = (q) => {
       const e = this.ergue * (this.ela.noAr ? 0 : 1);
       const l = this.pe || 1;
-      const treme = Math.sin(this.t * (3 + this.bambo * 6)) * (0.03 + this.bambo * 0.13) * e;
+      const treme = Math.sin(this.vaivem) * (0.03 + this.bambo * 0.13) * e;
       if (e > 0.01) {
         q.move(l > 0 ? 'passoEy' : 'passoDy', 0.34 * e); q.move(l > 0 ? 'passoEz' : 'passoDz', 0.14 * e);
         q.gira(l > 0 ? 'peE' : 'peD', 0.5 * e, 0, 0);
@@ -343,16 +345,17 @@ export class Quadro implements Partida {
       this.deslizes++;
       p.m.som.toing();
       p.fala('quase');
-      this.voa(this.ela.p.clone().add(v3(0.25, 0.1, -0.2)), 0.75, 1.1, () => { this.naMao = true; this.estado = 'mira'; this.t = 0; });
+      this.voa(null, 0.75, 1.1, () => { this.naMao = true; this.estado = 'mira'; this.t = 0; });
     });
   }
-  private voa(para: THREE.Vector3, dur: number, alt: number, fim: () => void): void { this.voo = { t: 0, dur, de: this.pedra.position.clone(), para, alt, fim }; }
+  private voa(para: THREE.Vector3 | null, dur: number, alt: number, fim: () => void): void { this.voo = { t: 0, dur, de: this.pedra.position.clone(), para: para ?? v3(), mao: !para, alt, fim }; }
 
   passo(dt: number): number {
     if (this.linha < this.linhas.length) document.body.classList.remove('no-ceu');
     const { p, ela, pedra: o } = this;
     const { m, nivel } = p;
     this.t += dt;
+    this.vaivem += dt * (3 + this.bambo * 6);
     const anda = ela.passo(dt);
     this.torcida.forEach((a) => a.passo(dt));
     this.ergue += ((this.pe && !ela.pulando ? 1 : 0) - this.ergue) * puxa(dt, 13);
@@ -362,9 +365,10 @@ export class Quadro implements Partida {
       const v = this.voo;
       v.t += dt;
       const q = Math.min(1, v.t / v.dur);
+      if (v.mao) { ela.c.raiz.updateMatrixWorld(true); ela.c.pontoMao(-1, v.para).y += 0.05; } // a mão mexe: a pedrinha chega onde ela está agora
       o.position.lerpVectors(v.de, v.para, q);
       o.position.y += 4 * q * (1 - q) * v.alt;
-      o.rotation.x += dt * 9; o.rotation.z += dt * 5;
+      o.rotation.x = q * Math.max(1, Math.round(v.dur * 1.5)) * Math.PI * 2; o.rotation.z = Math.sin(q * Math.PI) * 0.7;
       if (q >= 1) { this.voo = null; o.rotation.set(0, o.rotation.y, 0); v.fim(); }
     } else if (this.naMao || this.guardado) {
       ela.c.raiz.updateMatrixWorld(true);
@@ -377,7 +381,7 @@ export class Quadro implements Partida {
     } else this.lanca += -this.lanca * puxa(dt, 9);
     if (this.estado === 'pega') {
       this.abaixa = suave(0, 0.28, this.t) * (1 - suave(0.5, 0.8, this.t));
-      if (this.t - dt < 0.3 && this.t >= 0.3) { this.guardado = true; this.voa(ela.c.pontoMao(-1, v3()), 0.24, 0.3, () => { /* na mão */ }); p.m.som.sino(880); p.ganha(5, this.pedra.position.clone()); p.fala('j_peguei'); }
+      if (this.t - dt < 0.3 && this.t >= 0.3) { this.guardado = true; this.voa(null, 0.24, 0.3, () => { /* na mão */ }); p.m.som.sino(880); p.ganha(5, this.pedra.position.clone()); p.fala('j_peguei'); }
       if (this.t > 0.85) { this.estado = 'pula'; this.parada = 0; }
     } else this.abaixa += -this.abaixa * puxa(dt, 9);
     if (this.estado === 'anda' && !ela.andando) {
@@ -420,8 +424,10 @@ export class Quadro implements Partida {
     }
     [this.luz, this.luz2].forEach((o, i) => {
       const k = o.material as THREE.MeshBasicMaterial;
-      k.opacity += ((a[i] ? pulsa : 0) - k.opacity) * puxa(dt, a[i] ? 9 : 16);
-      if (a[i]) { o.position.x = a[i].x; o.position.z = a[i].z; o.scale.set(a[i].w, 1 / a[i].w, 1); }
+      // a luz apaga numa casa antes de acender na outra
+      const fica = a[i] && Math.hypot(o.position.x - a[i].x, o.position.z - a[i].z) < 0.05;
+      k.opacity += ((fica ? pulsa : 0) - k.opacity) * puxa(dt, fica ? 9 : 22);
+      if (a[i] && (fica || k.opacity < 0.04)) { o.position.x = a[i].x; o.position.z = a[i].z; o.scale.set(a[i].w, 1 / a[i].w, 1); }
     });
     // a mira passeia da casa 1 até o céu
     const k = this.mira.material as THREE.MeshBasicMaterial;
