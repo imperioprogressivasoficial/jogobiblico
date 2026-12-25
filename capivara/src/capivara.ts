@@ -215,7 +215,7 @@ export class Capivara {
     this.gravata.visible = !!this.gravata.userData.dela && camisa;
   }
 
-  agir(nome: Ato): void { if (this.orando <= 0 && (!this.ato || nome === 'gira')) this.ato = { nome, t: 0 }; }
+  agir(nome: Ato): void { if (this.orando <= 0 && (!this.ato || (nome === 'gira' && this.ato.nome !== 'gira'))) this.ato = { nome, t: 0 }; }
   get agindo(): boolean { return this.ato !== null; }
 
   /** Uma camada do pelo (0 = pele). O filhotinho usa a mesma. */

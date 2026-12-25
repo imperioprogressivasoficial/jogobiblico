@@ -104,6 +104,8 @@ export class Noel {
   private filas: { corpo: THREE.Object3D; frente: THREE.Object3D[]; atras: THREE.Object3D[]; x: number }[] = [];
   private braco: THREE.Object3D;
   private t = 0;
+  /** Compasso do aceno. */
+  private acena = 0;
   private dur = 8;
   private contente = 0;
   private trilho: Trilho = { modo: 'fora', alto: 0.5, sobe: 0.1 };
@@ -161,6 +163,7 @@ export class Noel {
   poe(k: number, dt: number, cam: THREE.PerspectiveCamera, solta = true): void {
     this.t += dt;
     this.contente = Math.max(0, this.contente - dt);
+    this.acena += dt * (this.contente > 0 ? 9 : 6);
     const { g, t } = this;
     g.visible = true;
     const T = this.trilho;
@@ -195,6 +198,6 @@ export class Noel {
       corpo.rotation.z = Math.cos(f + 1.2) * 0.06;
     });
     const viva = this.contente > 0 ? 1 : 0;
-    this.braco.rotation.z = Math.sin(t * (6 + viva * 3)) * (0.3 + viva * 0.14) - 0.05;
+    this.braco.rotation.z = Math.sin(this.acena) * (0.3 + viva * 0.14) - 0.05;
   }
 }

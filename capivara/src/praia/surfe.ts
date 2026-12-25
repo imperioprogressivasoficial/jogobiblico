@@ -53,6 +53,8 @@ export class Surfe extends Jogo {
   private onda = { z: -24, alto: 0, bico: 0 };
   private espera = 0;
   private remada = 0;
+  /** Compasso das mãos que se equilibram: vai somando, senão a rapidez que muda faz a mão tremer. */
+  private ginga = 0;
   private braca = 0;
   /** De lado: onde o dedo pediu, onde ela está e o quanto pende (1 = cai). */
   private alvo = 0;
@@ -403,12 +405,13 @@ export class Surfe extends Jogo {
     }
     r.position.copy(P);
     // braços: remando, abertos para se equilibrar, ou para o alto na água
+    this.ginga += dt * (2.1 + Math.abs(pende) * 7);
     this.braca += dt * (fase === 'escolhe' ? 1.6 : 3.4 + this.remada * 5.5);
     const festa = fase === 'fim' && this.t > 0.25;
     for (const i of [0, 1] as const) {
       const l = i ? -1 : 1, a = this.braca + i * Math.PI, o = capi.osso(4 + i).position, bal = pende * l;
       P.set(o.x + l * 0.16, o.y + 0.36 * Math.cos(a), o.z + 0.2 + 0.3 * Math.sin(a));
-      Q.set(o.x + l * 0.56, o.y + 0.02 + bal * 0.42 + Math.sin(t * (2.1 + Math.abs(pende) * 7) + i * 2) * (0.03 + 0.1 * Math.abs(pende)), o.z + 0.12);
+      Q.set(o.x + l * 0.56, o.y + 0.02 + bal * 0.42 + Math.sin(this.ginga + i * 2) * (0.03 + 0.1 * Math.abs(pende)), o.z + 0.12);
       q.pega[i].lerpVectors(P, Q, em);
       q.segura[i] += ((festa ? 0 : 1) - q.segura[i]) * (1 - Math.exp(-dt * 8));
       q.ergue[i].passo(caiu ? boia * (0.75 + 0.25 * Math.sin(t * 5 + i * 3)) : fase === 'surfa' && this.riso > 0.3 ? 0.25 : 0, dt);

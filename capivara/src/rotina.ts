@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { CaixaRedonda as RoundedBoxGeometry } from './leve/caixa';
 import { sombreia } from './cenarios';
 import { mola, suave, type Mexe, type Palco } from './mexe';
+import { nasce, some } from './surge';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const mat = (color: number, roughness = 0.6, extra: THREE.MeshStandardMaterialParameters = {}) => new THREE.MeshStandardMaterial({ color, roughness, ...extra });
@@ -176,7 +177,7 @@ export class Rotina {
     this.limpeza = 0;
     this.espera = 0;
     this.escova.visible = true;
-    capi.raiz.parent!.add(this.escova);
+    capi.raiz.parent!.add(nasce(this.escova));
     this.escova.position.copy(this.boca()).add(V(0.42, -0.3, 0.3));
     document.body.classList.add('escovando');
     this.conta();
@@ -185,7 +186,7 @@ export class Rotina {
     // enxágua, mostra os dentes brilhando e volta para a tina
     this.escovando = false;
     document.body.classList.remove('escovando');
-    this.escova.removeFromParent();
+    some(this.escova);
     som.agua();
     const b = this.boca();
     for (let i = 0; i < 16; i++) this.p.solta('agua', b.clone().add(V((Math.random() - 0.5) * 0.3, 0, 0.1)), 0.022, V((Math.random() - 0.5) * 0.9, 0.5 + Math.random() * 0.6, 0.6), 0.7, 4);
@@ -237,7 +238,7 @@ export class Rotina {
       e.position.copy(cab.worldToLocal(b.clone().add(V((Math.random() - 0.5) * 0.36, (Math.random() - 0.6) * 0.17, 0.05 + Math.random() * 0.05))));
       e.userData.r = 0.026 + Math.random() * 0.032;
       e.scale.setScalar(e.userData.r as number);
-      cab.add(e);
+      cab.add(nasce(e, 0.14));
       this.espumas.push(e);
       if (Math.random() < 0.35) { this.p.solta('bolha', b.clone().add(V((Math.random() - 0.5) * 0.3, 0.05, 0.2)), 0.045, V((Math.random() - 0.5) * 0.3, 0.4, 0.1), 1.5, -0.08); som.bolha(); }
     }

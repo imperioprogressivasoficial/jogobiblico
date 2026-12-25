@@ -47,6 +47,11 @@ export class Mexe {
   readonly lago = new Laguinho();
   private coisas = new Map<Lugar, Coisa[]>();
   private passos: Passo[] = [];
+  /** Quando acabou a última fase: a seguinte começa dali, sem o corpo parar um quadro entre as duas. */
+  private tempo = 0;
+  private acabou = -1;
+  /** O quadro em que ela acabou já passou: o que começa agora veio de um toque, e começa do zero. */
+  private virou = false;
   private vez = 0;
   /** O que foi solto no cômodo no meio de uma brincadeira: some se ela trocar de lugar. */
   private soltos: THREE.Object3D[] = [];
@@ -177,7 +182,10 @@ export class Mexe {
     this.fogo.forEach((f) => { f.visible = false; });
   }
   passo(dt: number): void {
+    this.tempo += dt;
+    if (this.virou) { this.virou = false; this.acabou = -1; }
     for (const s of this.passos.slice()) {
+      if (s.t + dt >= s.dur) { this.acabou = this.tempo - (s.t + dt - s.dur); queueMicrotask(() => { this.virou = true; }); }
       s.t = Math.min(s.dur, s.t + dt);
       s.f(s.t / s.dur, s.t);
       if (s.t >= s.dur) { const i = this.passos.indexOf(s); if (i >= 0) { this.passos.splice(i, 1); s.fim(); } }
@@ -196,7 +204,8 @@ export class Mexe {
   /** Faz algo por um tempo, de 0 a 1. Se trocar de cômodo, a sequência que esperava não continua. */
   faz(dur: number, f: (k: number, t: number) => void = () => 0): Promise<void> {
     const vez = this.vez;
-    return new Promise((ok) => this.passos.push({ t: 0, dur, f, fim: () => { if (vez === this.vez) ok(); } }));
+    const sobra = this.acabou < 0 || this.tempo - this.acabou > 0.16 ? 0 : this.tempo - this.acabou;
+    return new Promise((ok) => this.passos.push({ t: Math.min(sobra, dur * 0.5), dur, f, fim: () => { if (vez === this.vez) ok(); } }));
   }
   private async sozinho(o: THREE.Object3D, f: () => Promise<unknown>): Promise<void> {
     if (o.userData.mexendo) return;
@@ -506,7 +515,7 @@ export class Mexe {
     som.cala(); // corta o "devagar, assim dói", senão o "tô tontinha" se perde na fila
     void this.p.fala('tonta');
     let T = 0;
-    await this.faz(1.7, (k, t) => { T = t; const q = Math.sin(k * Math.PI); r.rotation.z = Math.sin(t * 4.4) * 0.17 * q; r.rotation.y = Math.sin(t * 3.1) * 0.4 * q; r.position.x = Math.sin(t * 4.4) * 0.12 * q; roda(t, mola(k * 4)); });
+    await this.faz(1.7, (k, t) => { T = t; const q = Math.sin(k * Math.PI); r.rotation.z = Math.sin(t * 4.4) * 0.17 * q; r.rotation.y = Math.sin(t * 3.1) * 0.4 * q; r.position.x = Math.sin(t * 4.4) * 0.12 * q; roda(t, mola(t / 0.35)); });
     // cai de ladinho, macio, com um quique e uma poeirinha
     const s = capi.tamanho;
     const TOMBO = 1.38;

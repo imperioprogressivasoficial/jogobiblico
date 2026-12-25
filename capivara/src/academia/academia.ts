@@ -1,5 +1,6 @@
 /** A academia da praça: correr, pedalar e levantar o pesinho. Ninguém perde; quem toca no ritmo vai mais rápido. */
 import * as THREE from 'three';
+import { Caminho } from '../caminho';
 import { Goles, copo } from '../bebida';
 import type { Capivara } from '../capivara';
 import type { Lugar } from '../cenarios';
@@ -7,6 +8,7 @@ import type { Estado } from '../dados';
 import { I } from '../icones';
 import { curva, type Mundo } from '../parque/base';
 import type { Som } from '../som';
+import { nasce } from '../surge';
 import './academia.css';
 import { energia, treina } from './energia';
 import type { Praca } from './lugar';
@@ -79,11 +81,12 @@ export class Academia {
     this.chegando = 1;
     this.casa();
     r.position.set(x + 2.3, 0.05, z + 0.6);
-    void this.m.faz(1.15, (k) => {
-      r.position.set(x + 2.3 * (1 - k), 0.05, z + 0.6 * (1 - k));
-      r.rotation.y = -1.4 * (1 - THREE.MathUtils.smoothstep(k, 0.72, 1));
-      this.chegando = Math.max(0.0001, 1 - THREE.MathUtils.smoothstep(k, 0.86, 1));
-    }).then(() => { this.chegando = 0; this.m.capi.freia(0.8); });
+    const c = new Caminho(r.position, [new THREE.Vector3(x, 0.05, z)], 2.6);
+    void this.m.faz(c.dura, (k, t) => {
+      const [rumo, vel] = c.em(t, r.position);
+      r.rotation.y = rumo * (1 - THREE.MathUtils.smoothstep(k, 0.72, 1));
+      this.chegando = Math.max(0.0001, Math.min(1, vel / 0.5));
+    }).then(() => { this.chegando = 0; this.m.capi.freia(0.6); });
   }
   private solta(): void {
     this.agora?.larga();
@@ -272,7 +275,7 @@ export class Academia {
     const c = copo('agua');
     const s = capi.tamanho;
     c.position.copy(capi.raiz.position).add(new THREE.Vector3(1.2, 0.6, 0.75).multiplyScalar(s));
-    cena.add(c);
+    cena.add(nasce(c));
     capi.comer();
     som.faz('garrafa');
     this.m.ocupa(true);

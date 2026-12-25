@@ -31,7 +31,7 @@ export function ajudas(m: Mesa) {
   const { e, som, cena } = m;
   let palco: Palco | null = null;
   let abrindo = false;
-  let visita: { h: Historia; c: Capivara; t: number; fase: 'vem' | 'espera' | 'vai'; antes: { p: THREE.Vector3; e: number; g: THREE.Euler; pai: THREE.Object3D | null } } | null = null;
+  let visita: { h: Historia; c: Capivara; t: number; vel: number; fase: 'vem' | 'espera' | 'vai'; antes: { p: THREE.Vector3; e: number; g: THREE.Euler; pai: THREE.Object3D | null } } | null = null;
   let descanso = 24;
   const ui = $('#ui');
   ui.insertAdjacentHTML('beforeend', `<div id="palco"></div><button id="chama" aria-label="Ajudar"><img alt=""><span></span></button><div id="lado"><button class="redondo" id="b-album" aria-label="Amigos ajudados"><img src="${m.arte('dividir')}" alt=""></button></div>`);
@@ -116,7 +116,7 @@ export function ajudas(m: Mesa) {
     const c = await bicho(m, h.quem);
     if (visita || palco || !cabe()) return;
     const r = c.raiz;
-    visita = { h, c, t: 0, fase: 'vem', antes: { p: r.position.clone(), e: r.scale.x, g: r.rotation.clone(), pai: r.parent } };
+    visita = { h, c, t: 0, vel: 0, fase: 'vem', antes: { p: r.position.clone(), e: r.scale.x, g: r.rotation.clone(), pai: r.parent } };
     cena.add(r);
     r.visible = true;
     r.position.set(2.7, 0, 0.55);
@@ -132,7 +132,7 @@ export function ajudas(m: Mesa) {
   function embora(ja = false): void {
     chama.className = '';
     if (!visita) return;
-    if (!ja) { if (visita.fase !== 'vai') { visita.fase = 'vai'; visita.c.acenar(); } return; }
+    if (!ja) { if (visita.fase !== 'vai') { visita.fase = 'vai'; visita.vel = 0; visita.c.acenar(); } return; }
     const { c, antes } = visita;
     visita = null;
     c.raiz.removeFromParent();
@@ -154,13 +154,14 @@ export function ajudas(m: Mesa) {
     visita.t += dt;
     const x = visita.fase === 'vai' ? 2.9 : 0.84;
     const falta = x - r.position.x;
-    const passo = Math.sign(falta) * Math.min(Math.abs(falta), 1.15 * dt);
-    r.position.x += passo;
+    // sai com embalo e freia antes de chegar
+    visita.vel = Math.min(1.25, visita.vel + 4 * dt, Math.sqrt(0.02 + 4 * Math.abs(falta)));
+    r.position.x += Math.sign(falta) * Math.min(Math.abs(falta), visita.vel * dt);
     const andando = Math.abs(falta) > 0.02;
     const giro = andando ? Math.sign(falta) * 1.35 : -0.22;
     r.rotation.y += (giro - r.rotation.y) * (1 - Math.exp(-dt * 8));
     c.olhar.set(andando ? 0 : Math.sin(visita.t * 0.9) * 0.35, 0.1);
-    c.atualizar(dt, andando ? 1 : 0);
+    c.atualizar(dt, andando ? Math.min(1, visita.vel / 0.35) : 0);
     if (visita.fase === 'vem' && !andando) {
       visita.fase = 'espera';
       visita.t = 0;

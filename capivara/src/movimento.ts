@@ -23,6 +23,22 @@ export interface Pose {
 }
 
 const suave = (a: number, b: number, x: number) => { const q = Math.min(1, Math.max(0, (x - a) / (b - a))); return q * q * (3 - 2 * q); };
+const entre = (a: number, b: number, x: number) => Math.min(b, Math.max(a, x));
+/** A marcha de cada velocidade (em corpos por segundo): cadência, parte da passada com o pé no chão e tamanho do passo. O pé recua no chão tanto quanto o corpo avança, por isso não patina. */
+export function marcha(v: number): { cadencia: number; apoio: number; passo: number } {
+  const cadencia = entre(7.5, 18, 6.5 + 3.4 * v) + entre(0, 2, v - 4);
+  const apoio = entre(0.2, 0.6, 0.62 - 0.07 * v);
+  return { cadencia, apoio, passo: Math.min(0.27, (apoio * Math.PI * v) / cadencia) };
+}
+/** Onde está o pé nesta parte da passada (0 a 1): para a frente (-1 a 1) e para cima (0 a 1). No chão recua por igual; no ar volta em arco, já com a velocidade do chão ao pisar. */
+export function pisada(q: number, apoio: number): [number, number] {
+  const ar = 1 - apoio;
+  const u = (((q - 0.25 + ar / 2) % 1) + 1) % 1;
+  if (u >= ar) return [1 - (2 * (u - ar)) / apoio, 0];
+  const h = u / ar;
+  const m = Math.max(-2.4, (-2 * ar) / apoio);
+  return [2 * h * h * (3 - 2 * h) - 1 + m * h * (2 * h - 1) * (h - 1), Math.sin(h * Math.PI)];
+}
 /** Os canais: três giros por junta, mais o quadril, a altura e o amassar e esticar. */
 const JUNTAS = ['corpo', 'peito', 'cabeca', 'orE', 'orD', 'brE', 'brD', 'anE', 'anD', 'peE', 'peD'] as const;
 type Junta = (typeof JUNTAS)[number];
@@ -73,7 +89,11 @@ export class Movimento {
   private antesAto: Fazendo['ato'] = null;
   private subia = 0;
   private t = Math.random() * 20;
+  /** Compasso do respiro: vai somando, para ficar mais lento no sono sem dar um pulo. */
+  private folego = this.t * 2.1;
   private fase = 0;
+  /** Velocidade de verdade, sem o tremido de um quadro para o outro. */
+  private vel = 0;
   private antesZ = 0;
   private antesX = 0;
   private antesY = 0;
@@ -110,9 +130,10 @@ export class Movimento {
 
   passo(f: Fazendo, dt: number, velocidade: number): void {
     this.t += dt * (f.dorme > 0.5 ? 0.6 : 1);
-    const pisada = Math.floor(this.fase / Math.PI);
-    if (f.andando > 0.02) this.fase += dt * Math.min(17, Math.max(7.5, velocidade * 6.2));
-    if (f.andando > 0.3 && Math.floor(this.fase / Math.PI) !== pisada) this.soa('passo');
+    const meia = Math.floor(this.fase / Math.PI);
+    this.vel += (velocidade - this.vel) * (f.andando > 0.1 ? 1 - Math.exp(-dt * 22) : 1);
+    if (f.andando > 0.02) this.fase += dt * marcha(this.vel).cadencia;
+    if (f.andando > 0.3 && Math.floor(this.fase / Math.PI) !== meia) this.soa('passo');
     if (f.aceno > 0.3 !== this.acenava) { this.acenava = !this.acenava; if (this.acenava) this.soa('acena'); }
     this.pose(f, dt);
     const n = Math.max(1, Math.ceil(dt * 120));
@@ -144,7 +165,7 @@ export class Movimento {
     this.ocupa += (+!!f.ato - this.ocupa) * k;
 
     /* parada: respira, troca o peso de um pé para o outro, olha em volta */
-    const resp = Math.sin(t * (f.dorme > 0.5 ? 2.3 : 2.1));
+    const resp = Math.sin((this.folego += dt * (f.dorme > 0.5 ? 1.38 : 2.1)));
     const resp2 = Math.sin(t * 2.1 - 0.7);
     this.ar = resp * (0.045 + 0.05 * f.dorme);
     const peso = Math.tanh(2.2 * Math.sin(t * 0.62)) * acorda * (1 - f.andando) * (1 - f.sentada);
@@ -174,16 +195,21 @@ export class Movimento {
       const w = f.andando;
       const s = Math.sin(this.fase);
       const c = Math.cos(this.fase);
-      r[E.passoEy] += w * Math.max(0, s) * 0.13; r[E.passoEz] += w * -c * 0.15;
-      r[E.passoDy] += w * Math.max(0, -s) * 0.13; r[E.passoDz] += w * c * 0.15;
-      this.gira(r, 'peE', w * (0.35 * Math.max(0, s) - 0.12 * c), 0, 0); this.gira(r, 'peD', w * (0.35 * Math.max(0, -s) + 0.12 * c), 0, 0);
+      const { apoio, passo } = marcha(this.vel);
+      const [ez, ey] = pisada(this.fase / (Math.PI * 2), apoio);
+      const [dz, dy] = pisada(this.fase / (Math.PI * 2) + 0.5, apoio);
+      const pe = suave(0, 0.3, w); // o tamanho do passo já sai da velocidade: aqui só entra e sai
+      // pisa com o calcanhar e sai com a ponta; o giro do quadril e o do pé já contam no passo
+      r[E.passoEy] += pe * (ey * 0.13 + Math.max(0, -ez) * 0.024); r[E.passoEz] += pe * ez * (passo - 0.024) + w * c * 0.03;
+      r[E.passoDy] += pe * (dy * 0.13 + Math.max(0, -dz) * 0.024); r[E.passoDz] += pe * dz * (passo - 0.024) - w * c * 0.03;
+      this.gira(r, 'peE', w * (0.35 * ey - 0.12 * ez), 0, 0); this.gira(r, 'peD', w * (0.35 * dy - 0.12 * dz), 0, 0);
       r[E.qx] -= w * s * 0.05;
       r[E.qy] += w * (Math.abs(s) * 0.06 - 0.025);
       r[E.estica] += w * (Math.abs(s) - 0.6) * 0.045;
-      this.gira(r, 'corpo', 0, w * -c * 0.1, w * s * 0.03);
-      this.gira(r, 'peito', 0, w * c * 0.2, w * s * 0.1);
+      this.gira(r, 'corpo', 0, w * c * 0.1, w * s * 0.03);
+      this.gira(r, 'peito', 0, w * -c * 0.2, w * s * 0.1);
       this.gira(a, 'peito', 0.1 * w, 0, 0);
-      this.gira(r, 'cabeca', w * Math.abs(c) * 0.05, w * -c * 0.1, w * -s * 0.11);
+      this.gira(r, 'cabeca', w * Math.abs(c) * 0.05, w * c * 0.1, w * -s * 0.11);
       this.braco(r, 1, w * 0.08 * Math.abs(c), w * c * 0.62); this.braco(r, -1, w * 0.08 * Math.abs(c), w * -c * 0.62);
       for (const l of [1, -1] as const) { this.braco(a, l, 0.12 * w, 0.1 * w); this.mao(a, l, 0.1 * w, 0.45 * w + 0.25 * w * c * l); }
     }
@@ -201,7 +227,8 @@ export class Movimento {
       const w = f.fala * (1 - f.reza) * (1 - f.sentada);
       let g1 = suave(0.1, 0.9, Math.sin(t * 2.7)) * w;
       let g2 = suave(0.1, 0.9, Math.sin(t * 2.7 + 2.6)) * w;
-      this.gira(a, 'cabeca', Math.sin(t * 6.1) * 0.055 * f.fala, Math.sin(t * 1.9) * 0.08 * w, Math.sin(t * 2.7 + 0.5) * 0.09 * w);
+      const cab = 1 - 0.7 * this.ocupa; // no meio de um gesto a cabeça fala mais quieta, senão encosta nas mãos
+      this.gira(a, 'cabeca', Math.sin(t * 6.1) * 0.055 * f.fala * cab, Math.sin(t * 1.9) * 0.08 * w * cab, Math.sin(t * 2.7 + 0.5) * 0.09 * w * cab);
       this.gira(a, 'peito', 0.03 * f.fala, (g1 - g2) * 0.1, (g2 - g1) * 0.05);
       g1 *= 1 - Math.max(this.ocupa, f.aceno); g2 *= 1 - Math.max(this.ocupa, f.aceno);
       this.braco(a, 1, 0.5 * g1, 0.55 * g1, 0.15 * g1); this.mao(a, 1, 0.55 * g1, 0.3 * g1);

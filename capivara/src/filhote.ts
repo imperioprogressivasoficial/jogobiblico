@@ -41,6 +41,10 @@ export class Filhote {
   private v = new Float32Array(N);
   private alvo = new Float32Array(N);
   private t = Math.random() * 9;
+  /** Compasso e força do rabinho e o do respiro: vão somando, para mudar de rapidez sem dar um pulo. */
+  private rabo = 0;
+  private abana = 0;
+  private folego = Math.random() * 9;
   private fase = 0;
   private piscar = 2;
   private fechado = 0;
@@ -201,7 +205,7 @@ export class Filhote {
     const triste = this.humor === 'saudade' && !feliz;
     const dorme = this.pose === 'deita';
     const senta = this.pose === 'senta' && anda < 0.1;
-    const resp = Math.sin(t * (dorme ? 1.5 : 2.4));
+    const resp = Math.sin((this.folego += dt * (dorme ? 1.5 : 2.4)));
 
     a[ESTICA] = resp * (dorme ? 0.022 : 0.011);
     gira(CABECA, -this.olhar.y * 0.5, this.olhar.x * 0.75, Math.sin(t * 0.7) * 0.05);
@@ -251,7 +255,9 @@ export class Filhote {
       else { const p = 0.62 * anda; b[FE].rotation.x += s * p; b[TD].rotation.x += s * p; b[FD].rotation.x -= s * p; b[TE].rotation.x -= s * p; sobe = Math.abs(Math.cos(this.fase)) * 0.028 * anda; b[CORPO].rotation.z += Math.sin(this.fase) * 0.035 * anda; b[CABECA].rotation.x += Math.sin(this.fase * 2) * 0.05 * anda; for (const [o, l] of [[ORE, 1], [ORD, -1]]) b[o].rotation.z += Math.abs(Math.cos(this.fase)) * 0.16 * l * anda * (this.especie === 'cachorrinho' ? 1 : 0.3); }
     }
     const abana = this.j.abana * (dorme ? 0 : feliz ? 1 : triste ? 0.12 : 0.45 + anda * 0.3);
-    b[RABO].rotation.y += Math.sin(t * (this.especie === 'gatinho' ? 3.2 : feliz ? 17 : 9)) * 0.62 * abana;
+    this.rabo += dt * (this.especie === 'gatinho' ? 3.2 : feliz ? 17 : 9);
+    this.abana += (abana - this.abana) * (1 - Math.exp(-dt * 7));
+    b[RABO].rotation.y += Math.sin(this.rabo) * 0.62 * this.abana;
     if (this.especie === 'gatinho') b[RABO].rotation.z += Math.sin(t * 1.7) * 0.2;
     if (this.graca?.nome === 'sacode') { const w = Math.sin((this.graca.t / DURA.sacode) * Math.PI); const q = Math.sin(t * 42) * w; b[CORPO].rotation.z += q * 0.16; b[CABECA].rotation.z -= q * 0.3; b[ORE].rotation.z += q * 0.4; b[ORD].rotation.z += q * 0.4; }
     if (this.comendo > 0) b[CABECA].rotation.x += Math.abs(Math.sin(t * 9)) * 0.12;

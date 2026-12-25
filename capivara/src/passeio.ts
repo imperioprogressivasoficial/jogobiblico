@@ -4,6 +4,7 @@ import { escola } from './escola/escola';
 import { relogio } from './escola/perguntas';
 import { NOME_MATERIA, type Materia } from './esperto';
 import * as THREE from 'three';
+import { embala, redondo } from './caminho';
 import type { Capivara } from './capivara';
 import type { Lugar } from './cenarios';
 import { AMIGOS, COMIDAS, HISTORIAS, VEICULOS, nivel, type Estado } from './dados';
@@ -33,8 +34,13 @@ const RELOGIO = `data:image/svg+xml,${encodeURIComponent(relogio(3, 0, 84).repla
 export function passeio(m: Mesa) {
   const { e, som, capi } = m;
   let carro: Veiculo | null = null;
-  let rota: { pts: THREE.Vector3[]; destino?: Predio; /** Bairro para onde está indo. */ viagem?: number } | null = null;
+  let rota: { pts: THREE.Vector3[]; destino?: Predio; /** Bairro para onde está indo. */ viagem?: number; vel: number; /** O que ainda falta andar. */ falta: number } | null = null;
+  const caminho = (l: THREE.Vector3[]) => {
+    const de = capi.raiz.position.clone().setX(capi.raiz.position.x + longe), pts = redondo(de, l);
+    return { pts, vel: 0, falta: pts.reduce((q, p, i) => q + p.distanceTo(i ? pts[i - 1] : de), 0) };
+  };
   let editando = false;
+  let ritmo = 0;
   som.veiculo = () => e.veiculo;
 
   /** Moedas da atividade: cheias na primeira vez do dia, só experiência depois. */
@@ -96,7 +102,7 @@ export function passeio(m: Mesa) {
     if (m.protege(() => viaja(k, depois))) return;
     som.toque();
     const [a, b] = [BAIRROS[bairro].x, BAIRROS[k].x];
-    rota = { viagem: k, destino: depois, pts: [new THREE.Vector3(a, 0, 2.5), new THREE.Vector3(b, 0, 2.5), new THREE.Vector3(b, 0, PARADA.z)] };
+    rota = { viagem: k, destino: depois, ...caminho([new THREE.Vector3(a, 0, 2.5), new THREE.Vector3(b, 0, 2.5), new THREE.Vector3(b, 0, PARADA.z)]) };
     som.motor();
     if (e.veiculo) som.roda(true);
     $('#placas').className = '';
@@ -132,36 +138,41 @@ export function passeio(m: Mesa) {
     som.toque();
     const [x, z] = PREDIOS[p], b = BAIRROS[bairro].x, dx = x - b;
     const rua = z + 2.3;
-    rota = { destino: p, pts: [new THREE.Vector3(b, 0, rua), new THREE.Vector3(b + dx * 0.86, 0, rua), new THREE.Vector3(b + dx * 0.97, 0, z + 1.25)] };
+    rota = { destino: p, ...caminho([new THREE.Vector3(b, 0, rua), new THREE.Vector3(b + dx * 0.86, 0, rua), new THREE.Vector3(b + dx * 0.97, 0, z + 1.25)]) };
     som.motor();
     if (e.veiculo) { som.roda(true); void m.fala('carro'); }
     $('#placas').className = '';
   }
   /** Anda pela rua até a porta. Devolve quanto as perninhas mexem. */
   function anda(dt: number): number {
+    ritmo = 0;
     if (m.onde() !== 'vila') return 0;
     const r = capi.raiz;
     let mexe = 0;
     if (rota) {
-      const a = rota.pts[0];
-      const d = new THREE.Vector3(a.x - longe - r.position.x, 0, a.z - r.position.z);
-      const falta = d.length();
-      let v = ({ '': 2.6, bicicleta: 3.4, moto: 4.2, carro: 4.2, van: 4, carrao: 5.2, corrida: 5.8 } as Record<string, number>)[e.veiculo] ?? 3;
-      // de um bairro para o outro ela aperta o passo, e chega devagarinho
-      if (rota.viagem !== undefined) v *= Math.min(2, 0.55 + falta * 0.7);
-      if (falta < v * dt + 0.02) {
-        r.position.set(a.x - longe, 0, a.z);
-        rota.pts.shift();
-        if (!rota.pts.length && rota.viagem !== undefined) { parou(rota.viagem, rota.destino); return 0; }
-        if (!rota.pts.length) { const p = rota.destino!; rota = null; som.chega(p); const l = p === 'casa' ? 'cozinha' : p; m.passa(() => m.vai(l), l); return 0; }
-      } else {
-        r.position.addScaledVector(d, (v * dt) / falta);
-        const g = Math.atan2(d.x, d.z);
-        r.rotation.y += Math.atan2(Math.sin(g - r.rotation.y), Math.cos(g - r.rotation.y)) * (1 - Math.exp(-dt * 11));
+      const q = rota;
+      let v = ({ '': 2.2, bicicleta: 3.4, moto: 4.2, carro: 4.2, van: 4, carrao: 5.2, corrida: 5.8 } as Record<string, number>)[e.veiculo] ?? 3;
+      // de um bairro para o outro ela aperta o passo
+      if (q.viagem !== undefined) v *= carro ? 2 : 1.45;
+      q.vel = embala(q.vel, v, q.falta, dt);
+      let anda = q.vel * dt;
+      const p = r.position.clone().setX(r.position.x + longe);
+      const g0 = p.clone();
+      while (q.pts.length) {
+        const d = p.distanceTo(q.pts[0]);
+        if (d > anda) { p.addScaledVector(q.pts[0].clone().sub(p), anda / d); q.falta -= anda; break; }
+        p.copy(q.pts.shift()!); anda -= d; q.falta -= d;
       }
-      if (rota?.viagem !== undefined) { const x = r.position.x; r.position.x = 0; poe(longe + x); }
-      mexe = carro ? 0 : 1;
-      if (carro) for (const o of carro.rodas) o.rotation.x += (v * dt) / carro.raioRoda;
+      const d = p.clone().sub(g0);
+      if (d.lengthSq() > 1e-8) { const g = Math.atan2(d.x, d.z); r.rotation.y += Math.atan2(Math.sin(g - r.rotation.y), Math.cos(g - r.rotation.y)) * (1 - Math.exp(-dt * 11)); }
+      ritmo = carro ? 0 : q.vel / r.scale.x / capi.tamanho;
+      if (q.viagem !== undefined) { r.position.set(0, 0, p.z); poe(p.x); } else r.position.set(p.x - longe, 0, p.z);
+      mexe = carro ? 0 : Math.min(1, q.vel / 0.7);
+      if (carro) for (const o of carro.rodas) o.rotation.x += (q.vel * dt) / carro.raioRoda;
+      if (!q.pts.length) {
+        if (q.viagem !== undefined) { parou(q.viagem, q.destino); return mexe; }
+        rota = null; som.chega(q.destino!); const l = q.destino === 'casa' ? 'cozinha' : q.destino!; m.passa(() => m.vai(l), l); return mexe;
+      }
     }
     if (carro) {
       const balanco = rota ? Math.abs(Math.sin(performance.now() / 70)) * 0.02 : 0;
@@ -351,5 +362,5 @@ export function passeio(m: Mesa) {
   $('#placas .rumo.esq').onclick = () => viaja(bairro - 1);
   $('#placas .rumo.dir').onclick = () => viaja(bairro + 1);
   document.querySelectorAll<HTMLElement>('#placas [data-predio]').forEach((b) => { b.onclick = () => segue(b.dataset.predio as Predio); });
-  return { anda, placas, chega, botoes, segue, ganhou, conta, /** Arrastou a rua para o lado. */ vira: (d: number) => viaja(bairro + d), get longe() { return longe; }, get bairro() { return bairro; }, some(sim: boolean) { if (carro) carro.obj.visible = !sim; }, get editando() { return editando; }, get andando() { return rota !== null; }, amigosDe: AMIGOS };
+  return { anda, placas, chega, botoes, segue, ganhou, conta, /** Arrastou a rua para o lado. */ vira: (d: number) => viaja(bairro + d), get longe() { return longe; }, /** Corpos por segundo: quem anda é a cidade, então o passo não sai da posição dela. */ get ritmo() { return ritmo; }, get bairro() { return bairro; }, some(sim: boolean) { if (carro) carro.obj.visible = !sim; }, get editando() { return editando; }, get andando() { return rota !== null; }, amigosDe: AMIGOS };
 }
