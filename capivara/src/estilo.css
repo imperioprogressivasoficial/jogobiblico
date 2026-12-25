@@ -305,4 +305,6 @@ body:has(#janela.on.inicio) footer { visibility: hidden; }
 #bandeja { transition: opacity .3s; } .bebendo :is(#bandeja, #lado) { opacity: 0; pointer-events: none; }
 .bebendo :is(#bandeja, #lado) * { pointer-events: none; }
 #fala { z-index: 4; } .aprendendo #fala { margin-top: 50px; }
+/* dormindo em tela baixa: o balão desce para o cobertor e o rostinho fica livre */
+@media (max-height: 700px) { .dormindo #fala { top: 47%; transform-origin: 50% -20%; } .dormindo #fala::after { bottom: auto; top: -10px; border-width: 3px 0 0 3px; } }
 #b-jogar .capinha { padding: 0 !important; object-fit: cover; }

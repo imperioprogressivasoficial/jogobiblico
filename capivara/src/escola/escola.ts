@@ -19,7 +19,10 @@ export function escola(m: Sala) {
   const { e, som, capi } = m;
   const ajudante = { foto: (id: string) => `<img src="${m.fotos[id]}" alt="" draggable="false">`, nome: seguro(e.nome || 'A capibara') };
 
+  /** Qual aula está valendo: sair e abrir outra matéria depressa não pode trazer a pergunta da anterior. */
+  let qual = 0;
   function aula(tipo: Materia): void {
+    const eu = ++qual;
     /** Erradas esperando a vez de voltar: [pergunta, quantas faltam para ela]. */
     const volta: [Pergunta, number][] = [];
     const comecou = saber(e, tipo).n;
@@ -67,7 +70,7 @@ export function escola(m: Sala) {
           capi.agir(um(['palmas', 'gira', 'comemora'] as const));
           void m.fala(um(['certo1', 'certo2']));
           m.salva();
-          setTimeout(() => { if (j.classList.contains('aula') && m.onde() === 'escola') proxima(); }, 1500);
+          setTimeout(() => { if (eu === qual && j.classList.contains('aula') && m.onde() === 'escola') proxima(); }, 1500);
         };
       });
     };
