@@ -64,6 +64,11 @@ export class Laguinho {
     this.pulo = 0;
     this.respinga(p, this.lado * 1.15);
   }
+  /** Ondinha de quem encosta a boca na água. */
+  gole(p: Pick<Palco, 'som' | 'solta'>, z: number): void {
+    this.u.onda.value.set(0, -z, 0.05);
+    for (let i = 0; i < 4; i++) p.solta('agua', this.grupo.position.clone().add(V((Math.random() - 0.5) * 0.16, 0.05, z)), 0.012 + Math.random() * 0.012, V((Math.random() - 0.5) * 0.7, 0.7 + Math.random() * 0.4, 0.3), 0.5, 5);
+  }
   private respinga(p: Pick<Palco, 'som' | 'solta'>, x: number): void {
     this.u.onda.value.set(x, 0, 0);
     p.som.agua();

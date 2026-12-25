@@ -42,7 +42,9 @@ const RODA: Record<string, [number, number, number]> = { capi: [0, 0, 0.78], ove
 const ESTRADA = 0.46;
 const SOLTA = [784, 880, 988, 1175, 1319, 1568, 1760, 1976];
 
-export interface Set { cena: THREE.Scene; capi: Capivara; amigos: Map<string, Capivara>; quarto: THREE.Object3D; som: Som; sol: THREE.DirectionalLight; ambiente: THREE.HemisphereLight; clarao: HTMLElement }
+export interface Set { cena: THREE.Scene; capi: Capivara; amigos: Map<string, Capivara>; quarto: THREE.Object3D; som: Som; sol: THREE.DirectionalLight; ambiente: THREE.HemisphereLight; clarao: HTMLElement;
+  /** O que a data de hoje acrescenta ao filme, com a batida e o tempo do quadro. */
+  junto?(b: number, dt: number, cam: THREE.PerspectiveCamera): void }
 
 export class Filme {
   readonly cam = new THREE.PerspectiveCamera(FOV, 1, 0.1, 140);
@@ -100,11 +102,13 @@ export class Filme {
       [9.5, () => { som.brilho(); capi.humor = 'feliz'; capi.agir('espreguica'); }],
       [10, () => { capi.falar(3.2); void som.diz('capi_bomdia'); }],
       [10.6, () => { capi.pular(); som.cuic(); }],
-      [12.1, () => { capi.pular(); som.pulo(); }], [13, () => { som.toque(); som.motor(false); }], [13.9, () => som.vento(0.8)],
+      [12.1, () => { capi.pular(); som.pulo(); }], [13, () => { som.faz('pouso'); som.motor(false); som.roda(true, 'corrida'); }], [13.9, () => som.vento(0.8)],
       [17.6, () => { capi.falar(2.4); void som.diz('capi_carro'); }],
       [20.6, () => capi.acenar()],
-      [23.1, () => som.vento(0.7)],
+      [23.1, () => { som.roda(false); som.vento(0.7); }],
       [24.4, () => { som.pulo(); capi.pular(); amigos.forEach((a) => a.pular()); }],
+      // depois da fala, cada amigo dá um oi no pulo
+      ...['ovelha', 'coelho', 'leao', 'jumento'].map((id, i): [number, () => void] => [24.5 + i * 0.45, () => som.amigo(id, 0.6)]), [25.5, () => som.faz('pouso')],
       [25.6, () => { capi.agir('danca'); amigos.forEach((a) => a.agir('danca')); }],
       [30, () => som.brilho()],
       [30.5, () => { capi.falar(1.2); void som.diz('capi_titulo'); som.festa(); }],
@@ -156,6 +160,7 @@ export class Filme {
     this.t = Math.max(this.t, FIM * BATIDA);
     this.feito = this.fila.length;
     this.m.som.cala();
+    this.m.som.roda(false);
     this.m.capi.humor = 'feliz';
     this.quadro(0);
     this.acabou();
@@ -208,7 +213,8 @@ export class Filme {
     poe('alto', alto, alto2); poe('baixo', baixo, baixo2); poe('luz', luz, luz2);
   }
 
-  private quadro(dt: number): void {
+  private quadro(dt: number): void { this.cenaAgora(dt); this.m.junto?.(this.t / BATIDA, dt, this.cam); }
+  private cenaAgora(dt: number): void {
     const { capi, amigos, quarto, clarao } = this.m;
     const b = this.t / BATIDA;
     const u = clima(this.ceu);

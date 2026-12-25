@@ -41,6 +41,8 @@ export class Capivara {
   readonly raiz = new THREE.Group();
   /** Quanto ela sobe ou recua para sentar num veículo. */
   readonly assento = new THREE.Vector3();
+  /** 0 a 1: rindo alto no parquinho (boca aberta e olhinhos fechados). */
+  rindo = 0;
   /** De joelhos, para orar no pé da cama. */
   joelhos = false;
   /** O sentimento que aparece no corpo e no rosto. */
@@ -107,6 +109,7 @@ export class Capivara {
 
   constructor(readonly especie: Especie = 'capi') {
     this.tr = TRACOS[especie];
+    this.mov.quem = especie;
     const [x, y, z] = this.tr.orelha;
     this.pivos = PIVOS.map((p, i) => (i === 2 ? [x, y, z] : i === 3 ? [-x, y, z] : p));
     this.uni.uPelo.value = this.tr.pelo;
@@ -545,7 +548,7 @@ export class Capivara {
     const arco = m.altura / 0.55;
     const mast = this.mastigando > 0 ? Math.abs(Math.sin(t * 11)) : 0;
 
-    const fecha = dorme || fechado || f.reza > 0.4 || this.carinho > 0 || (this.mastigando > 0 && this.mastigando < 1.95) || arco > 0.45 || this.piscar < 0 ? 1 : 0;
+    const fecha = dorme || fechado || f.reza > 0.4 || this.carinho > 0 || (this.mastigando > 0 && this.mastigando < 1.95) || arco > 0.45 || this.rindo > 0.7 || this.piscar < 0 ? 1 : 0;
     this.olhoFechado += (fecha - this.olhoFechado) * k(32);
     const aberto = 1 - this.olhoFechado;
     this.olhos.forEach((o) => {
@@ -568,7 +571,7 @@ export class Capivara {
       s.rotation.z += (gira - s.rotation.z) * k(12);
     });
     const conversa = this.falando > 0 ? 0.18 + 0.5 * Math.abs(Math.sin(t * 9.5) * Math.sin(t * 5.3 + 1)) : 0;
-    const alvo = Math.max(conversa, bocao, this.abrindo, mast * 0.55, arco > 0.1 ? 0.8 : 0, this.carinho > 0 ? 0.3 : 0);
+    const alvo = Math.max(conversa, bocao, this.abrindo, mast * 0.55, arco > 0.1 ? 0.8 : 0, this.rindo * (0.62 + 0.18 * Math.sin(t * 13)), this.carinho > 0 ? 0.3 : 0);
     this.bocaAberta += (alvo - this.bocaAberta) * k(20);
     this.boca.visible = this.bocaAberta > 0.05;
     this.boca.scale.set(0.75 + this.bocaAberta * 0.35, Math.max(0.05, this.bocaAberta), 1);

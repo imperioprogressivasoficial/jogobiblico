@@ -1,0 +1,36 @@
+#bandeja.parque { flex-wrap: wrap; gap: 8px 6px; padding: 6px 8px 14px; }
+#bandeja.parque button { pointer-events: auto; }
+.brinq { flex: 1 1 0; min-width: 0; max-width: 104px; display: grid; justify-items: center; touch-action: manipulation; }
+.brinq img { width: min(100%, 88px); aspect-ratio: 1; padding: 4px; border-radius: 50%; border: var(--traco); background: #fffdf6; box-shadow: 0 4px 0 #0003; pointer-events: none; }
+.brinq span { margin-top: -11px; z-index: 1; padding: 1px 7px; border: var(--traco); border-radius: 8px; background: #ffd98a; font: 400 clamp(12px, 3.9vw, 17px) 'Lilita One'; white-space: nowrap; }
+.brinq:active { transform: scale(.94); }
+/* quem vai brincar com ela */
+.turma { flex: 1 0 100%; display: flex; justify-content: center; gap: 8px; }
+.turma button { width: 52px; height: 52px; border-radius: 50%; border: var(--traco); background: #fff3d6; overflow: hidden; opacity: .82; }
+.turma img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.turma .usa { opacity: 1; background: #ffd23f; box-shadow: 0 0 0 4px #ffd23f, 0 4px 0 5px #0003; }
+/* brincando: um botão grande para o impulso */
+.embalo { flex: 1 0 100%; display: flex; align-items: center; justify-content: center; gap: clamp(10px, 5vw, 24px); }
+.embalo > button { display: grid; justify-items: center; touch-action: none; }
+.embalo img { border-radius: 50%; border: var(--traco); background: #fffdf6; box-shadow: 0 4px 0 #0003; pointer-events: none; }
+.embalo span { z-index: 1; margin-top: -12px; padding: 1px 10px; border: var(--traco); border-radius: 8px; background: #ffd98a; font: 400 16px 'Lilita One'; white-space: nowrap; }
+.lado { width: 78px; } .lado img, .lado i { width: 60px; height: 60px; box-sizing: border-box; padding: 0; } .lado span { font-size: 14px; padding-inline: 7px; }
+.lado i { display: grid; place-content: center; border-radius: 50%; border: var(--traco); background: #fff3d6; box-shadow: 0 4px 0 #0003; font-size: 28px; }
+#b-impulso { position: relative; }
+#b-impulso img { width: 104px; height: 104px; box-sizing: border-box; padding: 6px; transform: scale(calc(1 + var(--h, 0) * .09)); }
+#b-impulso::before { content: ''; position: absolute; left: 50%; top: 52px; width: 104px; height: 104px; margin: -52px; border-radius: 50%; background: #ffe45c; opacity: calc(var(--h, 0) * .95); transform: scale(calc(1 + var(--h, 0) * .24)); }
+#b-impulso img, #b-impulso span { position: relative; } #b-impulso span { font-size: 20px; }
+#b-impulso.foi img { animation: foi .22s ease-out; } @keyframes foi { 40% { transform: scale(.88) } }
+.lado:active { transform: scale(.94); }
+/* as estrelinhas enchem até a festa */
+.estrelinhas { position: fixed; left: 0; right: 0; top: calc(env(safe-area-inset-top) + 110px); pointer-events: none; display: flex; justify-content: center; align-items: center; gap: 1px; }
+.estrelinhas b { min-width: 44px; margin-right: 5px; padding: 1px 9px; border: var(--traco); border-radius: 10px; background: #7a4a2c; color: #fff; font: 400 20px 'Lilita One'; text-align: center; }
+.estrelinhas img { width: clamp(20px, 6.4vw, 27px); height: clamp(20px, 6.4vw, 27px); filter: grayscale(1) brightness(1.35); opacity: .55; transition: filter .2s, opacity .2s; }
+.estrelinhas .tem { filter: none; opacity: 1; animation: ganhou .4s cubic-bezier(.2,1.6,.4,1); } @keyframes ganhou { from { transform: scale(.3) rotate(-40deg) } }
+.estrelinhas.festa img { animation: ganhou .4s cubic-bezier(.2,1.6,.4,1) 2; }
+.no-brinquedo #bandeja > * { animation: none; }
+[data-lugar=parque] #fala { top: calc(env(safe-area-inset-top) + 176px); }
+[data-lugar=parque].no-brinquedo #fala { top: calc(env(safe-area-inset-top) + 208px); }
+@media (max-height: 700px) { #b-impulso img, #b-impulso::before { width: 88px; height: 88px; } #b-impulso::before { top: 44px; margin: -44px; } .lado img, .lado i { width: 54px; height: 54px; } #bandeja.parque { padding-block: 4px 10px; gap: 6px 6px; } .turma button { width: 46px; height: 46px; } .brinq img { width: min(100%, 72px); } }
+@media (max-height: 600px) { #b-impulso img, #b-impulso::before { width: 76px; height: 76px; } #b-impulso::before { top: 38px; margin: -38px; } #b-impulso span { font-size: 18px; } .turma button { width: 44px; height: 44px; } [data-lugar=parque] #fala { top: calc(env(safe-area-inset-top) + 150px); } .estrelinhas { top: calc(env(safe-area-inset-top) + 98px); } [data-lugar=parque].no-brinquedo #fala { top: calc(env(safe-area-inset-top) + 180px); } }
+@media (prefers-reduced-motion: reduce) { .estrelinhas img, #b-impulso.foi img { animation: none !important; } }
