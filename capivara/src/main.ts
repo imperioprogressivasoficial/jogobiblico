@@ -1660,7 +1660,9 @@ document.querySelectorAll<HTMLElement>('nav button').forEach((b) => { b.onclick 
 async function prepara(anda: (q: number) => void, f: Filme, soFim: boolean): Promise<void> {
   const respira = () => new Promise((r) => setTimeout(r));
   const depressa = !!rend.getContext().getExtension('KHR_parallel_shader_compile');
-  const total = LUGARES.length + (soFim ? 1 : Filme.CENAS.length);
+  // o salão do shopping é montado só na primeira visita, atrás da cortina: aqui ele atrasaria todas as entradas
+  const passa = [...LUGARES.filter((x) => x !== 'cozinha' && x !== 'shopping'), 'cozinha' as Lugar];
+  const total = passa.length + (soFim ? 1 : Filme.CENAS.length);
   let feito = 0;
   const desenha = async (c: THREE.Camera) => {
     // só o que está à vista agora, com as luzes de agora
@@ -1681,7 +1683,7 @@ async function prepara(anda: (q: number) => void, f: Filme, soFim: boolean): Pro
   f.guarda(true);
   const amiga = [...turma.values()];
   const mede1 = !opcoes.leve && !/[?&](teste|forca)/.test(location.search);
-  for (const l of [...LUGARES.filter((x) => x !== 'cozinha'), 'cozinha' as Lugar]) {
+  for (const l of passa) {
     vai(l);
     capi.raiz.visible = true;
     amiga.forEach((a) => { a.raiz.visible = comAmigos(l); });
@@ -1803,7 +1805,7 @@ async function inicia(): Promise<void> {
     aviso, pinta, salva: () => gravar(e), sobe, ganha, premio, umaVez, retrata: fotografa, leva: (id) => cortina(() => caixote!.leva(id), 0, 'shopping'),
   });
   caixote = new Brinquedoteca({
-    e, som, capi, cam, fotos, cena, grupo: (l) => cenarios[l].grupo, faz: (d, f) => mexe.faz(d, f), ocupa: (s) => { mexe.ocupado = s; giro.alvo = 0; }, onde: () => lugar, vai, olha: olhaDe, enquadra, bandeja, joguinhos: () => { if (!mexe.ocupado) caixa!.abre(); },
+    e, som, capi, cam, fotos, cena, grupo: (l) => cenarios[l].grupo, faz: (d, f) => mexe.faz(d, f), ocupa: (s) => { mexe.ocupado = s; giro.alvo = 0; }, onde: () => lugar, vai, olha: olhaDe, enquadra, bandeja, joguinhos: () => { if (!mexe.ocupado) caixa!.abre(); }, retrata: fotografa,
     livre: () => !jogo && !lojinha.aberta && !atelie.aberto && !inicio && !filme && !dormindo && !entrando && !mexe.ocupado && !capi.ocupada && !aula.dando && !$('#janela').className && !document.querySelector('#cortina'), festa: () => !!festas?.enfeitada,
     fala: (id) => fala(id), pinta, salva: () => gravar(e), ganha, premio, umaVez, coracoes, solta,
   });

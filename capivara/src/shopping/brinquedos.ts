@@ -341,4 +341,4 @@ export const BRINQUEDOS: Brinquedo[] = [
 ];
 const GIRO: Record<string, number> = { trem: 1, cavalo: -0.35, piano: -0.4, casa: -0.3, blocos: -0.2 };
 export const giroDe = (id: string) => GIRO[id] ?? -0.25;
-export const retratosBrinquedos = (): [string, THREE.Object3D, number][] => BRINQUEDOS.map((b) => [`br_${b.id}`, monta(b.faz), giroDe(b.id)]);
+export const retratosBrinquedos = (l: readonly Brinquedo[] = BRINQUEDOS): [string, THREE.Object3D, number][] => l.map((b) => [`br_${b.id}`, monta(b.faz), giroDe(b.id)]);

@@ -6,7 +6,7 @@ import type { Estado } from '../dados';
 import { I } from '../icones';
 import { Passageiro } from '../parque/pose';
 import type { Som } from '../som';
-import { BRINQUEDOS, estica, linha, naTela, type Brinquedo, type Palco } from './brinquedos';
+import { BRINQUEDOS, estica, linha, naTela, retratosBrinquedos, type Brinquedo, type Palco } from './brinquedos';
 import { bambole, monta, trem } from './pecas';
 
 export interface MesaBrinca {
@@ -21,6 +21,7 @@ export interface MesaBrinca {
   olha(p: THREE.Vector3, a: THREE.Vector3, seg?: number): void; enquadra(seg?: number): void;
   /** A caixa de joguinhos do quarto (memória, quebra-cabeça, siga o som). */
   joguinhos(): void;
+  retrata(l: [string, THREE.Object3D, number][]): void;
   bandeja(): void; fala(id: string): Promise<number>; pinta(): void; salva(): void;
   ganha(m: 'alegria', q: number): void; premio(xp: number, moedas?: number): void; umaVez(motivo: string): boolean; coracoes(n: number): void;
   solta: Palco['solta'];
@@ -54,6 +55,8 @@ export class Brinquedoteca {
   chega(l: Lugar): void {
     this.larga();
     this.aberta = false;
+    const f = retratosBrinquedos(this.daqui(l).filter((b) => !this.m.fotos[`br_${b.id}`]));
+    if (f.length) this.m.retrata(f);
     this.arruma(l);
   }
   /** Da loja para casa: assim que chegar, brinca com este. */

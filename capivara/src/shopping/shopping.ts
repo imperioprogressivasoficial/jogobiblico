@@ -4,7 +4,7 @@ import type { Capivara } from '../capivara';
 import type { Lugar } from '../cenarios';
 import type { Estado } from '../dados';
 import type { Som } from '../som';
-import { retratosBrinquedos } from './brinquedos';
+import { BRINQUEDOS, retratosBrinquedos } from './brinquedos';
 import { beleza, type Penteadeira } from './beleza';
 import { FONTE, PARADAS, PASSO, PRACA, xDe, type IdParada, type Salao } from './lugar';
 import { LojaBrinquedos } from './loja';
@@ -92,8 +92,7 @@ export class Shopping {
   chega(l: Lugar): void {
     this.larga();
     if (l !== 'shopping') { this.pinta(); return; }
-    // as fotos das lojas só na primeira visita, para o jogo abrir depressa
-    if (!this.m.fotos.br_bola) this.m.retrata([...retratosSorvete(), ...retratosBrinquedos()]);
+    this.m.cenario.enche();
     this.m.cenario.salao.visible = true;
     // ela vem andando da porta da rua até a fonte
     this.poe(xDe(PRACA) - 2.6);
@@ -171,6 +170,9 @@ export class Shopping {
       r.position.set(0, 0, 0); r.rotation.set(0, 0, 0);
       document.body.classList.add('em-sala');
       this.m.ocupa(false);
+      // as fotos dos botões só na primeira vez que ela entra na loja
+      if (id === 'sorvete' && !this.m.fotos.s_coco) this.m.retrata(retratosSorvete());
+      if (id === 'brinquedo') { const l = retratosBrinquedos(BRINQUEDOS.filter((b) => !this.m.fotos[`br_${b.id}`])); if (l.length) this.m.retrata(l); }
       s.abre();
       this.entra = null;
       this.pinta();

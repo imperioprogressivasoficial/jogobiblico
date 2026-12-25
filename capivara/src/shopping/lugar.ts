@@ -17,7 +17,7 @@ export const PRACA = 2;
 export const xDe = (i: number): number => (i - PRACA) * PASSO;
 const FUNDO = -2.7;
 
-export interface Salao extends Cenario { salao: THREE.Group; /** As portas, para o toque. */ portas: THREE.Object3D[] }
+export interface Salao extends Cenario { salao: THREE.Group; /** As portas, para o toque. */ portas: THREE.Object3D[]; /** Monta o salão, só na primeira visita: assim o jogo abre depressa. */ enche(): void }
 
 /* ---------- pedaços ---------- */
 /** Vaso alto com uma palmeirinha de folhas largas. */
@@ -249,6 +249,11 @@ export function shopping(): Salao {
   const grupo = new THREE.Group(), salao = new THREE.Group();
   grupo.add(salao);
   const portas: THREE.Object3D[] = [];
+  let anima: ((t: number) => void) | null = null;
+  const enche = () => { if (!anima) anima = montaSalao(salao, portas); };
+  return { grupo, ceu: 0xbfe3ef, salao, portas, enche, anima: (t) => { if (salao.visible && Math.abs(salao.position.x) < PASSO * 1.3) anima?.(t); } };
+}
+function montaSalao(salao: THREE.Group, portas: THREE.Object3D[]): (t: number) => void {
   const nomes = { roupas: 'ROUPAS', beleza: 'BELEZA', sorvete: 'SORVETES', brinquedo: 'BRINQUEDOS' };
   PARADAS.forEach(({ id }, i) => {
     const o = new Obra();
@@ -274,6 +279,5 @@ export function shopping(): Salao {
   piso(salao);
   // lá fora, pelo janelão
   ([['tree_a', 0.34, 1.75, -9.2], ['tree_c', 0.3, -2.4, -9.6], ['bush_a', 0.6, -1.4, -6.6], ['bush_b', 0.6, 0.5, -6.8], ['bush_a', 0.6, 2.0, -6.6]] as [string, number, number, number][]).forEach(([n, s, x, z], i) => salao.add(modelo(`n_${n}`, s, x, 0, z, i * 1.7)));
-  const anima = vivos(salao);
-  return { grupo, ceu: 0xbfe3ef, salao, portas, anima: (t) => { if (salao.visible && Math.abs(salao.position.x) < PASSO * 1.3) anima(t); } };
+  return vivos(salao);
 }
