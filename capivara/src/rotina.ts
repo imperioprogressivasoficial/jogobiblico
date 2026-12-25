@@ -38,6 +38,7 @@ export class Rotina {
     document.body.classList.remove('escovando');
     this.p.capi.raiz.rotation.order = 'XYZ';
     this.p.capi.joelhos = false;
+    this.p.capi.orar(0);
     document.body.classList.remove('orando');
     this.p.capi.abrirBoca(0);
   }
