@@ -14,6 +14,10 @@ export interface Brinquedo {
   /** Aproxima o brinquedo do estado recebido, macio, sem pular. */
   poe(s: number[]): void;
   sai(): Promise<void>;
+  /** O mesmo estado visto do outro celular, onde os lados são trocados. Sem ele, basta inverter o primeiro número. */
+  espelha?(s: number[]): number[];
+  /** Troca quem senta e quem empurra (só no balanço). */
+  troca?(): Promise<void>;
 }
 export interface Parque {
   /** Brinquedo em uso, se houver. */
