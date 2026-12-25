@@ -1,5 +1,6 @@
 /** A jornada: missões de cada dia, estrelas que nunca se perdem e o mapa do que chega em cada nível. */
 import './jornada.css';
+import { querMexer } from './academia/energia';
 import { AMIGOS, FASES, VEICULOS, VERSICULOS, nivel, type Estado } from './dados';
 
 export interface Missao { id: string; nome: string; quantas: number; foto: string; conta: RegExp; desde?: number }
@@ -16,6 +17,7 @@ const MISSOES: Missao[] = [
   { id: 'cantar', nome: 'Cantar na igreja', quantas: 1, foto: 'cantar', conta: /^musica$/, desde: 2 },
   { id: 'aula', nome: 'Aprender na escola', quantas: 1, foto: 'luz', conta: /^(conta|letra)$/ },
   { id: 'parque', nome: 'Ir em 2 brinquedos do parque', quantas: 2, foto: 'q_gangorra', conta: /^parque_/, desde: 2 },
+  { id: 'treino', nome: 'Treinar na academia', quantas: 1, foto: 'a_esteira', conta: /^academia_/, desde: 2 },
   { id: 'ajudar', nome: 'Ajudar um amigo', quantas: 1, foto: 'abraco', conta: /^ajuda_/, desde: 3 },
   { id: 'passear', nome: 'Visitar 3 lugares da cidade', quantas: 3, foto: 'vila', conta: /^foi_(?!cozinha|banho|quarto|quintal|vila)/ },
   { id: 'bonita', nome: 'Me maquiar', quantas: 1, foto: 'm_batom', conta: /^maquiou$/, desde: 4 },
@@ -28,7 +30,7 @@ export function deHoje(e: Estado): Missao[] {
   if (!h.missoes) {
     const pode = MISSOES.filter((m) => nivel(e.xp) >= (m.desde ?? 1));
     let s = [...h.dia].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 100003, 7);
-    h.missoes = [];
+    h.missoes = querMexer(e) ? ['treino'] : []; // quando ela precisa se mexer, a academia é a primeira
     while (h.missoes.length < 3) { s = (s * 7919 + 13) % 100003; const m = pode[s % pode.length]; if (!h.missoes.includes(m.id)) h.missoes.push(m.id); }
   }
   return h.missoes.map((id) => MISSOES.find((m) => m.id === id)!).filter(Boolean);
