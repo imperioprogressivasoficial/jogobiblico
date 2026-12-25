@@ -133,6 +133,8 @@ export class Festas {
     this.nubla(l);
     this.presentes.chega(l);
     this.noel?.para();
+    // feito já na chegada (atrás da tela de carregar), para não engasgar quando ele aparecer
+    if (FORA(l) && this.festa && this.festa !== 'natal' && !this.parado && !this.passante) { this.passante = new Passante(this.festa, (p) => this.m.faisca(p)); this.m.cena.add(this.passante.g); }
     this.passante?.para();
     this.esperaNoel = FORA(l) ? 3 : 9;
     const { cena, sol, cenarios } = this.m;
@@ -269,8 +271,7 @@ export class Festas {
   /** Fora de casa, nas outras festas: a estrela, a pombinha, os passarinhos, o balão ou o aviãozinho. */
   private passaAlguem(dt: number): void {
     const [m, f] = [this.m, this.festa];
-    if (!f || f === 'natal' || this.parado || !FORA(this.lugar)) return;
-    if (!this.passante) { this.passante = new Passante(f, (p) => m.faisca(p)); m.cena.add(this.passante.g); }
+    if (!f || !this.passante || !FORA(this.lugar)) return;
     const livre = !m.ocupado() && !document.querySelector('#janela.on, #cortina');
     if (this.passante.passando) { if (livre) this.passante.passo(dt, m.camera()); else this.passante.para(); return; }
     if (!livre) return;
