@@ -136,7 +136,7 @@ export class Ambiente {
     const fora = FORA(l), { g, fundo } = this;
     g.name = 'clima'; g.add(fundo);
     // os enfeites grandes dão lugar aos da festa, quando tem festa
-    if (o.sozinho) { const q = new Obra(); q.soltos = []; q.poupa = o.leve ? 0.6 : 0.72; const chao = CHAO[mundo]; if (l === 'quintal' && chao !== undefined) q.cor(chao, 1).bola(4.66, 0, -2.85, -8.4, 1.25, 1, 0.8, 0, 0, 0, 40); arruma(miudo(CONJ[mundo]))(q, l); this.enfeites = q.fecha(); g.add(this.enfeites); }
+    if (o.sozinho) { const q = new Obra(); q.soltos = []; q.poupa = o.leve || l === 'vila' ? 0.58 : 0.72; const chao = CHAO[mundo]; if (l === 'quintal' && chao !== undefined) q.cor(chao, 1).bola(4.66, 0, -2.85, -8.4, 1.25, 1, 0.8, 0, 0, 0, 40); arruma(miudo(CONJ[mundo]))(q, l); this.enfeites = q.fecha(); g.add(this.enfeites); }
     if (fora) this.longe(mundo, l);
     if (!o.parado) {
       const v = VOA[mundo], qual = fora ? v.fora : v.casa; if (qual) fundo.add(meu(ar(qual, VAO(l), o.leve, (fora ? 1.6 : 1) * v.tam)));
