@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { azulejo, desenho, janela, listras, modelo, sala, tacos, type Cenario } from './cenarios';
 import { PAREDES, TELHADOS, type Casa } from './dados';
+import { parquinhoMini } from './parque/pecas';
 
 const mat = (color: number | string, roughness = 0.85) => new THREE.MeshStandardMaterial({ color, roughness });
 const CREME = mat(0xfff6e6), MADEIRA = mat(0x9a5c2e), ESCURA = mat(0x6b3f22), VIDRO = mat(0x8fd4f2, 0.25), OURO = mat(0xf2b632, 0.4), PEDRA = mat(0xc9bfb2), PRETO = mat(0x2b2b33, 0.7);
@@ -214,9 +215,9 @@ export function veiculo(id: string): Veiculo {
 }
 
 /* ---------- a rua ---------- */
-export type Predio = 'casa' | 'igreja' | 'escola' | 'mercado';
+export type Predio = 'casa' | 'igreja' | 'escola' | 'mercado' | 'parque';
 /** Onde fica cada prédio [x, z, altura da plaquinha]. */
-export const PREDIOS: Record<Predio, [number, number, number]> = { casa: [-1.72, 0.2, 2.3], mercado: [1.72, 0.2, 2.0], igreja: [-1.72, -4.3, 3.1], escola: [1.72, -4.3, 2.55] };
+export const PREDIOS: Record<Predio, [number, number, number]> = { casa: [-1.72, 0.2, 2.3], mercado: [1.72, 0.2, 2.0], igreja: [-1.72, -4.3, 3.1], escola: [1.72, -4.3, 2.55], parque: [-1.72, 4.55, 1.75] };
 
 export function vila(c: Casa): Cenario & { trocaCasa(c: Casa): void; soCasa(sim: boolean): void } {
   const g = new THREE.Group();
@@ -227,6 +228,7 @@ export function vila(c: Casa): Cenario & { trocaCasa(c: Casa): void; soCasa(sim:
   for (let i = 0; i < 17; i++) if (Math.abs(-9 + i * 1.2) > 0.7) for (const z of [2.5, -2.0]) rua(0.5, 0.06, -9.6 + i * 1.2, z, 0xfff3c8, 0.02);
   const outros: THREE.Group[] = [];
   for (const [p, o] of [['igreja', igrejaFora()], ['escola', escolaFora()], ['mercado', mercadoFora()]] as [Predio, THREE.Group][]) { const [x, z] = PREDIOS[p]; o.position.set(x, 0, z); o.rotation.y = -x * 0.09; g.add(o); outros.push(o); }
+  const pq = parquinhoMini(); pq.position.set(PREDIOS.parque[0], 0, PREDIOS.parque[1]); g.add(pq); outros.push(pq);
   let minha: THREE.Group | null = null;
   const trocaCasa = (nova: Casa) => {
     if (minha) { g.remove(minha); minha.traverse((o) => { if (o instanceof THREE.Mesh) o.geometry.dispose(); }); }
@@ -236,8 +238,8 @@ export function vila(c: Casa): Cenario & { trocaCasa(c: Casa): void; soCasa(sim:
     g.add(minha);
   };
   trocaCasa(c);
-  ([['tree_a', 0.36, -3.9, -1], ['tree_b', 0.36, 3.9, -0.8], ['pine_a', 0.42, -3.7, -5.6], ['tree_c', 0.38, 3.9, -5.4], ['tree_a', 0.4, -0.1, -9.4], ['tree_d', 0.4, -2.6, -8.4], ['tree_b', 0.42, 2.5, -8.6], ['pine_a', 0.46, -4.8, -9.5], ['tree_c', 0.42, 5, -9.5], ['bush_a', 0.3, -0.75, -3.6], ['bush_b', 0.3, 0.72, 0.6], ['bush_a', 0.28, -2.95, 1.2], ['bush_b', 0.3, 3.0, 1.1], ['bush_a', 0.34, -3.3, 4.6], ['bush_b', 0.36, 2.1, 4.3]] as [string, number, number, number][]).forEach(([n, s, x, z], i) => g.add(modelo(`n_${n}`, s, x, 0, z, i * 1.7)));
-  for (let i = 0; i < 26; i++) { const a = Math.sin(i * 91.7) * 4371.3, b = Math.sin(i * 37.1) * 9173.7; const x = ((a - Math.floor(a)) - 0.5) * 7, z = 3.6 + (b - Math.floor(b)) * 2.6; g.add(modelo(`n_${['flower_a', 'clover', 'flower_b'][i % 3]}`, 0.13, Math.abs(x) < 0.7 ? x + 1.2 : x, 0, z)); }
+  ([['tree_a', 0.36, -3.9, -1], ['tree_b', 0.36, 3.9, -0.8], ['pine_a', 0.42, -3.7, -5.6], ['tree_c', 0.38, 3.9, -5.4], ['tree_a', 0.4, -0.1, -9.4], ['tree_d', 0.4, -2.6, -8.4], ['tree_b', 0.42, 2.5, -8.6], ['pine_a', 0.46, -4.8, -9.5], ['tree_c', 0.42, 5, -9.5], ['bush_a', 0.3, -0.75, -3.6], ['bush_b', 0.3, 0.72, 0.6], ['bush_a', 0.28, -2.95, 1.2], ['bush_b', 0.3, 3.0, 1.1], ['bush_a', 0.34, -3.3, 5.0], ['bush_b', 0.36, 2.1, 4.3]] as [string, number, number, number][]).forEach(([n, s, x, z], i) => g.add(modelo(`n_${n}`, s, x, 0, z, i * 1.7)));
+  for (let i = 0; i < 26; i++) { const a = Math.sin(i * 91.7) * 4371.3, b = Math.sin(i * 37.1) * 9173.7; const x = ((a - Math.floor(a)) - 0.5) * 7, z = 3.6 + (b - Math.floor(b)) * 2.6; if (Math.hypot(x - PREDIOS.parque[0], z - PREDIOS.parque[1]) < 1.15) continue; g.add(modelo(`n_${['flower_a', 'clover', 'flower_b'][i % 3]}`, 0.13, Math.abs(x) < 0.7 ? x + 1.2 : x, 0, z)); }
   return { grupo: g, ceu: 0x7fcdf6, trocaCasa, soCasa: (sim) => outros.forEach((o) => { o.visible = !sim; }) };
 }
 
