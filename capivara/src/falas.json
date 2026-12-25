@@ -131,7 +131,11 @@
     "agua2": "Que delícia! Beber água faz bem!",
     "semsede": "Já bebi bastante água!",
     "noel": "Olha lá! É o Papai Noel!",
-    "noel2": "Obrigada, Papai Noel!"
+    "noel2": "Obrigada, Papai Noel!",
+    "dupla_espera": "Vou esperar aqui, acenando!",
+    "dupla_oi": "Oba! Que bom que você veio!",
+    "dupla_fruta": "Obrigada pela frutinha!",
+    "dupla_tchau": "Tchau! Foi muito bom brincar!"
   },
   "capim": {
     "comeu3": "Obrigado, Papai do Céu, pela comidinha!",
@@ -165,7 +169,8 @@
     "calma2": "Que paz gostosa! Agora eu tô calminho!",
     "conversa": "Às vezes eu fico assim. Obrigado por me ouvir!",
     "maquia2": "Uau! Olha como eu fiquei lindo!",
-    "noel2": "Obrigado, Papai Noel!"
+    "noel2": "Obrigado, Papai Noel!",
+    "dupla_fruta": "Obrigado pela frutinha!"
   },
   "ovelha": {
     "oi": "Oi! Eu sou a Lãzinha!",

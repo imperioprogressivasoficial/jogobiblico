@@ -8,6 +8,12 @@ const aperta: Plugin = {
   name: 'aperta',
   apply: 'build',
   closeBundle() {
+    // o programa apertado roda de um endereço 'blob:', e dali './outro.js' não existe: os pedaços que vêm depois ganham o endereço inteiro
+    for (const f of readdirSync('dist/assets')) if (f.endsWith('.js')) {
+      const js = readFileSync(`dist/assets/${f}`, 'utf8');
+      const certo = js.replace(/\bimport\((["'`])\.\/([\w.-]+\.js)\1\)/g, (_, _a, n) => `import(new URL("assets/${n}",document.baseURI).href)`);
+      if (certo !== js) writeFileSync(`dist/assets/${f}`, certo);
+    }
     for (const d of ['dist/modelos', 'dist/assets']) for (const f of readdirSync(d)) if (/\.(glb|bin|js)$/.test(f)) writeFileSync(`${d}/${f}.z`, gzipSync(readFileSync(`${d}/${f}`), { level: 9 }));
     const p = 'dist/index.html';
     writeFileSync(p, readFileSync(p, 'utf8').replace(/<script type="module" crossorigin src="([^"]+)"><\/script>/, (_, js) => `<script type="module">
