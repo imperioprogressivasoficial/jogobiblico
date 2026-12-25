@@ -142,7 +142,7 @@ export const TELHADOS = [
 ];
 /** Os preços andam juntos com o que cada atividade paga (dinheiro.ts); quem já comprou continua com o seu. O carro é de gente grande: chega quando ela fica adulta. */
 export const VEICULOS = [
-  { id: 'bicicleta', nome: 'Bicicleta', preco: 350, nivel: 2 }, { id: 'moto', nome: 'Moto', preco: 550, nivel: 5 }, { id: 'carro', nome: 'Carro', preco: 950, nivel: 10 },
+  { id: 'bicicleta', nome: 'Bicicleta', preco: 450, nivel: 2 }, { id: 'moto', nome: 'Moto', preco: 600, nivel: 5 }, { id: 'carro', nome: 'Carro', preco: 950, nivel: 10 },
   { id: 'van', nome: 'Van', preco: 1600, nivel: 13 }, { id: 'carrao', nome: 'Carrão esportivo', preco: 2600, nivel: 18 }, { id: 'corrida', nome: 'Carro de corrida', preco: 4200, nivel: 24 },
 ];
 /** Histórias da Bíblia; quem conta é um amigo (as frases h1 a h4 em falas.json). */
