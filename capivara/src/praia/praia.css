@@ -5,6 +5,14 @@
 .praia .varios { gap: clamp(6px, 3vw, 16px); }
 .praia .varios .lado { flex: 0 1 84px; width: auto; } .praia .varios .lado img { width: 72px; height: 72px; padding: 4px; }
 #b-denovo { position: relative; } .praia #b-denovo img { width: 96px; height: 96px; box-sizing: border-box; padding: 6px; } .praia #b-denovo span { background: #8fd14f; font-size: 19px; }
+/* cinco botões numa fila só, até no celular pequeno */
+#bandeja.praia:has(.brinq) { flex-wrap: nowrap; gap: 5px; } .praia .brinq span { font-size: clamp(11.5px, 3.45vw, 16px); padding-inline: clamp(4px, 1.4vw, 7px); }
+/* a Filó conta a história */
+.pr-conto { width: min(100%, 420px); display: grid; grid-template-columns: 64px 1fr auto; gap: 6px 10px; align-items: center; padding: 10px 12px 12px; background: var(--creme); border: 4px solid var(--tinta); border-radius: 22px; box-shadow: 0 5px 0 #0003; text-align: left; }
+.pr-conto img { width: 64px; height: 64px; border-radius: 50%; background: #cfe6d2; } .pr-conto p { grid-column: 2 / 4; margin: 0; min-height: 70px; display: flex; align-items: center; font-size: 19px; line-height: 1.22; }
+.pr-pontos { grid-column: 1 / 3; display: flex; align-items: center; gap: 7px; } .pr-pontos i { width: 12px; height: 12px; border-radius: 50%; background: #ead9b8; } .pr-pontos .foi { background: var(--verde); } .pr-pontos small { margin-left: 6px; font-size: 13px; opacity: .75; }
+.praia .pr-conto .acao { min-height: 0; height: 48px; padding: 0 20px; font-size: 20px; }
+.pr-sai { position: fixed; left: 12px; top: calc(env(safe-area-inset-top) + 110px); width: 48px; height: 48px; display: grid; place-content: center; border-radius: 50%; border: var(--traco); background: #fff3d6; box-shadow: 0 4px 0 #0003; font-size: 24px; }
 .praia .so { justify-content: flex-start; padding-left: 14px; }
 /* o número da conchinha */
 .pr-numero { position: fixed; z-index: 4; margin: -40px 0 0 -30px; width: 60px; text-align: center; pointer-events: none; color: #fff; font: 400 58px/1 'Lilita One'; -webkit-text-stroke: 9px var(--tinta); paint-order: stroke fill; animation: pr-conta .95s cubic-bezier(.2,1.4,.4,1) both; }

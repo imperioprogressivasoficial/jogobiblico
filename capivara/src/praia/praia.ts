@@ -4,20 +4,35 @@ import type { Capivara } from '../capivara';
 import type { Lugar } from '../cenarios';
 import { AMIGOS } from '../dados';
 import { I } from '../icones';
+import { Castelo } from './castelo';
+import { Conchinhas } from './conchas';
+import { Historia } from './historia';
 import type { Jogo, Mesa, NomeJogo, Regras, Vista } from './jogo';
 import { mar } from './lugar';
 import { CALMO, areiaEm } from './mar';
+import { Ondas } from './ondas';
+import { Protetor } from './protetor';
 import './praia.css';
 
 const $ = <T extends HTMLElement>(q: string) => document.querySelector<T>(q)!;
 const TAN = Math.tan((17 * Math.PI) / 180);
-export const JOGOS: { id: NomeJogo; nome: string; cria: (m: Mesa, r: Regras) => Jogo }[] = [];
+export const JOGOS: { id: NomeJogo; nome: string; cria: (m: Mesa, r: Regras) => Jogo }[] = [
+  { id: 'castelo', nome: 'Castelo', cria: (m, r) => new Castelo(m, r) },
+  { id: 'conchas', nome: 'Conchas', cria: (m, r) => new Conchinhas(m, r) },
+  { id: 'ondas', nome: 'Ondas', cria: (m, r) => new Ondas(m, r) },
+  { id: 'protetor', nome: 'Protetor', cria: (m, r) => new Protetor(m, r) },
+  { id: 'historia', nome: 'História', cria: (m, r) => new Historia(m, r) },
+];
 /** O jeito de cada amigo: maior ou menor que ela. */
 const PORTE: Record<string, number> = { ovelha: 0.98, coelho: 0.95, leao: 1.05, jumento: 1.06 };
 /** Onde cada um fica na areia [x, z, giro]; ela é a primeira. */
 const CASA: [number, number, number][] = [[-0.62, 1.8, 0.14], [0.86, 1.72, -0.2], [1.86, 0.75, -0.32], [-1.98, 0.8, 0.3], [0.12, 0.2, 0]];
 
+/** Quem conta a história no lugar de uma foto de brinquedo. */
+const FILO = './amigos/tartaruga.webp';
+
 export class Praia {
+  readonly mar = mar;
   brincando: Jogo | null = null;
   readonly jogos: Partial<Record<NomeJogo, Jogo>> = {};
   /** Já acabou: a festa está na tela, com "De novo" e "Sair". */
@@ -124,8 +139,8 @@ export class Praia {
   /** Na brincadeira, tudo cabe entre as estrelinhas e os botões: nada tapa o rosto dela nem o que ela faz. */
   private encaixa(v: Vista, seg: number): void {
     const h = $('#tela').clientHeight || innerHeight;
-    const topo = (document.querySelector('.praia .estrelinhas')?.getBoundingClientRect().bottom ?? 140) + 20;
-    const base = Math.max(topo + 120, (document.querySelector('.praia .embalo')?.getBoundingClientRect().top ?? h * 0.7) - 8);
+    const topo = (document.querySelector('.praia .estrelinhas')?.getBoundingClientRect().bottom ?? 104) + 20;
+    const base = Math.max(topo + 120, (document.querySelector('.praia .embalo, .praia .pr-conto')?.getBoundingClientRect().top ?? h * 0.7) - 8);
     const cabe = Math.max((v.alto * h) / (base - topo), (v.largo / this.m.cam.aspect) * 1.02);
     const d = cabe / 2 / TAN, desce = ((h / 2 - (topo + base) / 2) / h) * cabe;
     // desce pelo eixo da câmera, para o meio do quadro cair no meio do espaço livre
@@ -143,10 +158,11 @@ export class Praia {
     if (j) {
       const estrelas = `<div class="estrelinhas" aria-live="polite"><b>${this.n}</b>${`<img src="${fotos.p_estrela}" alt="">`.repeat(j.total)}</div>`;
       const sai = `<button class="lado" id="b-desce"><i>${I.volta}</i><span>Sair</span></button>`;
-      const meio = this.fim ? `<button id="b-denovo"><img src="${fotos[`q_${j.id}`]}" alt="" draggable="false"><span>De novo</span></button>`
+      const meio = this.fim ? `<button id="b-denovo"><img src="${fotos[`q_${j.id}`] ?? FILO}" alt="" draggable="false"><span>De novo</span></button>`
         : j.escolhas.length ? j.escolhas.map((x) => `<button class="lado" data-escolha="${x.id}"><img src="${x.foto}" alt="" draggable="false"><span>${x.nome}</span></button>`).join('')
-          : j.toque ? `<button id="b-impulso"><img src="${fotos[`q_${j.id}`]}" alt="" draggable="false"><span>${j.toque}</span></button>` : '';
-      b.innerHTML = `${estrelas}<div class="embalo${j.escolhas.length && !this.fim ? ' varios' : ''}">${sai}${meio}${meio && !j.escolhas.length ? '<i class="lado vago"></i>' : ''}</div>`;
+          : j.toque ? `<button id="b-impulso"><img src="${fotos[j.foto || `q_${j.id}`]}" alt="" draggable="false"><span>${j.toque}</span></button>` : '';
+      const conto = this.fim ? '' : j.cartao();
+      b.innerHTML = conto ? `<button class="pr-sai" id="b-desce" aria-label="Sair">${I.volta}</button>${conto}` : `${estrelas}<div class="embalo${j.escolhas.length && !this.fim ? ' varios' : meio ? '' : ' so'}">${sai}${meio}${meio && !j.escolhas.length ? '<i class="lado vago"></i>' : ''}</div>`;
       $('#b-desce').onclick = () => { som.toque(); this.sair(); };
       const g = document.querySelector<HTMLElement>('#b-impulso');
       if (g) {
@@ -155,12 +171,14 @@ export class Praia {
       }
       const d = document.querySelector<HTMLElement>('#b-denovo');
       if (d) d.onclick = () => { som.toque(); this.comeca(j); };
+      const c = document.querySelector<HTMLElement>('#b-segue');
+      if (c) c.onclick = () => j.segue();
       b.querySelectorAll<HTMLElement>('[data-escolha]').forEach((x) => { x.onclick = () => j.escolhe(x.dataset.escolha!); });
       this.hora = -1;
       this.pinta();
       return true;
     }
-    b.innerHTML = JOGOS.map((x) => `<button class="brinq" data-jogo="${x.id}"><img src="${fotos[`q_${x.id}`]}" alt="" draggable="false"><span>${x.nome}</span></button>`).join('');
+    b.innerHTML = JOGOS.map((x) => `<button class="brinq" data-jogo="${x.id}"><img src="${fotos[`q_${x.id}`] ?? FILO}" alt="" draggable="false"><span>${x.nome}</span></button>`).join('');
     b.querySelectorAll<HTMLElement>('[data-jogo]').forEach((x) => { x.onclick = () => { som.toque(); this.brinca(x.dataset.jogo as NomeJogo); }; });
     return true;
   }
@@ -188,7 +206,7 @@ export class Praia {
     this.luz(j.vista().alvo.clone().setY(0.8), 1.2);
     this.m.bandeja();
     this.m.enquadra(0);
-    void this.m.fala(`praia_${j.id}`);
+    j.abre();
   }
   /** Sai da brincadeira (botão, placa ou o voltar do aparelho) e volta para a areia. */
   sair(): boolean {
@@ -256,6 +274,7 @@ export class Praia {
     b.position.set(-4.6 + Math.sin(t * 0.05) * 1.6, -0.1 + Math.sin(t * 0.9) * 0.06, -42);
     b.rotation.set(Math.sin(t * 0.7) * 0.03, 0.25, Math.sin(t * 0.8 + 1) * 0.04);
     const j = this.brincando;
+    (cenario.grupo.userData.soltos as THREE.Object3D).visible = !j;
     if (!j) return;
     j.passo(dt, t);
     const h = this.fim ? 0 : Math.round(j.hora() * 10) / 10;

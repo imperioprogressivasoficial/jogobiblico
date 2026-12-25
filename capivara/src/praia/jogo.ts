@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import type { Vista } from '../parque/base';
 import type { Mesa as MesaParque } from '../parque/parque';
 
-export type NomeJogo = 'castelo' | 'conchas' | 'ondas' | 'protetor';
+export type NomeJogo = 'castelo' | 'conchas' | 'ondas' | 'protetor' | 'historia';
 export interface Mesa extends Omit<MesaParque, 'fala'> {
   fala(id: string, quem?: string, semBalao?: boolean): Promise<number>;
   /** Mata a sede dela, como o copo de água. */
@@ -26,6 +26,8 @@ export abstract class Jogo {
   abstract readonly id: NomeJogo;
   /** O que está escrito no botão grande. */
   abstract toque: string;
+  /** Foto do botão grande, quando não é a da brincadeira. */
+  foto = '';
   /** Quantas estrelinhas até a festa. */
   abstract readonly total: number;
   readonly grupo = new THREE.Group();
@@ -35,6 +37,11 @@ export abstract class Jogo {
   protected vez = 0;
   constructor(protected m: Mesa, protected r: Regras) { this.grupo.visible = false; }
   abstract comeca(): void;
+  /** O que ela diz ao começar. */
+  abre(): void { void this.m.fala(`praia_${this.id}`); }
+  /** No lugar dos botões, um cartão com o texto (só na história). */
+  cartao(): string { return ''; }
+  segue(): void { /* só na história */ }
   /** Toque no botão (sem ponto) ou na tela. */
   abstract toca(p?: { x: number; y: number }): void;
   /** O dedo passeando na tela. */

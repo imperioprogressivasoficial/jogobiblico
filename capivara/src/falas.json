@@ -184,7 +184,7 @@
   "praia_torre": "Olha a torre! Ficou linda!",
   "praia_enfeita": "Agora a gente enfeita!",
   "praia_castelo_fim": "Que castelo lindo! A gente fez juntas!",
-  "praia_conchas": "A onda traz conchinhas! Pega dez pra mim!",
+  "praia_conchas": "A onda traz conchinhas! Pega dez!",
   "praia_n1": "Um!",
   "praia_n2": "Dois!",
   "praia_n3": "Três!",
@@ -195,15 +195,16 @@
   "praia_n8": "Oito!",
   "praia_n9": "Nove!",
   "praia_n10": "Dez!",
-  "praia_conchas_fim": "Dez conchinhas! Deus fez cada uma de um jeito!",
+  "praia_conchas_fim": "Dez conchinhas! Deus é caprichoso!",
   "praia_ondas": "Lá vem a onda! Toca pra eu pular!",
   "praia_pulo": "Uhuuu! Pulei!",
   "praia_molhou": "Hihihi! Me molhei toda!",
-  "praia_ondas_fim": "Que mar gostoso! Pulei um montão!",
+  "praia_ondas_fim": "Que mar gostoso! Pulei muito!",
   "praia_protetor": "Passa o protetor em mim? O sol tá forte!",
   "praia_protegida": "Prontinho! Agora o sol não arde!",
   "praia_coco": "Que sede! Me dá água de coco?",
-  "praia_protetor_fim": "Ahhh! Que água de coco gostosa!"
+  "praia_protetor_fim": "Ahhh! Que água de coco gostosa!",
+  "praia_historia_fim": "Deus cuidou do Jonas. E cuida de mim também!"
  },
  "capim": {
   "comeu3": "Obrigado, Papai do Céu, pela comidinha!",
@@ -335,6 +336,10 @@
   "co5": "Chegamos! Todo mundo ganhou!",
   "ju1": "Eu levo a leve. E sem parar!",
   "ju2": "Ai, minhas perninhas cansaram...",
-  "co6": "Opa! Que vento bom no casco!"
+  "co6": "Opa! Que vento bom no casco!",
+  "jo1": "Deus pediu uma ajuda pro Jonas. Mas ele foi pro outro lado, de barco!",
+  "jo2": "O vento soprou forte... e Jonas caiu no mar. Tchibum!",
+  "jo3": "Deus mandou um peixão pra cuidar dele! Lá dentro, Jonas orou.",
+  "jo4": "O peixe deixou Jonas na praia, sãozinho! E aí ele obedeceu a Deus."
  }
 }

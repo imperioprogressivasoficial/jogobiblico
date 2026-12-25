@@ -153,7 +153,7 @@ export function bola(o: Obra, x: number, y: number, z: number, r = 0.27): void {
 }
 
 /* ---------- conchas ---------- */
-export const CONCHAS = ['vieira', 'caracol', 'estrela', 'buzio'] as const;
+export const CONCHAS = ['vieira', 'caracol', 'estrela'] as const;
 export type Concha = (typeof CONCHAS)[number];
 /** Deitada na areia, de frente para quem olha de cima. Perto de 0,3 de tamanho. */
 export function concha(o: Obra, tipo: Concha, cor?: number): void {
@@ -175,17 +175,11 @@ export function concha(o: Obra, tipo: Concha, cor?: number): void {
     o.cor(0xf3cdb4, 0.4).bola(0.075, 0.05, 0.085, 0.19, 0.75, 1, 0.7);
     return;
   }
-  if (tipo === 'estrela') {
-    const c = cor ?? 0xdd8a4e;
-    o.cor(c, 0.85, 'pedra').forma(estrela(5, 0.5), 0.05, 0, 0.055, 0, -Math.PI / 2, 0, 0, 0.25, 0.11, 8);
-    for (let i = 0; i < 5; i++) { const a = (i / 5) * 6.283; for (const d of [0.05, 0.11, 0.17]) o.cor(0xf3c08c, 0.8).bola(0.017 - d * 0.03, Math.sin(a) * d, 0.092 - d * 0.03, -Math.cos(a) * d, 1, 0.7, 1, 0, 0, 0, 7); }
-    return;
-  }
-  const c = cor ?? 0xd9b48e;
-  o.cor(c, 0.3).bola(0.16, 0, 0.085, 0, 1.3, 0.72, 0.92, 0, 0.3, 0, 20).cor(0xfbf0dd, 0.35).bola(0.1, 0, 0.125, 0.045, 1.35, 0.6, 0.62, 0.4, 0.3, 0, 16);
-  for (let i = 0; i < 9; i++) o.cor(0x9a6a48, 0.4).bola(0.013, -0.12 + i * 0.03, 0.182 - Math.abs(i - 4) * 0.004, 0.02 + 0.09 * -Math.sin(0.3) * (-0.12 + i * 0.03) * 8 + 0.03, 1, 0.6, 1.6, 0, 0, 0, 6);
+  const c = cor ?? 0xdd8a4e;
+  o.cor(c, 0.85, 'pedra').forma(estrela(5, 0.5), 0.05, 0, 0.055, 0, -Math.PI / 2, 0, 0, 0.25, 0.11, 8);
+  for (let i = 0; i < 5; i++) { const a = (i / 5) * 6.283; for (const d of [0.05, 0.11, 0.17]) o.cor(0xf3c08c, 0.8).bola(0.017 - d * 0.03, Math.sin(a) * d, 0.092 - d * 0.03, -Math.cos(a) * d, 1, 0.7, 1, 0, 0, 0, 7); }
 }
-export const CORES_CONCHA: Record<Concha, number[]> = { vieira: [0xe59a83, 0xe8b7a0, 0xc88fa3], caracol: [0xe0ae72, 0xcfa285], estrela: [0xdd8a4e, 0xd9705a], buzio: [0xd9b48e, 0xb98f6d] };
+export const CORES_CONCHA: Record<Concha, number[]> = { vieira: [0xe59a83, 0xc88fa3, 0xe8b7a0, 0xd9a35c], caracol: [0xe0ae72, 0xb98a78, 0xd99a80], estrela: [0xdd8a4e, 0xd9705a, 0xd9a441] };
 
 /* ---------- mar ---------- */
 /** Boia de gomos, deitada; o meio é o zero. */
@@ -207,8 +201,8 @@ export function protetor(o: Obra, x = 0, y = 0, z = 0, tam = 1, rx = 0, rz = 0):
   o.em(x, y, z, () => {
     o.cor(0xe8a63a, 0.4).torno([[0.001, 0], [0.12, 0], [0.135, 0.03], [0.135, 0.36], [0.09, 0.42], [0.06, 0.43]], 0, 0, 0, 24, 1);
     o.cor(T.creme, 0.5).torno([[0.137, 0.09], [0.1375, 0.29]], 0, 0, 0, 24).cor(T.coral, 0.45).tubo(0.062, 0.068, 0.1, 0, 0.42, 0, 0, 0, 0, 18);
-    o.cor(T.coral, 0.45).bola(0.05, 0, 0.19, 0.122, 1, 1, 0.4);
-    for (let i = 0; i < 8; i++) { const a = (i / 8) * 6.283; o.cor(T.mostarda, 0.45).bola(0.012, Math.cos(a) * 0.072, 0.19 + Math.sin(a) * 0.072, 0.128 - Math.abs(Math.cos(a)) * 0.018, 1, 1, 0.6, 0, 0, 0, 8); }
+    o.cor(T.coral, 0.45).bola(0.056, 0, 0.19, 0.12, 1, 1, 0.4);
+    for (let i = 0; i < 8; i++) { const a = (i / 8) * 6.283; o.bola(0.015, Math.cos(a) * 0.083, 0.19 + Math.sin(a) * 0.083, 0.133 - Math.abs(Math.cos(a)) * 0.024, 1, 1, 0.6, 0, 0, 0, 8); }
   }, 0, tam, rx, rz);
 }
 
@@ -250,7 +244,37 @@ export function retratosPraia(): [string, THREE.Object3D, number][] {
     ['ondas', faz((o) => boia(o)), 0.2],
     ['p_concha', faz((o) => o.em(0, 0, 0, () => concha(o, 'vieira'), 0, 1, 0.9)), 0],
     ['p_estrelamar', faz((o) => o.em(0, 0, 0, () => concha(o, 'estrela'), 0, 1, 0.9)), 0],
+    ['p_coco', faz((o) => { coco(o); o.cor(T.coral, 0.5).barra([0.02, 0.4, 0], [0.16, 0.76, 0.04], 0.02, 0.02, 8); }), -0.2],
     ['p_bandeira', faz((o) => bandeirinha(o)), -0.2],
     ['protetor', faz((o) => { protetor(o, -0.2, 0, 0, 1.25, 0, 0.06); coco(o, 0.24, 0, 0.06, 0.92); o.cor(T.coral, 0.5).barra([0.26, 0.4, 0.06], [0.4, 0.74, 0.1], 0.018, 0.018, 8); }), -0.2],
   ];
 }
+
+/* ---------- a história de Jonas ---------- */
+/** Peixão bonzinho, de lado (olha para +x), com barriga clara, bochecha e sorriso. O zero é a linha da água. */
+export function peixao(o: Obra): void {
+  const az = 0x4f86a3, cl = 0xe9e3d0;
+  const corpo = new THREE.SphereGeometry(1, 34, 24), p = corpo.attributes.position;
+  // cabeça redonda na frente e o corpo afinando até o rabo
+  for (let i = 0; i < p.count; i++) { const x = p.getX(i), f = x > 0 ? 1 : 1 - 0.62 * (-x) ** 1.5; p.setXYZ(i, x * (x > 0 ? 1.15 : 1.75), p.getY(i) * 0.86 * f + (x < 0 ? 0.16 * x * x : 0), p.getZ(i) * 0.84 * f); }
+  corpo.computeVertexNormals();
+  o.cor(az, 0.45).geo(corpo, M(0, 0.12, 0));
+  const barriga = corpo.clone().scale(0.985, 0.8, 0.96);
+  o.cor(cl, 0.55).geo(barriga, M(0.035, -0.055, 0));
+  for (let i = 0; i < 5; i++) o.cor(0xcfc8b2, 0.6).fio(Array.from({ length: 9 }, (_, k) => { const a = -0.9 + k * 0.225; return [0.75 - i * 0.3, -0.36 - 0.29 * Math.cos(a) + i * 0.02, 0.62 * Math.sin(a)] as P3; }), 0.012, 14);
+  for (const s of [-1, 1]) {
+    o.cor(0xfdfbf4, 0.25).bola(0.17, 0.72, 0.34, 0.585 * s, 1, 1.08, 0.5, 0, 0.42 * s, 0, 18).cor(0x241c1a, 0.15).bola(0.115, 0.75, 0.34, 0.65 * s, 1, 1.1, 0.5, 0, 0.42 * s, 0, 16).cor(0xffffff, 0.2).bola(0.036, 0.785, 0.4, 0.705 * s, 1, 1, 0.6, 0, 0, 0, 8);
+    o.cor(0xe39a8c, 0.8).bola(0.13, 0.6, 0.02, 0.69 * s, 1, 0.72, 0.3, 0, 0.3 * s, 0, 14);
+    // sorriso de orelha a orelha
+    o.cor(0x2c4a5b, 0.6).fio([[1.13, -0.03, 0.12 * s], [1.0, -0.08, 0.42 * s], [0.82, -0.05, 0.62 * s], [0.71, 0.08, 0.7 * s]], 0.024, 20);
+    // nadadeira
+    const n = new THREE.Shape(); n.moveTo(0, 0); n.quadraticCurveTo(-0.1, -0.5, -0.62, -0.62); n.quadraticCurveTo(-0.62, -0.18, -0.34, 0.06); n.closePath();
+    o.cor(0x3f7390, 0.5).forma(n, 0.04, 0.28, -0.14, 0.74 * s, 0.55 * s, 0.25 * s, 0, 1, 0.03, 10);
+  }
+  const r = new THREE.Shape(); r.moveTo(0, -0.06); r.quadraticCurveTo(-0.24, 0.1, -0.52, 0.62); r.quadraticCurveTo(-0.62, 0.2, -0.44, 0); r.quadraticCurveTo(-0.62, -0.2, -0.52, -0.5); r.quadraticCurveTo(-0.2, -0.24, 0, -0.06); r.closePath();
+  o.cor(0x3f7390, 0.5).forma(r, 0.07, -1.6, 0.34, 0, 0, 0, 0.35, 1.25, 0.035, 12);
+  const d = new THREE.Shape(); d.moveTo(-0.34, 0); d.quadraticCurveTo(-0.32, 0.32, -0.5, 0.44); d.quadraticCurveTo(0.06, 0.38, 0.24, 0); d.closePath();
+  o.forma(d, 0.05, -0.28, 0.88, 0, 0, 0, -0.06, 1, 0.03, 10);
+}
+/** Pegadas de quem saiu do mar e seguiu pela areia. */
+export function pegadas(o: Obra, n = 6): void { for (let i = 0; i < n; i++) o.cor(0xa98352, 1, 'pedra').bola(0.075, (i % 2 ? 0.11 : -0.11) + i * 0.1, 0, i * 0.3, 0.72, 0.09, 1.25, 0, -0.3, 0, 12); }
