@@ -1,4 +1,4 @@
-// a rotina da capibara: dinheiro, tela "Ganhar moedas", relógio, escola e mamadeira. uso: PORTA=4361 node testes/rotina.cjs dinheiro|tela|caminhos [cuidar|escola|ajudar|brincar|fe]|relogio|escola|arrumar|mamadeira|antigos|pequeno
+// a rotina da capibara: dinheiro, tela "Ganhar moedas", relógio, escola e mamadeira. uso: PORTA=4361 node testes/rotina.cjs dinheiro|tela|caminhos [cuidar|escola|ajudar|brincar|fe]|relogio|escola|arrumar|mamadeira|conversa|antigos|pequeno
 const {chromium}=require('playwright');const {robo,mede,regras}=require('./robo.cjs');const PORTA=process.env.PORTA||4330;
 (async()=>{const parte=process.argv[2];let ruim=0;const ok=(n,v,x='')=>{if(!v)ruim++;console.log(parte,v?'ok ':'FALHOU',n,x)};
 const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--autoplay-policy=no-user-gesture-required']});
@@ -84,6 +84,13 @@ if(parte==='arrumar'){await pagina();await guarda({rel:REL(2,100),xp:600,idade:1
  await toca('#b-relogio');await diz('certo');await espera(()=>document.body.classList.contains('arrumando'));await espera(()=>!document.querySelector('#cortina'));await anda(3);for(let i=0;i<24;i++){await anda(10);await p.waitForTimeout(80)}ok('esqueceu dela: a faixa vai embora sozinha',!await p.evaluate(()=>document.body.classList.contains('arrumando')))}
 
 // a mamadeira: `na(ponto)` devolve onde um ponto da cena aparece na tela
+// a rotina dela e as perguntas que ela aprendeu a fazer (conversa.ts) não abrem uma em cima da outra
+if(parte==='conversa'){await pagina();await guarda({rel:REL(2,73)});await entra('&relogio');
+ await p.evaluate(()=>__capi.conversa.habito('almoco'));for(let i=0;i<8;i++){await anda(1);await p.waitForTimeout(80)}ok('com uma pergunta dela na tela, o relógio espera',await p.evaluate(()=>document.querySelectorAll('#conselho').length===1&&!!document.querySelector('#conselho.pergunta')));
+ await toca('#conselho [data-c=x]');ok('respondeu: agora o relógio chama para a escola',await espera(()=>/escola/.test(document.querySelector('#ed-fala')?.textContent)),await papo());ok('e só há um aviso na tela',await p.locator('#conselho').count()===1);await diz('outro');await anda(1);
+ await toca('#b-fase');await toca('[data-aba=conversar]');await toca('[data-pergunta=moedas]');ok('perguntou como ganha moedas: ela conta',await ate(()=>/moeda/i.test(document.querySelector('#fala').textContent)),await p.textContent('#fala'));ok('e mostra a tela Ganhar moedas',await espera(()=>!!document.querySelector('#janela.on .ganhar'),null,60));await toca('.fechar');
+ await p.evaluate(()=>{__capi.e.xp=0;__capi.e.fome=40;__capi.vai('cozinha')});await anda(1);ok('a mamadeira abre',await espera(()=>{if(!__capi.mama.ativa)document.querySelector('#b-mama')?.click();return __capi.mama.ativa}));ok('o voltar do Android sai da mamadeira, não do jogo',await p.evaluate(()=>__voltar()&&!__capi.mama.ativa));await anda(1);ok('e ela continua na cozinha',await lugar()==='cozinha'&&await p.isVisible('#b-mama'))}
+
 if(parte==='mamadeira'){await pagina();await guarda({xp:0,idade:0,moedas:20,fome:40,sede:70});await entra();await anda(1);
  const itens=()=>p.evaluate(()=>[...document.querySelectorAll('#bandeja .item')].map(b=>b.id||b.dataset.comida));const l=await itens();ok('na cozinha do bebê a mamadeira vem primeiro',l[0]==='b-mama',l.join(' '));ok('frutinha amassada sim, comida grande não',['banana','maca','laranja'].every(x=>l.includes(x))&&!['bolinho','rosquinha','picole','melancia','cenoura','alface'].some(x=>l.includes(x)));
  const antes=await est();await toca('#b-cresce');ok('explica com carinho a comida grande',await ate(()=>/quando eu crescer/.test(document.querySelector('#fala').textContent),null,8000),await p.textContent('#fala'));ok('e nada muda',(await est()).fome<=antes.fome);

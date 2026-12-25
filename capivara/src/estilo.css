@@ -30,13 +30,14 @@ header { position: absolute; inset: 0 0 auto; padding: calc(env(safe-area-inset-
 .linha { display: flex; align-items: center; gap: 8px; }
 .nivel { display: flex; align-items: center; gap: 2px; flex: 1; min-width: 0; text-align: left; }
 .nivel > b { flex: none; position: relative; width: 58px; height: 58px; margin: -4px 0 -6px -6px; } .nivel > b img { width: 100%; height: 100%; } .nivel > b span { position: absolute; inset: 6px 0 0; display: grid; place-content: center; font: 400 25px 'Lilita One'; }
-.nivel > span { flex: 1; min-width: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); justify-content: start; align-items: center; gap: 0 6px; }
+.nivel > span { container-type: inline-size; flex: 1; min-width: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); justify-content: start; align-items: center; gap: 0 6px; }
 .nivel strong { font: 400 20px/1.15 'Lilita One'; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 2px 3px; margin-left: -3px; }
 .nivel.longo strong { font-size: 17px; } .nivel.longo em { display: none; }
 .nivel em { justify-self: start; font: 400 13px/1 'Lilita One'; background: #ffd23f; border: 2px solid var(--tinta); border-radius: 6px; padding: 3px 6px; rotate: -3deg; }
 .nivel strong, .nivel > b span, .moedas b, nav span, .acao, .opcoes button, .sobe { color: #fff; -webkit-text-stroke: 5px var(--tinta); paint-order: stroke fill; }
 .nivel i, .medida i { display: block; background: #7a4a2c; border: var(--traco); border-radius: 9px; overflow: hidden; }
 .nivel i { grid-column: 1 / -1; width: 104px; height: 15px; }
+@container (max-width: 128px) { .nivel em { display: none; } }
 .nivel u, .medida u { display: block; height: 100%; background: #ffc72e; box-shadow: inset 0 -4px #0002; transition: width .4s; }
 .moedas { position: relative; display: flex; align-items: center; height: 32px; margin-left: 14px; padding: 0 12px 0 28px; border: var(--traco); border-radius: 10px; background: #7a4a2c; font: 400 21px 'Lilita One'; }
 .moedas svg { position: absolute; left: -17px; font-size: 40px; }
@@ -231,7 +232,7 @@ body:has(#janela.on.inicio) footer { visibility: hidden; }
 .canal .ic { width: 44px; height: 44px; border-radius: 50%; background: var(--laranja); color: #fff; display: grid; place-content: center; font-size: 25px; } .canal[data-canal=efeitos] .ic { background: #3b8fe0; } .canal[data-canal=voz] .ic { background: #8a5cc9; }
 .canal label { font: 400 23px 'Lilita One'; }
 .canal[data-canal=musica] { grid-template-columns: 44px 1fr 44px 74px; } .canal .outra { width: 44px; height: 44px; border: var(--traco); border-radius: 14px; background: #ffd66b; color: var(--tinta); display: grid; place-content: center; font-size: 23px; } .canal .outra:active { transform: scale(.92); }
-.chave { width: 74px; height: 44px; border-radius: 22px; background: #cdbfa8; padding: 4px; } .chave i { display: block; width: 36px; height: 36px; border-radius: 50%; background: #fff; box-shadow: 0 2px 3px #0003; transition: transform .16s; } .chave[aria-checked=true] { background: var(--verde); } .chave[aria-checked=true] i { transform: translateX(30px); }
+.chave { flex: none; width: 74px; height: 44px; border-radius: 22px; background: #cdbfa8; padding: 4px; } .chave i { display: block; width: 36px; height: 36px; border-radius: 50%; background: #fff; box-shadow: 0 2px 3px #0003; transition: transform .16s; } .chave[aria-checked=true] { background: var(--verde); } .chave[aria-checked=true] i { transform: translateX(30px); }
 .canal input { grid-column: 1 / -1; -webkit-appearance: none; appearance: none; height: 44px; margin: 0; padding: 0; border: 0; background: none; width: 100%; touch-action: none; }
 .canal input::-webkit-slider-runnable-track { height: 14px; border-radius: 7px; background: linear-gradient(90deg, var(--verde) var(--v), #ead9b8 var(--v)); }
 .canal input::-moz-range-track { height: 14px; border-radius: 7px; background: linear-gradient(90deg, var(--verde) var(--v), #ead9b8 var(--v)); }

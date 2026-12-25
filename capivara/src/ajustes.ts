@@ -1,7 +1,9 @@
 /** Configurações do aparelho (valem para todos os jogadores) e a área dos pais. */
 import { seguro } from './texto';
 import { I } from './icones';
-import { apagarPerfil, espiar, perfis } from './dados';
+import { abre, guarda as guardaCopia, traz, type Trazido } from './cofre';
+import { aprendido, rotinaNova, type Rotina } from './aprende';
+import { apagarPerfil, espiar, larga, perfis } from './dados';
 import { DESCANSOS, mudaOpcao, opcoes, treme, zeraTempo } from './opcoes';
 import { criaSenha, porta, resumo, temSenha, tiraSenha } from './pais';
 import type { Canal, Som } from './som';
@@ -23,7 +25,7 @@ export function lerAjustes(): Ajustes {
 }
 const guarda = (a: Ajustes) => { try { localStorage.setItem(CHAVE, JSON.stringify(a)); } catch { /* navegação privada */ } };
 
-export function telaAjustes(m: { som: Som; fecha(): void; prova(c: Canal): void; troca(): void; apagou(id: string): void; temas(): void; /** Nome, figurinha e idade de quem está jogando. */ jogador(volta: () => void): void; /** Guarda o jogo antes de mostrar o resumo. */ salva(): void }): void {
+export function telaAjustes(m: { som: Som; fecha(): void; prova(c: Canal): void; troca(): void; apagou(id: string): void; temas(): void; nomeDoJogo(id: string): string; /** Muda o que ela aprendeu da rotina de uma criança. */ habitos(id: string, f: (e: { habitos: Rotina }) => void): void; /** Nome, figurinha e idade de quem está jogando. */ jogador(volta: () => void): void; /** Guarda o jogo antes de mostrar o resumo. */ salva(): void }): void {
   const { som } = m;
   const j = document.querySelector<HTMLElement>('#janela')!;
   const cartao = (html: string, volta?: () => void) => {
@@ -70,15 +72,43 @@ export function telaAjustes(m: { som: Som; fecha(): void; prova(c: Canal): void;
     const l = perfis();
     cartao(`<h2>Área dos pais</h2><p class="menor">Sem anúncios e sem compras. Tudo fica salvo só neste aparelho.${location.hostname.startsWith('appassets.') ? '' : ' No Em dupla não há conversa, e nenhum nome é enviado.'}</p>
       <h3>Jogadores</h3><ul class="jogadores">${!l.length ? '<li><span>Nenhum jogador</span></li>' : l.map((p) => `<li><span>${seguro(p.jogador)}</span><div><button class="ve" data-ve="${p.id}">Ver resumo</button><button data-apaga="${p.id}">Apagar</button></div></li>`).join('')}</ul>
+      ${GUARDA ? `<h3>Guardar o jogo</h3><p class="menor">Faça uma cópia para não perder nada, ou para continuar em outro celular.</p><div class="lado-a-lado"><button class="acao verde" id="b-copia" ${l.length ? '' : 'disabled'}><span>Guardar cópia</span></button><button class="acao azul" id="b-trazer"><span>Trazer cópia</span></button></div>` : ''}
       <h3>Parar para descansar</h3><div class="abas tempos">${DESCANSOS.map((d) => `<button data-tempo="${d}" aria-selected="${d === opcoes.descanso}">${d ? `${d} min` : 'Nunca'}</button>`).join('')}</div>
       <div class="lado-a-lado"><button class="acao verde" id="b-senha"><span>${temSenha() ? 'Trocar senha' : 'Criar senha'}</span></button><button class="acao azul" id="b-privacidade"><span>Privacidade</span></button></div>${temSenha() ? '<button class="texto" id="b-semsenha">Tirar a senha</button>' : ''}<button class="texto" id="b-creditos">Créditos</button><small>Versão ${__VERSAO__}</small>`, principal);
     j.querySelectorAll<HTMLElement>('[data-apaga]').forEach((b) => { b.onclick = () => { som.toque(); apaga(b.dataset.apaga!); }; });
-    j.querySelectorAll<HTMLElement>('[data-ve]').forEach((b) => { b.onclick = () => { som.toque(); const p = l.find((x) => x.id === b.dataset.ve)!; cartao(`<h2>${seguro(p.jogador)}</h2>${resumo(espiar(p.id))}`, pais); }; });
+    j.querySelectorAll<HTMLElement>('[data-ve]').forEach((b) => { b.onclick = () => { som.toque(); const p = l.find((x) => x.id === b.dataset.ve)!; crianca(p.id, p.jogador); }; });
     j.querySelectorAll<HTMLElement>('[data-tempo]').forEach((b) => { b.onclick = () => { som.toque(); mudaOpcao('descanso', Number(b.dataset.tempo)); zeraTempo(); pais(); }; });
+    if (GUARDA) {
+      clica('#b-copia', () => { m.salva(); void guardaCopia().then((ok) => { if (ok) som.faz('confirma'); }); });
+      clica('#b-trazer', () => {
+        const f = Object.assign(document.createElement('input'), { type: 'file', accept: '.txt,text/plain' });
+        f.onchange = () => { if (f.files?.[0]) void abre(f.files[0]).then(traga); };
+        f.hidden = true;
+        j.append(f); // solto, o iPhone às vezes esquece dele
+        f.click();
+      });
+    }
     clica('#b-senha', () => criaSenha(som, pais));
     if (temSenha()) clica('#b-semsenha', () => { tiraSenha(); pais(); });
     clica('#b-privacidade', () => void texto('privacidade'));
     clica('#b-creditos', () => void texto('creditos'));
+  }
+  /** O resumo de uma criança: escola, escolhas e a rotina que a capibara aprendeu. */
+  function crianca(id: string, nome: string): void {
+    const x = espiar(id), l = aprendido(x, m.nomeDoJogo), liga = x.habitos.on;
+    cartao(`<h2>${seguro(nome)}</h2>${resumo(x)}<h3>A rotina que ela aprendeu</h3>${l.length ? `<ul class="saberes rotina">${l.map(([a, b]) => `<li><strong>${a}</strong><span>${b}</span></li>`).join('')}</ul>` : '<p class="menor">Nada ainda. Ela aprende com as respostas da criança.</p>'}
+      <div class="opcao"><span><strong>Aprender a rotina</strong><em>Ela pergunta do café, do almoço e do jantar. Fica só neste aparelho.</em></span><button class="chave" role="switch" id="b-aprende" aria-label="Aprender a rotina" aria-checked="${liga}"><i></i></button></div>${l.length ? '<button class="texto" id="b-esquece">Esquecer o que aprendeu</button>' : ''}`, pais);
+    clica('#b-aprende', () => { m.habitos(id, (e) => { e.habitos.on = !liga; }); crianca(id, nome); });
+    if (l.length) clica('#b-esquece', () => { m.habitos(id, (e) => { e.habitos = { ...rotinaNova(), on: liga }; }); crianca(id, nome); });
+  }
+  /** Guardar uma cópia do jogo num arquivo, e trazer de volta. Só aparece onde o aparelho sabe guardar arquivo. */
+  const GUARDA = 'aparelho' in window || (location.protocol.startsWith('http') && !location.hostname.startsWith('appassets.'));
+  function traga(l: Trazido[]): void {
+    if (!l.length) { cartao('<h2>Não deu certo</h2><p>Este arquivo não é uma cópia do Capibara, ou estragou no caminho.</p>', pais); som.nao(); return; }
+    const troca = l.filter((p) => p.troca);
+    cartao(`<h2>Trazer estes jogos?</h2><ul class="jogadores">${l.map((p) => `<li><span>${seguro(p.jogador)}</span></li>`).join('')}</ul>${troca.length ? `<p>${troca.map((p) => seguro(p.jogador)).join(' e ')} já ${troca.length > 1 ? 'estão' : 'está'} neste aparelho. O jogo daqui será trocado pelo da cópia.</p>` : ''}<button class="acao verde" id="b-sim"><span>Trazer</span></button><button class="texto" id="b-fica">Agora não</button>`, pais);
+    clica('#b-fica', pais);
+    clica('#b-sim', () => { larga(); traz(l); location.reload(); });
   }
   function apaga(id: string): void {
     const p = perfis().find((x) => x.id === id);

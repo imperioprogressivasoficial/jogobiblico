@@ -42,6 +42,7 @@ final class Tela: UIViewController, WKNavigationDelegate, WKScriptMessageHandler
         if let regra { ponte.add(regra) }
         ponte.add(self, name: "copia")
         ponte.add(self, name: "treme")
+        ponte.add(self, name: "guarda")
         antesDoJogo("window.__copia = \(Copia.le());", ponte)
         if let u = Bundle.main.url(forResource: "ponte", withExtension: "js"), let js = try? String(contentsOf: u, encoding: .utf8) {
             antesDoJogo(js, ponte)
@@ -97,9 +98,25 @@ final class Tela: UIViewController, WKNavigationDelegate, WKScriptMessageHandler
         case "treme":
             let forte = (recado.body as? Int ?? 0) > 20
             UIImpactFeedbackGenerator(style: forte ? .medium : .light).impactOccurred()
+        case "guarda":
+            if let r = recado.body as? [String: String], let nome = r["nome"], let texto = r["texto"] { compartilha(nome, texto) }
         default:
             FileHandle.standardError.write(Data("TESTE \(recado.body)\n".utf8)) // só na versão de teste
         }
+    }
+
+    /// A cópia do jogo sai num arquivo, para onde o adulto escolher (Arquivos, mensagem, outro aparelho).
+    private func compartilha(_ nome: String, _ texto: String) {
+        let limpo = nome.filter { $0.isASCII && ($0.isLetter || $0.isNumber || $0 == "." || $0 == "-") }
+        let arquivo = FileManager.default.temporaryDirectory.appendingPathComponent(limpo.isEmpty ? "capibara.txt" : limpo)
+        guard presentedViewController == nil, (try? Data(texto.utf8).write(to: arquivo, options: .atomic)) != nil else { return }
+        let folha = UIActivityViewController(activityItems: [arquivo], applicationActivities: nil)
+        // no iPad a folha precisa saber de onde sai
+        folha.popoverPresentationController?.sourceView = view
+        folha.popoverPresentationController?.sourceRect = CGRect(x: view.bounds.midX, y: view.bounds.midY, width: 1, height: 1)
+        folha.popoverPresentationController?.permittedArrowDirections = []
+        folha.completionWithItemsHandler = { _, _, _, _ in try? FileManager.default.removeItem(at: arquivo) }
+        present(folha, animated: true)
     }
 
     /// Nada abre fora do jogo.

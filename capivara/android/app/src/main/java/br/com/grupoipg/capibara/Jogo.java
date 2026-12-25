@@ -1,7 +1,10 @@
 package br.com.grupoipg.capibara;
 
 import android.app.Activity;
+import android.content.ActivityNotFoundException;
+import android.content.Intent;
 import android.graphics.Insets;
+import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.SystemClock;
@@ -10,7 +13,10 @@ import android.view.View;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
 import android.view.WindowManager;
+import android.webkit.JavascriptInterface;
 import android.webkit.RenderProcessGoneDetail;
+import android.webkit.ValueCallback;
+import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
@@ -18,9 +24,16 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import java.io.ByteArrayInputStream;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
 import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
@@ -49,6 +62,11 @@ public class Jogo extends Activity {
     }
     private static final int MAX_QUEDAS = 3;
     private static final long INTERVALO_QUEDAS = 5 * 60_000;
+    /** Os dois pedidos que a Área dos pais faz ao aparelho. */
+    private static final int GUARDAR = 1;
+    private static final int TRAZER = 2;
+    private static final int MAIOR_COPIA = 30_000_000;
+    private ValueCallback<Uri[]> trazendo;
     private int quedas;
     private long ultimaQueda;
     private FrameLayout raiz;
@@ -139,8 +157,70 @@ public class Jogo extends Activity {
                 return true;
             }
         });
+        web.setWebChromeClient(new WebChromeClient() {
+            /** "Trazer cópia": o adulto escolhe o arquivo; o app só enxerga o escolhido. */
+            @Override
+            public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> resposta, FileChooserParams p) {
+                if (trazendo != null) trazendo.onReceiveValue(null);
+                trazendo = resposta;
+                if (pede(new Intent(Intent.ACTION_OPEN_DOCUMENT), TRAZER)) return true;
+                trazendo = null;
+                return false;
+            }
+        });
+        web.addJavascriptInterface(new Aparelho(), "aparelho");
         raiz.addView(web);
         web.loadUrl(CASA + "index.html");
+    }
+
+    /** A única coisa que a página pode pedir ao aparelho: guardar a cópia do jogo onde o adulto escolher. */
+    private final class Aparelho {
+        @JavascriptInterface
+        public void guarda(String nome, String texto) {
+            if (nome == null || texto == null || texto.length() > MAIOR_COPIA) return;
+            // fica no app até o adulto escolher o lugar: o Android pode fechar a tela no meio
+            try (OutputStream o = new FileOutputStream(copia())) {
+                o.write(texto.getBytes(StandardCharsets.UTF_8));
+            } catch (IOException e) {
+                return;
+            }
+            String limpo = nome.replaceAll("[^A-Za-z0-9.-]", "");
+            runOnUiThread(() -> pede(new Intent(Intent.ACTION_CREATE_DOCUMENT).putExtra(Intent.EXTRA_TITLE, limpo), GUARDAR));
+        }
+    }
+
+    private File copia() {
+        return new File(getCacheDir(), "copia.txt");
+    }
+
+    private boolean pede(Intent i, int qual) {
+        try {
+            startActivityForResult(i.addCategory(Intent.CATEGORY_OPENABLE).setType("text/plain"), qual);
+            return true;
+        } catch (ActivityNotFoundException e) {
+            return false; // aparelho sem o gerenciador de arquivos
+        }
+    }
+
+    @Override
+    protected void onActivityResult(int qual, int deu, Intent i) {
+        super.onActivityResult(qual, deu, i);
+        Uri lugar = deu == RESULT_OK && i != null ? i.getData() : null;
+        if (qual == TRAZER && trazendo != null) {
+            trazendo.onReceiveValue(lugar == null ? null : new Uri[]{lugar});
+            trazendo = null;
+        }
+        if (qual == GUARDAR) {
+            if (lugar != null) {
+                try (InputStream de = new FileInputStream(copia()); OutputStream para = getContentResolver().openOutputStream(lugar)) {
+                    byte[] parte = new byte[16384];
+                    for (int n; para != null && (n = de.read(parte)) > 0; ) para.write(parte, 0, n);
+                } catch (IOException | SecurityException e) {
+                    Toast.makeText(this, R.string.naoguardou, Toast.LENGTH_LONG).show();
+                }
+            }
+            copia().delete();
+        }
     }
 
     private WebResourceResponse arquivo(String url) {
