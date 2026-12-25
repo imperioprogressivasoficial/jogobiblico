@@ -70,14 +70,14 @@ function treno(o: Obra): void {
   o.em(-0.86, 1.42, 0.02, () => o.cor(0xffffff, 0.4, 'liso', L).fio([[0, 0, 0.18], [0, 0.44, 0.18], [-0.05, 0.55, 0.18], [-0.16, 0.52, 0.18], [-0.18, 0.42, 0.18]], 0.035).cor(VERMELHO, 0.4, 'liso', L).aro(0.036, 0.012, 0, 0.12, 0.18, 1.2).aro(0.036, 0.012, 0, 0.26, 0.18, 1.2).aro(0.036, 0.012, 0, 0.4, 0.18, 1.2), 0, 1);
 }
 
-/** Sentado, virado um pouco para quem está olhando. */
-function noel(o: Obra): void {
-  o.em(0.02, 0.72, 0.04, () => {
+/** Sentado no trenó, virado um pouco para quem está olhando. `solto`: só o Papai Noel, de frente, da cintura para cima e sem braços (quem chama põe os braços). */
+export function noel(o: Obra, solto = false): void {
+  o.em(solto ? 0 : 0.02, solto ? 0 : 0.72, solto ? 0 : 0.04, () => {
     o.cor(VERMELHO, 0.85, 'pano', L).bola(0.37, 0, 0.27, 0, 1, 1.12, 0.94, 0, 0, 0, 24);
     o.cor(0x2a1a14, 0.4).aro(0.358, 0.042, 0, 0.17, 0, Math.PI / 2, 0, 0, Math.PI * 2, 32, 1, 0.95, 1.2).cor(OURO, 0.25, 'liso', 0.25).cubo(0.13, 0.11, 0.04, 0, 0.115, 0.335, 0, 0, 0, 0.02);
     o.cor(BRANCO, 1, 'pedra', L); for (let i = 0; i < 6; i++) o.bola(0.05, 0, 0.24 + i * 0.07, 0.345 - i * i * 0.005, 1.1, 0.9, 0.8, 0, 0, 0, 10);
     // braço que segura as rédeas
-    o.cor(VERMELHO, 0.85, 'pano', L).barra([0.29, 0.46, 0.06], [0.37, 0.27, 0.27], 0.105, 0.09, 12).cor(BRANCO, 1, 'pedra', L).bola(0.1, 0.375, 0.26, 0.29, 1, 0.8, 1).cor(0x2c7a45, 0.8, 'pano', L).bola(0.092, 0.37, 0.24, 0.38);
+    if (!solto) o.cor(VERMELHO, 0.85, 'pano', L).barra([0.29, 0.46, 0.06], [0.37, 0.27, 0.27], 0.105, 0.09, 12).cor(BRANCO, 1, 'pedra', L).bola(0.1, 0.375, 0.26, 0.29, 1, 0.8, 1).cor(0x2c7a45, 0.8, 'pano', L).bola(0.092, 0.37, 0.24, 0.38);
     // cabeça
     o.cor(PELE, 0.7, 'liso', L).bola(0.235, 0, 0.8, 0.03, 1, 0.98, 0.95, 0, 0, 0, 24).cor(0xf09a80, 0.8, 'liso', L).bola(0.06, 0.125, 0.765, 0.2, 1, 0.8, 0.5).bola(0.06, -0.125, 0.765, 0.2, 1, 0.8, 0.5).cor(0xec9378, 0.6, 'liso', L).bola(0.055, 0, 0.79, 0.27);
     for (const l of [1, -1]) {
@@ -90,8 +90,10 @@ function noel(o: Obra): void {
     o.cor(BRANCO, 1, 'pedra', L).aro(0.205, 0.062, 0, 0.95, 0.0, Math.PI / 2 - 0.12, 0, 0, Math.PI * 2, 26);
     o.cor(VERMELHO, 0.85, 'pano', L).bola(0.205, 0, 0.98, -0.01, 1, 0.95, 1, 0, 0, 0, 20).barra([-0.02, 1.08, -0.02], [-0.18, 1.2, -0.05], 0.16, 0.1, 14).bola(0.1, -0.18, 1.2, -0.05).barra([-0.18, 1.2, -0.05], [-0.33, 1.08, -0.05], 0.1, 0.055, 12);
     o.cor(BRANCO, 1, 'pedra', L).bola(0.082, -0.36, 1.02, -0.05);
-  }, 0.62, 1.06);
+  }, solto ? 0 : 0.62, 1.06);
 }
+/** Um braço do Papai Noel, com o ombro na origem e a luva para cima. */
+export const bracoNoel = (o: Obra): Obra => o.cor(VERMELHO, 0.85, 'pano', L).barra([0, 0, 0], [0, 0.4, 0.02], 0.115, 0.088, 12).bola(0.115).cor(BRANCO, 1, 'pedra', L).bola(0.102, 0, 0.42, 0.02, 1, 0.75, 1).cor(0x2c7a45, 0.8, 'pano', L).bola(0.1, 0, 0.52, 0.03, 1, 1.1, 0.9).bola(0.045, 0.085, 0.5, 0.05);
 
 export type Trilho = { modo: 'fora'; alto: number; sobe: number } | { modo: 'janela'; v: THREE.Mesh };
 /** O que ele precisa do jogo. */
@@ -137,6 +139,8 @@ export class Noel {
   }
   get passando(): boolean { return this.k >= 0; }
   sai(trilho: Trilho, dur = 8.5): void { this.trilho = trilho; this.dur = dur; this.k = 0; this.falou = false; this.contente = 0; }
+  /** Acena mais forte por um tempinho. */
+  acena(seg = 1.6): void { this.contente = seg; }
   para(): void { this.k = -1; this.g.visible = false; }
   /** A criança tocou nele? */
   aponta(t: Trilho): void { this.trilho = t; }
@@ -186,6 +190,13 @@ export class Noel {
       g.scale.set(s, s, s * 0.02);
       g.rotation.set(0, 0, 0.12);
     }
+    this.galopa();
+  }
+  /** Só o movimento: renas galopando e o aceno. Os joguinhos usam isto e cuidam eles mesmos do lugar do trenó. */
+  galopa(dt = 0): void {
+    this.t += dt;
+    if (dt) this.contente = Math.max(0, this.contente - dt);
+    const { t } = this;
     // galope: as pernas da frente e as de trás se abrem e se juntam, e o corpo sobe no embalo
     this.filas.forEach(({ corpo, frente, atras, x }, i) => {
       const f = t * 9.5 - i * 1.1;
