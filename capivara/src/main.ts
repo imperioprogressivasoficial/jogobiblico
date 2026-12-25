@@ -1,12 +1,16 @@
 import '@fontsource/baloo-2/latin-600.css';
 import '@fontsource/lilita-one/latin-400.css';
 import './estilo.css';
+import './bichos.css';
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { Capivara, ESTAMPAS, type Ato } from './capivara';
 import { LUGARES, MENU, carregarModelos, pintaCozinha, modelo, montar, roupa, type Lugar } from './cenarios';
 import { AMIGOS, CASAS, COMIDAS, CORES, VEICULOS, MEDIDAS, ROUPAS, VERSICULOS, entrar, espiar, faltaNivel, gastar, gravar, ler, nivel, novoPerfil, perfis, type Medida, type Parte, FASES, engorda, faixa, fase } from './dados';
+import { ajudas } from './ajudas';
+import { mascote } from './mascote';
+import type { Mesa } from './palco';
 import { lerAjustes, telaAjustes } from './ajustes';
 import FALAS from './falas.json';
 import { aoBaixar } from './baixa';
@@ -337,6 +341,7 @@ async function chamaAmigos(): Promise<void> {
   }
 }
 function tocaAmigo(): boolean {
+  if (ajuda?.toca(raio.ray) || pet?.toca(raio.ray)) return true;
   if (!comAmigos(lugar) || jogo) return false;
   const caixa = new THREE.Box3();
   const perto = amigos.filter((a) => raio.ray.intersectsBox(caixa.setFromCenterAndSize(a.raiz.position.clone().setY(a.raiz.scale.y), new THREE.Vector3(1.15, 2.1, 1).multiplyScalar(a.raiz.scale.y))))
@@ -488,6 +493,8 @@ function bandeja(): void {
 }
 
 let rua: ReturnType<typeof passeio> | null = null;
+let ajuda: ReturnType<typeof ajudas> | null = null;
+let pet: ReturnType<typeof mascote> | null = null;
 let entrando = 0;
 let lado = 1;
 /** Na tina o bebê fica num banquinho, para o rosto aparecer. */
@@ -516,6 +523,8 @@ function vai(l: Lugar): void {
   Object.assign(sol.shadow.camera, { left: -3.6 * k, right: 3.6 * k, top: 4 * k, bottom: -2.8 * k, far: 16 * k });
   sol.shadow.camera.updateProjectionMatrix();
   rua?.chega();
+  ajuda?.mudou();
+  pet?.mudou();
   if (l === 'banho' && entrando) capi.raiz.position.y = 2.6;
   capi.molhado = 0;
   veste();
@@ -1208,6 +1217,8 @@ function enquadra(seg = 0): void {
   cam.aspect = a;
   rend.setSize(medida.l, medida.a, false);
   if (filme) { filme.mede(a); return; }
+  if (ajuda?.ativa) { ajuda.enquadra(); return; }
+  if (pet?.cuidando) { pet.enquadra(seg); return; }
   if (lugar === 'vila') {
     // vista de cima: a cidade toda, ou só a casa na hora de arrumar
     const perto = rua?.editando;
@@ -1256,9 +1267,21 @@ let pede = 7;
 let atoEm = 5;
 let lentos = 0;
 let zz = 0;
+function voaGotas(dt: number): void {
+  for (let i = gotas.length - 1; i >= 0; i--) {
+    const g = gotas[i];
+    g.vida -= dt;
+    g.v.y -= g.peso * dt;
+    g.m.position.addScaledVector(g.v, dt);
+    if (g.m.geometry === geoE) { g.m.rotation.y += dt * 6; g.m.scale.multiplyScalar(Math.max(0.01, 1 - dt * (g.vida < 0.4 ? 5 : 0))); }
+    if (g.m.geometry === geoC) { g.m.position.x += Math.sin(performance.now() / 180 + i) * dt * 0.25; g.m.scale.setScalar(0.085 * Math.min(1, (g.vida / g.total) * 2.5)); }
+    if (g.vida <= 0) { cena.remove(g.m); gotas.splice(i, 1); }
+  }
+}
 function passo(dt: number): void {
   if (filme) { filme.passo(dt); return; }
   desliza(dt);
+  if (ajuda?.ativa) { ajuda.passo(dt); voaGotas(dt); return; }
   if (estudio.grupo.visible) estudio.passo(dt);
   const agora = performance.now();
   if (!jogo && !inicio && e.aprendeu) gastar(e, dt, dormindo);
@@ -1336,15 +1359,9 @@ function passo(dt: number): void {
   capi.atualizar(dt, andando);
   if (comAmigos(lugar) && !jogo) amigos.forEach((a, i) => { a.olhar.set(Math.sin(agora / 1900 + i * 2) * 0.5, 0.1); a.atualizar(dt); if (!a.ocupada && Math.random() < dt * 0.07) a.pular(); });
 
-  for (let i = gotas.length - 1; i >= 0; i--) {
-    const g = gotas[i];
-    g.vida -= dt;
-    g.v.y -= g.peso * dt;
-    g.m.position.addScaledVector(g.v, dt);
-    if (g.m.geometry === geoE) { g.m.rotation.y += dt * 6; g.m.scale.multiplyScalar(Math.max(0.01, 1 - dt * (g.vida < 0.4 ? 5 : 0))); }
-    if (g.m.geometry === geoC) { g.m.position.x += Math.sin(agora / 180 + i) * dt * 0.25; g.m.scale.setScalar(0.085 * Math.min(1, (g.vida / g.total) * 2.5)); }
-    if (g.vida <= 0) { cena.remove(g.m); gotas.splice(i, 1); }
-  }
+  voaGotas(dt);
+  ajuda?.visitando(dt);
+  pet?.passo(dt);
 
   escuro += ((dormindo ? 1 : 0) - escuro) * (1 - Math.exp(-dt * 3));
   sol.intensity = 2.5 - escuro * 2.2;
@@ -1427,6 +1444,8 @@ $('#b-ajustes').onclick = () => {
   }
   if (inicio || !pronto) return false;
   if (jogo) { termina(); return true; }
+  if (ajuda?.ativa) { ajuda.volta(); return true; }
+  if (pet?.cuidando) { pet.fecha(); return true; }
   if (lugar !== 'cozinha') { vai(naRua(lugar) && lugar !== 'vila' ? 'vila' : 'cozinha'); return true; }
   return false;
 };
@@ -1452,6 +1471,15 @@ async function inicia(): Promise<void> {
     soCasa: (sim) => cenarios.vila.soCasa(sim),
     trocaCasa: () => { cenarios.vila.trocaCasa(e.casa); pintaCozinha(cenarios.cozinha, e.casa.parede); },
   });
+  const mesa: Mesa = {
+    e, som, capi, cena, cam, sol, amigos, turma, fotos, medida, solta, premio, coracoes, aviso, olhaDe, pinta, fechaJanela,
+    fala: (id, quem, semBalao) => fala(id, quem as Quem, semBalao), alegra: (q) => ganha('alegria', q), onde: () => lugar, salva: () => gravar(e), leve: () => leve,
+    cortina: (f, espera) => cortina(f, espera, 'quintal'), vai: () => vai(lugar),
+    livre: () => pronto && !inicio && e.aprendeu && !jogo && !dormindo && !segurando && !fechando && !entrando && !document.body.classList.contains('orando') && !pet?.cuidando && !$('#janela').classList.contains('on'),
+    esconde: (ceuCor) => { larga(); pet?.some(); moscas.forEach((x) => { x.visible = false; }); for (const l of LUGARES) cenarios[l].grupo.visible = false; for (const a of amigos) a.raiz.visible = false; cena.background = new THREE.Color(ceuCor); cena.fog = new THREE.Fog(ceuCor, 15, 74); sol.position.set(-2.6, 5.2, 4.6); Object.assign(sol.shadow.camera, { left: -3.6, right: 3.6, top: 4, bottom: -2.4, far: 16 }); sol.shadow.camera.updateProjectionMatrix(); veste(); }, volta: (seg) => enquadra(seg),
+  };
+  ajuda = ajudas(mesa);
+  pet = mascote(mesa);
   veste();
   inicio = true;
   vai('cozinha');
@@ -1494,4 +1522,4 @@ function retrato(id: string, tom = 0xffefcf, lado = 420, alto = 1.3, longe = 6.6
   enquadra();
   return url;
 }
-if (import.meta.env.DEV || new URLSearchParams(location.search).has('teste')) Object.assign(window, { __capi: { fotos, cortina, comeJa: (id: string) => { comida = COMIDAS.find((c) => c.id === id)!; segurando = modelo(`c_${id}`, 0.42); segurando.rotation.set(0.25, -0.4, 0); cena.add(segurando); come(); }, som, e, capi, cam, passo, vai, amigos, agir: (a: Ato) => capi.agir(a), fala, veste, chamaAmigos, premio, rua: () => rua, desenha: (v: boolean) => { semDesenho = !v; }, retrato, jogo: () => jogo, filme: () => filme, rend, cena } });
+if (import.meta.env.DEV || new URLSearchParams(location.search).has('teste')) Object.assign(window, { __capi: { fotos, cortina, comeJa: (id: string) => { comida = COMIDAS.find((c) => c.id === id)!; segurando = modelo(`c_${id}`, 0.42); segurando.rotation.set(0.25, -0.4, 0); cena.add(segurando); come(); }, som, e, capi, cam, passo, vai, amigos, agir: (a: Ato) => capi.agir(a), fala, veste, chamaAmigos, premio, rua: () => rua, ajuda: () => ajuda, pet: () => pet, desenha: (v: boolean) => { semDesenho = !v; }, retrato, jogo: () => jogo, filme: () => filme, rend, cena } });

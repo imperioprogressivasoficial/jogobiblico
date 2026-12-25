@@ -1,0 +1,391 @@
+/** O palquinho das histórias: a clareira, os bichos que andam e falam, o dedo da criança e os botões grandes. */
+import * as THREE from 'three';
+import { Capivara, type Ato, type Especie } from './capivara';
+import { desenho, modelo } from './cenarios';
+import type { Estado } from './dados';
+import FALAS from './falas.json';
+import { I } from './icones';
+import type { Som } from './som';
+
+export type Voz = 'capi' | 'ovelha' | 'ovelha2' | 'coelho' | 'leao' | 'jumento' | 'tartaruga';
+export const NOME_BICHO: Record<Voz, string> = { capi: 'Capibara', ovelha: 'Lãzinha', ovelha2: 'Canela', coelho: 'Pulinho', leao: 'Judá', jumento: 'Tobias', tartaruga: 'Filó' };
+/** Tamanho de cada um perto dela. */
+const TAM: Record<Voz, number> = { capi: 0.8, ovelha: 0.52, ovelha2: 0.52, coelho: 0.5, leao: 0.62, jumento: 0.64, tartaruga: 0.5 };
+/** O que o jogo empresta para as histórias. */
+export interface Mesa {
+  e: Estado; som: Som; capi: Capivara; cena: THREE.Scene; cam: THREE.PerspectiveCamera; sol: THREE.DirectionalLight; amigos: Capivara[]; turma: Map<string, Capivara>; fotos: Record<string, string>;
+  medida: { l: number; a: number }; fala(id: string, quem: string, semBalao?: boolean): Promise<number>; solta(tipo: 'coracao' | 'brilho' | 'agua' | 'migalha', p: THREE.Vector3, tam: number, v: THREE.Vector3, vida: number, peso?: number): void;
+  premio(xp: number, moedas?: number): void; alegra(q: number): void; coracoes(n: number): void; aviso(t: string): void; olhaDe(p: THREE.Vector3, a: THREE.Vector3, seg?: number): void;
+  esconde(ceu: number): void; vai(): void; onde(): string; livre(): boolean; cortina(troca: () => unknown, espera?: number): void; salva(): void; fechaJanela(): void; pinta(): void; leve(): boolean; volta(seg?: number): void;
+}
+export const $ = <T extends HTMLElement>(q: string) => document.querySelector<T>(q)!;
+export const v3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
+export const sorte = (a: number) => (Math.random() - 0.5) * a;
+/** A criança saiu no meio: a história para onde estiver. */
+export class Saiu extends Error {}
+
+/** Um bicho em cena. */
+export interface Ator { c: Capivara; voz: Voz; tam: number; vai: THREE.Vector3 | null; vel: number; giro: number; anda: number; ritmo: number; chegou: (() => void) | null; olha: THREE.Vector2 | null; /** A história cuida do giro. */ livre: boolean; antes: { p: THREE.Vector3; e: number; g: THREE.Euler; pai: THREE.Object3D | null; humor: Capivara['humor']; visivel: boolean } }
+interface Espera { f: () => boolean; ok: () => void; nao: (e: Error) => void }
+export interface Dedo { baixo: boolean; x: number; y: number; dx: number; dy: number; raio: THREE.Ray }
+
+const extras = new Map<Voz, Promise<Capivara>>();
+/** Os quatro amigos já vieram com o jogo; a Filó e a Canela só são buscadas quando precisa. */
+export function bicho(m: Mesa, voz: Voz): Promise<Capivara> {
+  const de = voz === 'capi' ? m.capi : m.turma.get(voz);
+  if (de) return Promise.resolve(de);
+  let p = extras.get(voz);
+  if (!p) {
+    const especie = (voz === 'ovelha2' ? 'ovelha' : voz) as Especie;
+    const c = new Capivara(especie);
+    p = c.carregar(`./modelos/${especie}.bin`).then(() => { if (voz === 'ovelha2') c.tinge(0xd9ab7c); if (m.leve()) c.aliviar(); return c; });
+    p.catch(() => extras.delete(voz));
+    extras.set(voz, p);
+  }
+  return p;
+}
+
+const semente = (i: number) => { const v = Math.sin(i * 127.1) * 43758.5; return v - Math.floor(v); };
+export const liso = (color: number, roughness = 0.75) => new THREE.MeshStandardMaterial({ color, roughness });
+export function malha(geo: THREE.BufferGeometry, cor: number | THREE.Material, x = 0, y = 0, z = 0): THREE.Mesh {
+  const o = new THREE.Mesh(geo, typeof cor === 'number' ? liso(cor) : cor);
+  o.position.set(x, y, z);
+  o.castShadow = o.receiveShadow = true;
+  return o;
+}
+/** Clareira com morros ao fundo. `anda` faz as plantas da beira correrem, como numa pista. */
+function clareira(): { g: THREE.Group; anda: (d: number) => void; vento: (t: number) => void; trilha: THREE.Mesh } {
+  const g = new THREE.Group();
+  // grama com manchas largas e macias, sem emenda
+  const verde = new THREE.MeshStandardMaterial({ color: 0x7cba52, roughness: 1 });
+  const desliza = { value: 0 };
+  verde.onBeforeCompile = (c) => {
+    c.uniforms.uAnda = desliza;
+    c.vertexShader = c.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vG;').replace('#include <project_vertex>', '#include <project_vertex>\nvG = (modelMatrix * vec4(transformed, 1.)).xz;');
+    c.fragmentShader = c.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec2 vG; uniform float uAnda;
+float ac(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+float ru(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(ac(i), ac(i + vec2(1, 0)), f.x), mix(ac(i + vec2(0, 1)), ac(i + 1.), f.x), f.y); }`).replace('#include <color_fragment>', `#include <color_fragment>\n{ vec2 g = vec2(vG.x, vG.y - uAnda); float m = ru(g * .55) * .6 + ru(g * 1.7) * .28 + ru(g * vec2(9., 5.)) * .12; diffuseColor.rgb *= mix(vec3(.84, .9, .74), vec3(1.12, 1.08, .98), smoothstep(.25, .75, m)); }`);
+  };
+  const grama = malha(new THREE.CircleGeometry(70, 48), verde);
+  grama.rotation.x = -Math.PI / 2;
+  grama.castShadow = false;
+  g.add(grama);
+  for (const [x, z, r, cor] of [[-15, -34, 15, 0x86c266], [13, -38, 18, 0x74b554], [-2, -46, 18, 0x9acf7a], [-31, -42, 17, 0x74b554], [31, -40, 15, 0x86c266]]) { const o = malha(new THREE.SphereGeometry(r, 40, 20), new THREE.MeshStandardMaterial({ color: cor, roughness: 1 }), x, -r * 0.6, z); o.castShadow = o.receiveShadow = false; g.add(o); }
+  const nuvem = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, emissive: 0xffffff, emissiveIntensity: 0.28, fog: false });
+  const nuvens = [[-5.2, 11.2, 1.15], [4.6, 13.6, 1.5], [-1.5, 17.5, 1.2], [13, 11.5, 1.4], [-14, 14.5, 1.6]].map(([x, y, e]) => {
+    const n = new THREE.Group();
+    for (const [a, b, r] of [[0, 0, 0.8], [0.85, -0.12, 0.6], [-0.85, -0.1, 0.62], [0.42, 0.36, 0.58], [-0.36, 0.32, 0.5], [1.45, -0.26, 0.38], [-1.45, -0.26, 0.38]]) { const o = new THREE.Mesh(new THREE.SphereGeometry(r, 18, 14), nuvem); o.position.set(a, b, 0); o.scale.y = 0.86; n.add(o); }
+    n.position.set(x, y, -30); n.scale.setScalar(e); g.add(n);
+    return n;
+  });
+  const correm: THREE.Object3D[] = [];
+  const poe = (n: string, s: number, x: number, z: number, i: number) => { const o = modelo(`n_${n}`, s, x, 0, z, semente(i) * 6.28); correm.push(o); g.add(o); };
+  ['tree_a', 'tree_b', 'pine_a', 'tree_c', 'tree_d', 'tree_a', 'pine_b', 'tree_b', 'tree_c', 'tree_d', 'tree_a', 'tree_b'].forEach((n, i) => { const l = i % 2 ? 1 : -1; poe(n, 0.5 + semente(i) * 0.16, l * (2.9 + semente(i + 3) * 1.5 + i * 0.22), -4.4 - i * 1.85, i); });
+  ['bush_a', 'bush_b', 'rock_a', 'bush_a', 'bush_b', 'fern', 'bush_a', 'rock_b', 'bush_b', 'plant', 'bush_a', 'bush_b'].forEach((n, i) => { const l = i % 2 ? -1 : 1; poe(n, { rock_a: 0.26, rock_b: 0.24, fern: 0.4, plant: 0.4 }[n] ?? 0.55, l * (2.5 + semente(i + 40) * 1.1), -1.6 - i * 2.1, i + 60); });
+  for (let i = 0; i < 64; i++) { const l = i % 2 ? 1 : -1; poe(['clover', 'flower_a', 'grass_b', 'flower_b', 'clover', 'grass_a'][i % 6], [0.24, 0.18, 0.16, 0.17, 0.27, 0.16][i % 6], l * (1.75 + semente(i + 90) * 3.4), 2.6 - semente(i + 300) * 27, i + 90); }
+  const terra = desenho(256, 256, 1, 11, (c) => { c.fillStyle = '#e0bd84'; c.fillRect(0, 0, 256, 256); for (let i = 0; i < 260; i++) { c.fillStyle = ['#d3ad72', '#ecd09c', '#d9b57b'][i % 3]; c.beginPath(); c.ellipse(semente(i + 31) * 256, semente(i + 71) * 256, 3 + semente(i) * 10, 2 + semente(i) * 6, 0, 0, 7); c.fill(); } });
+  const trilha = malha(new THREE.PlaneGeometry(3.1, 44), new THREE.MeshStandardMaterial({ map: terra, roughness: 1 }), 0, 0.012, -15);
+  trilha.rotation.x = -Math.PI / 2;
+  trilha.castShadow = false;
+  trilha.visible = false;
+  g.add(trilha);
+  return { g, trilha, vento: (t) => nuvens.forEach((n, i) => { n.position.x += Math.sin(t * 0.1 + i) * 0.0015; }), anda: (d) => { terra.offset.y += d / 4; desliza.value += d; for (const o of correm) { o.position.z += d; if (o.position.z > 5) o.position.z -= 32; else if (o.position.z < -27) o.position.z += 32; } } };
+}
+let chao: ReturnType<typeof clareira> | null = null;
+
+export class Palco {
+  readonly grupo = new THREE.Group();
+  readonly atores = new Map<Voz, Ator>();
+  readonly cenario = (chao ??= clareira());
+  /** O joguinho do momento, a cada quadro. */
+  jogo: ((dt: number) => void) | null = null;
+  aoPegar: ((d: Dedo) => void) | null = null;
+  aoMover: ((d: Dedo) => void) | null = null;
+  aoSoltar: ((d: Dedo) => void) | null = null;
+  t = 0;
+  /** Balão debaixo dos pés, para não tapar o que está na cabeça. */
+  falaBaixo = false;
+  readonly dedo: Dedo = { baixo: false, x: 0, y: 0, dx: 0, dy: 0, raio: new THREE.Ray() };
+  private esperas: Espera[] = [];
+  private voando: { o: THREE.Object3D; v: THREE.Vector3; vida: number; total: number; peso: number; giro: number; tam: number }[] = [];
+  private falando: { a: Ator; ate: number; desde: number } | null = null;
+  private acabou = false;
+  private quadro = { x: 0, y: 1, z: 0, largo: 3, alto: 4, inclina: 0.13 };
+  private readonly rc = new THREE.Raycaster();
+  readonly tela = $('#palco');
+
+  constructor(readonly m: Mesa) {
+    this.grupo.add(this.cenario.g);
+    this.cenario.trilha.visible = false;
+    m.cena.add(this.grupo);
+    this.tela.className = 'on';
+    this.tela.innerHTML = `<button class="redondo sai" aria-label="Sair da história">${I.fechar}</button><div class="dica"></div><div class="fala"></div><div class="baixo"></div><div class="maozinha">${I.mao}</div>`;
+    this.tela.onpointerdown = (ev) => this.toca(ev, 0);
+    this.tela.onpointermove = (ev) => this.toca(ev, 1);
+    this.tela.onpointerup = this.tela.onpointercancel = (ev) => this.toca(ev, 2);
+  }
+
+  /* ---------- dedo ---------- */
+  private toca(ev: PointerEvent, fase: 0 | 1 | 2): void {
+    const d = this.dedo;
+    if (fase === 0 && (ev.target as HTMLElement).closest('button')) return;
+    [d.dx, d.dy] = [ev.clientX - d.x, ev.clientY - d.y];
+    [d.x, d.y] = [ev.clientX, ev.clientY];
+    this.rc.setFromCamera(new THREE.Vector2((d.x / this.m.medida.l) * 2 - 1, 1 - (d.y / this.m.medida.a) * 2), this.m.cam);
+    d.raio.copy(this.rc.ray);
+    if (fase === 0) {
+      [d.baixo, d.dx, d.dy] = [true, 0, 0];
+      if (this.falando && this.t - this.falando.desde > 0.5) { this.falando.ate = 0; this.m.som.toque(); }
+      this.aoPegar?.(d);
+    } else if (fase === 1) this.aoMover?.(d);
+    else if (d.baixo) { d.baixo = false; this.aoSoltar?.(d); }
+  }
+  /** Onde o dedo aponta: no chão (altura y) ou num plano de frente (profundidade z). */
+  noChao(y = 0): THREE.Vector3 { return this.dedo.raio.intersectPlane(new THREE.Plane(v3(0, 1, 0), -y), v3()) ?? v3(); }
+  naFrente(z = 0): THREE.Vector3 { return this.dedo.raio.intersectPlane(new THREE.Plane(v3(0, 0, 1), -z), v3()) ?? v3(); }
+  /** Qual bicho está debaixo do dedo. */
+  quem(...vozes: Voz[]): Ator | null {
+    const cx = new THREE.Box3();
+    return vozes.map((v) => this.atores.get(v)!).filter((a) => { const s = a.c.raiz.scale.y * a.c.tamanho; return this.dedo.raio.intersectsBox(cx.setFromCenterAndSize(a.c.raiz.position.clone().add(v3(0, 1.05 * s, 0)), v3(1.6, 2.3, 1.2).multiplyScalar(s))); })
+      .sort((a, b) => b.c.raiz.position.z - a.c.raiz.position.z)[0] ?? null;
+  }
+  /** Ponto do mundo na tela, em pixels. */
+  naTela(p: THREE.Vector3): { x: number; y: number } { const q = p.clone().project(this.m.cam); return { x: ((q.x + 1) / 2) * this.m.medida.l, y: ((1 - q.y) / 2) * this.m.medida.a }; }
+
+  /* ---------- câmera ---------- */
+  /** Enquadra um pedaço da clareira que tem de caber inteiro, em qualquer celular. */
+  camera(x: number, y: number, z: number, largo: number, alto: number, seg = 1.1, inclina = 0.13): void { this.quadro = { x, y, z, largo, alto, inclina }; this.enquadra(seg); }
+  enquadra(seg = 0): void {
+    const { x, y, z, largo, alto, inclina } = this.quadro;
+    const { cam, medida } = this.m;
+    const a = medida.l / medida.a;
+    const d = Math.max(alto, largo / a) / 2 / Math.tan(THREE.MathUtils.degToRad(cam.fov / 2));
+    this.m.olhaDe(v3(x, y + Math.sin(inclina) * d, z + Math.cos(inclina) * d), v3(x, y, z), seg);
+    cam.updateProjectionMatrix();
+  }
+
+  /* ---------- bichos ---------- */
+  async entra(voz: Voz, x: number, z: number, giro = 0, tam = TAM[voz]): Promise<Ator> {
+    const c = await bicho(this.m, voz);
+    if (this.acabou) throw new Saiu();
+    let a = this.atores.get(voz);
+    if (!a) {
+      const r = c.raiz;
+      a = { c, voz, tam, vai: null, vel: 1.5, giro, anda: 0, ritmo: 0, chegou: null, olha: null, livre: false, antes: { p: r.position.clone(), e: r.scale.x, g: r.rotation.clone(), pai: r.parent, humor: c.humor, visivel: r.visible } };
+      this.atores.set(voz, a);
+    }
+    this.grupo.add(c.raiz);
+    c.raiz.visible = true;
+    c.humor = 'normal';
+    c.careta = '';
+    c.assento.set(0, 0, 0);
+    c.raiz.position.set(x, 0, z);
+    c.raiz.rotation.set(0, giro, 0);
+    c.raiz.scale.setScalar(tam);
+    c.olhar.set(0, 0);
+    a.giro = giro;
+    c.ajusta();
+    c.atualizar(0.001);
+    return a;
+  }
+  a(voz: Voz): Ator { return this.atores.get(voz)!; }
+  /** Anda até lá e, no fim, vira para `giro`. */
+  anda(voz: Voz, x: number, z: number, giro = 0, vel = 1.5): Promise<void> {
+    const a = this.a(voz);
+    a.chegou?.();
+    a.vai = v3(x, 0, z);
+    a.vel = vel;
+    a.giro = giro;
+    let feito = false;
+    a.chegou = () => { feito = true; };
+    return this.ate(() => feito);
+  }
+  vira(voz: Voz, giro: number): void { this.a(voz).giro = giro; }
+  faz(ato: Ato, ...vozes: Voz[]): void { for (const v of vozes) this.a(v).c.agir(ato); }
+  alegres(...vozes: Voz[]): void { for (const v of vozes) { const c = this.a(v).c; c.careta = ''; c.humor = 'feliz'; } }
+  cabeca(a: Ator, mais = 0.25): THREE.Vector3 { return a.c.topo.getWorldPosition(v3()).add(v3(0, mais * a.c.raiz.scale.y, 0)); }
+
+  /* ---------- tempo ---------- */
+  ate(f: () => boolean): Promise<void> {
+    if (this.acabou) return Promise.reject(new Saiu());
+    return new Promise((ok, nao) => this.esperas.push({ f, ok, nao }));
+  }
+  espera(seg: number): Promise<void> { const fim = this.t + seg; return this.ate(() => this.t >= fim); }
+
+  /* ---------- conversa ---------- */
+  /** Fala num balão em cima do bicho. Um toque passa para a próxima. */
+  async diz(voz: Voz, id: string, espera = true): Promise<void> {
+    const a = this.a(voz);
+    const t = (voz === 'capi' && this.m.e.sexo === 'menino' && (FALAS.capim as Record<string, string>)[id]) || (FALAS[voz] as Record<string, string>)[id];
+    const lido = 1.3 + t.length * 0.062;
+    const b = this.tela.querySelector<HTMLElement>('.fala')!;
+    b.textContent = t;
+    b.classList.remove('on');
+    void b.offsetWidth;
+    b.classList.add('on');
+    const f = (this.falando = { a, ate: this.t + lido, desde: this.t });
+    this.atores.forEach((o) => { if (o !== a) o.c.falar(0); });
+    void this.m.fala(id, voz, true).then((d) => { if (this.falando === f && f.ate) { f.ate = f.desde + d + 0.4; a.c.falar(Math.max(0.3, d - 0.3)); } });
+    a.c.falar(lido - 0.7);
+    this.balao();
+    if (!espera) return;
+    await this.ate(() => this.falando !== f);
+  }
+  private balao(): void {
+    const f = this.falando;
+    const b = this.tela.querySelector<HTMLElement>('.fala')!;
+    if (!f) return;
+    if (this.t >= f.ate) { this.falando = null; b.classList.remove('on'); f.a.c.falar(0); return; }
+    const { l } = this.m.medida;
+    const p = this.naTela(this.falaBaixo ? f.a.c.raiz.position.clone().add(v3(0, -0.12, 0.3)) : this.cabeca(f.a));
+    b.classList.toggle('sob', this.falaBaixo);
+    const w = b.offsetWidth / 2 + 10;
+    const x = THREE.MathUtils.clamp(p.x, w, l - w);
+    const y = this.falaBaixo ? p.y + b.offsetHeight + 14 : Math.max(b.offsetHeight + 74, p.y - 12);
+    b.style.translate = `calc(${x}px - 50%) calc(${y}px - 100%)`;
+    b.style.setProperty('--bico', `${THREE.MathUtils.clamp(p.x - x, 28 - w, w - 28)}px`);
+  }
+  /** Uma instrução curta no alto da tela ('' tira). */
+  dica(t: string): void { const d = this.tela.querySelector<HTMLElement>('.dica')!; if (t) d.textContent = t; d.classList.toggle('on', !!t); }
+  /** Plaquinha com um número (ou texto) presa num ponto do mundo. '' tira. */
+  etiqueta(id: string, t: string, p?: THREE.Vector3): void {
+    let o = this.tela.querySelector<HTMLElement>(`[data-et="${id}"]`);
+    if (!t || !p) { o?.remove(); return; }
+    if (!o) { o = document.createElement('b'); o.className = 'etiqueta'; o.dataset.et = id; this.tela.append(o); }
+    if (o.textContent !== t) { o.textContent = t; o.animate([{ scale: 1.5 }, { scale: 1 }], 220); }
+    const q = this.naTela(p);
+    o.style.translate = `calc(${q.x}px - 50%) calc(${q.y}px - 50%)`;
+  }
+  /** Mãozinha mostrando o gesto: toca num ponto ou arrasta de um até outro. */
+  mao(de: THREE.Vector3 | null, para?: THREE.Vector3): void {
+    const b = this.tela.querySelector<HTMLElement>('.maozinha')!;
+    b.className = 'maozinha';
+    if (!de) return;
+    const p = this.naTela(de);
+    b.style.left = `${p.x}px`;
+    b.style.top = `${p.y}px`;
+    if (para) { const q = this.naTela(para); b.style.setProperty('--dx', `${q.x - p.x}px`); b.style.setProperty('--dy', `${q.y - p.y}px`); }
+    void b.offsetWidth;
+    b.classList.add(para ? 'arrasta' : 'toca');
+  }
+  /** Botões grandes embaixo. Devolve o número do escolhido. */
+  async escolhe(l: { foto: string; texto: string }[]): Promise<number> {
+    const b = this.baixo(l.map((o, i) => `<button data-i="${i}">${o.foto.startsWith('<') ? o.foto : `<img src="${o.foto}" alt="">`}<span>${o.texto}</span></button>`).join(''), 'escolhas');
+    let qual = -1;
+    b.querySelectorAll<HTMLElement>('button').forEach((x) => { x.onclick = () => { if (qual >= 0) return; qual = Number(x.dataset.i); this.m.som.cuic(); x.classList.add('foi'); }; });
+    await this.ate(() => qual >= 0);
+    await this.espera(0.25);
+    this.baixo('');
+    return qual;
+  }
+  baixo(html: string, classe = ''): HTMLElement { const b = this.tela.querySelector<HTMLElement>('.baixo')!; b.className = `baixo ${classe}`; b.innerHTML = html; return b; }
+
+  /* ---------- coisinhas voando ---------- */
+  voa(o: THREE.Object3D, p: THREE.Vector3, v: THREE.Vector3, vida: number, peso = 0, giro = 3): void {
+    if (this.voando.length > 110) return;
+    o.position.copy(p);
+    this.grupo.add(o);
+    this.voando.push({ o, v, vida, total: vida, peso, giro, tam: o.scale.x });
+  }
+  coracoes(a: Ator, n = 4): void { const s = a.c.raiz.scale.y * a.c.tamanho; for (let i = 0; i < n; i++) this.m.solta('coracao', a.c.raiz.position.clone().add(v3(sorte(1.3) * s, (1.6 + sorte(0.5)) * s, 0.7 * s)), 0.06, v3(sorte(0.5), 0.8 + Math.random() * 0.5, 0), 1.2); }
+  brilhos(p: THREE.Vector3, n = 8): void { for (let i = 0; i < n; i++) { const r = Math.random() * 6.28; this.m.solta('brilho', p.clone().add(v3(Math.cos(r) * 0.2, sorte(0.3), Math.sin(r) * 0.2)), 0.045 + Math.random() * 0.04, v3(Math.cos(r) * 0.9, 0.7 + Math.random(), 0.3), 1, 1.4); } this.m.som.brilho(); }
+  poeira(p: THREE.Vector3, n = 5, cor = PO): void { for (let i = 0; i < n; i++) { const o = new THREE.Mesh(BOLINHA, cor); o.scale.setScalar(0.07 + Math.random() * 0.07); this.voa(o, p.clone().add(v3(sorte(0.4), 0.06, sorte(0.3))), v3(sorte(0.7), 0.35 + Math.random() * 0.4, 0.2 + Math.random() * 0.5), 0.6, 0); } }
+  folhas(p: THREE.Vector3, n = 14, forca = 2.4, cores = VERDES): void { for (let i = 0; i < n; i++) { const o = new THREE.Mesh(FOLHA, cores[i % cores.length]); o.scale.setScalar(0.6 + Math.random() * 0.7); o.rotation.set(Math.random() * 6, Math.random() * 6, Math.random() * 6); const r = Math.random() * 6.28; this.voa(o, p.clone().add(v3(sorte(1.2), sorte(1), sorte(0.6))), v3(Math.cos(r) * forca, 1 + Math.random() * forca, Math.sin(r) * forca * 0.6), 1.8 + Math.random(), 2.6, 5); } }
+  confete(): void { const a = this.quadro; for (let i = 0; i < 46; i++) { const o = new THREE.Mesh(PAPEL, FESTA[i % FESTA.length]); o.rotation.set(Math.random() * 6, Math.random() * 6, 0); this.voa(o, v3(a.x + sorte(a.largo * 1.3), a.y + a.alto * 0.55 + Math.random() * 1.6, a.z + sorte(1.8)), v3(sorte(0.5), -0.5 - Math.random() * 0.5, 0), 3.6, 0.22, 7); } }
+
+  passo(dt: number): void {
+    this.t += dt;
+    this.jogo?.(dt);
+    this.cenario.vento(this.t);
+    for (const a of this.atores.values()) {
+      const r = a.c.raiz;
+      let mexe = a.anda;
+      let alvo = a.giro;
+      if (a.vai) {
+        const d = v3(a.vai.x - r.position.x, 0, a.vai.z - r.position.z);
+        const falta = d.length();
+        if (falta < a.vel * dt + 0.015) { r.position.set(a.vai.x, r.position.y, a.vai.z); a.vai = null; a.c.freia(0.7); const f = a.chegou; a.chegou = null; f?.(); }
+        else { r.position.addScaledVector(d, (a.vel * dt) / falta); alvo = Math.atan2(d.x, d.z); mexe = 1; }
+      }
+      if (!a.livre) r.rotation.y += Math.atan2(Math.sin(alvo - r.rotation.y), Math.cos(alvo - r.rotation.y)) * (1 - Math.exp(-dt * 8));
+      const q = this.falando && this.falando.a !== a ? this.falando.a.c.raiz.position : null;
+      // quem escuta olha para quem fala
+      if (a.olha) a.c.olhar.copy(a.olha);
+      else if (q) { const g = Math.atan2(q.x - r.position.x, q.z - r.position.z) - r.rotation.y; a.c.olhar.set(THREE.MathUtils.clamp(Math.atan2(Math.sin(g), Math.cos(g)) * 1.1, -1.3, 1.3), 0.1); }
+      else a.c.olhar.set(Math.sin(this.t / 2 + r.position.x * 3) * 0.3, 0.08);
+      a.c.atualizar(dt, mexe, a.ritmo);
+    }
+    for (let i = this.voando.length - 1; i >= 0; i--) {
+      const g = this.voando[i];
+      g.vida -= dt;
+      g.v.y -= g.peso * dt;
+      g.v.multiplyScalar(1 - dt * 0.7);
+      g.o.position.addScaledVector(g.v, dt);
+      if (g.o.position.y < 0.02 && g.peso) { g.o.position.y = 0.02; g.v.set(0, 0, 0); } else { g.o.rotation.x += dt * g.giro; g.o.rotation.y += dt * g.giro * 0.7; }
+      g.o.scale.setScalar(g.tam * Math.min(1, (g.vida / g.total) * 4));
+      if (g.vida <= 0) { this.grupo.remove(g.o); this.voando.splice(i, 1); }
+    }
+    this.balao();
+    for (let i = this.esperas.length - 1; i >= 0; i--) if (this.esperas[i].f()) this.esperas.splice(i, 1)[0].ok();
+  }
+
+  /** Desmonta tudo e devolve cada bicho para o seu lugar, do jeito que estava. */
+  fecha(): void {
+    this.acabou = true;
+    this.esperas.splice(0).forEach((x) => x.nao(new Saiu()));
+    for (const a of this.atores.values()) {
+      const { c, antes } = a;
+      this.grupo.remove(c.raiz);
+      if (antes.pai) antes.pai.add(c.raiz);
+      c.raiz.position.copy(antes.p);
+      c.raiz.scale.setScalar(antes.e);
+      c.raiz.rotation.copy(antes.g);
+      c.raiz.visible = antes.visivel;
+      c.humor = antes.humor;
+      c.careta = '';
+      c.assento.set(0, 0, 0);
+      c.abrirBoca(0);
+      c.falar(0);
+      c.ajusta();
+    }
+    this.m.cena.remove(this.grupo);
+    this.tela.className = '';
+    this.tela.innerHTML = '';
+  }
+}
+/** Um modelo do pacote com a altura (ou a largura, se for maior) pedida, de pé no chão e no meio. */
+export function coisa(nome: string, tam: number, giro = 0): THREE.Group {
+  const o = modelo(nome);
+  const cx = new THREE.Box3().setFromObject(o);
+  const t = cx.getSize(v3());
+  const c = cx.getCenter(v3());
+  const e = tam / Math.max(t.x, t.y, t.z);
+  const g = new THREE.Group();
+  o.position.set(-c.x, -cx.min.y, -c.z);
+  const m = new THREE.Group();
+  m.add(o); m.scale.setScalar(e); m.rotation.y = giro;
+  g.add(m);
+  g.userData.alto = t.y * e;
+  g.traverse((x) => { x.castShadow = true; });
+  return g;
+}
+/** Cestinha de palha. */
+export function cesta(raio = 0.34, fita = 0xff7fa6): THREE.Group {
+  const g = new THREE.Group();
+  const palha = new THREE.MeshStandardMaterial({ map: desenho(128, 64, 6, 2, (c) => { c.fillStyle = '#c48a48'; c.fillRect(0, 0, 128, 64); for (let i = 0; i < 4; i++) for (let j = 0; j < 2; j++) { c.fillStyle = (i + j) % 2 ? '#dba765' : '#cf9853'; c.beginPath(); c.roundRect(i * 32 + 1, j * 32 + 2, 30, 28, 9); c.fill(); } }), roughness: 0.9, side: THREE.DoubleSide });
+  g.add(malha(new THREE.LatheGeometry([[0, 0.02], [raio * 0.74, 0.02], [raio * 0.8, 0.05], [raio * 0.97, raio * 0.8], [raio * 0.93, raio * 0.8], [raio * 0.7, 0.08], [0, 0.08]].map(([x, y]) => new THREE.Vector2(x, y)), 32), palha));
+  const aro = malha(new THREE.TorusGeometry(raio * 0.96, 0.03, 10, 36), palha, 0, raio * 0.8); aro.rotation.x = Math.PI / 2;
+  const laco = malha(new THREE.TorusGeometry(raio * 0.9, 0.024, 8, 36), fita, 0, raio * 0.42); laco.rotation.x = Math.PI / 2;
+  g.add(aro, laco);
+  return g;
+}
+const BOLINHA = new THREE.SphereGeometry(1, 10, 8);
+const PO = new THREE.MeshStandardMaterial({ color: 0xf0dfc0, roughness: 1 });
+const formaF = new THREE.Shape();
+formaF.moveTo(0, -0.11);
+formaF.quadraticCurveTo(0.075, 0, 0, 0.11);
+formaF.quadraticCurveTo(-0.075, 0, 0, -0.11);
+const FOLHA = new THREE.ExtrudeGeometry(formaF, { depth: 0.008, bevelSize: 0.004, bevelThickness: 0.004, bevelSegments: 1, curveSegments: 6 });
+const VERDES = [0x6fae46, 0x8cc569, 0xd9b04a, 0xc9833f].map((c) => liso(c));
+const PAPEL = new THREE.BoxGeometry(0.075, 0.11, 0.006);
+const FESTA = [0xffd23f, 0xff7fa6, 0x59b7f0, 0x6cc65a, 0xff9130, 0xb48cf2].map((c) => liso(c, 0.6));

@@ -1,3 +1,4 @@
+import type { Canil } from './mascote';
 export const COMIDAS = [
   { id: 'alface', nome: 'Alface', preco: 0, fome: 10, alegria: 0, som: 'folha' },
   { id: 'laranja', nome: 'Laranja', preco: 3, fome: 14, alegria: 4, som: 'suco' },
@@ -70,6 +71,10 @@ export interface Estado {
   veiculo: string;
   /** Comidas trazidas do mercado, prontas para usar na cozinha. */
   despensa: Record<string, number>;
+  /** Histórias dos bichos que ela já resolveu. */
+  ajudou: string[];
+  /** Os filhotinhos de estimação. */
+  mascote?: Canil;
   /** O que já rendeu moedas hoje. */
   hoje: { dia: string; feitos: string[] };
   recorde: number;
@@ -151,7 +156,7 @@ export const FASES = [{ nivel: 1, menina: 'Bebê', menino: 'Bebê' }, { nivel: 3
 export const fase = (xp: number) => (nivel(xp) >= FASES[2].nivel ? 2 : nivel(xp) >= FASES[1].nivel ? 1 : 0);
 export const MEDIDAS: Medida[] = ['fome', 'banho', 'alegria', 'sono'];
 
-const novo = (): Estado => ({ nome: '', sexo: 'menina', cor: '', aprendeu: false, moedas: 40, xp: 0, fome: 45, banho: 40, alegria: 60, sono: 70, peso: 0, tem: [], usa: { cabeca: '', corpo: '', rosto: '' }, orou: '', casa: casaPadrao(), garagem: [], veiculo: '', despensa: {}, hoje: { dia: '', feitos: [] }, recorde: 0, quando: Date.now() });
+const novo = (): Estado => ({ nome: '', sexo: 'menina', cor: '', aprendeu: false, moedas: 40, xp: 0, fome: 45, banho: 40, alegria: 60, sono: 70, peso: 0, tem: [], usa: { cabeca: '', corpo: '', rosto: '' }, orou: '', casa: casaPadrao(), garagem: [], veiculo: '', despensa: {}, ajudou: [], hoje: { dia: '', feitos: [] }, recorde: 0, quando: Date.now() });
 
 export function ler(): Estado {
   try {
@@ -167,6 +172,7 @@ export function ler(): Estado {
     e.casa = { ...casaPadrao(), ...(s.casa ?? {}) };
     if (!Array.isArray(e.garagem)) e.garagem = [];
     if (!e.despensa || typeof e.despensa !== 'object') e.despensa = {};
+    if (!Array.isArray(e.ajudou)) e.ajudou = [];
     if (!Array.isArray(e.hoje?.feitos)) e.hoje = { dia: '', feitos: [] };
     const horas = Math.min(24, Math.max(0, (Date.now() - e.quando) / 36e5));
     // com o jogo fechado: quem estava gordinha volta ao normal, e com fome vai emagrecendo
