@@ -160,7 +160,7 @@ export class Parque implements Contrato {
     if (this.brincando) {
       const { toque, festa } = BRINQUEDOS[this.brincando.id];
       const troca = this.brincando instanceof Balanco;
-      b.innerHTML = `<div class="conta" aria-live="polite"><b>${this.n}</b>${`<img src="${fotos.p_estrela}" alt="">`.repeat(festa)}</div><div class="embalo"><button class="lado" id="b-desce"><i>${I.volta}</i><span>Sair</span></button><button id="b-impulso"><img src="${fotos[`q_${this.brincando.id}`]}" alt="" draggable="false"><span>${toque}</span></button>${troca ? `<button class="lado" id="b-troca"><img src="${this.retrato()}" alt=""><span>Trocar</span></button>` : '<div class="lado"></div>'}</div>`;
+      b.innerHTML = `<div class="estrelinhas" aria-live="polite"><b>${this.n}</b>${`<img src="${fotos.p_estrela}" alt="">`.repeat(festa)}</div><div class="embalo"><button class="lado" id="b-desce"><i>${I.volta}</i><span>Sair</span></button><button id="b-impulso"><img src="${fotos[`q_${this.brincando.id}`]}" alt="" draggable="false"><span>${toque}</span></button>${troca ? `<button class="lado" id="b-troca"><img src="${this.retrato()}" alt=""><span>Trocar</span></button>` : '<div class="lado"></div>'}</div>`;
       const g = $('#b-impulso');
       g.onpointerdown = (ev) => { ev.preventDefault(); this.toca(); };
       g.onclick = (ev) => { if (!ev.detail) this.toca(); };
@@ -289,7 +289,7 @@ export class Parque implements Contrato {
     this.pinta();
   }
   private pinta(): void {
-    const c = document.querySelector<HTMLElement>('.conta');
+    const c = document.querySelector<HTMLElement>('.estrelinhas');
     if (!c || !this.brincando) return;
     const { festa } = BRINQUEDOS[this.brincando.id];
     const cheias = this.n && this.n % festa === 0 ? festa : this.n % festa;

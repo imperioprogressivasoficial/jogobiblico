@@ -39,6 +39,7 @@ import { retratosParque } from './parque/pecas';
 import { Parque } from './parque/parque';
 import { passeio } from './passeio';
 import { Som } from './som';
+import { sonoriza } from './toques';
 import { PREDIOS, casa, veiculo, type Predio } from './vila';
 
 const NOMES: Record<Lugar, string> = { cozinha: 'Cozinha', banho: 'Banho', quintal: 'Quintal', quarto: 'Quarto', vila: 'Passear', igreja: 'Igreja', escola: 'Escola', mercado: 'Mercado', parque: 'Parquinho', atelie: 'Ateliê' };
@@ -158,6 +159,7 @@ function solta(tipo: keyof typeof mats, p: THREE.Vector3, tam: number, v: THREE.
 }
 const sorte = (a: number) => (Math.random() - 0.5) * a;
 function coracoes(n: number): void {
+  som.faz('coracao');
   const s = capi.raiz.scale.y;
   for (let i = 0; i < n; i++) solta('coracao', capi.raiz.position.clone().add(new THREE.Vector3(sorte(1.3), 1.6 + sorte(0.5), 0.75).multiplyScalar(s)), 0.065 + Math.random() * 0.04, new THREE.Vector3(sorte(0.5), 0.8 + Math.random() * 0.5, 0), 1.2);
 }
@@ -173,6 +175,7 @@ const moscas = Array.from({ length: 3 }, () => { const m = new THREE.Mesh(esfera
 function voaMoscas(t: number): void {
   const tem = e.banho < 22 && !inicio && !filme && !jogo && !dormindo && lugar !== 'vila' && !temEspuma();
   const s = capi.tamanho;
+  if (tem) som.faz('mosca');
   moscas.forEach((m, i) => {
     m.visible = tem;
     const a = t * (2.1 + i * 0.5) + i * 2.1;
@@ -367,6 +370,7 @@ function tocaAmigo(): boolean {
   if (!perto || perto.especie === 'capi') return false;
   perto.pular();
   perto.acenar();
+  som.amigo(perto.especie);
   ganha('alegria', 3);
   const vez = (visita[perto.especie] = (visita[perto.especie] ?? -1) + 1);
   void fala(['oi', 'a', 'b'][vez % 3], perto.especie);
@@ -398,6 +402,7 @@ function afere(): number {
 }
 let avisoT = 0;
 function aviso(t: string): void {
+  som.aviso();
   $('#aviso').textContent = t;
   $('#aviso').classList.add('on');
   clearTimeout(avisoT);
@@ -424,6 +429,7 @@ function ganha(m: Medida, q: number): void { e[m] = Math.min(100, e[m] + q); }
 const calmo = matchMedia('(prefers-reduced-motion: reduce)').matches;
 /** Número subindo ao lado da barrinha que encheu. */
 function sobe(m: Medida, q: number): void {
+  som.faz('enche');
   const d = $(`#m-${m}`);
   const n = document.createElement('b');
   n.className = 'sobe';
@@ -450,6 +456,7 @@ function corpoDela(): void {
   setTimeout(() => {
     if (jogo || dormindo || $('#janela').classList.contains('on')) return;
     void fala(melhorou ? 'forte' : f > 0 ? 'redonda' : 'magra');
+    som.faz(melhorou ? 'noponto' : f > 0 ? 'engorda' : 'emagrece');
     if (melhorou) { capi.agir('comemora'); brilhos(10); } else capi.balanca(1.2);
   }, 1500);
 }
@@ -461,7 +468,7 @@ function premio(xp: number, moedas = 0): void {
   if (moedas) chovemMoedas(moedas);
   if (nivel(e.xp) > antes) {
     e.moedas += 20;
-    som.festa();
+    som.nivel(fase(e.xp) > eraFase);
     capi.agir('comemora');
     coracoes(8);
     brilhos(16);
@@ -485,6 +492,7 @@ function novidade(n: number, cresceu = false): void {
       <button class="acao verde" id="b-oba"><span>Oba!</span></button></div>`;
     j.querySelectorAll<HTMLImageElement>('[data-peca]').forEach((i) => foto(i, achaRoupa(i.dataset.peca!)!));
     $('#b-oba').onclick = () => { fechaJanela(); if (amigo) { vai('quintal'); setTimeout(() => void fala('oi', amigo.id), 700); } };
+    if (amigo) som.amigo(amigo.id);
     void fala(cresceu ? `cresci${fase(e.xp)}` : amigo ? 'amigo' : 'nivel');
   }, $('#janela').classList.contains('on') ? 0 : cresceu ? 2300 : 900);
 }
@@ -661,7 +669,7 @@ async function ora(): Promise<void> {
     const j = $('#janela');
     j.className = 'on';
     j.innerHTML = `<div class="cartao versiculo"><h2>Versículo do dia</h2><blockquote>${t}</blockquote><cite>${ref}</cite>${primeira ? `<p class="menor">Você ganhou 10 moedas.</p>` : ''}<button class="acao verde" id="b-amem"><span>Amém</span></button></div>`;
-    $('#b-amem').onclick = () => { fechaJanela(); if (primeira) premio(8, 10); gravar(e); };
+    $('#b-amem').onclick = () => { som.faz('amem'); fechaJanela(); if (primeira) premio(8, 10); gravar(e); };
   }, (d + 0.4) * 1000);
 }
 
@@ -676,7 +684,7 @@ function veste(usa: Partial<Record<Parte, string>> = e.usa): void {
 function fechaJanela(): void { $('#janela').className = ''; $('#janela').innerHTML = ''; }
 const lojinha = new Loja({
   e, som, capi, cena, cam, olha: olhaDe, tela: () => medida, veste, aviso, pinta, salva: () => gravar(e), fechou: () => { fechaJanela(); enquadra(); pinta(); },
-  comprou: () => { som.festa(); capi.agir('gira'); brilhos(12); sobe('alegria', 10); ganha('alegria', 10); void fala(um('roupa1', 'roupa2')); },
+  comprou: () => { som.faz('compra'); capi.agir('gira'); brilhos(12); sobe('alegria', 10); ganha('alegria', 10); void fala(um('roupa1', 'roupa2')); },
 });
 const atelie = new Atelie({
   e, som, capi, cena, cam, solta, aviso, pinta, coracoes, brilhos, sala: () => cenarios.atelie.grupo, olha: olhaDe, tela: () => medida, veste: () => veste(), fala: (id) => void fala(id, 'capi', id !== 'at_desfile'), salva: () => gravar(e),
@@ -964,7 +972,7 @@ function pega(b: HTMLElement): void {
   $('#mao').classList.add('some');
   segurando.position.copy(naMao);
   cena.add(segurando);
-  som.toque();
+  som.faz('pega');
 }
 const mordidas: { m: Mordida; tipo: string; mastigou: number }[] = [];
 const bebendo: Goles[] = [];
@@ -1027,6 +1035,7 @@ function come(): void {
   ganha('fome', c.fome);
   ganha('alegria', vezes > 2 ? c.alegria / 2 : c.alegria);
   e.banho = Math.max(0, e.banho - 2);
+  if (!guardada && c.preco) som.faz('paga');
   capi.comer();
   cena.add(prato);
   prato.position.copy(capi.pontoBoca(v3())).add(new THREE.Vector3(0, -0.13, 0.17));
@@ -1077,6 +1086,7 @@ addEventListener('pointermove', (ev) => {
     if (mimo > 60) {
       if (!capi.noCarinho) { som.cuic(); if (!capi.ocupada) void fala(um('carinho1', 'carinho2', 'carinho3')); }
       capi.acariciar();
+      som.faz('carinho');
       ensina('carinho');
       ganha('alegria', 0.6);
       if (mimo > 200) { mimo = 61; coracoes(1); }
@@ -1109,14 +1119,15 @@ function solto(ev: PointerEvent): void {
   if (camarim.aberto) { camarim.solta(); return; }
   const toque = Math.hypot(ev.clientX - inicioToque.x, ev.clientY - inicioToque.y) < 12;
   if (comida && segurando) {
-    if (toque) { voando = 0.001; return; }
+    if (toque) { voando = 0.001; som.faz('voa'); return; }
     if (capi.pontoBoca(v3()).distanceTo(segurando.position) < 0.95) come();
-    else larga();
+    else { larga(); som.faz('devolve'); }
     return;
   }
   if (ferramenta) {
     if (toque) aviso(ferramenta === 'esponja' ? 'Arraste a esponja na capivara' : 'Arraste o chuveirinho na capivara');
     larga();
+    som.faz('devolve');
     return;
   }
   if (!toque || jogo || dormindo || (ev.target as HTMLElement).id !== 'tela') return;
@@ -1134,7 +1145,7 @@ function solto(ev: PointerEvent): void {
     if (toques.length >= 6 && naCasa(lugar)) { toques = []; void mexe.tonteia(); return; }
     if (!capi.ocupada || aula.dando) void fala(um('papo1', 'papo2', 'papo3', 'papo4', 'carinho1', 'carinho3'));
     capi.pular();
-    som.cuic();
+    som.faz('cocega');
     ganha('alegria', 2);
     coracoes(2);
     ensina('carinho');
@@ -1161,7 +1172,7 @@ function banho(dt: number): void {
     const antes = espuma!.cheia;
     espuma!.esfrega(p, dt);
     // coberta de espuma: ela faz festa e o chuveirinho chama, sem pressa
-    if (!antes && espuma!.cheia && !cobriu) { cobriu = true; brilhos(10); som.brilho(); if (e.aprendeu) void fala('tut_ducha'); document.querySelector('[data-ferramenta=ducha]')?.classList.add('chama'); }
+    if (!antes && espuma!.cheia && !cobriu) { cobriu = true; brilhos(10); if (e.aprendeu) void fala('tut_ducha'); document.querySelector('[data-ferramenta=ducha]')?.classList.add('chama'); }
     if (Math.random() < dt * 9) solta('bolha', p.clone().add(new THREE.Vector3(sorte(0.4), 0.1, 0.25)), 0.03 + Math.random() * 0.06, new THREE.Vector3(sorte(0.5), 0.55, 0.1), 1.6);
     ganha('banho', dt * 9);
     capi.sujeira = Math.max(0, capi.sujeira - dt * 0.35);
@@ -1188,7 +1199,7 @@ function banho(dt: number): void {
       ensina('limpou');
       brilhos(14);
       sobe('banho', 100);
-      som.festa();
+      som.faz('limpo');
       premio(8, 5);
       setTimeout(() => { capi.molhado = 0; }, 2600);
     }
@@ -1209,6 +1220,7 @@ function comeca(): void {
   fechaJanela();
   jogo = { itens: [], pontos: 0, vidas: 3, t: 0, prox: 0.9, x: 0 };
   document.body.classList.add('jogando');
+  som.contagem(0);
   som.toca('jogo');
   for (const a of amigos) a.raiz.visible = false;
   mexe.lago.grupo.visible = false;
@@ -1241,6 +1253,7 @@ function termina(): void {
   premio(Math.min(30, p), p);
   gravar(e);
   if (subiu) return;
+  som.fimDeJogo(novo && p > 0);
   void fala(novo && p ? 'recorde' : 'fim');
   const j = $('#janela');
   j.className = 'on';
@@ -1263,6 +1276,7 @@ function jogando(dt: number): number {
     const o = modelo(`c_${tipo}`, tipo === 'laranja' ? 0.36 : tipo === 'melancia' ? 0.6 : 0.62, (Math.random() * 2 - 1) * largura, 5.2, 0.25);
     cena.add(o);
     j.itens.push({ o, tipo, v: Math.min(4.6, 1.9 + j.t * 0.035) });
+    som.cai();
     j.prox = Math.max(0.42, 1.05 - j.t * 0.009);
   }
   let perto = 0;
@@ -1284,13 +1298,14 @@ function jogando(dt: number): number {
         document.body.classList.add('bateu');
       } else {
         j.pontos += it.tipo === 'melancia' ? 3 : 1;
-        som.moeda();
+        if (it.tipo === 'melancia') som.bonus(); else som.pegou();
         for (let k = 0; k < 6; k++) solta('migalha', it.o.position.clone(), 0.03, new THREE.Vector3(sorte(2.4), 1.2 + Math.random(), 0.6), 0.6, 6);
       }
       cena.remove(it.o);
       j.itens.splice(i, 1);
       placar();
     } else if (y < -0.1) {
+      if (it.tipo !== 'cacto') som.escapou();
       cena.remove(it.o);
       j.itens.splice(i, 1);
     }
@@ -1490,7 +1505,7 @@ function passo(dt: number): void {
   corpoDela();
   alvo.scale.set(capi.tamanho * (1 + Math.max(0, e.peso) * 0.2), capi.tamanho * (1.24 - capi.tamanho * 0.24), capi.tamanho * (1 + Math.max(0, e.peso) * 0.2));
   voaMoscas(agora / 1000);
-  if (capi.humor === 'triste' && !dormindo && Math.random() < dt * 0.9) { const s = capi.raiz.scale.y * capi.tamanho; solta('agua', capi.raiz.position.clone().add(new THREE.Vector3(Math.random() < 0.5 ? -0.27 : 0.27, 1.38, 0.58).multiplyScalar(s)), 0.03 * s, new THREE.Vector3(0, -0.2, 0.1), 0.9, 1.6); }
+  if (capi.humor === 'triste' && !dormindo && Math.random() < dt * 0.9) { som.faz('triste'); const s = capi.raiz.scale.y * capi.tamanho; solta('agua', capi.raiz.position.clone().add(new THREE.Vector3(Math.random() < 0.5 ? -0.27 : 0.27, 1.38, 0.58).multiplyScalar(s)), 0.03 * s, new THREE.Vector3(0, -0.2, 0.1), 0.9, 1.6); }
   enjoada = Math.max(0, enjoada - dt);
   capi.enjoo += ((enjoada > 0 ? 1 : 0) - capi.enjoo) * Math.min(1, dt * 4);
   if (enjoada > 0 && !capi.ocupada) capi.balanca(0.25);
@@ -1537,7 +1552,7 @@ function passo(dt: number): void {
   if (pede <= 0 && e.aprendeu && !mexe.ocupado && !dormindo && !jogo && !segurando && !$('#janela').classList.contains('on')) {
     pede = 11;
     const m = MEDIDAS.reduce((a, b) => (e[a] < e[b] ? a : b));
-    if (m === 'fome' && e.fome < 45) { som.ronco(); capi.balanca(); }
+    if (m === 'fome' && e.fome < 45) { som.ronco(); capi.balanca(); } else if (e[m] < 45) som.falta(m);
     if (faixa(e.peso) && Math.random() < 0.35) void fala(e.peso > 0 ? 'redonda' : 'magra');
     else if (e[m] < 45) { void fala({ fome: um('fome1', 'fome1', 'fome2'), sede: um('sede1', 'sede2'), banho: um('banho1', 'banho2'), alegria: um('brincar1', 'brincar2'), sono: um('sono1', 'sono2') }[m]); }
     else if (lugar === 'vila') { if (!rua?.andando) void fala(um('papo1', 'papo2', 'papo3', 'carinho3')); }
@@ -1594,6 +1609,7 @@ document.addEventListener('visibilitychange', () => {
 document.addEventListener('click', (ev) => { if ((ev.target as HTMLElement).closest('button')) treme(); });
 $('#b-loja').onclick = () => { som.toque(); abreLoja(); };
 $('#b-fase').onclick = crescimento;
+sonoriza(som);
 $('#b-ajustes').onclick = () => {
   som.toque();
   let recomeca = false;
