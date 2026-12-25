@@ -45,7 +45,7 @@ const aperta: Plugin = {
 };
 /** Marca das vozes: muda quando alguma é regravada, para o celular não misturar voz guardada com voz nova. */
 const vozes = createHash('sha256');
-const gravadas = readdirSync('public/voz').sort();
+const gravadas = (readdirSync('public/voz', { recursive: true }) as string[]).map((f) => f.replaceAll('\\', '/')).filter((f) => f.endsWith('.mp3')).sort(); // as das aulas ficam em voz/aula
 for (const f of gravadas) vozes.update(f).update(readFileSync(`public/voz/${f}`));
 /** As falas que ainda não foram gravadas (o menino, `capim`, também fala tudo o que é da `capi`): ficam só no balão, e o jogo nem procura o som delas. */
 const mudas = Object.entries(JSON.parse(readFileSync('src/falas.json', 'utf8')) as Record<string, Record<string, unknown>>).flatMap(([quem, l]) => Object.keys(l).flatMap((id) => (quem === 'capi' ? [`capi_${id}`, `capim_${id}`] : [`${quem}_${id}`]))).filter((id) => !gravadas.includes(`${id}.mp3`));
