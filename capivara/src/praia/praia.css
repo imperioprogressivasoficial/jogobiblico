@@ -5,8 +5,13 @@
 .praia .varios { gap: clamp(6px, 3vw, 16px); }
 .praia .varios .lado { flex: 0 1 84px; width: auto; } .praia .varios .lado img { width: 72px; height: 72px; padding: 4px; }
 #b-denovo { position: relative; } .praia #b-denovo img { width: 96px; height: 96px; box-sizing: border-box; padding: 6px; } .praia #b-denovo span { background: #8fd14f; font-size: 19px; }
-/* cinco botões numa fila só, até no celular pequeno */
-#bandeja.praia:has(.brinq) { flex-wrap: nowrap; gap: 5px; } .praia .brinq span { font-size: clamp(11.5px, 3.45vw, 16px); padding-inline: clamp(4px, 1.4vw, 7px); }
+/* seis botões: duas filas de três no celular, uma fila só quando a tela é larga */
+.praia .brinq { flex: 0 0 min(31%, 116px); max-width: none; } #bandeja.praia:has(.brinq) { gap: 5px min(2%, 14px); }
+.praia .brinq img { width: 74px; } .praia .brinq span { font-size: 15px; }
+@media (min-width: 640px) { #bandeja.praia:has(.brinq) { flex-wrap: nowrap; } .praia .brinq { flex: 0 1 104px; } .praia .brinq img { width: 88px; } }
+/* surfe: as setas para os lados */
+.praia [data-escolha=esq] img { transform: scaleX(-1); } .praia .pr-vai img { background: #ffe45c; box-shadow: 0 0 0 5px #ffe45c, 0 4px 0 5px #0003; animation: pr-vai .7s ease-in-out infinite alternate; }
+@keyframes pr-vai { to { scale: 1.09; } }
 /* a Filó conta a história */
 .pr-conto { width: min(100%, 420px); display: grid; grid-template-columns: 64px 1fr auto; gap: 6px 10px; align-items: center; padding: 10px 12px 12px; background: var(--creme); border: 4px solid var(--tinta); border-radius: 22px; box-shadow: 0 5px 0 #0003; text-align: left; }
 .pr-conto img { width: 64px; height: 64px; border-radius: 50%; background: #cfe6d2; } .pr-conto p { grid-column: 2 / 4; margin: 0; min-height: 70px; display: flex; align-items: center; font-size: 19px; line-height: 1.22; }
@@ -17,11 +22,11 @@
 /* o número da conchinha */
 .pr-numero { position: fixed; z-index: 4; margin: -40px 0 0 -30px; width: 60px; text-align: center; pointer-events: none; color: #fff; font: 400 58px/1 'Lilita One'; -webkit-text-stroke: 9px var(--tinta); paint-order: stroke fill; animation: pr-conta .95s cubic-bezier(.2,1.4,.4,1) both; }
 @keyframes pr-conta { from { transform: scale(.3) } 30% { transform: translateY(-16px) scale(1.1); opacity: 1 } 75% { transform: translateY(-34px) scale(1); opacity: 1 } to { transform: translateY(-58px); opacity: 0 } }
-@media (prefers-reduced-motion: reduce) { .pr-numero { animation-name: none; } }
+@media (prefers-reduced-motion: reduce) { .pr-numero, .praia .pr-vai img { animation-name: none; } }
 .no-mar #bandeja > * { animation: none; }
 [data-lugar=praia] #fala { top: calc(env(safe-area-inset-top) + 176px); }
 /* enquanto ela fala, o balão fica no lugar das estrelinhas: assim nunca tapa o rosto */
 [data-lugar=praia].no-mar #fala { top: calc(env(safe-area-inset-top) + 156px); z-index: 3; }
 .praia .estrelinhas { transition: opacity .15s; } body:has(#fala.on) .praia .estrelinhas { opacity: 0; }
-@media (max-height: 700px) { #bandeja.praia { padding-block: 4px 10px; gap: 6px; } .praia #b-denovo img { width: 82px; height: 82px; } .praia .varios .lado img { width: 62px; height: 62px; } }
+@media (max-height: 700px) { .praia .brinq img { width: 62px; } .praia .brinq span { font-size: 14px; margin-top: -12px; } #bandeja.praia { padding-block: 4px 10px; gap: 6px; } .praia #b-denovo img { width: 82px; height: 82px; } .praia .varios .lado img { width: 62px; height: 62px; } }
 @media (max-height: 600px) { [data-lugar=praia] #fala { top: calc(env(safe-area-inset-top) + 150px); } [data-lugar=praia].no-mar #fala { top: calc(env(safe-area-inset-top) + 144px); } }

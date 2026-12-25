@@ -1897,7 +1897,8 @@ async function inicia(): Promise<void> {
   praia = new Praia({
     cena, cam, sol, cenario: cenarios.praia, som, capi, amigos, turma, fotos, bandeja, premio, umaVez, coracoes, brilhos, enquadra, solta,
     faz: (d, f) => mexe.faz(d, f), ocupa: (s) => { mexe.ocupado = s; }, onde: () => lugar, olha: olhaDe, passa: (f) => cortina(f, 0, 'praia'),
-    fala: (id, quem, mudo) => fala(id, quem as Quem, mudo), alegra: (q) => { ganha('alegria', q); pinta(); }, sede: (q) => { ganha('sede', q); sobe('sede', q); pinta(); }, salva: () => gravar(e), dia: () => cena.background instanceof THREE.Color && cena.background.getHex() === cenarios.praia.ceu,
+    fala: (id, quem, mudo) => fala(id, quem as Quem, mudo), alegra: (q) => { ganha('alegria', q); pinta(); }, sede: (q) => { ganha('sede', q); sobe('sede', q); pinta(); }, salva: () => gravar(e),
+    traje: (r) => { if (r) armario!.poe({ ...Object.fromEntries((['cabeca', 'rosto', 'maos', 'pes'] as Parte[]).map((p) => [p, achaRoupa(e.usa[p] ?? '')])), corpo: r }); else veste(); }, dia: () => cena.background instanceof THREE.Color && cena.background.getHex() === cenarios.praia.ceu,
   });
   veste();
   inicio = true;

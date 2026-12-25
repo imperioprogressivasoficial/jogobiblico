@@ -19,9 +19,9 @@ export function praia(): Cenario {
   for (const [x, z, h, r, c] of [[-5.6, -1.6, 6.2, 0.1, 0.26], [-7.6, 0.6, 5.4, 0.7, 0.2], [6.2, -2.4, 6.8, 3.0, 0.24], [8.2, 0.2, 5.6, 2.5, 0.18]]) coqueiro(palmas, x, z, h, r, c, chao(x, z) - 0.05);
   guardaSol(o, 2.75, -0.55, 1.12, 0.13, T.coral, T.creme, chao(2.75, -0.55), 0.35);
   toalha(o, 2.7, 0.55, -0.32, 1, T.turquesa, T.creme, chao(2.7, 0.5) + 0.014);
-  prancha(o, -3.35, -0.9, 1.06, 0.3, 0.1, T.creme, T.mostarda, chao(-3.35, -0.9));
   // brinquedos que só aparecem quando ninguém está brincando
   const soltos = new Obra();
+  prancha(soltos, -3.35, -0.9, 1.06, 0.3, 0.1, T.creme, T.mostarda, chao(-3.35, -0.9));
   balde(soltos, -1.75, chao(-1.75, 2.5), 2.5, 0.92, T.mostarda, false, true, 0.7);
   pazinha(soltos, -1.3, 0.075, 2.72, -1.3, 0.7, 0.2, 0.92, T.turquesa);
   bola(soltos, 1.75, chao(1.75, 2.35) + 0.25, 2.35);
@@ -40,5 +40,6 @@ export function praia(): Cenario {
   g.userData.soltos = brinca;
   g.add(ceuPraia(), mar.areia(), mar.grupo, o.fecha(), sombra, brinca, b, plantas);
   g.userData.barco = b;
+  g.userData.mata = [sombra, plantas];
   return { grupo: g, ceu: CEU };
 }
