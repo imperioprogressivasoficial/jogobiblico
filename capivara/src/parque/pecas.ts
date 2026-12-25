@@ -197,7 +197,7 @@ function cerca(o: Obra, de: [number, number], ate: [number, number]): void {
   const [dx, dz] = [ate[0] - de[0], ate[1] - de[1]];
   const n = Math.round(Math.hypot(dx, dz) / 0.34);
   const ry = -Math.atan2(dz, dx);
-  for (let i = 0; i <= n; i++) { const k = i / n; const g = i % 8 === 0; o.cor(g ? T.coral : T.creme, 0.8, 'madeira').varia(0.05).cubo(g ? 0.13 : 0.15, g ? 0.86 : 0.66, 0.05, de[0] + dx * k, 0, de[1] + dz * k, 0, ry, 0, 0.022); if (g) o.cor(T.mostarda, 0.6).bola(0.075, de[0] + dx * k, 0.92, de[1] + dz * k, 1, 1, 1, 0, 0, 0, 10); }
+  for (let i = 0; i <= n; i++) { const k = i / n; const g = i % 8 === 0; o.cor(g ? T.coral : T.creme, 0.8, 'madeira').varia(0.05).geo(new THREE.BoxGeometry(g ? 0.13 : 0.15, g ? 0.86 : 0.66, 0.05), new THREE.Matrix4().makeRotationY(ry).setPosition(de[0] + dx * k, g ? 0.43 : 0.33, de[1] + dz * k)); if (g) o.cor(T.mostarda, 0.6).bola(0.075, de[0] + dx * k, 0.92, de[1] + dz * k, 1, 1, 1, 0, 0, 0, 10); }
   for (const y of [0.18, 0.44]) o.cor(0xe4d3b2, 0.85, 'madeira').cubo(Math.hypot(dx, dz), 0.06, 0.04, (de[0] + ate[0]) / 2, y, (de[1] + ate[1]) / 2 - 0.04, 0, ry, 0, 0.015);
 }
 /** Onde cada brinquedo fica [x, z, giro]. */
