@@ -30,7 +30,7 @@ import { ACABA, DENTADAS, Mordida, polpa } from './mordida';
 import { I } from './icones';
 import { passagem, type Tema } from './passagem';
 import { retratosParque } from './parque/pecas';
-import { Parque } from './parque/parque';
+import { BRINQUEDOS, Parque } from './parque/parque';
 import { passeio } from './passeio';
 import { Som } from './som';
 import { sonoriza } from './toques';
@@ -576,7 +576,7 @@ let lado = 1;
 const piso = (l: Lugar) => (l === 'banho' ? 0.1 + (1 - capi.tamanho) * 0.95 : 0);
 function vai(l: Lugar): void {
   if (jogo) return;
-  dupla.sai();
+  dupla.sai(l);
   // no quarto a cama fica à direita: ela entra sempre pela esquerda
   lado = l !== 'quarto' && LUGARES.indexOf(l) >= LUGARES.indexOf(lugar) ? 1 : -1;
   if (dormindo) acorda();
@@ -1439,14 +1439,15 @@ addEventListener('focusout', () => { setTimeout(() => scrollTo(0, 0), 60); });
 /* ---------- jogar em dupla (src/dupla) ---------- */
 const gramado = new THREE.Plane(v3(0, 1, 0));
 const dupla = ligaDupla({
-  capi, e, som, cena, tela, medida, fotos, arte, fechar: I.fechar, v3, modelo, solta, aviso, fala: (id) => void fala(id),
+  capi, e, som, cena, tela, medida, fotos, arte, fechar: I.fechar, volta: I.volta, v3, modelo, solta, aviso, fala: (id) => void fala(id),
   olha: (p, a, seg) => olhaDe(p, a, seg), chao: (ev) => { mira(ev); return raio.ray.intersectPlane(gramado, v3()); },
   naTela: (p) => { p.project(cam); return [((p.x + 1) / 2) * medida.l, ((1 - p.y) / 2) * medida.a]; },
-  retrato: (tom, alto, longe) => retrato('capi', tom, 224, alto, longe), cortina: (f) => cortina(f, 0, 'quintal'), enquadra: (seg) => enquadra(seg),
+  retrato: (tom, alto, longe) => retrato('capi', tom, 224, alto, longe), cortina: (f, onde) => cortina(f, 0, onde), enquadra: (seg) => enquadra(seg),
+  vai: (l) => vai(l), parque: () => parque, brinquedos: BRINQUEDOS, faz: (d) => mexe.faz(d),
   alegra: (q) => { ganha('alegria', q); pinta(); }, premia: (motivo) => { if (umaVez(motivo)) premio(4, 2); },
   guarda: (id) => { if (umaVez(`dupla_${id}`)) { e.despensa[id] = (e.despensa[id] ?? 0) + 1; gravar(e); } },
   anda: (q) => { mexe.andando = q; }, idade: () => fase(e.xp), pelos: () => PERFIS[forca].amigos, roupas: () => ROUPAS, cores: () => CORES.map((c) => c.id),
-  ocupa: (sim) => { larga(); giro.alvo = 0; mexe.ocupado = sim; mexe.andando = 0; if (!sim) { capi.raiz.position.set(0, 0, 0); capi.raiz.rotation.y = 0; enquadra(); } for (const a of amigos) a.raiz.visible = comAmigos(lugar); },
+  ocupa: (sim) => { larga(); entrando = 0; giro.alvo = 0; mexe.ocupado = sim; mexe.andando = 0; if (!sim) { capi.raiz.position.set(0, 0, 0); capi.raiz.rotation.y = 0; enquadra(); } for (const a of amigos) a.raiz.visible = comAmigos(lugar); },
   nova: async () => { const c = new Capivara(); await c.carregar('./modelos/capivara.bin'); return c; },
   veste: (c, usa) => { c.topo.clear(); c.olhosAcessorio.clear(); if (usa.cabeca) c.topo.add(roupa(usa.cabeca)); if (usa.rosto) c.olhosAcessorio.add(roupa(usa.rosto)); c.vestir(usa.corpo ?? ''); c.enfeita(!usa.cabeca, !usa.corpo); },
 });
@@ -1557,6 +1558,7 @@ function passo(dt: number): void {
   capi.atualizar(dt, andando);
   espuma?.passo(dt);
   parque?.passo(dt);
+  dupla.depois(dt);
   if (comAmigos(lugar) && !jogo && !parque?.brincando) amigos.forEach((a, i) => { a.olhar.set(Math.sin(agora / 1900 + i * 2) * 0.5, 0.1); a.atualizar(dt); if (!a.ocupada && Math.random() < dt * 0.07) a.pular(); });
 
   for (let i = gotas.length - 1; i >= 0; i--) {
@@ -1676,7 +1678,7 @@ $('#b-ajustes').onclick = () => {
   }
   if (inicio || !pronto) return false;
   if (jogo) { termina(); return true; }
-  if (dupla.ativa) { dupla.sai(); return true; }
+  if (dupla.ativa) { dupla.volta(); return true; }
   if (parque?.sair()) return true;
   if (lugar !== 'cozinha') { vai(naRua(lugar) && lugar !== 'vila' ? 'vila' : 'cozinha'); return true; }
   return false;

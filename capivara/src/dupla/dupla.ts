@@ -1,13 +1,12 @@
 import type { Capivara } from '../capivara';
 import type { Parte } from '../dados';
-import type { NomeBrinquedo } from '../parque/contrato';
 import { CODIGO, NAO, cifra, type Entre, type Ficha } from '../../servidor/regras.mjs';
-import { Passeia } from './anda';
+import { CERCAS, Passeia } from './anda';
 import { Bola } from './bola';
 import { Conexao } from './conexao';
 import css from './dupla.css?inline';
 import type { Mundo } from './ligar';
-import { NOMES, Ponte, type EmDupla } from './ponte';
+import { NOMES, Ponte } from './ponte';
 
 /* Tudo o que aparece escrito sai destas listas: do outro celular só chegam números. */
 const APELIDOS = ['da Pipoca', 'do Sol', 'da Lua', 'da Flor', 'do Mel', 'da Nuvem', 'do Rio', 'da Estrela'];
@@ -23,16 +22,26 @@ const GESTOS: [string, number, number, number, number][] = [
 ];
 const SEM_REDE = 'Sem internet agora. Vamos brincar aqui!';
 const LONGE = 0.92;
+/** Lugares da dupla: `l` 0 e 1. No parquinho cada criança vê a sua à esquerda, do lado em que ela sobe nos brinquedos. */
+const LUGARES = ['quintal', 'parque'] as const;
+const CALCADA = { x: 0.82, z: 1.7 };
 const TAN = Math.tan((17 * Math.PI) / 180);
 
 export class Dupla {
-  /** As duas estão juntas no quintal. */
+  /** As duas estão juntas, no quintal ou no parquinho. */
   juntas = false;
   bola: Bola | null = null;
   readonly con: Conexao;
   readonly ponte: Ponte;
-  /** O parquinho diz aqui como achar um brinquedo quando é o outro celular que chama. */
-  acha: ((id: NomeBrinquedo) => EmDupla | null) | null = null;
+  /** Onde as duas estão e em que brinquedo (-1 = nenhum), e onde deveriam estar. Quem chamou decide; o outro pede. */
+  tem = { l: 0, b: -1 };
+  private quer = { l: 0, b: -1 };
+  private mudando = false;
+  private viajando = false;
+  /** Quantas vezes já foram no brinquedo, igual nos dois celulares. */
+  conta = 0;
+  private pulso = 0;
+  private hora = -1;
   minha: Passeia | null = null;
   amiga: Passeia | null = null;
   private estado: 'fora' | 'esperando' | 'chegando' | 'juntas' | 'tchau' = 'fora';
@@ -41,7 +50,7 @@ export class Dupla {
   private fila: Entre[] = [];
   private vez = 0;
   private hud: HTMLElement | null = null;
-  private modo: 'gestos' | 'frutas' | 'bola' = 'gestos';
+  private modo: 'gestos' | 'frutas' | 'bola' | 'brinquedo' = 'gestos';
   private painelAlto = 0;
   private fotos: string[] = [];
   private nomes: HTMLElement[] = [];
@@ -76,8 +85,8 @@ export class Dupla {
       rede: (ok) => { this.redeOk = ok; if (ok) { this.amigoAqui = true; this.acerta(); } },
       fim: (q) => this.acabou(q),
     });
-    this.ponte = new Ponte(this.con);
-    document.addEventListener('visibilitychange', () => { if (this.juntas) { this.con.manda({ t: 'pausa', v: document.hidden ? 1 : 0 }); if (!document.hidden) this.lugar(); } });
+    this.ponte = new Ponte(this.con, (seg) => m.faz(seg));
+    document.addEventListener('visibilitychange', () => { if (this.juntas) { this.con.manda({ t: 'pausa', v: document.hidden ? 1 : 0 }); if (!document.hidden) this.situa(); } });
     m.tela.addEventListener('pointerdown', (ev) => this.dedo(ev, 'desce'));
     m.tela.addEventListener('pointermove', (ev) => this.dedo(ev, 'move'));
     for (const n of ['pointerup', 'pointercancel']) m.tela.addEventListener(n, (ev) => this.dedo(ev as PointerEvent, 'sobe'));
@@ -169,7 +178,7 @@ export class Dupla {
   /* ---------- as duas juntas ---------- */
   private minhaFicha(): Ficha {
     const { e } = this.m;
-    return { t: 'ficha', cor: cifra(e.cor), sexo: e.sexo === 'menino' ? 1 : 0, idade: this.m.idade(), roupa: Object.values(e.usa).filter(Boolean).slice(0, 8).map(cifra), batom: BATONS.indexOf(e.maquiagem.batom) + 1, a: this.apelido };
+    return { t: 'ficha', cor: cifra(e.cor), sexo: e.sexo === 'menino' ? 1 : 0, idade: this.m.idade(), roupa: Object.values(e.usa).filter(Boolean).slice(0, 8).map(cifra), batom: BATONS.indexOf(e.maquiagem.batom) + 1, peso: Math.round(Math.max(-1, Math.min(1, e.peso)) * 10), a: this.apelido };
   }
   private recebeFicha(f: Ficha): void {
     const nova = JSON.stringify(f) !== JSON.stringify(this.ficha);
@@ -182,6 +191,7 @@ export class Dupla {
     const { m } = this;
     c.menina = f?.sexo !== 1;
     c.idade = f?.idade ?? 2;
+    c.peso = (f?.peso ?? 0) / 10;
     c.ajusta();
     const usa: Partial<Record<Parte, string>> = {};
     for (const h of f?.roupa ?? []) { const r = m.roupas().find((x) => cifra(x.id) === h); if (r) usa[r.parte] = r.id; }
@@ -207,7 +217,7 @@ export class Dupla {
     try {
       const [c] = await Promise.all([this.outra ?? (this.outra = m.nova()), ficha()]);
       if (vez !== this.vez) return;
-      m.cortina(async () => { if (vez === this.vez) await this.monta(c); });
+      m.cortina(async () => { if (vez === this.vez) await this.monta(c); }, 'quintal');
     } catch { this.outra = null; if (vez === this.vez) { this.con.tchau(); this.acabou('rede'); } }
   }
   private async monta(c: Capivara): Promise<void> {
@@ -220,6 +230,10 @@ export class Dupla {
     m.ocupa(true);
     this.retratos();
     const eu = this.con.lado ? 1 : -1;
+    this.tem = { l: 0, b: -1 };
+    this.quer = { l: 0, b: -1 };
+    this.mudando = false;
+    this.conta = this.pulso = 0;
     this.minha = new Passeia(m.capi);
     this.amiga = new Passeia(c);
     this.minha.poe(eu * LONGE, 0.2, -eu * 0.3);
@@ -254,26 +268,39 @@ export class Dupla {
     const { m } = this;
     const h = (this.hud = document.createElement('div'));
     h.id = 'dupla';
-    h.innerHTML = `<div class="placar"><img src="${m.fotos.laranja}" alt=""><b>0</b></div><b class="placa eu">Eu</b><b class="placa dela"></b><b class="rede"></b><button class="redondo sai" aria-label="Parar de jogar em dupla">${m.fechar}</button><div class="painel"></div>`;
+    h.innerHTML = `<div class="placar"><img src="${m.fotos.laranja}" alt=""><b>0</b></div><b class="placa eu">Eu</b><b class="placa dela"></b><b class="rede"></b><button class="passeio"></button><button class="redondo sai" aria-label="Parar de jogar em dupla">${m.fechar}</button><div class="painel"></div>`;
     this.nomes = [...h.querySelectorAll<HTMLElement>('.placa')];
     this.nomes[1].textContent = this.nome();
     h.querySelector<HTMLElement>('.sai')!.onclick = () => { m.som.toque(); this.pergunta(); };
+    h.querySelector<HTMLElement>('.passeio')!.onclick = () => { m.som.toque(); this.leva(this.tem.l ? 0 : 1); };
     document.querySelector('#ui')!.append(h);
     this.painelAlto = 0;
+    this.placaPasseio();
     this.painel('gestos');
+  }
+  /** O botão de ir juntas ao parquinho, ou de voltar para o quintal. */
+  private placaPasseio(): void {
+    const b = this.hud?.querySelector<HTMLElement>('.passeio');
+    if (b) b.innerHTML = this.tem.l ? `<img src="${this.m.arte('quintal')}" alt="" draggable="false"><span>Quintal</span>` : `<img src="${this.m.fotos.q_gangorra}" alt="" draggable="false"><span>Parquinho</span>`;
   }
   private painel(modo: Dupla['modo']): void {
     const { m, hud } = this;
     if (!hud) return;
     this.modo = modo;
     hud.classList.toggle('jogo', modo === 'bola');
+    hud.classList.toggle('montadas', modo === 'brinquedo');
     const p = hud.querySelector<HTMLElement>('.painel')!;
     if (modo === 'gestos') {
-      p.innerHTML = GESTOS.map(([n], i) => `<button class="item" data-g="${i}"><img src="${this.fotos[i]}" alt="" draggable="false">${i === CORACAO ? `<i><img src="${m.arte('m_coracao')}" alt=""></i>` : ''}<span>${n}</span></button>`).join('')
+      const botao = ([n]: (typeof GESTOS)[number], i: number) => `<button class="item" data-g="${i}"><img src="${this.fotos[i]}" alt="" draggable="false">${i === CORACAO ? `<i><img src="${m.arte('m_coracao')}" alt=""></i>` : ''}<span>${n}</span></button>`;
+      const brinquedos = () => NOMES.map((id, i) => `<button class="item fruta parque" data-b="${i}"><img src="${m.fotos[`q_${id}`]}" alt="" draggable="false"><span>${m.brinquedos[id].nome}</span></button>`).join('');
+      p.innerHTML = this.tem.l ? brinquedos() + GESTOS.map(botao).slice(0, 4).join('') : GESTOS.map(botao).join('')
         + `<button class="item fruta jogo" id="d-fruta"><img src="${m.fotos.maca}" alt="" draggable="false"><span>Presente</span></button><button class="item fruta jogo" id="d-bola"><img src="${m.fotos.laranja}" alt="" draggable="false"><span>Jogar</span></button>`;
       p.querySelectorAll<HTMLElement>('[data-g]').forEach((b) => { b.onclick = () => this.gesto(Number(b.dataset.g), b); });
-      p.querySelector<HTMLElement>('#d-fruta')!.onclick = () => { m.som.toque(); this.painel('frutas'); };
-      p.querySelector<HTMLElement>('#d-bola')!.onclick = () => { if (this.dorme) return; m.som.toque(); this.bola?.comeca(); };
+      p.querySelectorAll<HTMLElement>('[data-b]').forEach((b) => { b.onclick = () => { m.som.toque(); this.leva(1, Number(b.dataset.b)); }; });
+      if (!this.tem.l) {
+        p.querySelector<HTMLElement>('#d-fruta')!.onclick = () => { m.som.toque(); this.painel('frutas'); };
+        p.querySelector<HTMLElement>('#d-bola')!.onclick = () => { if (this.dorme) return; m.som.toque(); this.bola?.comeca(); };
+      }
       this.painelAlto = p.offsetHeight;
       hud.parentElement!.style.setProperty('--painel', `${this.painelAlto}px`);
       document.body.style.setProperty('--painel', `${this.painelAlto}px`);
@@ -281,6 +308,18 @@ export class Dupla {
       p.innerHTML = FRUTAS.map(([id, n], i) => `<button class="item fruta" data-f="${i}"><img src="${m.fotos[id]}" alt="" draggable="false"><span>${n}</span></button>`).join('') + '<button class="texto" id="d-volta">Voltar</button>';
       p.querySelectorAll<HTMLElement>('[data-f]').forEach((b) => { b.onclick = () => { this.painel('gestos'); if (this.dorme) return; const f = Number(b.dataset.f); this.con.manda({ t: 'fruta', f }); this.joga(f, false); m.capi.pular(); m.som.pulo(); }; });
       p.querySelector<HTMLElement>('#d-volta')!.onclick = () => { m.som.toque(); this.painel('gestos'); };
+    } else if (modo === 'brinquedo') {
+      const id = NOMES[this.tem.b];
+      const { toque, festa } = m.brinquedos[id];
+      // o mesmo desenho dos botões do parquinho sozinho
+      p.innerHTML = `<div class="estrelinhas" aria-live="polite"><b>0</b>${`<img src="${m.fotos.p_estrela}" alt="">`.repeat(festa)}</div><div class="embalo"><button class="lado" id="d-desce"><i>${m.volta}</i><span>Sair</span></button><button id="b-impulso"><img src="${m.fotos[`q_${id}`]}" alt="" draggable="false"><span>${toque}</span></button>${id === 'balanco' ? '<button class="lado" id="d-troca"><img src="./arte/capi.webp" alt=""><span>Trocar</span></button>' : '<div class="lado"></div>'}</div>`;
+      const g = p.querySelector<HTMLElement>('#b-impulso')!;
+      g.onpointerdown = (ev) => { ev.preventDefault(); this.empurra(); };
+      g.onclick = (ev) => { if (!ev.detail) this.empurra(); };
+      p.querySelector<HTMLElement>('#d-desce')!.onclick = () => { m.som.toque(); this.leva(1); };
+      p.querySelector<HTMLElement>('#d-troca')?.addEventListener('click', () => { if (this.dorme) return; m.som.toque(); this.ponte.troca(); });
+      this.hora = -1;
+      this.pintaConta();
     } else {
       p.innerHTML = `<button class="acao bola"><img src="${m.fotos.laranja}" alt=""><span></span></button><button class="texto" id="d-para">Parar</button>`;
       p.querySelector<HTMLElement>('.bola')!.onpointerdown = () => { if (!this.dorme) this.bola?.toca(); };
@@ -404,13 +443,14 @@ export class Dupla {
   private recebe(r: Entre): void {
     const a = this.amiga;
     if (!a) return;
-    if (r.t === 'anda') a.vai(r.x, r.z);
+    if (r.t === 'anda') a.vai(this.tem.l ? -r.x : r.x, r.z);
+    else if (r.t === 'brinca') this.decide(r.l, r.b);
+    else if (r.t === 'conta') { if (this.con.lado && r.n !== this.conta) this.contouBrinquedo(r.n); }
+    else if (r.t === 'pausa') this.pausado = r.v === 1;
+    else if (this.ponte.brinquedo) this.ponte.recebe(r); // no brinquedo não tem gesto nem presente
     else if (r.t === 'gesto') this.faz(r.g, false);
     else if (r.t === 'fruta') { a.c.pular(); this.m.som.pulo(); this.joga(r.f, true); }
-    else if (r.t === 'bola') this.bola?.recebe(r.q, r.n);
-    else if (r.t === 'pausa') this.pausado = r.v === 1;
-    else if (r.t === 'brinca') { const b = r.b < 0 ? null : this.acha?.(NOMES[r.b]); if (b) void this.brinca(b, false); else if (r.b < 0) void this.desce(false); }
-    else this.ponte.recebe(r);
+    else if (r.t === 'bola' && !this.tem.l) this.bola?.recebe(r.q, r.n);
   }
   private lugar(): void { if (this.minha) this.con.manda({ t: 'anda', ...this.minha.alvo }); }
   /** A conexão voltou: conta de novo onde estou, e quem chamou acerta a brincadeira. */
@@ -419,27 +459,107 @@ export class Dupla {
     this.con.manda(this.minhaFicha());
     if (this.estado !== 'juntas') return;
     this.pausado = false;
-    this.lugar();
+    this.situa();
     this.bola?.refaz();
-    if (this.con.lado === 0 && this.ponte.brinquedo) this.con.manda({ t: 'brinca', b: NOMES.indexOf(this.ponte.brinquedo.id) });
+  }
+  /** Conta ao outro celular onde estou; quem chamou conta também onde as duas estão. */
+  private situa(): void {
+    if (this.tem.b < 0 && !this.mudando) this.lugar();
+    if (this.con.lado === 0) { this.con.manda({ t: 'brinca', ...this.quer }); if (this.quer.b >= 0) this.con.manda({ t: 'conta', n: this.conta }); }
   }
 
-  /* ---------- parquinho ---------- */
-  /** Senta as duas num brinquedo, nos dois celulares. */
-  async brinca(b: EmDupla, avisa = true): Promise<void> {
-    if (!this.juntas || !this.amiga || this.ponte.brinquedo === b) return;
-    if (this.ponte.brinquedo) await this.ponte.sai();
-    this.bola?.para_(false);
-    if (avisa) this.con.manda({ t: 'brinca', b: NOMES.indexOf(b.id) });
-    await this.ponte.senta(b, this.m.capi, this.amiga.c);
+  /* ---------- passear juntas: quintal, parquinho e brinquedos ---------- */
+  /** Esta criança quer ir para um lugar ou brinquedo. Sem sinal do amigo, vai sozinha; quando ele voltar, vale o de quem chamou. */
+  leva(l: number, b = -1): void {
+    if (this.estado !== 'juntas') return;
+    if (this.con.lado && !this.dorme) this.con.manda({ t: 'brinca', l, b }); else this.decide(l, b);
   }
-  async desce(avisa = true): Promise<void> {
-    if (!this.ponte.brinquedo) return;
-    if (avisa) this.con.manda({ t: 'brinca', b: -1 });
-    await this.ponte.sai();
-    const eu = this.con.lado ? 1 : -1;
-    this.minha?.poe(eu * LONGE, 0.2);
-    this.amiga?.poe(-eu * LONGE, 0.2);
+  private decide(l: number, b: number): void {
+    this.quer = { l: b < 0 ? l : 1, b };
+    if (!this.con.lado) this.con.manda({ t: 'brinca', ...this.quer });
+    void this.muda();
+  }
+  /** Vai de onde estão até onde deveriam estar, uma coisa de cada vez, mesmo que mudem de ideia no caminho. */
+  private async muda(): Promise<void> {
+    if (this.mudando) return;
+    this.mudando = true;
+    const vez = this.vez;
+    while (this.tem.l !== this.quer.l || this.tem.b !== this.quer.b) {
+      const [de, { l, b }] = [this.tem, this.quer];
+      this.bola?.para_(false);
+      if (de.b >= 0 && l && b < 0) await this.ponte.sai(); // desce com calma
+      if (vez !== this.vez) return;
+      // a gangorra fica ali na frente da calçadinha: vão a pé
+      if (de.l && l && Math.max(de.b, b) === 0 && Math.min(de.b, b) < 0) this.chega(l, b, false);
+      else await new Promise<void>((pronto) => { this.m.cortina(() => { if (vez === this.vez) this.chega(l, b, true); pronto(); }, LUGARES[l]); });
+      if (vez !== this.vez) return;
+    }
+    this.mudando = false;
+    if (this.tem.b < 0) this.lugar();
+  }
+  /** `salta`: atrás da passagem, já aparecem no lugar. */
+  private chega(l: number, b: number, salta: boolean): void {
+    const { m, minha, amiga } = this;
+    const parque = m.parque();
+    if (!minha || !amiga || !parque) return;
+    this.ponte.larga();
+    const outro = l !== this.tem.l;
+    this.tem = { l, b };
+    if (outro) {
+      parque.convidado(l ? amiga.c : null);
+      parque.contou = l && !this.con.lado ? () => this.contouBrinquedo(this.conta + 1) : null;
+      this.viajando = true;
+      m.vai(LUGARES[l]);
+      this.viajando = false;
+      m.ocupa(true);
+      amiga.c.raiz.visible = true;
+      this.placaPasseio();
+    }
+    minha.cerca = amiga.cerca = CERCAS[l];
+    const eu = l || !this.con.lado ? -1 : 1;
+    const [x, z, vira] = l ? [CALCADA.x, CALCADA.z, 0.2] : [LONGE, 0.2, 0.3];
+    if (salta) { minha.poe(eu * x, z, -eu * vira); amiga.poe(-eu * x, z, eu * vira); } else { minha.fica(); amiga.fica(); if (b < 0) { minha.vai(eu * x, z); amiga.vai(-eu * x, z); } }
+    this.conta = 0;
+    if (b >= 0) {
+      const q = parque.brinquedo(NOMES[b]);
+      if (salta) parque.perto(q);
+      void this.ponte.senta(q, m.capi, amiga.c).then(() => { if (this.ponte.brinquedo === q) m.fala(b === 1 && this.con.lado ? 'parque_empurra' : `parque_${q.id}`); });
+      parque.luz(q.vista().alvo.clone().setY(0.8), 1.2);
+      this.painel('brinquedo');
+    } else {
+      if (l) parque.luz(m.v3(0, 0.8, 0.4), 1.35);
+      this.painel('gestos');
+    }
+    m.enquadra(salta ? 0 : 1);
+  }
+  private empurra(): void {
+    const x = this.hud?.querySelector<HTMLElement>('#b-impulso');
+    if (x) { x.classList.remove('foi'); void x.offsetWidth; x.classList.add('foi'); }
+    this.ponte.impulso();
+  }
+  private contouBrinquedo(n: number): void {
+    const { m } = this;
+    if (this.tem.b < 0) return;
+    this.conta = n;
+    if (!this.con.lado) this.con.manda({ t: 'conta', n });
+    this.pintaConta();
+    if (!n) return;
+    const { festa } = m.brinquedos[NOMES[this.tem.b]];
+    m.alegra(1);
+    if (n % festa) { m.som.fx('bolha', 0.2, 1 + (n % festa) * 0.06); return; }
+    m.som.festa();
+    for (const c of [m.capi, this.amiga!.c]) this.brilha(c, 8);
+    if (n === festa) m.fala(festa === 10 ? 'parque_dez' : 'parque_cinco');
+    this.premios.add('dupla_parque');
+  }
+  private pintaConta(): void {
+    const c = this.hud?.querySelector<HTMLElement>('.estrelinhas');
+    if (!c) return;
+    const { festa } = this.m.brinquedos[NOMES[this.tem.b]];
+    const cheias = this.conta && this.conta % festa === 0 ? festa : this.conta % festa;
+    c.querySelector('b')!.textContent = String(this.conta);
+    c.classList.toggle('festa', cheias === festa);
+    c.querySelectorAll('img').forEach((x, i) => x.classList.toggle('tem', i < cheias));
   }
 
   /* ---------- fim ---------- */
@@ -450,12 +570,12 @@ export class Dupla {
       this.m.som.toque();
       this.fecha();
       this.con.tchau();
-      this.despede('');
+      void this.despede('');
     };
   }
   private acabou(q: 'saiu' | 'rede'): void {
     const texto = q === 'saiu' ? 'Seu amigo saiu' : SEM_REDE;
-    if (this.estado === 'juntas') { this.despede(texto); return; }
+    if (this.estado === 'juntas') { void this.despede(texto); return; }
     const antes = this.estado;
     this.vez++;
     this.estado = 'fora';
@@ -464,38 +584,56 @@ export class Dupla {
     if (antes !== 'fora') this.recado(q === 'saiu' ? 'Seu amigo saiu' : 'Sem internet agora', 'Vamos brincar aqui!', 'Vamos!');
   }
   /** A amiga acena, vai embora andando, e o quintal volta ao normal. */
-  private despede(texto: string): void {
+  private async despede(texto: string): Promise<void> {
     const { m, amiga } = this;
     if (this.estado === 'tchau' || !amiga) return;
     this.estado = 'tchau';
-    this.saindo = 0.001;
+    this.mudando = false;
+    const vez = ++this.vez;
     this.bola?.para_(false);
-    void this.ponte.sai();
     this.fecha();
-    this.hud?.querySelector('.painel')?.remove();
-    this.hud?.querySelector('.sai')?.remove();
-    this.hud?.classList.remove('soneca');
+    for (const q of ['.painel', '.sai', '.passeio']) this.hud?.querySelector(q)?.remove();
+    this.hud?.classList.remove('soneca', 'montadas');
+    if (texto) m.aviso(texto);
+    if (this.ponte.brinquedo) {
+      await this.ponte.sai();
+      if (vez !== this.vez) return;
+      this.tem.b = -1;
+      this.minha?.fica();
+      amiga.fica();
+      m.enquadra(1);
+    }
+    this.saindo = 0.001;
     amiga.c.humor = 'feliz';
     amiga.c.orar(0);
     amiga.c.acenar();
     m.capi.acenar();
     m.som.cuic();
     m.fala('dupla_tchau');
-    if (texto) m.aviso(texto);
-    const vez = ++this.vez;
-    setTimeout(() => { if (vez === this.vez) m.cortina(() => { if (vez !== this.vez) return; this.desmonta(); if (texto) m.aviso(texto); }); }, 3300);
+    setTimeout(() => { if (vez === this.vez) m.cortina(() => { if (vez !== this.vez) return; this.desmonta(true); if (texto) m.aviso(texto); }, LUGARES[this.tem.l]); }, 3300);
   }
   /** Tira tudo na hora (trocou de lugar, botão voltar, hora do descanso). */
-  sai(): void {
-    if (this.estado === 'fora') return;
+  sai(para: string): void {
+    if (this.estado === 'fora' || this.viajando) return;
     this.con.tchau();
-    if (this.juntas) this.desmonta(); else this.desiste();
+    if (this.juntas) this.desmonta(!para); else this.desiste();
   }
-  private desmonta(): void {
+  /** Botão voltar do aparelho. */
+  volta(): void {
+    if (this.estado !== 'juntas') this.sai('');
+    else if (this.tem.b >= 0) this.leva(1);
+    else if (this.tem.l) this.leva(0);
+    else this.pergunta();
+  }
+  /** `fica`: a criança continua neste lugar, que volta ao jogo normal. */
+  private desmonta(fica: boolean): void {
     const { m } = this;
     this.vez++;
     this.bola?.para_(false);
-    void this.ponte.sai();
+    this.ponte.larga();
+    this.mudando = false;
+    const parque = this.tem.l ? m.parque() : null;
+    if (parque) { parque.convidado(null); parque.contou = null; }
     for (const v of this.voando.splice(0)) m.cena.remove(v.o);
     if (this.amiga) m.cena.remove(this.amiga.c.raiz);
     this.hud?.remove();
@@ -507,6 +645,8 @@ export class Dupla {
     m.capi.orar(0);
     m.capi.abrirBoca(0);
     m.ocupa(false);
+    this.tem = { l: 0, b: -1 };
+    if (parque && fica) m.vai('parque');
     if (this.premios.size) { m.premia('dupla'); this.premios.forEach((x) => m.premia(x)); this.premios.clear(); }
   }
 
@@ -517,7 +657,7 @@ export class Dupla {
     if (q === 'sobe') { this.arrasta = false; return; }
     if (q === 'desce') this.m.som.destravar();
     if (this.estado !== 'juntas' || !this.minha || !this.amiga) return;
-    if (this.ponte.brinquedo) { if (q === 'desce') this.ponte.impulso(); return; }
+    if (this.ponte.brinquedo) { if (q === 'desce') this.empurra(); return; }
     if (this.bola?.viva) { if (q === 'desce' && !this.dorme) this.bola.toca(); return; }
     if (q === 'desce') {
       if (this.encosta(this.amiga.c, ev)) { this.gesto(CORACAO); return; }
@@ -567,7 +707,9 @@ export class Dupla {
       this.saindo += dt;
       if (this.saindo > 1.5) amiga.vai(lado * 3.6, 0.5, undefined, false);
     }
-    if (this.ponte.brinquedo) { this.ponte.passo(dt); m.anda(0); c.atualizar(dt); } else {
+    // de tempos em tempos quem chamou repete onde as duas estão: se um recado se perder, acerta sozinho
+    if (!this.con.lado && (this.pulso -= dt) <= 0) { this.pulso = 2; if (this.estado === 'juntas') this.situa(); }
+    if (this.ponte.brinquedo) m.anda(this.ponte.brinquedo.gente[0]?.anda ?? 0); else {
       const bola = this.bola?.viva ? 0.62 : 0.3;
       Passeia.desvia(minha, amiga, dt);
       m.anda(minha.passo(dt, lado * bola));
@@ -579,6 +721,18 @@ export class Dupla {
     }
     this.voa(dt);
     this.placas();
+  }
+  /** Depois da pose normal da minha: o amigo e o brinquedo. */
+  depois(dt: number): void {
+    const { ponte, amiga } = this;
+    const b = ponte.brinquedo;
+    if (!b || !amiga) return;
+    amiga.c.olhar.set(Math.sin(performance.now() / 1900) * 0.3, 0.05);
+    amiga.c.atualizar(dt, b.gente[1]?.anda ?? 0);
+    ponte.passo(dt);
+    // o botão acende na hora boa de tocar
+    const h = Math.round(b.hora() * 10) / 10;
+    if (h !== this.hora) { this.hora = h; this.hud?.querySelector<HTMLElement>('#b-impulso')?.style.setProperty('--h', String(h)); }
   }
   private cochila(): void {
     const { hud, amiga } = this;
@@ -611,6 +765,7 @@ export class Dupla {
   enquadra(seg = 0): boolean {
     if (this.estado !== 'esperando' && !this.juntas) return false;
     this.mede.meia[0] = 0;
+    if (this.tem.l) return this.olhaParque(seg);
     const { l, a } = this.m.medida;
     const uma = !this.juntas;
     const baixo = uma ? (this.janela.querySelector<HTMLElement>('.cartao')?.offsetHeight ?? 260) + 40 : (this.painelAlto || 210) + 26;
@@ -620,6 +775,19 @@ export class Dupla {
     // o pé delas fica logo acima do painel
     const meio = alto * (0.5 - baixo / a) - (uma ? 0.1 : 0.34);
     this.m.olha(this.m.v3(0, meio + 0.75, d + 0.2), this.m.v3(0, meio, 0), seg);
+    return true;
+  }
+  /** A mesma conta do parquinho sozinho: o brinquedo inteiro, com lugar em cima e embaixo. */
+  private olhaParque(seg: number): boolean {
+    const { m } = this;
+    const { l, a } = m.medida;
+    const b = this.ponte.brinquedo;
+    const v = b?.vista() ?? { alvo: m.v3(0, 1.2 + 0.75 * m.capi.tamanho, 0.4), vira: 0, inclina: 0.17, largo: 4.3, alto: 7.2 };
+    const cabe = Math.max(v.alto * 1.42, (v.largo / (l / a)) * 1.04);
+    const d = cabe / 2 / TAN;
+    const alvo = v.alvo.clone();
+    alvo.y -= cabe * (b ? 0.045 : 0.02 + (this.painelAlto || 210) / a / 2.6);
+    m.olha(m.v3(alvo.x + Math.sin(v.vira) * Math.cos(v.inclina) * d, alvo.y + Math.sin(v.inclina) * d, alvo.z + Math.cos(v.vira) * Math.cos(v.inclina) * d), alvo, seg);
     return true;
   }
 }

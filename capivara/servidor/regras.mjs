@@ -18,7 +18,7 @@ const id16 = int(0, 65535);
 /** De um celular para o outro. */
 export const ENTRE = {
   /** Como ela é: cor e roupas vão como número (ver `cifra`); `a` é o apelido da lista do jogo. */
-  ficha: { cor: id16, sexo: int(0, 1), idade: int(0, 2), roupa: lista(id16, 0, 8), batom: int(0, 6), a: int(0, 7) },
+  ficha: { cor: id16, sexo: int(0, 1), idade: int(0, 2), roupa: lista(id16, 0, 8), batom: int(0, 6), peso: int(-10, 10), a: int(0, 7) },
   anda: { x: num(-3, 3), z: num(-3, 3) },
   /** oi, dança, pulo, coração, palmas, gira */
   gesto: { g: int(0, 5) },
@@ -26,9 +26,10 @@ export const ENTRE = {
   /** vamos, joga, pegou, caiu, parou; `n` é a conta. */
   bola: { q: int(0, 4), n: int(0, 9999) },
   pausa: { v: int(0, 1) },
-  /** Parquinho: qual brinquedo (-1 = descer), um impulso, e como o brinquedo está. */
-  brinca: { b: int(-1, 3) },
-  impulso: {},
+  /** Passeio: lugar (0 quintal, 1 parquinho) e brinquedo (-1 = nenhum). Quem entrou pede, quem chamou decide. */
+  brinca: { l: int(0, 1), b: int(-1, 3) },
+  /** No brinquedo: um impulso, trocar quem empurra, quantas vezes já foram, e como ele está. */
+  impulso: {}, troca: {}, conta: { n: int(0, 9999) },
   estado: { b: int(0, 3), s: lista(num(-1e4, 1e4), 1, 12) },
 };
 /** Do celular para o servidor. */

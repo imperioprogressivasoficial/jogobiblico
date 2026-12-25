@@ -21,7 +21,13 @@
 #dupla .bola { grid-column: 1 / -1; width: min(100%, 330px); min-height: 118px; font-size: 42px !important; background: #cdbfa6; transition: background .15s; }
 #dupla .bola img { width: 74px; height: 74px; margin: 0; } #dupla .bola.vai { background: var(--verde); animation: bolaPulsa .9s ease-in-out infinite; } @keyframes bolaPulsa { 50% { transform: scale(1.045) } }
 #dupla .painel .texto { grid-column: 1 / -1; margin: 0; min-height: 44px; font: 400 20px 'Lilita One'; text-decoration: none; padding: 0 22px; background: #fff8ea; border: var(--traco); border-radius: 99px; }
-#dupla.soneca .painel { opacity: .55; }
+#dupla.soneca:not(.montadas) .painel { opacity: .55; }
+/* ir juntas ao parquinho, e o botão grande do brinquedo (o desenho dele vem de parque.css) */
+#dupla .passeio { position: absolute; top: calc(env(safe-area-inset-top) + 10px); left: 10px; width: 92px; display: grid; justify-items: center; }
+#dupla .passeio img { width: 74px; height: 74px; padding: 5px; border-radius: 50%; border: var(--traco); background: #fffdf6; box-shadow: 0 4px 0 #0003; } #dupla .passeio span { margin-top: -11px; z-index: 1; padding: 1px 8px; border: var(--traco); border-radius: 8px; background: #a9dc8f; font: 400 15px 'Lilita One'; white-space: nowrap; } #dupla .passeio:active { transform: scale(.94); }
+#dupla .item.parque img { padding: 4px !important; } #dupla .item.parque span { background: #ffd98a; }
+#dupla.jogo .passeio, #dupla.montadas .passeio, #dupla.montadas .sai, #dupla.montadas .placa { display: none; }
+#dupla .embalo { grid-column: 1 / -1; width: 100%; } #dupla .estrelinhas { top: calc(env(safe-area-inset-top) + 14px); } #dupla.montadas .rede { top: calc(env(safe-area-inset-top) + 52px); }
 #dupla .rede { position: absolute; top: calc(env(safe-area-inset-top) + 16px); left: 50%; translate: -50% 0; display: none; width: max-content; padding: 5px 16px 6px; border: var(--traco); border-radius: 99px; background: #fff8ea; font: 400 18px 'Lilita One'; } #dupla.soneca .rede { display: block; } #dupla.jogo .rede { top: calc(env(safe-area-inset-top) + 72px); }
 
 .dupla .cartao { padding-bottom: 16px; }

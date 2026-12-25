@@ -14,6 +14,8 @@ export class Balanco extends Base {
   readonly id = 'balanco' as const;
   /** Quem está sentada: 0 ou 1. */
   quem: 0 | 1 = 0;
+  /** Quem senta primeiro. Em dupla, os dois celulares precisam combinar. */
+  primeiro: 0 | 1 = 0;
   private a = 0;
   private v = 0;
   private cadeira = new THREE.Group();
@@ -72,7 +74,7 @@ export class Balanco extends Base {
     if (vale > 0.5) this.m.som.pulo();
   }
 
-  async senta(...p: Parameters<Base['senta']>): Promise<void> { this.a = this.v = this.guarda = this.forca = 0; this.quem = 0; this.atras = -1.75; this.mostra(); await super.senta(...p); }
+  async senta(...p: Parameters<Base['senta']>): Promise<void> { this.a = this.v = this.guarda = this.forca = 0; this.quem = this.primeiro; this.atras = -1.75; this.mostra(); await super.senta(...p); }
   protected async sobe(i: 0 | 1): Promise<void> {
     if (i === this.quem) return super.sobe(i);
     // quem empurra se ajeita atrás

@@ -2,8 +2,8 @@ import type { Capivara } from '../capivara';
 
 const puxa = (dt: number, v: number) => 1 - Math.exp(-dt * v);
 const volta = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
-/** Até onde dá para passear no gramado, sem entrar no laguinho nem sair da tela. */
-export const CERCA = { x: 1.2, tras: -0.8, frente: 0.7 };
+/** Até onde dá para passear, sem sair da tela: no gramado do quintal (longe do laguinho) e na calçadinha do parquinho. */
+export const CERCAS = [{ x: 1.2, tras: -0.8, frente: 0.7 }, { x: 1.45, tras: 0.7, frente: 1.9 }];
 const PERTO = 1.05;
 
 /**
@@ -12,21 +12,25 @@ const PERTO = 1.05;
  */
 export class Passeia {
   readonly alvo = { x: 0, z: 0 };
+  cerca = CERCAS[0];
   anda = 0;
   private v = 0;
   constructor(readonly c: Capivara) {}
   get p() { return this.c.raiz.position; }
   poe(x: number, z: number, vira = 0): void { this.p.set(x, 0, z); this.alvo.x = x; this.alvo.z = z; this.v = this.anda = 0; this.c.raiz.rotation.set(0, vira, 0); }
+  /** Fica onde está, com os pés no chão. */
+  fica(): void { this.poe(this.p.x, this.p.z, this.c.raiz.rotation.y); }
   /** Marca o lugar, sem ficar em cima da outra. */
-  vai(x: number, z: number, outra?: Passeia, cerca = true): void {
-    if (cerca) { x = Math.min(CERCA.x, Math.max(-CERCA.x, x)); z = Math.min(CERCA.frente, Math.max(CERCA.tras, z)); }
+  vai(x: number, z: number, outra?: Passeia, preso = true): void {
+    const { cerca } = this;
+    if (preso) { x = Math.min(cerca.x, Math.max(-cerca.x, x)); z = Math.min(cerca.frente, Math.max(cerca.tras, z)); }
     if (outra) {
       const o = outra.alvo;
       const d = Math.hypot(x - o.x, z - o.z);
       if (d < PERTO) {
         const lado = this.p.x <= outra.p.x ? -1 : 1;
         const cabe = o.x + lado * PERTO;
-        x = Math.abs(cabe) <= CERCA.x ? cabe : o.x - lado * PERTO;
+        x = Math.abs(cabe) <= cerca.x ? cabe : o.x - lado * PERTO;
       }
     }
     this.alvo.x = Math.round(x * 100) / 100;

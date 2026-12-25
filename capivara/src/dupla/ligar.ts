@@ -1,6 +1,7 @@
 import type * as THREE from 'three';
 import type { Capivara } from '../capivara';
 import type { Estado, Parte } from '../dados';
+import type { BRINQUEDOS, Parque } from '../parque/parque';
 import type { Som } from '../som';
 import type { Dupla } from './dupla';
 
@@ -25,7 +26,7 @@ type Gota = 'coracao' | 'brilho' | 'migalha';
 export interface Mundo {
   capi: Capivara; e: Estado; som: Som; cena: THREE.Scene; tela: HTMLCanvasElement;
   medida: { l: number; a: number };
-  fotos: Record<string, string>; arte(id: string): string; fechar: string;
+  fotos: Record<string, string>; arte(id: string): string; fechar: string; volta: string;
   v3(x?: number, y?: number, z?: number): THREE.Vector3;
   modelo(nome: string, tam: number): THREE.Object3D;
   solta(tipo: Gota, p: THREE.Vector3, tam: number, v: THREE.Vector3, vida: number, peso?: number): void;
@@ -33,12 +34,15 @@ export interface Mundo {
   /** Ponto do gramado embaixo do dedo. */ chao(ev: PointerEvent): THREE.Vector3 | null;
   /** Onde um ponto da cena aparece na tela. */ naTela(p: THREE.Vector3): [number, number];
   /** Foto dela na pose de agora. */ retrato(tom: number, alto: number, longe: number): string;
-  cortina(troca: () => unknown): void;
+  cortina(troca: () => unknown, onde: 'quintal' | 'parque'): void;
+  /** Muda de lugar, como se a criança tivesse tocado no menu. */ vai(onde: 'quintal' | 'parque'): void;
+  /** O parquinho de verdade, e o nome, o botão e a festa de cada brinquedo. */ parque(): Parque | null; brinquedos: typeof BRINQUEDOS;
+  faz(seg: number): Promise<void>;
   aviso(t: string): void; fala(id: string): void;
   alegra(q: number): void; premia(motivo: string): void;
   /** Guarda uma fruta na despensa (uma de cada por dia). */ guarda(id: string): void;
   /** Quanto ela está andando (0 a 1). */ anda(q: number): void;
-  /** Reserva o quintal para a dupla, ou devolve ao jogo normal. */ ocupa(sim: boolean): void;
+  /** Reserva o lugar para a dupla, ou devolve ao jogo normal. */ ocupa(sim: boolean): void;
   enquadra(seg?: number): void;
   idade(): number;
   /** Outra capibara, já carregada. */ nova(): Promise<Capivara>;
@@ -54,7 +58,7 @@ export function ligaDupla(m: Mundo) {
   let d: Dupla | null = null;
   let vindo = false;
   return {
-    /** As duas estão juntas no quintal. */
+    /** As duas estão juntas, no quintal ou no parquinho. */
     get ativa(): boolean { return !!d?.juntas; },
     get dupla(): Dupla | null { return d; },
     botao(b: HTMLElement): void {
@@ -74,7 +78,12 @@ export function ligaDupla(m: Mundo) {
       b.append(x);
     },
     passo(dt: number): void { d?.passo(dt); },
+    /** Depois da pose normal dela: é quando o brinquedo do parquinho a põe sentada. */
+    depois(dt: number): void { d?.depois(dt); },
     enquadra(seg: number): boolean { return d?.enquadra(seg) ?? false; },
-    sai(): void { d?.sai(); },
+    /** Acaba na hora; `para` é o lugar aonde ela já está indo. */
+    sai(para = ''): void { d?.sai(para); },
+    /** Botão voltar do aparelho: desce do brinquedo, volta ao quintal, pergunta se quer parar. */
+    volta(): void { d?.volta(); },
   };
 }
