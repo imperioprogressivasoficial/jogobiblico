@@ -1,7 +1,6 @@
 /** Corrida dos Amigos: ela e os quatro amigos, cada um no seu carrinho. O carro anda sozinho; a criança arrasta o dedo para dirigir, pega raio e solta o turbo. Encostar só empurra, poça só escorrega, e todo mundo chega. */
 import * as THREE from 'three';
 import type { Capivara } from '../capivara';
-import { modelo } from '../cenarios';
 import { economia, estrela, Obra, solta3D } from '../festas/obra';
 import { placa, veiculo, type Veiculo } from '../vila';
 import { Ator, puxa, suave } from './ator';
@@ -12,11 +11,11 @@ import { terreiro } from './terreiro';
 const v3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const acaso = (a: number, b: number) => a + Math.random() * (b - a);
 const { clamp, lerp } = THREE.MathUtils;
-/** `v` é a velocidade, `anda` o comprimento da pista, `poca` quantas poças lado a lado, `ritmo` o passo da turma e `abre` o quanto eles se espalham. */
+/** `v` é a velocidade, `anda` o comprimento da pista, `poca` quantas poças lado a lado, `ritmo` o passo da turma, `puxa` o quanto ela cola quando você escapa e `abre` o quanto se espalha. */
 const NIVEL = [
-  { v: 5.6, anda: 215, cresce: 5, poca: 1, ritmo: 0.97, abre: 0.9 },
-  { v: 6.7, anda: 275, cresce: 6, poca: 2, ritmo: 1.0, abre: 1 },
-  { v: 7.8, anda: 340, cresce: 7, poca: 3, ritmo: 1.03, abre: 1.12 },
+  { v: 5.6, anda: 236, cresce: 5, poca: 1, ritmo: 0.97, puxa: 0.026, abre: 0.9 },
+  { v: 6.7, anda: 296, cresce: 6, poca: 2, ritmo: 1.0, puxa: 0.029, abre: 1 },
+  { v: 7.8, anda: 360, cresce: 7, poca: 3, ritmo: 1.03, puxa: 0.028, abre: 1.1 },
 ] as const;
 /** As cinco faixas por onde passam as coisas, e até onde o carro vai. */
 const FAIXA = [-1.52, -0.76, 0, 0.76, 1.52];
@@ -39,6 +38,8 @@ interface Corredor {
   chegou: number;
   /** De onde largou. */
   de: number;
+  /** Onde sai o foguinho do turbo: para o lado, altura e para trás. */
+  cano: THREE.Vector3;
   lugar: number; onda: number; pensa: number; festeja: number;
 }
 
@@ -74,7 +75,7 @@ function carrinho(cor: number): Veiculo {
       q.cor(0xfff4e2, 0.4).tubo(r * 0.52, r * 0.52, 0.05, x * l + 0.08 * l + 0.025, 0, 0, 0, 0, Math.PI / 2, 16);
       for (let i = 0; i < 5; i++) q.cor(cor, 0.4).bola(0.02, x * l + 0.112 * l, Math.cos(i * 1.257) * r * 0.32, Math.sin(i * 1.257) * r * 0.32, 0.5, 1, 1, 0, 0, 0, 7);
     }
-    const e = q.fecha(); e.position.set(0, r, z); g.add(e); rodas.push(e);
+    const e = q.fecha(); e.children[0].castShadow = false; e.position.set(0, r, z); g.add(e); rodas.push(e);
   }
   return { obj: g, assento: 0.25, atras: -0.1, rodas, raioRoda: 0.17 };
 }
@@ -118,6 +119,14 @@ function redondo(): THREE.CanvasTexture {
   g.addColorStop(0, '#000'); g.addColorStop(0.55, '#000a'); g.addColorStop(1, '#0000');
   x.fillStyle = g; x.fillRect(0, 0, 64, 64);
   return new THREE.CanvasTexture(c);
+}
+/** Foguinho do turbo: gorda na boca do cano, fina na ponta, de amarelo claro a laranja. */
+function labareda(): THREE.BufferGeometry {
+  const g = new THREE.LatheGeometry([[0, 0], [0.045, 0.015], [0.066, 0.07], [0.058, 0.15], [0.034, 0.25], [0.012, 0.33], [0, 0.36]].map(([x, y]) => new THREE.Vector2(x, y)), 14).rotateX(Math.PI / 2);
+  const p = g.attributes.position, l = new Float32Array(p.count * 3), [a, b, c] = [new THREE.Color(0xfff3b8), new THREE.Color(0xff9a3c), new THREE.Color()];
+  for (let i = 0; i < p.count; i++) c.lerpColors(a, b, suave(0.02, 0.26, p.getZ(i))).toArray(l, i * 3);
+  g.setAttribute('color', new THREE.BufferAttribute(l, 3));
+  return g;
 }
 const RAIO = new THREE.Shape([[0.14, 1], [-0.62, -0.1], [-0.08, -0.1], [-0.22, -1], [0.62, 0.22], [0.06, 0.22], [0.42, 1]].map(([x, y]) => new THREE.Vector2(x, y)));
 const RAIO_SVG = '<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M58 6 18 55h27l-9 39 46-55H54L76 6Z"/></svg>';
@@ -190,12 +199,14 @@ export class Kart implements Partida {
     // ela e a turma, cada um no seu carrinho; a ordem dos amigos muda de fase em fase
     const monta = (id: string, c: Capivara, carro: Veiculo, escala: number, s: number, x: number, lugar: number): Corredor => {
       this.antes.humor.set(c, c.humor); c.humor = 'feliz'; c.raiz.visible = true;
+      const b = new THREE.Box3().setFromObject(carro.obj), cano = this.moldes.includes(carro.obj) ? v3(0.17, 0.34, -0.78) : v3(Math.min(0.2, b.max.x * 0.5), carro.raioRoda * 0.9, b.min.z + 0.06);
       carro.obj.scale.setScalar(escala); p.grupo.add(carro.obj);
+      if (economia.leve) carro.obj.traverse((q) => { q.castShadow = false; }); // a manchinha embaixo já faz a sombra
       const tam = id === 'capi' ? DELA : 0.42;
       c.raiz.scale.setScalar(tam);
       c.assento.set(0, (carro.assento * escala) / tam, (carro.atras * escala) / tam);
-      this.leves.set(id, new Leveza(c));
-      return { id, c, carro, escala, tam, s, x, v: 0, alvo: x, vira: 0, tranco: 0, turbo: 0, seta: 0, escorrega: 0, salto: 0, chegou: 0, de: s, lugar, onda: acaso(0, 6), pensa: acaso(0.4, 1.2), festeja: acaso(4, 9) };
+      const lv = new Leveza(c); lv.sombra(false); this.leves.set(id, lv);
+      return { id, c, carro, escala, tam, s, x, v: 0, alvo: x, vira: 0, tranco: 0, turbo: 0, seta: 0, escorrega: 0, salto: 0, chegou: 0, de: s, cano, lugar, onda: acaso(0, 6), pensa: acaso(0.4, 1.2), festeja: acaso(4, 9) };
     };
     const meu = (id: string) => { const v = carrinho(COR[id]); this.moldes.push(v.obj); return v; };
     this.eu = m.e.veiculo ? monta('capi', m.capi, veiculo(m.e.veiculo), CARRO, 0, 0, 0) : monta('capi', m.capi, meu('capi'), 1, 0, 0, 0);
@@ -203,18 +214,18 @@ export class Kart implements Partida {
     AMIGOS.forEach((_, i) => { const id = AMIGOS[(i + fase) % 4], c = m.turma.get(id); if (c) { const [s, x] = LARGADA[i]; this.turma.push(monta(id, c, meu(id), 1, s, x, LUGAR[i] * this.regra.abre)); c.jeito = null; } });
 
     // o que há na pista
-    const laranja = modelo('c_laranja', 0.4); laranja.children[0].position.y = -0.47;
+    const laranja = new Obra().cor(0xf5962e, 0.42).bola(0.19, 0, 0, 0, 1, 0.96, 1, 0, 0, 0, 20).cor(0x5a8f3a, 0.6).bola(0.075, 0.065, 0.185, 0, 1.15, 0.22, 0.6, 0, 0.3, 0.35, 10).cor(0x6b4a2c, 0.8).tubo(0.012, 0.016, 0.05, 0, 0.17, 0, 0, 0, 0, 6).fecha();
     const raio = new Obra().cor(0xffcf3a, 0.28, 'liso', 0.35).forma(RAIO, 0.2, 0, 0, 0, 0, 0, 0, 0.32, 0.07).fecha();
     const poca = new Obra().cor(0x57aed8, 0.14).bola(0.44, 0, 0.01, 0, 1, 0.035, 0.8, 0, 0, 0, 30).bola(0.24, 0.3, 0.01, 0.18, 1, 0.055, 0.8, 0, 0, 0, 22).bola(0.2, -0.32, 0.01, -0.15, 1, 0.065, 0.8, 0, 0, 0, 22).cor(0xdff4ff, 0.1, 'liso', 0.22).bola(0.11, -0.11, 0.018, 0.09, 1.7, 0.055, 0.5, 0, 0.4, 0, 14).fecha();
     const seta = new Obra(), v = new THREE.Shape([[-0.42, -0.2], [0, 0.12], [0.42, -0.2], [0.42, 0.04], [0, 0.36], [-0.42, 0.04]].map(([x, y]) => new THREE.Vector2(x, y)));
     seta.cor(0x4358a8, 0.6).cubo(1.06, 0.02, 1.7, 0, 0.004, 0, 0, 0, 0, 0.01);
     for (let i = 0; i < 3; i++) seta.cor([0xffb52e, 0xffc94a, 0xffde72][i], 0.5, 'liso', 0.5, 0.12 + i * 0.3).forma(v, 0.012, 0, 0.032, 0.52 - i * 0.52, -Math.PI / 2, 0, 0, 1, 0.004);
-    this.moldes.push(raio, poca); const st = seta.fecha(); this.moldes.push(st);
-    this.filas = { laranja: fileira(laranja, 40, false), raio: fileira(raio, 10, true), poca: fileira(poca, 16, false), seta: fileira(st, 8, false) };
+    this.moldes.push(laranja, raio, poca); const st = seta.fecha(); this.moldes.push(st);
+    this.filas = { laranja: fileira(laranja, 40, !economia.leve), raio: fileira(raio, 10, true), poca: fileira(poca, 16, false), seta: fileira(st, 8, false) };
     this.semeia(sorte);
 
     this.sombras = new THREE.InstancedMesh(new THREE.PlaneGeometry(1.15, 1.7).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: redondo(), color: 0x000000, transparent: true, opacity: 0.42, depthWrite: false }), 5);
-    this.fogo = new THREE.InstancedMesh(new THREE.SphereGeometry(0.1, 14, 10).scale(1, 1, 2.3).translate(0, 0, 0.2), new THREE.MeshBasicMaterial({ color: 0xffc24a, transparent: true, opacity: 0.88, depthWrite: false }), 10);
+    this.fogo = new THREE.InstancedMesh(labareda(), new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.92, depthWrite: false, toneMapped: false }), 10);
     for (const i of [this.sombras, this.fogo]) { i.frustumCulled = false; i.raycast = () => {}; }
     this.sombras.renderOrder = 1;
     this.portal = this.pista.portal();
@@ -232,7 +243,7 @@ export class Kart implements Partida {
   private tela(): void {
     const ui = document.querySelector('#ui')!;
     this.painel.id = 'kart';
-    this.painel.innerHTML = '<b class="posto"><i>3</i>º</b><div class="trilha"><u></u></div>';
+    this.painel.innerHTML = '<b class="posto"><i>3</i><sup>o</sup></b><div class="trilha"><u></u></div>';
     const trilha = this.painel.querySelector('.trilha')!;
     for (const c of [...this.turma].reverse()) { const i = new Image(); i.src = `./amigos/${c.id}.webp`; i.alt = ''; i.dataset.q = c.id; i.style.setProperty('--c', `#${COR[c.id].toString(16).padStart(6, '0')}`); trilha.append(i); this.caras.set(c.id, i); }
     this.botao.id = 'turbo'; this.botao.className = 'fora vazio'; this.botao.setAttribute('aria-label', 'Turbo');
@@ -242,7 +253,9 @@ export class Kart implements Partida {
     ui.append(this.painel, this.botao, this.numero, this.veu);
   }
   private mostra(): void {
-    for (const c of this.turma) this.caras.get(c.id)!.style.left = `${clamp(c.s / this.fim, 0, 1) * 100}%`;
+    // na barrinha a distância entre eles aparece maior, senão uma carinha tapa a outra; perto da largada e da chegada volta ao natural
+    const { eu, fim } = this, k = clamp(Math.min(eu.s, fim - eu.s) / 14, 1, 5);
+    for (const c of this.turma) this.caras.get(c.id)!.style.left = `${clamp((eu.s + (c.s - eu.s) * k) / fim, 0, 1) * 100}%`;
     const b = this.painel.querySelector<HTMLElement>('.posto')!;
     if (b.dataset.n !== String(this.posto)) { b.dataset.n = String(this.posto); b.querySelector('i')!.textContent = String(this.posto); b.classList.remove('pula'); void b.offsetWidth; b.classList.add('pula'); }
   }
@@ -283,7 +296,7 @@ export class Kart implements Partida {
     cam.fov = this.podio ? this.antes.fov : prop < 0.8 ? 52 : 40;
     if (this.podio) {
       // o pódio inteiro e ela sempre dentro da tela
-      q.alvo.set(0, prop < 0.8 ? 1.25 : 1.12, 0); q.l = 3.9; q.a = 3.5; q.de.set(0, 0.16, 1);
+      q.alvo.set(0, prop < 0.8 ? 1.25 : 1.12, 0); q.l = 4.25; q.a = 3.6; q.de.set(0, 0.16, 1);
       return q;
     }
     const k = this.abriu, a = suave(0, 1, k), volta = (1 - a) * 2.75, turbo = clamp(this.eu.turbo, 0, 1) * 0.3;
@@ -361,8 +374,8 @@ export class Kart implements Partida {
     eu.s += eu.v * dt;
     this.guia(eu, dt, 7.5);
     // quem dá o passo: puxa um pouquinho quando ela escapa e espera quando ela fica
-    const falta = eu.s - this.passoDaTurma, k = clamp(falta * (falta > 0 ? 0.012 : 0.055), -0.42, 0.13);
-    if (this.estado === 'corre') this.passoDaTurma += regra.v * regra.ritmo * (1 + k) * suave(0, 1.6, this.t) * dt; else this.passoDaTurma += regra.v * regra.ritmo * dt;
+    const falta = eu.s - this.passoDaTurma, k = clamp(falta * (falta > 0 ? regra.puxa : 0.055), -0.42, 0.36);
+    if (this.estado === 'corre') this.passoDaTurma += regra.v * regra.ritmo * (1 + k) * suave(0, 0.9, this.t) * dt; else this.passoDaTurma += regra.v * regra.ritmo * dt;
     this.amigos(dt);
     this.encosta(dt);
     this.pega();
@@ -388,9 +401,9 @@ export class Kart implements Partida {
     const { eu, fim, regra } = this, u = clamp(eu.s / fim, 0, 1);
     for (const c of this.turma) {
       if (c === eu) continue;
-      const onda = 1.7 * Math.sin(this.t * 0.55 + c.onda) * (1 - suave(0.7, 0.92, u)), entra = suave(0.5, 9, this.t);
+      const onda = 2.3 * Math.sin(this.t * 0.6 + c.onda) * (1 - suave(0.7, 0.92, u)), entra = suave(0.4, 6, this.t);
       const alvo = this.passoDaTurma + lerp(c.de, c.lugar + onda, entra);
-      let quer = c.chegou ? regra.v * Math.max(0.1, 1 - (c.s - fim) * 0.16) : clamp(regra.v * regra.ritmo * suave(0, 1.3, this.t) + (alvo - c.s) * 0.75, 0, regra.v * 1.5);
+      let quer = c.chegou ? regra.v * Math.max(0.1, 1 - (c.s - fim) * 0.16) : clamp(regra.v * regra.ritmo * suave(0, 0.8, this.t) + (alvo - c.s) * 0.75, 0, regra.v * 1.5);
       if (c.s > fim + 5.5) quer = 0;
       c.v += (quer - c.v) * puxa(dt, 3.2);
       c.s += c.v * dt;
@@ -403,6 +416,7 @@ export class Kart implements Partida {
           let q = Math.abs(x - c.x) * 0.6 + Math.random() * 0.9;
           for (const i of this.coisas) if (i.tipo === 'poca' && i.s > c.s && i.s < c.s + 9 && Math.abs(i.x - x) < 0.7) q += 4; else if (i.tipo === 'seta' && i.s > c.s + 1 && i.s < c.s + 9 && Math.abs(i.x - x) < 0.3) q -= 1.1;
           for (const o of this.turma) if (o !== c && Math.abs(o.s - c.s - 0.8) < 2.4 && Math.abs(o.x - x) < 0.85) q += o === eu ? 3 : 2;
+          if (c.s < eu.s - 0.8 && c.s > eu.s - 6 && Math.abs(eu.x - x) < 0.9) q += 3.5; // atrás dela, corre ao lado, para não tapar a vista
           if (q < custo) [melhor, custo] = [x, q];
         }
         c.alvo = clamp(melhor + acaso(-0.12, 0.12), -BEIRA, BEIRA);
@@ -455,6 +469,7 @@ export class Kart implements Partida {
     pista.cam += (eu.x * SEGUE - pista.cam) * (dt ? puxa(dt, 9) : 1);
     pista.passo(eu.s, eu.x);
     const [frente, atras] = [pista.longe, -7];
+    let fogo = false;
     this.turma.forEach((c, i) => {
       const d = c.s - eu.s, ve = d > atras && d < frente - 6;
       c.carro.obj.visible = c.c.raiz.visible = ve;
@@ -471,14 +486,15 @@ export class Kart implements Partida {
         for (const q of c.carro.rodas) q.rotation.x += (c.v * dt) / (c.carro.raioRoda * c.escala);
         // fogo do escapamento no turbo
         const f = corre ? Math.max(suave(0, 0.35, c.turbo), suave(0, 0.3, c.seta) * 0.6) : 0;
-        if (f > 0.02) for (const l of [0, 1]) { ob.scale.setScalar(f * (0.85 + 0.25 * Math.sin(T * 40 + l * 2 + i))); ob.position.copy(o.position).addScaledVector(pt.set(l ? 0.17 : -0.17, 0.34, -0.78).applyEuler(o.rotation), c.escala); ob.rotation.y += Math.PI; ob.updateMatrix(); this.fogo.setMatrixAt(i * 2 + l, ob.matrix); ob.rotation.y -= Math.PI; }
+        if (f > 0.02) for (const l of [0, 1]) { fogo = true; ob.scale.setScalar(f * (0.85 + 0.25 * Math.sin(T * 40 + l * 2 + i))); ob.position.copy(o.position).addScaledVector(pt.copy(c.cano).setX(l ? c.cano.x : -c.cano.x).applyEuler(o.rotation), c.escala); ob.rotation.y += Math.PI; ob.updateMatrix(); this.fogo.setMatrixAt(i * 2 + l, ob.matrix); ob.rotation.y -= Math.PI; }
         if (c !== eu) c.c.atualizar(dt, 0);
         const lv = this.leves.get(c.id)!, costas = this.abriu > 0.75;
         lv.rosto(!costas);
-        lv.tosa(economia.leve ? (c === eu ? 2 : d < 7 ? 2 : 1) : c === eu ? 5 : d < 8 ? 4 : 2);
+        lv.tosa(economia.leve ? (c === eu ? 2 : d < 5 && costas ? 2 : 1) : c === eu ? 4 : d < 8 ? 3 : 2);
       } else { ob.updateMatrix(); this.sombras.setMatrixAt(i, ob.matrix); }
       ob.scale.setScalar(1);
     });
+    this.fogo.visible = fogo;
     this.sombras.instanceMatrix.needsUpdate = this.fogo.instanceMatrix.needsUpdate = true;
     this.portal.visible = this.fim - eu.s < frente && eu.s - this.fim < 7;
     if (this.portal.visible) pista.poe(this.portal, this.fim - eu.s, 0);
@@ -519,11 +535,11 @@ export class Kart implements Partida {
     this.estado = 'podio'; this.t = 0; this.liga(false); p.mao(null);
     const ordem = [...this.turma].sort((a, b) => (a.chegou || 9) - (b.chegou || 9) || b.s - a.s);
     ordem.forEach((c, i) => { c.chegou = i + 1; });
-    pista.cam = 0; pista.passo(this.fim + 3.2, 0);
-    for (const i of [this.sombras, this.fogo, ...Object.values(this.filas).map((f) => f.i)]) i.visible = false;
+    pista.cam = 0; pista.passo(this.fim - 2.3, 0);
+    for (const i of [this.fogo, ...Object.values(this.filas).map((f) => f.i)]) i.visible = false;
     pista.poe(this.portal, -1, 0); this.portal.position.set(0, 0, -2.3); this.portal.rotation.set(0, 0, 0); this.portal.visible = true;
-    // os carrinhos descansam atrás
-    this.turma.forEach((c, i) => { const o = c.carro.obj; o.visible = true; o.position.set((i - 2) * 1.02, 0, -3.6 - (i % 2) * 0.5); o.rotation.set(0, (i - 2) * 0.12, 0); });
+    // os carrinhos descansam atrás (no aparelho fraco, ficam na garagem)
+    this.turma.forEach((c, i) => { const o = c.carro.obj; o.visible = !economia.leve; o.position.set((i - 2) * 1.02, 0, -3.6 - (i % 2) * 0.5); o.rotation.set(0, (i - 2) * 0.12, 0); });
     const o = new Obra(), alto = [0.72, 0.5, 0.34], onde = [0, -0.98, 0.98], g = new THREE.Group();
     [0, 1, 2].forEach((i) => { o.cor([0xf3c14b, 0xcfd6e2, 0xd99a66][i], 0.45).cubo(0.94, alto[i], 0.86, onde[i], 0, 0, 0, 0, 0, 0.06).cor(0xfff6e6, 0.6).cubo(0.98, 0.07, 0.9, onde[i], alto[i] - 0.05, 0, 0, 0, 0, 0.03); });
     g.add(o.fecha());
@@ -531,20 +547,22 @@ export class Kart implements Partida {
     p.grupo.add(g);
     const quem = ordem.map((c, i) => {
       const lv = this.leves.get(c.id)!;
-      lv.rosto(true); lv.sombra(true); lv.tosa(economia.leve ? (c === eu ? 3 : 2) : c === eu ? 7 : 4);
+      lv.rosto(true); lv.sombra(!economia.leve); lv.tosa(economia.leve ? (c === eu ? 2 : 1) : c === eu ? 5 : 3);
       c.c.assento.set(0, 0, 0); c.c.raiz.visible = true;
       const a = new Ator(c.c, c.tam, c === eu);
-      if (i < 3) { a.chao = alto[i] + 0.02; a.poe(onde[i], 0, 0); } else { const l = i === 3 ? -1 : 1; a.poe(l * 1.18, 0.98, -l * 0.3); }
+      if (i < 3) { a.chao = alto[i] + 0.02; a.poe(onde[i], 0, 0); } else { const l = i === 3 ? -1 : 1; a.poe(l * 1.62, 0.62, -l * 0.35); }
       a.c.raiz.position.y = a.chao;
+      ob.position.set(a.c.raiz.position.x, a.chao + 0.012, a.c.raiz.position.z + 0.04); ob.rotation.set(0, 0, 0); ob.scale.set(0.78, 1, 0.5); ob.updateMatrix(); this.sombras.setMatrixAt(i, ob.matrix); ob.scale.setScalar(1);
       return a;
     });
+    this.sombras.instanceMatrix.needsUpdate = true;
     const papel = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.075, 0.05), new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }), economia.leve ? 50 : 90);
     const cores = [0xe2675a, 0xffc83d, 0x59b7f0, 0x6cc65a, 0xb48cf2].map((c) => new THREE.Color(c));
     const l = Array.from({ length: papel.count }, (_, i) => { papel.setColorAt(i, cores[i % 5]); return { p: v3(acaso(-2.6, 2.6), acaso(2.4, 6.4), acaso(-1.6, 1.8)), v: acaso(0.6, 1.1), g: acaso(1, 4), f: acaso(0, 6) }; });
     papel.frustumCulled = false; papel.raycast = () => {};
     p.grupo.add(papel);
     this.podio = { g, quem, papel, l, t: 0, dela: ordem.indexOf(eu) };
-    this.painel.classList.add('fora');
+    this.painel.classList.add('fora'); document.body.classList.add('no-podio');
     this.comemora(0);
     p.m.enquadra();
     m.som.festa();
@@ -579,7 +597,7 @@ export class Kart implements Partida {
     for (const c of this.turma) { c.c.assento.set(0, 0, 0); c.c.humor = this.antes.humor.get(c.c)!; }
     for (const l of this.leves.values()) l.devolve();
     for (const e of [this.painel, this.botao, this.numero, this.veu]) e.remove();
-    document.body.classList.remove('com-kart');
+    document.body.classList.remove('com-kart', 'no-podio');
     removeEventListener('keydown', this.tecla);
     for (const t in this.filas) this.filas[t as Tipo].i.dispose();
     for (const o of this.moldes) solta3D(o);

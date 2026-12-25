@@ -58,9 +58,9 @@ const CURVA_GLSL = `uniform vec3 uC[2], uM[2]; uniform float uS, uCam; varying f
 
 /* ---------- o chão ---------- */
 const TINTAS: Record<Lugar, { ceu: [number, number]; estrelas: number; nevoa: [number, number]; via: number; beira: number; zebra: [number, number]; fora: [number, number]; morro: number[] }> = {
-  campo: { ceu: [0x58b8ee, 0xcfeefb], estrelas: 0, nevoa: [16, 52], via: 0x7b818c, beira: 0xe3cd9f, zebra: [0xe2675a, 0xfff4e2], fora: [0x6fa246, 0x8cb958], morro: [0x86bd5c, 0x79b252, 0x93c768] },
-  praia: { ceu: [0x4fa5da, 0xd4eef0], estrelas: 0, nevoa: [16, 54], via: 0x8a8790, beira: 0xf0dcae, zebra: [0x3fa8a8, 0xfff6e2], fora: [0xdfc08a, 0xeed6a4], morro: [0x7fb07c, 0x8fbf86, 0x74a57a] },
-  noite: { ceu: [0x141f55, 0x56649f], estrelas: 0.85, nevoa: [15, 50], via: 0x5d648c, beira: 0x8b86ac, zebra: [0xb57ad8, 0xf3ead8], fora: [0x3d6a62, 0x4f7f6c], morro: [0x34467f, 0x3b4f8a, 0x2f3f74] },
+  campo: { ceu: [0x58b8ee, 0xcfeefb], estrelas: 0, nevoa: [20, 60], via: 0x7b818c, beira: 0xe3cd9f, zebra: [0xe2675a, 0xfff4e2], fora: [0x6fa246, 0x8cb958], morro: [0x86bd5c, 0x79b252, 0x93c768] },
+  praia: { ceu: [0x4fa5da, 0xd4eef0], estrelas: 0, nevoa: [20, 60], via: 0x8a8790, beira: 0xf0dcae, zebra: [0x3fa8a8, 0xfff6e2], fora: [0xdfc08a, 0xeed6a4], morro: [0x7fb07c, 0x8fbf86, 0x74a57a] },
+  noite: { ceu: [0x141f55, 0x56649f], estrelas: 0.85, nevoa: [18, 58], via: 0x5d648c, beira: 0x8b86ac, zebra: [0xb57ad8, 0xf3ead8], fora: [0x3d6a62, 0x4f7f6c], morro: [0x34467f, 0x3b4f8a, 0x2f3f74] },
 };
 function piso(r: Rumo, u: Record<string, THREE.IUniform>, lugar: Lugar): THREE.Mesh {
   // de lado a lado: mato, beirinha, zebra arredondada e asfalto
@@ -68,7 +68,7 @@ function piso(r: Rumo, u: Record<string, THREE.IUniform>, lugar: Lugar): THREE.M
   const corte: [number, number, number, number][] = [[-52, 0, 0, 1], [-20, 0, 0, 1], [-9, 0, 0, 1], [-5, 0, 0, 1], [-K - 0.24, 0, 0, 1], [-K - 0.24, 0, -0.8, 0.6], [-K - 0.17, Z, -0.3, 0.95], [-K - 0.07, Z, 0.3, 0.95], [-K, 0.004, 0.8, 0.6], [-K, 0.004, 0, 1], [0, 0.012, 0, 1]];
   const perfil = [...corte, ...corte.slice(0, -1).reverse().map(([x, y, a, b]): [number, number, number, number] => [-x, y, -a, b])];
   const passos: number[] = [];
-  for (let d = -16; d < 64; d += d < -6 ? 2 : d < 26 ? 1 : 1.6) passos.push(d);
+  for (let d = -58; d < 64; d += d < -14 ? 4 : d < -6 ? 2 : d < 26 ? 1 : 1.6) passos.push(d);
   const [p, n, ix] = [[] as number[], [] as number[], [] as number[]], L = perfil.length;
   passos.forEach((d, i) => { for (const [x, y, a, b] of perfil) { p.push(x, y, -d); n.push(a, b, 0); } if (i) for (let k = 0; k < L - 1; k++) { const a = (i - 1) * L + k, c = i * L + k; ix.push(a, a + 1, c, a + 1, c + 1, c); } });
   const g = new THREE.BufferGeometry().setIndex(ix);
@@ -142,17 +142,17 @@ class Mata {
     let [a, b] = [0, 0];
     for (const q of this.pes) {
       const d = p.volta(q.s, this.volta);
-      if (d > p.longe || (this.malhas.length < 2 && d > this.divisa)) continue;
+      if (d > p.longe || (this.malhas.length < 2 && d > this.divisa) || p.livre(d, q.x)) continue;
       p.poe(ob, d, q.x, q.y ?? 0, q.g);
       if (q.z) ob.rotation.z = q.z;
-      ob.scale.setScalar(q.t); ob.updateMatrix();
+      ob.scale.setScalar(q.t * p.nasce(d)); ob.updateMatrix();
       const k = this.malhas.length > 1 && d > this.divisa ? 1 : 0;
       this.malhas[k].setMatrixAt(k ? b++ : a++, mz.multiplyMatrices(ob.matrix, this.base[k]));
     }
     this.malhas.forEach((m, k) => { m.count = k ? b : a; m.visible = m.count > 0; m.instanceMatrix.needsUpdate = true; });
   }
 }
-interface Peca { o: THREE.Object3D; s: number; x: number; y: number; g: number; boia?: number }
+interface Peca { o: THREE.Object3D; t: number; s: number; x: number; y: number; g: number; boia?: number }
 
 /** Casinha de brinquedo; à noite, com a luz acesa. */
 function casinha(parede: number, teto: number, acesa: boolean): THREE.Group {
@@ -168,6 +168,8 @@ function casinha(parede: number, teto: number, acesa: boolean): THREE.Group {
     if (acesa) o.cor(0xffc268, 0.5, 'liso', 1.1).cubo(0.31, 0.35, 0.05, 0.52 * l, 0.445, 0.665, 0, 0, 0, 0.02).halo(0.52 * l, 0.62, 0.72, 0xffb050, 1.1, 0, 0.35);
     else o.cor(0x8fd0ee, 0.25).cubo(0.31, 0.35, 0.05, 0.52 * l, 0.445, 0.665, 0, 0, 0, 0.02);
     o.cor(0xfff4e2, 0.8).cubo(0.03, 0.35, 0.05, 0.52 * l, 0.445, 0.68, 0, 0, 0, 0.005).cubo(0.31, 0.03, 0.05, 0.52 * l, 0.6, 0.68, 0, 0, 0, 0.005);
+    // atrás também tem janela: na largada a câmera olha para trás
+    o.cubo(0.4, 0.44, 0.05, 0.42 * l, 0.4, -0.65, 0, 0, 0, 0.03).cor(acesa ? 0xffc268 : 0x8fd0ee, 0.4, 'liso', acesa ? 1.1 : 0).cubo(0.31, 0.35, 0.05, 0.42 * l, 0.445, -0.665, 0, 0, 0, 0.02);
   }
   return o.fecha();
 }
@@ -196,20 +198,20 @@ function fundo(lugar: Lugar, sorte: () => number): THREE.Group {
   const pinta = (geo: THREE.BufferGeometry, cor: number, some: number, claro = 0.3) => {
     const [p, n] = [geo.attributes.position, geo.attributes.normal], l = new Float32Array(p.count * 3), k = new THREE.Color(cor);
     // embaixo a cor se perde na neblina do chão
-    for (let i = 0; i < p.count; i++) { c.copy(k).multiplyScalar(1 - claro + claro * 1.7 * Math.max(0, q.fromBufferAttribute(n, i).dot(luz))); c.lerp(base, 0.2 + 0.8 * (1 - THREE.MathUtils.smoothstep(p.getY(i), 0, some))); c.toArray(l, i * 3); }
+    for (let i = 0; i < p.count; i++) { c.copy(k).multiplyScalar(1 - claro + claro * 1.7 * Math.max(0, q.fromBufferAttribute(n, i).dot(luz))); c.lerp(base, 0.38 + 0.62 * (1 - THREE.MathUtils.smoothstep(p.getY(i), 0, some))); c.toArray(l, i * 3); }
     geo.setAttribute('color', new THREE.BufferAttribute(l, 3)); geo.deleteAttribute('uv');
     return geo;
   };
   const partes: THREE.BufferGeometry[] = [];
-  const n = lugar === 'praia' ? 4 : 13;
+  const n = lugar === 'praia' ? 11 : 21;
   for (let i = 0; i < n; i++) {
-    const a = lugar === 'praia' ? -1.5 + i * 0.32 : (i / (n - 1) - 0.5) * 3.4, D = 58 + sorte() * 4, r = 11 + sorte() * 8, h = (lugar === 'praia' ? 3 : 4.4) + sorte() * 3.6;
-    partes.push(pinta(new THREE.SphereGeometry(1, 26, 12, 0, Math.PI * 2, 0, Math.PI / 2).scale(r, h, r * 0.4).rotateY(-a).translate(Math.sin(a) * D, -1.2, -Math.cos(a) * D), t.morro[i % 3], 4.2));
+    const a = lugar === 'praia' ? 0 - i * 0.3 - 0.4 : (i / n) * Math.PI * 2, D = 58 + sorte() * 4, r = 11 + sorte() * 8, h = (lugar === 'praia' ? 3 : 4.4) + sorte() * 3.6;
+    partes.push(pinta(new THREE.SphereGeometry(1, 20, 7, 0, Math.PI * 2, 0, Math.PI / 2).scale(r, h, r * 0.4).rotateY(-a).translate(Math.sin(a) * D, -1.2, -Math.cos(a) * D), t.morro[i % 3], 4.2));
   }
   if (lugar === 'praia') for (const [a, r, h] of [[0.75, 6, 3.4], [0.88, 4, 2.2]]) partes.push(pinta(new THREE.SphereGeometry(1, 22, 12, 0, Math.PI * 2, 0, Math.PI / 2).scale(r, h, r * 0.4).rotateY(-a).translate(Math.sin(a) * 60, -0.8, -Math.cos(a) * 60), 0x6fae8a, 1.6));
   if (lugar !== 'noite') for (const [a, y, r] of [[-0.62, 17, 1.7], [-0.2, 22, 2.2], [0.24, 18, 1.8], [0.66, 23, 2.4], [1.2, 18, 2], [-1.15, 21, 2.2]])
     for (const [x, b, k] of [[0, 0, 1], [1.05, -0.12, 0.78], [-1.1, -0.15, 0.72], [0.5, 0.45, 0.72], [-0.45, 0.38, 0.66], [1.85, -0.3, 0.45], [-1.85, -0.32, 0.42]]) {
-      const e = new THREE.SphereGeometry(k, 14, 10).translate(x, b, 0).scale(r, r * 0.62, r * 0.7).rotateY(-a).translate(Math.sin(a) * 60, y, -Math.cos(a) * 60), w = new Float32Array(e.attributes.position.count * 3);
+      const e = new THREE.SphereGeometry(k, 10, 7).translate(x, b, 0).scale(r, r * 0.62, r * 0.7).rotateY(-a).translate(Math.sin(a) * 60, y, -Math.cos(a) * 60), w = new Float32Array(e.attributes.position.count * 3);
       for (let i = 0; i < w.length; i += 3) { c.set(0xffffff).lerp(base, 0.55 * (0.5 - 0.5 * e.attributes.normal.getY(i / 3))); c.toArray(w, i); }
       e.setAttribute('color', new THREE.BufferAttribute(w, 3)); e.deleteAttribute('uv'); partes.push(e);
     }
@@ -270,7 +272,7 @@ export class Pista {
   private mata(pes: Pe[], perto: THREE.Object3D, longe?: THREE.Object3D, divisa = 15, sombra = true): void { const m = new Mata(pes, this.VOLTA, divisa, perto, longe, sombra); this.matas.push(m); this.grupo.add(...m.malhas); }
   /** Peça feita aqui, usada muitas vezes. */
   private feita(o: THREE.Object3D): THREE.Object3D { this.feitas.push(o); return o; }
-  private peca(o: THREE.Object3D, s: number, x: number, g = 0, y = 0, boia?: number): void { this.feitas.push(o); o.traverse((q) => { q.raycast = () => {}; }); this.grupo.add(o); this.pecas.push({ o, s, x, y, g, boia }); }
+  private peca(o: THREE.Object3D, s: number, x: number, g = 0, y = 0, boia?: number): void { this.feitas.push(o); o.traverse((q) => { q.raycast = () => {}; }); this.grupo.add(o); this.pecas.push({ o, t: o.scale.x, s, x, y, g, boia }); }
   private arvores(nomes: string[], n: number, sorte: () => number, t: [number, number], de: number, ate: number, lado = 0): void { const todas = semeia(n, this.VOLTA, sorte, de, ate, t, lado); nomes.forEach((q, i) => this.mata(todas.filter((_, k) => k % nomes.length === i), modelo(`n_${q}`), modelo(`n_${q}_far`), economia.leve ? 9 : 16)); }
   private campo(sorte: () => number): void {
     const { leve } = economia;
@@ -278,8 +280,8 @@ export class Pista {
     this.mata(semeia(8, this.VOLTA, sorte, 3.6, 4.6, [0.36, 0.5]), modelo('n_bush_a'), undefined, 26);
     this.mata(semeia(leve ? 8 : 16, this.VOLTA, sorte, 3.3, 4.6, [0.2, 0.26]), modelo('n_flower_a'), undefined, 16, false);
     if (!leve) this.mata(semeia(12, this.VOLTA, sorte, 3.3, 5, [0.2, 0.26]), modelo('n_flower_b'), undefined, 16, false);
-    this.mata(Array.from({ length: 8 }, (_, i) => ({ s: i * (this.VOLTA / 8), x: (i % 2 ? 1 : -1) * (MEIA + 0.62), t: 1, g: 0 })), this.feita(mastro(0xe2675a)));
-    this.mata(Array.from({ length: 8 }, (_, i) => ({ s: (i + 0.5) * (this.VOLTA / 8), x: (i % 2 ? 1 : -1) * (MEIA + 0.62), t: 1, g: 0 })), this.feita(mastro(0x4aa3dd)));
+    this.mata(Array.from({ length: 8 }, (_, i) => ({ s: i * (this.VOLTA / 8), x: (i % 2 ? 1 : -1) * (MEIA + 0.62), t: 1, g: 0 })), this.feita(mastro(0xe2675a)), undefined, 60, !leve);
+    this.mata(Array.from({ length: 8 }, (_, i) => ({ s: (i + 0.5) * (this.VOLTA / 8), x: (i % 2 ? 1 : -1) * (MEIA + 0.62), t: 1, g: 0 })), this.feita(mastro(0x4aa3dd)), undefined, 60, !leve);
     // um trecho de cerca de cada lado
     const cerca = faz((o) => { o.cor(0xfff7e8, 0.8, 'madeira'); for (const y of [0.24, 0.5]) o.cubo(0.045, 0.085, 1.24, 0, y, 0, 0, 0, 0, 0.015); for (const z of [-0.4, 0, 0.4]) o.cubo(0.05, 0.74, 0.14, 0.03, 0, z, 0, 0, 0, 0.02); });
     this.mata(Array.from({ length: 16 }, (_, i) => ({ s: 14 + (i % 8) * 1.2 + (i > 7 ? this.VOLTA / 2 : 0), x: i > 7 ? 3.6 : -3.6, t: 1, g: i > 7 ? Math.PI : 0 })), this.feita(cerca));
@@ -288,13 +290,13 @@ export class Pista {
   }
   private praia(sorte: () => number): void {
     const { leve } = economia;
-    const palma = this.feita(faz((o) => { if (!leve) o.poupa = 0.8; coqueiro(o, 0, 0, 3.4, 0, 0.16); }));
-    this.mata(semeia(leve ? 7 : 11, this.VOLTA, sorte, 3.9, 6.4, [0.82, 1.1]), palma, undefined, 60);
+    const palma = (det: number) => this.feita(faz((o) => { o.poupa = 0.62; coqueiro(o, 0, 0, 3.4, 0, 0.16, 0, det); }));
+    this.mata(semeia(leve ? 8 : 12, this.VOLTA, sorte, 3.9, 6.4, [0.82, 1.1]), palma(0.5), palma(0.25), leve ? 9 : 16);
     this.arvores(['tree_c'], leve ? 7 : 10, sorte, [0.7, 0.95], 9, 15, -1);
     this.mata(semeia(8, this.VOLTA, sorte, 3.5, 7, [0.34, 0.5], -1), modelo('n_bush_b'), undefined, 28);
     this.mata(semeia(8, this.VOLTA, sorte, 3.5, 5, [0.3, 0.42]), modelo('n_rock_a'), undefined, 22, false);
-    this.mata(Array.from({ length: 8 }, (_, i) => ({ s: i * (this.VOLTA / 8), x: (i % 2 ? 1 : -1) * (MEIA + 0.62), t: 1, g: 0 })), this.feita(mastro(0x3fa8a8)));
-    this.mata(Array.from({ length: 8 }, (_, i) => ({ s: (i + 0.5) * (this.VOLTA / 8), x: (i % 2 ? 1 : -1) * (MEIA + 0.62), t: 1, g: 0 })), this.feita(mastro(0xf08a5c)));
+    this.mata(Array.from({ length: 8 }, (_, i) => ({ s: i * (this.VOLTA / 8), x: (i % 2 ? 1 : -1) * (MEIA + 0.62), t: 1, g: 0 })), this.feita(mastro(0x3fa8a8)), undefined, 60, !leve);
+    this.mata(Array.from({ length: 8 }, (_, i) => ({ s: (i + 0.5) * (this.VOLTA / 8), x: (i % 2 ? 1 : -1) * (MEIA + 0.62), t: 1, g: 0 })), this.feita(mastro(0xf08a5c)), undefined, 60, !leve);
     for (const [s, x, a, b] of [[0.06, 5.6, 0xe5735f, 0xfff4e2], [0.34, 5.9, 0x3fa8a8, 0xfff4e2], [0.66, 5.5, 0xeaa93c, 0xfff4e2], [0.5, -5.4, 0x8a7fd0, 0xfff4e2]]) this.peca(faz((o) => { guardaSol(o, 0, 0, 0.95, 0.16, a, b); toalha(o, 0.75, 0.2, 0.3, 0.9, b === 0xfff4e2 ? a : b); }), this.VOLTA * s, x);
     this.peca(faz((o) => quiosque(o, 0, 0, 1.05)), this.VOLTA * 0.2, -6, 0.75);
     this.peca(faz((o) => { prancha(o, 0, 0, 1, 0.3); prancha(o, 0.5, 0.1, 0.9, 0.5, -0.08, 0x3fa8a8, 0xfff4e2); }), this.VOLTA * 0.8, 4.7, 0);
@@ -320,6 +322,10 @@ export class Pista {
 
   /** Distância até uma coisa que se repete: some atrás dela e volta lá na frente, na neblina. */
   volta(s: number, v: number): number { return ((((s - this.rumo.s + 8) % v) + v) % v) - 8; }
+  /** Do lado direito da largada não fica nada: é por ali que a câmera dá a volta. */
+  livre(d: number, x: number): boolean { return x > 2.85 && this.rumo.s + d < 11; }
+  /** Lá no fim as coisas brotam do chão devagarinho, sem aparecer de repente nem virar vulto na neblina. */
+  nasce(d: number): number { return THREE.MathUtils.smoothstep(-d, -this.longe, 8 - this.longe); }
   /** Põe uma coisa na pista: `d` metros à frente dela, `x` para o lado. */
   poe(o: THREE.Object3D, d: number, x: number, y = 0, giro = 0): void {
     const { rumo } = this, a = rumo.gira(d);
@@ -335,15 +341,16 @@ export class Pista {
     for (const m of this.matas) m.passo(this);
     for (const q of this.pecas) {
       const d = this.volta(q.s, this.VOLTA);
-      q.o.visible = d < this.longe;
+      // arco nenhum por cima da largada nem da chegada
+      q.o.visible = d < this.longe && !this.livre(d, q.x) && (q.x !== 0 || (Math.abs(s + d - this.fim) > 9 && s + d > 6));
       if (!q.o.visible) continue;
-      this.poe(q.o, d, q.x, q.y, q.g);
+      this.poe(q.o, d, q.x, q.y, q.g); q.o.scale.setScalar(q.t * this.nasce(d));
       if (q.boia) { q.o.position.y += Math.sin(tempo.value * 1.3 + q.boia * 3) * 0.06; q.o.rotation.z = Math.sin(tempo.value * 1.1 + q.boia) * 0.06; }
     }
     if (this.luzes) {
       const p = this.luzes.geometry.attributes.position as THREE.BufferAttribute;
       let k = 0;
-      for (let n = Math.ceil((s - 5) / POSTE); k < 14; n++) for (const l of [-1, 1]) { const d = n * POSTE - s; this.poe(ob, d, 2.9 * l, 1.8); p.setXYZ(k++, ob.position.x, ob.position.y, ob.position.z); }
+      for (let n = Math.ceil((s - 5) / POSTE); k < 14; n++) for (const l of [-1, 1]) { const d = n * POSTE - s; if (this.livre(d, 2.9 * l)) continue; this.poe(ob, d, 2.9 * l, 1.8); p.setXYZ(k++, ob.position.x, ob.position.y, ob.position.z); }
       this.luzes.geometry.setDrawRange(0, k); p.needsUpdate = true;
     }
   }
