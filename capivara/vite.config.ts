@@ -40,4 +40,7 @@ const aperta: Plugin = {
     tranca(p);
   },
 };
-export default defineConfig({ base: './', plugins: [aperta], define: { __VERSAO__: JSON.stringify(pacote.version) }, build: { chunkSizeWarningLimit: 900 } });
+/** Marca das vozes: muda quando alguma é regravada, para o celular não misturar voz guardada com voz nova. */
+const vozes = createHash('sha256');
+for (const f of readdirSync('public/voz').sort()) vozes.update(f).update(readFileSync(`public/voz/${f}`));
+export default defineConfig({ base: './', plugins: [aperta], define: { __VERSAO__: JSON.stringify(pacote.version), __VOZES__: JSON.stringify(vozes.digest('hex').slice(0, 8)) }, build: { chunkSizeWarningLimit: 900 } });
