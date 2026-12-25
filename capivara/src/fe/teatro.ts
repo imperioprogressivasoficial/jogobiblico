@@ -18,7 +18,7 @@ export interface Conto {
 export interface Gesto { tipo: 'toca' | 'arrasta' | 'gira' | 'segura'; de: () => THREE.Vector3; para?: () => THREE.Vector3 }
 export interface Bichinho { f: Filhote; vai: THREE.Vector3 | null; vel: number; giro: number; chegou: (() => void) | null }
 export const macio = (k: number) => k * k * (3 - 2 * k);
-export const PIO: Record<Pet, [string, number, number]> = { cachorrinho: ['../../bichos/auau', 0.34, 1.25], gatinho: ['../../bichos/miau', 0.42, 1.2], coelhinho: ['pop2', 0.5, 1.5], patinho: ['../../bichos/piu', 0.4, 0.8] };
+export const PIO: Record<Pet, [string, number, number]> = { cachorrinho: ['../../bichos/auau', 0.34, 1.25], gatinho: ['../../bichos/miau', 0.42, 1.2], coelhinho: ['pop2', 0.5, 1.5], patinho: ['../../bichos/piu', 0.4, 0.8], ursinho: ['leao', 0.35, 1.7], porquinho: ['ronca', 0.5, 1.7], macaquinho: ['cuic2', 0.5, 1.3] };
 
 const guardados = new Map<string, Promise<Filhote>>();
 /** Filhotes ficam prontos para a próxima vez (`n`: o primeiro ou o segundo do par). */

@@ -6,7 +6,7 @@ import { Capivara } from './capivara';
 import { envolve, frenteDe } from './medidas';
 import { pisada } from './movimento';
 
-export type Pet = 'cachorrinho' | 'gatinho' | 'coelhinho' | 'patinho';
+export type Pet = 'cachorrinho' | 'gatinho' | 'coelhinho' | 'patinho' | 'ursinho' | 'porquinho' | 'macaquinho';
 export type Pose = 'pe' | 'senta' | 'deita';
 export type Graca = 'pula' | 'gira' | 'sacode' | 'cheira' | 'late' | 'empina';
 const DURA: Record<Graca, number> = { pula: 0.62, gira: 1.1, sacode: 1.1, cheira: 1.7, late: 0.7, empina: 1.9 };
@@ -16,6 +16,19 @@ const JEITOS: Record<Pet, Jeito> = {
   gatinho: { orelha: [0.19, 1.02, 0.13], rabo: [0, 0.48, -0.45], olho: [0.158, 0.885, 0.076], pelo: 0.026, fio: 115, nariz: 0xf08a94, coleira: 0x3f9fe0, abana: 0.45 },
   coelhinho: { orelha: [0.115, 1.09, 0.1], rabo: [0, 0.42, -0.44], olho: [0.158, 0.885, 0.074], pelo: 0.034, fio: 105, nariz: 0xf08a9a, coleira: 0xff8fb0, abana: 0.7 },
   patinho: { orelha: [0.2, 1.1, 0], rabo: [0, 0.5, -0.32], olho: [0.152, 0.935, 0.07], pelo: 0.024, fio: 120, nariz: 0xf58a2e, coleira: 0x59b7f0, abana: 1 },
+  ursinho: { orelha: [0.2, 1.0, 0.11], rabo: [0, 0.44, -0.46], olho: [0.155, 0.885, 0.072], pelo: 0.034, fio: 100, nariz: 0x35201a, coleira: 0x55b066, abana: 0.8 },
+  porquinho: { orelha: [0.185, 1.0, 0.15], rabo: [0, 0.5, -0.43], olho: [0.17, 0.89, 0.072], pelo: 0.016, fio: 130, nariz: 0xb8566a, coleira: 0x8f7fe6, abana: 0.6 },
+  macaquinho: { orelha: [0.31, 0.87, 0.08], rabo: [0, 0.48, -0.42], olho: [0.132, 0.89, 0.074], pelo: 0.026, fio: 110, nariz: 0x5a3323, coleira: 0xf2a02c, abana: 0.4 },
+};
+/** O focinho: altura e tamanho do nariz, altura e largura da boquinha. `sorriso` é um arco só, sem o tracinho do meio. */
+interface Focinho { nariz: number; raio: number; boca: number; largura: number; sorriso?: boolean }
+const FOCINHO: Record<Exclude<Pet, 'patinho'>, Focinho> = {
+  cachorrinho: { nariz: 0.795, raio: 0.05, boca: 0.713, largura: 0.075 },
+  gatinho: { nariz: 0.787, raio: 0.033, boca: 0.705, largura: 0.075 },
+  coelhinho: { nariz: 0.787, raio: 0.033, boca: 0.705, largura: 0.075 },
+  ursinho: { nariz: 0.802, raio: 0.047, boca: 0.72, largura: 0.075 },
+  porquinho: { nariz: 0.768, raio: 0.017, boca: 0.655, largura: 0.072, sorriso: true },
+  macaquinho: { nariz: 0.815, raio: 0.026, boca: 0.715, largura: 0.105, sorriso: true },
 };
 const [CORPO, CABECA, ORE, ORD, FE, FD, TE, TD, RABO] = [0, 1, 2, 3, 4, 5, 6, 7, 8];
 /** Canais que passam por mola: giros de cada osso, altura, amassar e o nariz no chão. */
@@ -115,6 +128,7 @@ export class Filhote {
     const n = this.camadas.length, k = Math.min(q, n), quais = new Set(Array.from({ length: k }, (_, i) => Math.round((i * (n - 1)) / Math.max(1, k - 1))));
     this.camadas.forEach((m, i) => { m.visible = quais.has(i); });
   }
+  sombra(sim: boolean): void { if (this.camadas[0]) this.camadas[0].castShadow = sim; }
   /** Ficou em casa: devolve a memória da placa. */
   solta(): void {
     this.raiz.removeFromParent();
@@ -163,21 +177,26 @@ export class Filhote {
       for (const l of [1, -1]) { const o = new THREE.Mesh(new THREE.SphereGeometry(0.008, 8, 6), linha); poe(o, 0.028 * l, 0.866, frente(0, 0.835) + 0.09); }
       return;
     }
-    const ny = this.especie === 'cachorrinho' ? 0.795 : 0.787;
-    const nariz = new THREE.Mesh(new THREE.SphereGeometry(this.especie === 'cachorrinho' ? 0.05 : 0.033, 20, 14), cor);
-    nariz.scale.set(1.2, 0.8, 0.7);
-    poe(nariz, 0, ny, frente(0, ny) + 0.014);
-    const larg = 0.075;
-    const pts = Array.from({ length: 25 }, (_, i) => { const x = ((i - 12) / 12) * larg; const y = ny - 0.082 + Math.abs(x) * 0.16 - 0.026 * Math.sin((Math.abs(x) / larg) * Math.PI); return new THREE.Vector3(x, y - cy, frente(x, y) + 0.009 - cz); });
-    const risco = [ny - 0.078, ny - 0.05, ny - 0.022].map((y) => new THREE.Vector3(0, y - cy, frente(0, y) + 0.009 - cz));
-    cab.add(une([new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 36, 0.0092, 8), linha), new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(risco), 8, 0.008, 8), linha)]));
+    const { nariz: ny, raio: nr, boca: by, largura: larg, sorriso } = FOCINHO[this.especie as Exclude<Pet, 'patinho'>];
+    if (this.especie === 'porquinho') { // os dois furinhos da tomada
+      const furo = (l: number) => { const o = new THREE.Mesh(new THREE.SphereGeometry(nr, 16, 12), cor); o.scale.set(0.95, 1.55, 0.4); o.position.set(0.04 * l, ny - cy, frente(0.04 * l, ny) + 0.002 - cz); return o; };
+      cab.add(une([furo(1), furo(-1)]));
+    } else {
+      const nariz = new THREE.Mesh(new THREE.SphereGeometry(nr, 20, 14), cor);
+      nariz.scale.set(1.2, 0.8, 0.7);
+      poe(nariz, 0, ny, frente(0, ny) + 0.014);
+    }
+    const pts = Array.from({ length: 25 }, (_, i) => { const x = ((i - 12) / 12) * larg; const y = sorriso ? by - 0.016 + 0.042 * (x / larg) ** 2 : by + Math.abs(x) * 0.16 - 0.026 * Math.sin((Math.abs(x) / larg) * Math.PI); return new THREE.Vector3(x, y - cy, frente(x, y) + 0.009 - cz); });
+    const tracos = [new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 36, 0.0092, 8), linha)];
+    if (!sorriso) tracos.push(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([by + 0.004, by + 0.032, by + 0.06].map((y) => new THREE.Vector3(0, y - cy, frente(0, y) + 0.009 - cz))), 8, 0.008, 8), linha));
+    cab.add(une(tracos));
     // boquinha aberta com língua
     const dentro = new THREE.Mesh(new THREE.SphereGeometry(0.05, 20, 14), new THREE.MeshStandardMaterial({ color: 0x6a2124, roughness: 0.8 }));
     dentro.scale.set(1, 1, 0.4);
     const lingua = new THREE.Mesh(new THREE.SphereGeometry(0.034, 16, 12), new THREE.MeshStandardMaterial({ color: 0xf4838c, roughness: 0.5 }));
     lingua.scale.set(1, 1.05, 0.4); lingua.position.set(0, -0.026, 0.016);
     this.boca.add(dentro, lingua);
-    poe(this.boca, 0, ny - 0.108, frente(0, ny - 0.1) - 0.004);
+    poe(this.boca, 0, by - (sorriso ? 0.03 : 0.026), frente(0, by - 0.018) - 0.004);
     if (this.especie === 'gatinho') {
       const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.6 });
       cab.add(une([1, -1].flatMap((l) => [-1, 0, 1].map((k) => {
@@ -301,7 +320,7 @@ export class Filhote {
       }
     }
     const abana = this.j.abana * (dorme ? 0 : feliz ? 1 : triste ? 0.12 : 0.45 + anda * 0.3);
-    this.rabo += dt * (this.especie === 'gatinho' ? 3.2 : feliz ? 17 : 9);
+    this.rabo += dt * (this.especie === 'gatinho' || this.especie === 'macaquinho' ? 3.2 : feliz ? 17 : 9);
     this.abana += (abana - this.abana) * (1 - Math.exp(-dt * 7));
     b[RABO].rotation.y += Math.sin(this.rabo) * 0.62 * this.abana;
     if (this.especie === 'gatinho') b[RABO].rotation.z += Math.sin(t * 1.7) * 0.2;

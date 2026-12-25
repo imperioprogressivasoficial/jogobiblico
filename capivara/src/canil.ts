@@ -8,7 +8,7 @@ export interface Canil { lista: Bichinho[]; com: number; visto: number; /** Quem
 export const FILA = 3;
 /** As vontades nunca passam deste mínimo: ele nunca fica doente. */
 export const MINIMO = 15;
-const TIPOS: Pet[] = ['cachorrinho', 'gatinho', 'patinho', 'coelhinho'];
+const TIPOS: Pet[] = ['cachorrinho', 'gatinho', 'patinho', 'coelhinho', 'ursinho', 'porquinho', 'macaquinho'];
 
 export function lerCanil(c: unknown): Canil {
   const o = (c ?? {}) as Partial<Canil>;

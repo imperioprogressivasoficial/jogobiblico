@@ -1,7 +1,7 @@
 /** A turminha de bichos que vai atrás dela em todo lugar: em fila quando ela anda, sentados por perto quando ela para, de carona quando ela dirige. */
 import * as THREE from 'three';
 import type { Bichinho, Canil } from './canil';
-import { Obra, coracao, solta3D } from './festas/obra';
+import { Obra, coracao, economia, solta3D } from './festas/obra';
 import type { Filhote, Pet } from './filhote';
 import { areiaEm } from './praia/mar';
 import { sorte, v3 } from './palco';
@@ -263,6 +263,7 @@ export class Turminha {
   /** Leva o corpo para onde ele está e vira a cabeça para ela (ou para a criança, de vez em quando). */
   private poe(a: Amiguinho, i: number, dt: number, r: Rumo, H: THREE.Vector3, y: number): void {
     a.pos.y = y;
+    a.f.sombra(!economia.leve || !this.noCarro); // dentro da carretinha, no celular simples, a sombra dela já basta
     a.f.raiz.position.set(a.pos.x - r.longe, y, a.pos.z);
     a.f.raiz.rotation.y = a.giro;
     const ela = curva(Math.atan2(H.x - a.pos.x, H.z - a.pos.z) - a.giro), espia = a.quieto > 3 && Math.sin(this.t * 0.45 + i * 2.1) > 0.35 ? curva(-a.giro) : ela, k = 1 - Math.exp(-dt * 4);
