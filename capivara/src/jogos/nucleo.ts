@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import type { Capivara } from '../capivara';
 import type { Estado } from '../dados';
 import { maisUmaPartida, nivel as nivelDe, sobeCom } from '../dados';
+import { viu } from '../jornada';
 import { I } from '../icones';
 import type { Som } from '../som';
 import './jogos.css';
@@ -232,6 +233,7 @@ export function joguinhos(m: Mesa, lista: Jogo[]) {
     f.r[n] = Math.max(f.r[n] ?? 0, pontos);
     f.viu = true;
     if (x.id === 'laranjas') e.recorde = Math.max(e.recorde, pontos);
+    viu(e, 'jogou'); // conta para a missão do dia
     gasta(1);
     // 2, mais as estrelas, mais a dificuldade (1 a 3); cada estrela nova desta fase vale mais uma, só na primeira vez
     const moedas = maisUmaPartida(e) > CHEIAS ? 1 : 3 + quantas + n + Math.max(0, quantas - antes);
