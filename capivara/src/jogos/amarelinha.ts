@@ -123,6 +123,8 @@ export class Quadro implements Partida {
   estado: 'mira' | 'arremessa' | 'pula' | 'pega' | 'anda' | 'festa' = 'anda';
   alvo = 0;
   deslizes = 0;
+  /** Erros seguidos na mira: cada um deixa a próxima mais fácil. */
+  private erros = 0;
   private readonly total: number;
   private readonly lado: number;
   private readonly comp: number;
@@ -325,9 +327,11 @@ export class Quadro implements Partida {
     const { p } = this;
     const c = this.dela;
     this.naMao = false;
-    const z = p.nivel ? this.mira.position.z : c.z;
+    const mz = p.nivel ? this.mira.position.z : c.z;
+    const dentro = this.erros > 2 || Math.abs(mz - c.z) < this.lado * (0.5 + 0.15 * this.erros);
+    const z = dentro ? THREE.MathUtils.clamp(mz, c.z - this.lado * 0.38, c.z + this.lado * 0.38) : mz;
     const cai = v3(c.x + acaso(-0.06, 0.06) + this.lado * 0.2 * (c.x ? Math.sign(c.x) : 1), 0.08, z);
-    const dentro = Math.abs(z - c.z) < this.lado * 0.5;
+    this.erros = dentro ? 0 : this.erros + 1;
     p.m.som.fx('sopro', 0.3, 1.6);
     this.voa(cai, 0.62, 1.05, () => {
       p.m.som.fx('mole2', 0.5, 1.5);
@@ -421,9 +425,9 @@ export class Quadro implements Partida {
     k.opacity += ((mirando ? 0.95 : 0) - k.opacity) * puxa(dt, 14);
     if (mirando) {
       const c = this.dela;
-      const amp = Math.min(this.comp * 0.36, this.lado * [0, 1.35, 1.9][nivel]);
+      const amp = Math.min(this.comp * 0.36, this.lado * [0, 1.35, 1.9][nivel]) * (1 - 0.26 * Math.min(3, this.erros));
       const zm = Math.min(c.z, this.linhas[0][0].z + this.lado * 0.3 - amp);
-      this.mira.position.set(c.x, 0.035, zm + Math.cos(this.t * [0, 2.1, 3][nivel]) * amp);
+      this.mira.position.set(c.x, 0.035, zm + Math.cos(this.t * [0, 2.1, 3][nivel] * (1 - 0.15 * Math.min(3, this.erros))) * amp);
       this.mira.scale.setScalar(1 + 0.12 * Math.sin(this.t * 8));
     }
     const ensina = p.primeira ? this.rodada === 0 : nivel === 0 && this.parada > 5;
