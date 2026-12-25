@@ -2,14 +2,16 @@
 import * as THREE from 'three';
 import type { Capivara } from '../capivara';
 import type { Estado } from '../dados';
-import { nivel as nivelDe } from '../dados';
+import { maisUmaPartida, nivel as nivelDe, sobeCom } from '../dados';
 import { I } from '../icones';
 import type { Som } from '../som';
 import './jogos.css';
 import { CEU, terreiro } from './terreiro';
 
 export type Nivel = 0 | 1 | 2;
-export const FASES_POR_NIVEL = 6;
+export const FASES_POR_NIVEL = 12;
+/** Partidas por dia que valem o prêmio inteiro; daí em diante, uma moedinha. */
+const CHEIAS = 7;
 /** O que o jogo grande empresta para os pequenos. */
 export interface Mesa {
   e: Estado; som: Som; capi: Capivara; turma: Map<string, Capivara>; cena: THREE.Scene; cam: THREE.PerspectiveCamera; sol: THREE.DirectionalLight; fotos: Record<string, string>; /** Figura da família de ícones (public/arte/i). */ arte(id: string): string; medida: { l: number; a: number };
@@ -34,7 +36,7 @@ export interface Partida {
 }
 export interface Dedo { x: number; y: number; apertado: boolean; raio: THREE.Raycaster }
 /** Um joguinho na lista. Para criar outro: um arquivo em `src/jogos`, uma foto em `public/jogos/<id>.webp` e uma linha em `lista.ts`. */
-export interface Jogo { id: string; nome: string; /** Altura do rosto na foto (0 a 100), para a capa não cortar. */ foco: number; /** Figura da barrinha: um nome de `fotos`... */ icone: string; /** ...ou um objeto 3D, fotografado com o nome `j_<id>`. */ objeto?(): THREE.Object3D; cria(p: Palco): Partida }
+export interface Jogo { id: string; nome: string; /** Nível em que ele aparece aberto. */ abre: number; /** Altura do rosto na foto (0 a 100), para a capa não cortar. */ foco: number; /** Figura da barrinha: um nome de `fotos`... */ icone: string; /** ...ou um objeto 3D, fotografado com o nome `j_<id>`. */ objeto?(): THREE.Object3D; cria(p: Palco): Partida }
 export interface FichaJogo { e: number[][]; r: number[]; n: Nivel; viu: boolean }
 
 const $ = <T extends HTMLElement>(q: string) => document.querySelector<T>(q)!;
@@ -104,6 +106,8 @@ export function joguinhos(m: Mesa, lista: Jogo[]) {
 
   const ficha = (id: string): FichaJogo => (e.jogos[id] ??= { e: [[], [], []], r: [0, 0, 0], n: 0, viu: false });
   const estrelas = (n: number, de = 3) => Array.from({ length: de }, (_, i) => `<img src="${m.arte('m_estrela')}" class="${i < n ? '' : 'falta'}" alt="">`).join('');
+  /** Quem já ganhou estrela num joguinho continua com ele aberto. */
+  const aberto = (j: Jogo) => nivelDe(e.xp) >= j.abre || !!e.jogos[j.id]?.e.flat().some((q) => q > 0);
   const foto = (j: Jogo) => `./jogos/${j.id}.webp`;
   const icone = (j: Jogo) => m.fotos[j.icone] ?? j.icone;
 
@@ -114,10 +118,11 @@ export function joguinhos(m: Mesa, lista: Jogo[]) {
     j.innerHTML = `<div class="cartao"><button class="redondo fechar" aria-label="Fechar">${I.fechar}</button><h2>Joguinhos</h2><div class="jogos">${lista.map((x) => {
       const f = ficha(x.id);
       const tem = f.e.flat().reduce((a, b) => a + (b || 0), 0);
+      if (!aberto(x)) return `<button data-jogo="${x.id}" class="preso"><img src="${foto(x)}" alt=""><strong>${x.nome}</strong><span><img src="${m.arte('nivel')}" alt="">Nível ${x.abre}</span></button>`;
       return `<button data-jogo="${x.id}"><img src="${foto(x)}" alt=""><strong>${x.nome}</strong>${tem ? `<span><img src="${m.arte('m_estrela')}" alt="">${tem}</span>` : ''}</button>`;
     }).join('')}</div></div>`;
     j.querySelector<HTMLElement>('.fechar')!.onclick = () => { som.toque(); m.fechaJanela(); };
-    j.querySelectorAll<HTMLElement>('[data-jogo]').forEach((b) => { b.onclick = () => { som.toque(); fases(lista.find((x) => x.id === b.dataset.jogo)!); }; });
+    j.querySelectorAll<HTMLElement>('[data-jogo]').forEach((b) => { b.onclick = () => { const x = lista.find((q) => q.id === b.dataset.jogo)!; if (!aberto(x)) { som.nao(); m.aviso(`Abre no nível ${x.abre}!`); return; } som.toque(); fases(x); }; });
   }
 
   /** Dificuldade e fases do joguinho escolhido. */
@@ -228,10 +233,11 @@ export function joguinhos(m: Mesa, lista: Jogo[]) {
     f.viu = true;
     if (x.id === 'laranjas') e.recorde = Math.max(e.recorde, pontos);
     gasta(1);
-    const moedas = 4 + quantas * 2 + n * 2 + Math.max(0, quantas - antes) * 3;
-    const xp = 6 + quantas * 4 + n * 3;
-    const subiu = nivelDe(e.xp + xp) > nivelDe(e.xp);
-    // a próxima fase; no fim das seis, a primeira da dificuldade seguinte
+    // 2, mais as estrelas, mais a dificuldade (1 a 3); cada estrela nova desta fase vale mais uma, só na primeira vez
+    const moedas = maisUmaPartida(e) > CHEIAS ? 1 : 3 + quantas + n + Math.max(0, quantas - antes);
+    const xp = Math.round(1 + quantas * 2 + n * 1.5);
+    const subiu = sobeCom(e, xp);
+    // a próxima fase; no fim das doze, a primeira da dificuldade seguinte
     const prox: [Nivel, number] | null = fase + 1 < FASES_POR_NIVEL ? [n, fase + 1] : n < 2 ? [(n + 1) as Nivel, 0] : null;
     const j = $('#janela');
     j.className = 'on brincar';

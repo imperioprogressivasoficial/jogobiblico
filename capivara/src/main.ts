@@ -7,7 +7,7 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { Capivara, ESTAMPAS, type Ato } from './capivara';
 import { LUGARES, MENU, carregarModelos, pintaCozinha, modelo, montar, roupa, type Lugar } from './cenarios';
-import { AMIGOS, CASAS, COMIDAS, CORES, VEICULOS, MEDIDAS, ROUPAS, SEDE, VERSICULOS, entrar, espiar, faltaNivel, gastar, gravar, ler, nivel, novoPerfil, perfis, type Medida, type Parte, FASES, engorda, faixa, fase } from './dados';
+import { AMIGOS, CASAS, COMIDAS, CORES, VEICULOS, MEDIDAS, ROUPAS, SEDE, VERSICULOS, entrar, espiar, faltaNivel, gastar, gravar, ler, nivel, novoPerfil, perfis, type Medida, type Parte, FASES, engorda, faixa, fase, rende } from './dados';
 import { ajudas } from './ajudas';
 import { mascote } from './mascote';
 import type { Mesa } from './palco';
@@ -474,11 +474,11 @@ function corpoDela(): void {
 function premio(xp: number, moedas = 0): void {
   const antes = nivel(e.xp);
   const eraFase = fase(e.xp);
-  e.xp += xp;
+  e.xp += rende(e, xp);
   e.moedas += moedas;
   if (moedas) chovemMoedas(moedas);
   if (nivel(e.xp) > antes) {
-    e.moedas += 20;
+    e.moedas += 20 + nivel(e.xp) * 5;
     som.nivel(fase(e.xp) > eraFase);
     capi.agir('comemora');
     coracoes(8);
@@ -492,14 +492,16 @@ function premio(xp: number, moedas = 0): void {
 function novidade(n: number, cresceu = false): void {
   const roupas = ROUPAS.filter((r) => r.nivel === n);
   const amigo = AMIGOS.find((a) => a.nivel === n);
+  const brincar = JOGOS.filter((q) => q.abre === n);
   void chamaAmigos();
   setTimeout(() => {
     if (jogo || dormindo) return;
     const j = $('#janela');
     j.className = 'on';
-    j.innerHTML = `<div class="cartao"><h2>${cresceu ? `Agora sou ${nomeFase().toLowerCase()}!` : `Nível ${n}!`}</h2>${cresceu ? `<div class="antes"><img src="${retratoFase(fase(e.xp) - 1)}" alt="antes"><img src="${retratoFase(fase(e.xp))}" alt="agora"></div><p class="menor">“E crescia Jesus em sabedoria, e em estatura, e em graça para com Deus e os homens.” Lucas 2:52</p>` : ''}<p>Você ganhou 20 moedas${amigo ? ` e um amigo novo: <b>${amigo.nome}</b>` : ''}.</p>
+    j.innerHTML = `<div class="cartao"><h2>${cresceu ? `Agora sou ${nomeFase().toLowerCase()}!` : `Nível ${n}!`}</h2>${cresceu ? `<div class="antes"><img src="${retratoFase(fase(e.xp) - 1)}" alt="antes"><img src="${retratoFase(fase(e.xp))}" alt="agora"></div><p class="menor">“E crescia Jesus em sabedoria, e em estatura, e em graça para com Deus e os homens.” Lucas 2:52</p>` : ''}<p>Você ganhou ${20 + n * 5} moedas${amigo ? ` e um amigo novo: <b>${amigo.nome}</b>` : ''}.</p>
       ${amigo ? `<img class="amigo" src="./amigos/${amigo.id}.webp" alt="">` : ''}
       ${roupas.length ? `<p class="menor">Chegou na lojinha:</p><div class="chegou">${roupas.map((r) => `<div><img src="${fotos[`r_${r.id}`]}" alt=""><span>${r.nome}</span></div>`).join('')}</div>` : ''}
+      ${brincar.length ? `<p class="menor">Joguinho novo no quintal:</p><div class="chegou novo">${brincar.map((q) => `<div><img src="./jogos/${q.id}.webp" alt=""><span>${q.nome}</span></div>`).join('')}</div>` : ''}
       <button class="acao verde" id="b-oba"><span>Oba!</span></button></div>`;
     $('#b-oba').onclick = () => { fechaJanela(); if (amigo) { vai('quintal'); setTimeout(() => void fala('oi', amigo.id), 700); } };
     if (amigo) som.amigo(amigo.id);
@@ -1138,7 +1140,7 @@ addEventListener('pointermove', (ev) => {
 });
 function tocaPredio(): void {
   const perto = (Object.keys(PREDIOS) as Predio[]).filter((k) => {
-    const [x, z, y] = PREDIOS[k];
+    const z = PREDIOS[k][1], y = PREDIOS[k][2], x = PREDIOS[k][0] - (rua?.longe ?? 0);
     return raio.ray.intersectsBox(new THREE.Box3(new THREE.Vector3(x - 1.2, 0, z - 1), new THREE.Vector3(x + 1.2, y, z + 1)));
   }).sort((a, b) => PREDIOS[b][1] - PREDIOS[a][1])[0];
   if (festas?.tocaPresente(raio)) return;
@@ -1174,6 +1176,8 @@ function solto(ev: PointerEvent): void {
     return;
   }
   if (toque && casinha?.aberta && (ev.target as HTMLElement).id === 'tela') { casinha.toca(raio.ray); return; }
+  const dx = ev.clientX - inicioToque.x;
+  if (lugar === 'vila' && !toque && !casinha?.aberta && (ev.target as HTMLElement).id === 'tela' && Math.abs(dx) > 50 && Math.abs(dx) > 1.5 * Math.abs(ev.clientY - inicioToque.y)) { rua?.vira(dx < 0 ? 1 : -1); return; }
   if (!toque || jogo || dormindo || (ev.target as HTMLElement).id !== 'tela') return;
   if (lugar === 'vila') { tocaPredio(); return; }
   if (mexe.ocupado) return;
@@ -1686,7 +1690,7 @@ async function inicia(): Promise<void> {
   rua = passeio({
     e, som, capi, cena, cam, amigos, fotos, premio, coracoes, aviso, vai, passa: (f: () => unknown, l: Lugar) => cortina(f, 0, l), bandeja, pinta, fechaJanela, enquadra, ora, abreLoja,
     fala: (id, quem, semBalao) => fala(id, quem as Quem, semBalao), alegra: (q) => ganha('alegria', q), onde: () => lugar, salva: () => gravar(e),
-    soCasa: (sim) => cenarios.vila.soCasa(sim),
+    soCasa: (sim) => cenarios.vila.soCasa(sim), cidade: cenarios.vila.grupo,
     arruma: (fim) => casinha!.abre(fim),
   });
   casinha = new Casinha({

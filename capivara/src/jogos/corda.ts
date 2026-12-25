@@ -8,13 +8,15 @@ const v3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const acaso = (a: number, b: number) => a + Math.random() * (b - a);
 type Quem = 'ovelha' | 'coelho' | 'leao' | 'jumento';
 /** Quantos pulos cada fase pede. */
-const METAS = [[6, 8, 10, 12, 14, 16], [10, 12, 14, 16, 18, 22], [14, 16, 20, 22, 26, 30]];
+const METAS = [[6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 18], [10, 11, 12, 13, 14, 15, 16, 17, 18, 20, 22, 24], [14, 16, 18, 20, 22, 24, 26, 28, 30, 32, 34, 36]];
+/** Tropeços que ainda valem três e duas estrelas. */
+const CAPRICHO = [[1, 4], [0, 3], [0, 2]];
 /** Segundos de uma volta: no começo e no fim da fase. */
 const VOLTA = [[1.9, 1.5], [1.45, 1.08], [1.18, 0.82]];
 const BATEM: [Quem, Quem][] = [['ovelha', 'coelho'], ['leao', 'jumento'], ['coelho', 'ovelha'], ['jumento', 'leao'], ['ovelha', 'leao'], ['coelho', 'jumento']];
-/** Quem pula junto, de que fase o ritmo muda e onde tem foguinho. */
+/** Quem bate e quem pula junto se repetem a cada seis fases; o ritmo muda mais nas últimas. */
 const JUNTO: (Quem | null)[] = [null, 'ovelha', null, 'coelho', 'jumento', 'ovelha'];
-const MUDA = [0, 0, 1, 0, 1, 1];
+const MUDA = [0, 0, 1, 0, 1, 1, 1, 0, 1, 1, 1, 1];
 const CAI = -Math.PI / 2;
 /** Onde ficam os dois que batem; com mais gente pulando, abrem espaço. */
 const PONTAS = (fase: number) => { const z = JUNTO[fase] ? 1.68 : 1.42; return [v3(-0.95, 0, -z), v3(0.95, 0, z)]; };
@@ -80,7 +82,7 @@ class Corda {
   }
 }
 
-export const corda: Jogo = { id: 'corda', nome: 'Pular corda', foco: 40, icone: 'j_corda', cria: (p) => new Pula(p), objeto: figura };
+export const corda: Jogo = { id: 'corda', abre: 1, nome: 'Pular corda', foco: 40, icone: 'j_corda', cria: (p) => new Pula(p), objeto: figura };
 /** A corda enrolada, para a barrinha. */
 function figura(): THREE.Object3D {
   const g = new THREE.Group();
@@ -123,14 +125,15 @@ export class Pula implements Partida {
   constructor(readonly p: Palco) {
     const { m, nivel, fase } = p;
     this.total = METAS[nivel][fase];
-    const meio = PONTAS(fase);
+    const cena = fase % 6;
+    const meio = PONTAS(cena);
     // a corda vem pela frente dela, para dar tempo de ver
     this.fora = v3(meio[0].z - meio[1].z, 0, meio[1].x - meio[0].x).normalize();
     this.volta = VOLTA[nivel][0];
     p.meta(0, this.total);
     p.grupo.add(clareira(2.0, 2.55, 0xd9b27c), this.corda.malha);
     this.ela = new Ator(m.capi, escalaDela(m.capi, 0.84), true).poe(0, 0, -0.12);
-    this.batem = BATEM[fase].map((id, i) => this.chama(id, 0.76).poe(meio[i].x, meio[i].z, 0));
+    this.batem = BATEM[cena].map((id, i) => this.chama(id, 0.76).poe(meio[i].x, meio[i].z, 0));
     this.batem.forEach((a, i) => {
       a.angulo = i ? -1.35 : 0.55;
       a.c.raiz.rotation.y = a.angulo;
@@ -146,8 +149,8 @@ export class Pula implements Partida {
         q.move('qy', 0.035 * s * forca); q.gira('peito', -0.05 * s * forca, 0, 0); q.gira('cabeca', 0.05 * s * forca, 0, 0);
       };
     });
-    const j = [JUNTO[fase], fase === 5 ? 'leao' : null].filter((q): q is Quem => !!q);
-    j.forEach((id, i) => { if (!BATEM[fase].includes(id)) { const l = i ? 1 : -1; this.junto.push(this.chama(id, 0.54).poe(meio[i].x * 0.44, meio[i].z * 0.44, l * 0.15)); } });
+    const j = [JUNTO[cena], cena === 5 ? 'leao' : null].filter((q): q is Quem => !!q);
+    j.forEach((id, i) => { if (!BATEM[cena].includes(id)) { const l = i ? 1 : -1; this.junto.push(this.chama(id, 0.54).poe(meio[i].x * 0.44, meio[i].z * 0.44, l * 0.15)); } });
     if (this.junto.length) this.ela.poe(this.junto.length > 1 ? 0 : 0.18, this.junto.length > 1 ? 0 : 0.27, -0.12);
     this.cabos = [0, 1].map((i) => {
       const o = new THREE.Mesh(new THREE.CapsuleGeometry(0.055, 0.17, 6, 14), mat(i ? 0x3f9ad6 : 0xf2a52b, 0.5));
@@ -201,7 +204,7 @@ export class Pula implements Partida {
       if (this.t > (p.primeira && !this.feitos && !this.tropecos ? 2.2 : 1.1)) { this.estado = 'gira'; this.t = 0; this.pisou = true; this.ang = CAI - 0.02; }
     } else if (this.estado === 'gira') {
       const u = Math.min(1, this.feitos / this.total);
-      const alvo = THREE.MathUtils.lerp(...(VOLTA[nivel] as [number, number]), suave(0, 1, u)) - fase * 0.025;
+      const alvo = THREE.MathUtils.lerp(...(VOLTA[nivel] as [number, number]), suave(0, 1, u)) - fase * 0.0115;
       this.volta += (alvo - this.volta) * puxa(dt, 2);
       this.ritmo += (this.querRitmo - this.ritmo) * puxa(dt, 3);
       const antes = this.ang;
@@ -273,9 +276,9 @@ export class Pula implements Partida {
     if (this.feitos >= this.total) { this.estado = 'festa'; this.t = 0; som.festa(); p.fala('j_corda_fim'); return; }
     if (MUDA[fase] && this.feitos % 4 === 0 && !this.foguinho) {
       this.querRitmo = this.querRitmo === 1 ? (Math.random() < 0.5 ? 1.35 : 0.82) : 1;
-      if (this.querRitmo !== 1) p.fala(this.querRitmo > 1 ? 'j_devagar' : 'j_rapido', BATEM[fase][0]);
+      if (this.querRitmo !== 1) p.fala(this.querRitmo > 1 ? 'j_devagar' : 'j_rapido', BATEM[fase % 6][0]);
     }
-    if (!this.foguinho && this.feitos === this.total - (fase === 5 ? 8 : 4) && fase % 2 === 1) { this.foguinho = true; this.querRitmo = [0.86, 0.8, 0.78][p.nivel]; p.fala('j_foguinho', BATEM[fase][1]); }
+    if (!this.foguinho && this.feitos === this.total - (fase % 6 === 5 ? 8 : 4) && fase % 2 === 1) { this.foguinho = true; this.querRitmo = [0.86, 0.8, 0.78][p.nivel]; p.fala('j_foguinho', BATEM[fase % 6][1]); }
   }
   /** Enroscou no pezinho: ela balança, todo mundo ri e começa de novo de onde parou. */
   private tropeca(): void {
@@ -300,7 +303,7 @@ export class Pula implements Partida {
     this.ang = CAI - Math.exp(-this.festa * 2.2) * Math.sin(this.festa * 6) * 1.1;
     const passou = (q: number) => antes < q && this.festa >= q;
     if (passou(0.45)) { this.p.m.brilhos(12); this.p.m.coracoes(6); this.batem.concat(this.junto).forEach((a) => a.c.agir('comemora')); this.p.m.capi.agir('comemora'); }
-    if (passou(2.6)) this.p.fim(this.tropecos <= (this.p.nivel ? 1 : 2) ? 3 : this.tropecos <= (this.p.nivel ? 4 : 6) ? 2 : 1);
+    if (passou(2.6)) { const [a, b] = CAPRICHO[this.p.nivel]; this.p.fim(this.tropecos <= a ? 3 : this.tropecos <= b ? 2 : 1); }
   }
   acaba(): void { this.ela.larga(); this.batem.concat(this.junto).forEach((a) => a.larga()); this.corda.malha.geometry.dispose(); }
 }

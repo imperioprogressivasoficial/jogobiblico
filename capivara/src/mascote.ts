@@ -8,10 +8,10 @@ import { $, liso, malha, sorte, v3, type Mesa } from './palco';
 
 type Cuidado = 'fome' | 'banho' | 'carinho' | 'sono';
 const PETS: { tipo: Pet; nome: string; preco: number; nomes: string[] }[] = [
-  { tipo: 'cachorrinho', nome: 'Cachorrinho', preco: 60, nomes: ['Caramelo', 'Bolinha', 'Biscoito'] },
-  { tipo: 'gatinho', nome: 'Gatinho', preco: 60, nomes: ['Mingau', 'Nuvem', 'Miudinho'] },
-  { tipo: 'patinho', nome: 'Patinho', preco: 60, nomes: ['Quico', 'Pingo', 'Solzinho'] },
-  { tipo: 'coelhinho', nome: 'Coelhinho', preco: 60, nomes: ['Algodão', 'Floquinho', 'Fofinho'] },
+  { tipo: 'cachorrinho', nome: 'Cachorrinho', preco: 150, nomes: ['Caramelo', 'Bolinha', 'Biscoito'] },
+  { tipo: 'gatinho', nome: 'Gatinho', preco: 150, nomes: ['Mingau', 'Nuvem', 'Miudinho'] },
+  { tipo: 'patinho', nome: 'Patinho', preco: 150, nomes: ['Quico', 'Pingo', 'Solzinho'] },
+  { tipo: 'coelhinho', nome: 'Coelhinho', preco: 150, nomes: ['Algodão', 'Floquinho', 'Fofinho'] },
 ];
 const CUIDADOS: [Cuidado, string][] = [['fome', 'Comida'], ['carinho', 'Carinho'], ['banho', 'Banho'], ['sono', 'Dormir']];
 /** Quanto cada vontade cai por segundo: bem devagar. */

@@ -8,8 +8,10 @@ const v3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const acaso = (a: number, b: number) => a + Math.random() * (b - a);
 /** Casas por linha: 1 = uma casa (um pé só), 2 = duas casas lado a lado (um pé em cada). */
 const RISCOS: Record<number, number[]> = { 3: [1, 1, 1], 4: [1, 2, 1], 5: [1, 1, 2, 1], 6: [1, 2, 1, 2], 7: [1, 2, 1, 2, 1], 8: [1, 1, 2, 1, 2, 1], 10: [1, 2, 1, 2, 1, 2, 1] };
-const CASAS = [[3, 4, 5, 6, 7, 7], [5, 6, 7, 7, 8, 10], [7, 8, 8, 10, 10, 10]];
-const RODADAS = [[2, 2, 3, 3, 3, 4], [3, 3, 3, 4, 4, 4], [3, 4, 4, 4, 5, 6]];
+const CASAS = [[3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 7, 8], [5, 5, 6, 6, 7, 7, 7, 8, 8, 8, 10, 10], [7, 7, 8, 8, 8, 8, 10, 10, 10, 10, 10, 10]];
+const RODADAS = [[2, 3, 2, 3, 3, 4, 3, 4, 3, 4, 5, 4], [3, 4, 3, 4, 3, 4, 5, 4, 5, 6, 4, 5], [3, 4, 3, 4, 5, 6, 3, 4, 5, 6, 6, 6]];
+/** Deslizes que ainda valem três e duas estrelas. */
+const CAPRICHO = [[1, 4], [1, 3], [0, 3]];
 /** Quanto tempo ela se equilibra num pé só (0 = o quanto quiser). */
 const FOLEGO = [0, 3.4, 2.1];
 const GIZ = ['#ffd7e2', '#cdeeff', '#fff0b3', '#d6f5c6', '#e7dbff', '#ffe0c2'];
@@ -109,7 +111,7 @@ function joaninha(): THREE.Group {
 }
 
 export const amarelinha: Jogo = {
-  id: 'amarelinha', nome: 'Amarelinha', foco: 24, icone: 'j_amarelinha', cria: (p) => new Quadro(p),
+  id: 'amarelinha', abre: 4, nome: 'Amarelinha', foco: 24, icone: 'j_amarelinha', cria: (p) => new Quadro(p),
   objeto: () => { const o = pedra(); o.scale.setScalar(4); return o; },
 };
 
@@ -397,7 +399,7 @@ export class Quadro implements Partida {
       this.festa += dt;
       const passou = (q: number) => antes < q && this.festa >= q;
       if (passou(0.1)) { ela.angulo = 0; m.brilhos(12); m.coracoes(6); m.capi.agir('comemora'); this.torcida.forEach((a) => a.c.agir('comemora')); }
-      if (passou(2.4)) p.fim(this.deslizes <= 1 ? 3 : this.deslizes <= 4 ? 2 : 1);
+      if (passou(2.4)) { const [a, b] = CAPRICHO[p.nivel]; p.fim(this.deslizes <= a ? 3 : this.deslizes <= b ? 2 : 1); }
     }
     p.olhar.set(0, this.estado === 'festa' || this.estado === 'anda' ? 0.2 : -0.5);
     m.capi.abrirBoca(ela.noAr ? 0.5 : 0);
@@ -427,7 +429,7 @@ export class Quadro implements Partida {
       const c = this.dela;
       const amp = Math.min(this.comp * 0.36, this.lado * [0, 1.35, 1.9][nivel]) * (1 - 0.26 * Math.min(3, this.erros));
       const zm = Math.min(c.z, this.linhas[0][0].z + this.lado * 0.3 - amp);
-      this.mira.position.set(c.x, 0.035, zm + Math.cos(this.t * [0, 2.1, 3][nivel] * (1 - 0.15 * Math.min(3, this.erros))) * amp);
+      this.mira.position.set(c.x, 0.035, zm + Math.cos(this.t * [0, 2.1, 3][nivel] * (1 + p.fase * 0.015) * (1 - 0.15 * Math.min(3, this.erros))) * amp);
       this.mira.scale.setScalar(1 + 0.12 * Math.sin(this.t * 8));
     }
     const ensina = p.primeira ? this.rodada === 0 : nivel === 0 && this.parada > 5;

@@ -12,7 +12,10 @@ interface Cai { o: THREE.Object3D; tipo: Tipo; t: number; estado: 'balanca' | 'c
 interface Solta { o: THREE.Object3D; t: number; de: THREE.Vector3; v: THREE.Vector3; volta: boolean }
 type Amigo = 'ovelha' | 'coelho' | 'jumento' | 'leao';
 
-const METAS = [[8, 10, 12, 14, 15, 16], [12, 14, 15, 17, 18, 20], [15, 17, 18, 20, 21, 22]];
+/** Frutas que cada fase pede. */
+const METAS = [[8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 20], [12, 13, 14, 15, 16, 17, 18, 20, 21, 22, 24, 26], [15, 16, 17, 18, 20, 21, 22, 24, 26, 28, 30, 32]];
+/** Quanto pode cair no chão (parte da meta) para três e para duas estrelas. */
+const CAPRICHO = [[0.15, 0.5], [0.1, 0.4], [0.07, 0.3]];
 const VISITAS: Amigo[][] = [['ovelha'], ['coelho'], ['jumento'], ['leao'], ['ovelha', 'jumento'], ['coelho', 'leao']];
 const PONTOS: Record<Tipo, number> = { laranja: 1, ouro: 5, melancia: 3, cacto: 0 };
 const TAM: Record<Tipo, number> = { laranja: 0.33, ouro: 0.37, melancia: 0.5, cacto: 0.6 };
@@ -34,13 +37,14 @@ function laranjeira(): THREE.Group {
   return arvore;
 }
 
-export const laranjas: Jogo = { id: 'laranjas', nome: 'Laranjas na cesta', foco: 68, icone: 'laranja', cria: (p) => new Colheita(p) };
+export const laranjas: Jogo = { id: 'laranjas', nome: 'Laranjas na cesta', abre: 1, foco: 68, icone: 'laranja', cria: (p) => new Colheita(p) };
 
 export class Colheita implements Partida {
   itens: Cai[] = [];
   private soltas: Solta[] = [];
   naCesta = 0;
   perdidas = 0;
+  private quantos = 0;
   readonly total: number;
   x = 0;
   private prox = 1.6;
@@ -68,8 +72,9 @@ export class Colheita implements Partida {
   constructor(readonly p: Palco) {
     const { m, nivel, fase } = p;
     this.total = METAS[nivel][fase];
-    this.fila = [...VISITAS[fase]];
-    if (nivel && this.fila.length < 2) this.fila.push((['jumento', 'ovelha', 'coelho', 'leao'] as Amigo[]).find((a) => a !== this.fila[0])!);
+    this.fila = [...VISITAS[fase % 6]];
+    if ((nivel || fase > 5) && this.fila.length < 2) this.fila.push((['jumento', 'ovelha', 'coelho', 'leao'] as Amigo[]).find((a) => a !== this.fila[0])!);
+    this.quantos = this.fila.length;
     p.meta(0, this.total);
     p.grupo.add(laranjeira());
     const c = m.capi;
@@ -237,16 +242,16 @@ export class Colheita implements Partida {
     if (this.chuva > 0) { this.chuva--; this.prox = 0.42; this.nasce('laranja'); return; }
     if (ativos >= [2, 3, 5][nivel]) { this.prox = 0.15; return; }
     const s = Math.random();
-    const cactos = nivel === 0 ? (fase < 2 ? 0 : 0.08) : nivel === 1 ? 0.1 + fase * 0.012 : 0.17 + fase * 0.015;
+    const cactos = nivel === 0 ? (fase < 3 ? 0 : 0.07 + fase * 0.003) : nivel === 1 ? 0.1 + fase * 0.008 : 0.17 + fase * 0.01;
     const podeCacto = !this.itens.some((i) => i.tipo === 'cacto') && this.p.t > 5;
     this.nasce(podeCacto && s < cactos ? 'cacto' : s > 0.95 ? 'ouro' : s > 0.88 ? 'melancia' : 'laranja', this.visita?.quer());
-    this.prox = THREE.MathUtils.lerp([1.75, 1.2, 0.92][nivel], [1.1, 0.68, 0.46][nivel], r) - fase * 0.025;
+    this.prox = THREE.MathUtils.lerp([1.75, 1.2, 0.92][nivel], [1.1, 0.68, 0.46][nivel], r) - fase * 0.012;
   }
 
   private cai(dt: number, tam: number): void {
     const { p } = this;
     const { capi, som } = p.m;
-    const vmax = THREE.MathUtils.lerp([1.35, 1.95, 2.5][p.nivel], [2.0, 3.1, 4.1][p.nivel], this.ritmo) + p.fase * 0.05;
+    const vmax = THREE.MathUtils.lerp([1.35, 1.95, 2.5][p.nivel], [2.0, 3.1, 4.1][p.nivel], this.ritmo) + p.fase * 0.03;
     const aviso = [0.75, 0.55, 0.4][p.nivel];
     const raio = [0.72, 0.62, 0.55][p.nivel];
     const cx = capi.raiz.position.x;
@@ -336,7 +341,7 @@ export class Colheita implements Partida {
     if (this.visita) { this.visita.passo(dt); if (this.visita.foi) { this.visita.sai(); this.visita = null; } return; }
     if (!this.fila.length || this.festa >= 0) return;
     const parte = METAS[this.p.nivel][this.p.fase];
-    const hora = this.fila.length === (VISITAS[this.p.fase].length > 1 || this.p.nivel ? 2 : 1) ? 0.22 : 0.62;
+    const hora = this.fila.length === this.quantos ? 0.22 : 0.62;
     if (this.naCesta < parte * hora && this.p.t < (hora < 0.5 ? 16 : 34)) return;
     this.visita = new Visita(this, this.fila.shift()!);
   }
@@ -369,7 +374,7 @@ export class Colheita implements Partida {
     this.ergue += ((this.festa > 0.35 && this.festa < 5 ? 1 : 0) - this.ergue) * puxa(dt, 7);
     for (const a of this.torcida) a.passo(dt);
     for (const t of [0.5, 1.15, 1.8]) if (antes < t && this.festa >= t) { this.salto = 0; if (t < 1) { this.p.m.brilhos(12); this.p.m.coracoes(5); } }
-    if (antes < 2.5 && this.festa >= 2.5) { const q = this.perdidas / this.total; this.p.fim(q <= 0.2 ? 3 : q <= 0.6 ? 2 : 1); }
+    if (antes < 2.5 && this.festa >= 2.5) { const q = this.perdidas / this.total; const [a, b] = CAPRICHO[this.p.nivel]; this.p.fim(q <= a ? 3 : q <= b ? 2 : 1); }
   }
   acaba(): void {
     this.cesta.removeFromParent();

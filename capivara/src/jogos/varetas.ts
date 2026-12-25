@@ -11,7 +11,9 @@ const acaso = (a: number, b: number) => a + Math.random() * (b - a);
 export const CORES = [
   { cor: 0xf5bf2e, pontos: 1, tinta: '#ffd23f' }, { cor: 0x4fa64a, pontos: 2, tinta: '#8be07f' }, { cor: 0x3b86cf, pontos: 3, tinta: '#7cc4ff' }, { cor: 0xd8483f, pontos: 5, tinta: '#ff8d80' }, { cor: 0x3a302c, pontos: 10, tinta: '#ffffff' },
 ];
-const QUANTAS = [[7, 8, 9, 10, 11, 12], [13, 14, 15, 16, 17, 18], [18, 20, 21, 22, 24, 26]];
+const QUANTAS = [[7, 7, 8, 8, 9, 9, 10, 10, 11, 11, 12, 13], [13, 13, 14, 14, 15, 15, 16, 16, 17, 17, 18, 19], [18, 18, 19, 20, 20, 21, 22, 22, 23, 24, 25, 26]];
+/** Vezes que a pilha pode balançar e ainda valer três e duas estrelas. */
+const CAPRICHO = [[1, 4], [0, 3], [0, 2]];
 const L = 2.0;
 const R = 0.036;
 const MESA = 0.5;
@@ -105,7 +107,7 @@ export function assenta(vs: Vareta[]): void {
 }
 
 export const varetas: Jogo = {
-  id: 'varetas', nome: 'Pega-varetas', foco: 12, icone: 'j_varetas', cria: (p) => new Monte(p),
+  id: 'varetas', abre: 7, nome: 'Pega-varetas', foco: 12, icone: 'j_varetas', cria: (p) => new Monte(p),
   objeto: () => { const g = new THREE.Group(); [3, 0, 2, 1].forEach((t, i) => { const v = vareta(t); v.children[0].scale.set(1, 3, 3); v.rotation.z = 0.25 + i * 0.72; v.position.z = i * 0.16; g.add(v); }); return g; },
 };
 
@@ -143,7 +145,7 @@ export class Monte implements Partida {
     this.espalha([3, 3, 2][nivel], [0.42, 0.36, 0.34][nivel]);
     this.vs.forEach((v) => { v.ha = v.h; v.ma = v.m; });
     this.ela = new Ator(m.capi, escalaDela(m.capi, 0.92), true).poe(-0.42, -1.75, 0.1);
-    const c = m.turma.get(VIZINHO[fase])!;
+    const c = m.turma.get(VIZINHO[fase % 6])!;
     c.raiz.visible = true; c.humor = 'feliz';
     this.amigo = new Ator(c, 0.8).poe(1.02, -1.6, -0.25);
     if (nivel === 0 || fase > 2) { const q = m.turma.get(VIZINHO[(fase + 1) % 4])!; if (q !== c) { q.raiz.visible = true; q.humor = 'feliz'; this.outro = new Ator(q, 0.6).poe(-1.42, -1.35, 0.5); } }
@@ -268,7 +270,7 @@ export class Monte implements Partida {
       if (passou(0.1)) this.vs.forEach((w) => { if (!w.fora && w !== v) w.vg += acaso(-1, 1) * (this.apoiada(w, v) ? 1.5 : 0.25); });
       if (passou(0.55)) som.fx('mole1', 0.4, 1.3);
       assenta(this.vs);
-      if (this.t > 1) { v.ergue = 0; assenta(this.vs); this.presa = null; this.t = 0; this.estado = nivel ? 'amigo' : 'escolhe'; if (nivel) p.fala('j_vez', VIZINHO[p.fase]); else this.dica = 3; }
+      if (this.t > 1) { v.ergue = 0; assenta(this.vs); this.presa = null; this.t = 0; this.estado = nivel ? 'amigo' : 'escolhe'; if (nivel) p.fala('j_vez', VIZINHO[p.fase % 6]); else this.dica = 3; }
     } else if (this.estado === 'amigo') {
       // quem mexe passa a vez: o amigo tira uma
       this.vez += ((this.t > 0.3 && this.t < 1.5 ? 1 : 0) - this.vez) * puxa(dt, 8);
@@ -359,7 +361,7 @@ export class Monte implements Partida {
     this.festa += dt;
     const passou = (q: number) => antes < q && this.festa >= q;
     if (passou(0.15)) { this.p.m.brilhos(12); this.p.m.coracoes(6); this.p.m.capi.agir('comemora'); this.amigo.c.agir('comemora'); this.outro?.c.agir('comemora'); }
-    if (passou(2.3)) this.p.fim(this.mexidas <= (this.p.nivel ? 1 : 2) ? 3 : this.mexidas <= (this.p.nivel ? 4 : 6) ? 2 : 1);
+    if (passou(2.3)) { const [a, b] = CAPRICHO[this.p.nivel]; this.p.fim(this.mexidas <= a ? 3 : this.mexidas <= b ? 2 : 1); }
   }
   acaba(): void { this.ela.larga(); this.amigo.larga(); this.outro?.larga(); }
 }
