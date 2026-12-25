@@ -66,8 +66,8 @@ export class Dupla {
   private gestoEm = 0;
   private ultimo = { g: -1, t: 0, dela: -1, tDela: 0, festa: 0 };
   private voando: { o: ReturnType<Mundo['modelo']>; f: number; paraMim: boolean; t: number; de: ReturnType<Mundo['v3']> }[] = [];
-  /** Prêmios guardados para o fim: a festa de subir de nível não pode interromper as duas. */
-  private readonly premios = new Set<string>();
+  /** Fizeram a festa de uma brincadeira. O prêmio fica para o fim: subir de nível não pode interromper as duas. */
+  private completou = false;
   /** Medidas das plaquinhas, para não perguntar à tela a cada quadro. */
   private mede = { x: 0, l: 1, meia: [0, 0] };
   private readonly apelido = Math.floor(Math.random() * APELIDOS.length);
@@ -206,7 +206,7 @@ export class Dupla {
     const vez = ++this.vez;
     const { m } = this;
     this.estado = 'chegando';
-    this.premios.clear();
+    this.completou = false;
     this.redeOk = this.amigoAqui = true;
     this.pausado = false;
     this.fila = [];
@@ -349,7 +349,7 @@ export class Dupla {
     if (!n || n % 5) return;
     m.som.festa();
     for (const c of [m.capi, this.amiga?.c]) { if (!c) continue; c.orar(0); c.agir('comemora'); this.brilha(c, 8); }
-    this.premios.add('dupla_bola');
+    this.completou = true;
   }
   private brilha(c: Capivara, n: number): void {
     const { m } = this;
@@ -386,7 +386,6 @@ export class Dupla {
     if (u.g === u.dela && Math.abs(u.t - u.tDela) < 2500 && agora - u.festa > 6000) {
       u.festa = agora;
       setTimeout(() => { if (!this.juntas) return; m.som.festa(); this.brilha(m.capi, 7); this.brilha(this.amiga!.c, 7); }, 500);
-      this.premios.add('dupla_igual');
     }
   }
   private gesto(g: number, b?: HTMLElement): void {
@@ -550,7 +549,7 @@ export class Dupla {
     m.som.festa();
     for (const c of [m.capi, this.amiga!.c]) this.brilha(c, 8);
     if (n === festa) m.fala(festa === 10 ? 'parque_dez' : 'parque_cinco');
-    this.premios.add('dupla_parque');
+    this.completou = true;
   }
   private pintaConta(): void {
     const c = this.hud?.querySelector<HTMLElement>('.estrelinhas');
@@ -647,7 +646,8 @@ export class Dupla {
     m.ocupa(false);
     this.tem = { l: 0, b: -1 };
     if (parque && fica) m.vai('parque');
-    if (this.premios.size) { m.premia('dupla'); this.premios.forEach((x) => m.premia(x)); this.premios.clear(); }
+    if (this.completou) m.premia();
+    this.completou = false;
   }
 
   /* ---------- dedo ---------- */

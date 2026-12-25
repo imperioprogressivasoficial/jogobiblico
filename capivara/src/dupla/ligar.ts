@@ -39,8 +39,8 @@ export interface Mundo {
   /** O parquinho de verdade, e o nome, o botão e a festa de cada brinquedo. */ parque(): Parque | null; brinquedos: typeof BRINQUEDOS;
   faz(seg: number): Promise<void>;
   aviso(t: string): void; fala(id: string): void;
-  alegra(q: number): void; premia(motivo: string): void;
-  /** Guarda uma fruta na despensa (uma de cada por dia). */ guarda(id: string): void;
+  alegra(q: number): void; /** O prêmio da dupla, um por dia. */ premia(): void;
+  /** Guarda uma fruta na despensa (só a primeira do dia). */ guarda(id: string): void;
   /** Quanto ela está andando (0 a 1). */ anda(q: number): void;
   /** Reserva o lugar para a dupla, ou devolve ao jogo normal. */ ocupa(sim: boolean): void;
   enquadra(seg?: number): void;

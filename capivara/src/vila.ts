@@ -2,7 +2,9 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { azulejo, desenho, janela, listras, modelo, sala, tacos, type Cenario } from './cenarios';
+import { terreno, tomJanela, tomPorta } from './casinha/fora';
 import { PAREDES, TELHADOS, type Casa } from './dados';
+import { solta3D } from './festas/obra';
 import { parquinhoMini } from './parque/pecas';
 
 const mat = (color: number | string, roughness = 0.85) => new THREE.MeshStandardMaterial({ color, roughness });
@@ -46,11 +48,13 @@ function porta(g: THREE.Object3D, w: number, h: number, x: number, z: number, co
   m.position.set(x + w * 0.3, y + h * 0.45, z + 0.1);
   g.add(b, p, m);
 }
+/** Cor das molduras das janelas; muda só enquanto a casa dela é montada. */
+let MOLDURA: THREE.Material = CREME;
 function vidro(g: THREE.Object3D, w: number, h: number, x: number, y: number, z: number, flor = false): void {
-  caixa(g, w + 0.1, h + 0.1, 0.06, x, y - 0.05, z, CREME, 0.02);
+  caixa(g, w + 0.1, h + 0.1, 0.06, x, y - 0.05, z, MOLDURA, 0.02);
   caixa(g, w, h, 0.05, x, y, z + 0.025, VIDRO, 0.015);
-  caixa(g, 0.035, h, 0.05, x, y, z + 0.04, CREME, 0.01);
-  caixa(g, w, 0.035, 0.05, x, y + h / 2 - 0.018, z + 0.04, CREME, 0.01);
+  caixa(g, 0.035, h, 0.05, x, y, z + 0.04, MOLDURA, 0.01);
+  caixa(g, w, 0.035, 0.05, x, y + h / 2 - 0.018, z + 0.04, MOLDURA, 0.01);
   if (!flor) return;
   caixa(g, w + 0.12, 0.1, 0.14, x, y - 0.15, z + 0.08, MADEIRA, 0.03);
   [0xff5d8f, 0xffd23f, 0xff5d8f].forEach((c, i) => { const f = new THREE.Mesh(new THREE.SphereGeometry(0.055, 12, 10), mat(c)); f.position.set(x + (i - 1) * w * 0.36, y - 0.02, z + 0.1); g.add(f); });
@@ -76,13 +80,15 @@ function placa(g: THREE.Object3D, t: string, w: number, h: number, x: number, y:
 /* ---------- a casa dela ---------- */
 export function casa(c: Casa): THREE.Group {
   const g = new THREE.Group();
+  const tp = tomPorta(c), pt = tp && mat(tp, 0.75);
+  MOLDURA = tomJanela(c) ? mat(tomJanela(c)!) : CREME;
   const p = mat(PAREDES.find((x) => x.id === c.parede)?.tom ?? PAREDES[0].tom);
   const t = mat(TELHADOS.find((x) => x.id === c.telhado)?.tom ?? TELHADOS[0].tom, 0.75);
   if (c.modelo === 'sobrado') {
     caixa(g, 1.7, 2.05, 1.4, 0, 0, 0, p);
     caixa(g, 1.8, 0.1, 1.5, 0, 1.02, 0, CREME, 0.03);
     telhado(g, 2.0, 0.75, 1.65, 0, 2.05, 0, t);
-    porta(g, 0.42, 0.78, -0.38, 0.7, t);
+    porta(g, 0.42, 0.78, -0.38, 0.7, pt || t);
     vidro(g, 0.44, 0.44, 0.38, 0.38, 0.7, true);
     vidro(g, 0.4, 0.44, -0.4, 1.35, 0.7); vidro(g, 0.4, 0.44, 0.4, 1.35, 0.7);
     caixa(g, 1.4, 0.07, 0.34, 0, 1.12, 0.86, CREME, 0.02);
@@ -99,7 +105,7 @@ export function casa(c: Casa): THREE.Group {
       caixa(g, 0.2, 0.12, 0.02, 0.82 * l + 0.11, 2.79, 0.28, t, 0.005);
       vidro(g, 0.17, 0.3, 0.82 * l, 1.12, 0.63);
     }
-    porta(g, 0.52, 0.86, 0, 0.6, MADEIRA);
+    porta(g, 0.52, 0.86, 0, 0.6, pt || MADEIRA);
     vidro(g, 0.3, 0.24, 0, 1.0, 0.6);
   } else if (c.modelo === 'cogumelo') {
     tubo(g, 0.74, 0.86, 1.15, 0, 0, 0, p, 40);
@@ -113,17 +119,18 @@ export function casa(c: Casa): THREE.Group {
       const n = new THREE.Vector3(Math.sin(a) * Math.cos(b), Math.sin(b), Math.cos(a) * Math.cos(b));
       s.position.set(n.x * 1.21, 1.08 + n.y * 1.04, n.z * 1.21); s.scale.z = 0.25; s.lookAt(s.position.clone().add(n)); g.add(s);
     }
-    porta(g, 0.44, 0.76, 0, 0.8, MADEIRA);
+    porta(g, 0.44, 0.76, 0, 0.8, pt || MADEIRA);
     for (const l of [-1, 1]) { const o = new THREE.Group(); vidro(o, 0.26, 0.28, 0, 0.45, 0.8); o.rotation.y = 0.72 * l; g.add(o); }
   } else {
     caixa(g, 2.0, 1.15, 1.45, 0, 0, 0, p);
     telhado(g, 2.4, 0.95, 1.7, 0, 1.13, 0, t);
     caixa(g, 0.26, 0.8, 0.26, 0.62, 1.35, -0.25, PEDRA, 0.03);
-    porta(g, 0.46, 0.8, 0, 0.73, t);
+    porta(g, 0.46, 0.8, 0, 0.73, pt || t);
     vidro(g, 0.38, 0.4, -0.62, 0.42, 0.73, true); vidro(g, 0.38, 0.4, 0.62, 0.42, 0.73, true);
     const o = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.08, 24), VIDRO); o.rotation.x = Math.PI / 2; o.position.set(0, 1.5, 0.92); g.add(o);
   }
   caixa(g, 0.62, 0.07, 0.36, c.modelo === 'sobrado' ? -0.38 : 0, 0, 0.92, PEDRA, 0.03);
+  MOLDURA = CREME;
   return sombra(g);
 }
 
@@ -216,30 +223,54 @@ export function veiculo(id: string): Veiculo {
 
 /* ---------- a rua ---------- */
 export type Predio = 'casa' | 'igreja' | 'escola' | 'mercado' | 'parque';
+/** Os bairros, da esquerda para a direita, e onde fica o meio de cada um. */
+const PARQUE = 9;
+export const BAIRROS = [{ nome: 'Centro', x: 0 }, { nome: 'Parque', x: PARQUE }];
+export const CENTRO = BAIRROS.findIndex((b) => b.x === 0);
+export const bairroDe = (p: Predio): number => BAIRROS.reduce((a, b, i) => (Math.abs(b.x - PREDIOS[p][0]) < Math.abs(BAIRROS[a].x - PREDIOS[p][0]) ? i : a), 0);
 /** Onde fica cada prédio [x, z, altura da plaquinha]. */
-export const PREDIOS: Record<Predio, [number, number, number]> = { casa: [-1.72, 0.2, 2.3], mercado: [1.72, 0.2, 2.0], igreja: [-1.72, -4.3, 3.1], escola: [1.72, -4.3, 2.55], parque: [-1.72, 4.55, 1.75] };
+export const PREDIOS: Record<Predio, [number, number, number]> = { casa: [-1.72, 0.2, 2.3], mercado: [1.72, 0.2, 2.0], igreja: [-1.72, -4.3, 3.1], escola: [1.72, -4.3, 2.55], parque: [PARQUE - 1.95, 0.25, 2.2] };
+
+/** O bairro do Parque: lagoa com pedras no fundo, bosque em volta e um cantinho de piquenique. */
+function lagoa(g: THREE.Group, x: number): void {
+  const areia = new THREE.Mesh(new THREE.CircleGeometry(1.5, 40), mat(0xe9cf9a, 1)), agua = new THREE.Mesh(new THREE.CircleGeometry(1.32, 40), mat(0x4db4e8, 0.25));
+  for (const [o, y] of [[areia, 0.02], [agua, 0.035]] as const) { o.rotation.x = -Math.PI / 2; o.scale.y = 0.78; o.position.set(x - 2.15, y, -4.4); o.receiveShadow = true; g.add(o); }
+  const pano = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 1.15), new THREE.MeshStandardMaterial({ roughness: 1, map: desenho(192, 192, 1, 1, (c) => { for (let i = 0; i < 6; i++) for (let k = 0; k < 6; k++) { c.fillStyle = (i + k) % 2 ? '#fff4e2' : '#e2574c'; c.fillRect(i * 32, k * 32, 32, 32); } }) }));
+  pano.rotation.set(-Math.PI / 2, 0, 0.22); pano.position.set(x + 2.0, 0.025, -4.2); pano.receiveShadow = true; g.add(pano);
+  ([['tree_a', 0.44, -3.9, -6.2], ['pine_a', 0.5, -2.2, -7.4], ['tree_c', 0.44, 2.7, -6.4], ['tree_b', 0.46, 4.3, -7.6], ['pine_a', 0.52, 1.5, -8.6], ['tree_d', 0.46, -5.0, -8.8], ['tree_b', 0.36, 3.9, -3.6], ['bush_a', 0.32, -0.95, -3.5], ['bush_b', 0.32, -3.6, -3.5], ['bush_a', 0.3, 0.95, -5.2], ['tree_c', 0.34, -3.95, 1.0], ['bush_b', 0.3, -3.2, 4.4], ['bush_a', 0.32, 2.9, 4.6], ['tree_a', 0.34, 4.0, 1.2]] as [string, number, number, number][]).forEach(([n, s, dx, z], i) => g.add(modelo(`n_${n}`, s, x + dx, 0, z, i * 1.7)));
+  for (let i = 0; i < 14; i++) { const a = Math.sin(i * 51.3) * 991.7, b = Math.sin(i * 23.9) * 713.1; const dx = ((a - Math.floor(a)) - 0.5) * 7; g.add(modelo(`n_${['flower_b', 'clover', 'flower_a'][i % 3]}`, 0.13, x + (Math.abs(dx) < 0.7 ? dx + 1.2 : dx), 0, 3.6 + (b - Math.floor(b)) * 2.4)); }
+}
 
 export function vila(c: Casa): Cenario & { trocaCasa(c: Casa): void; soCasa(sim: boolean): void } {
   const g = new THREE.Group();
-  const chao = new THREE.Mesh(new THREE.CircleGeometry(46, 48), mat(0x62b033, 1)); chao.rotation.x = -Math.PI / 2; chao.receiveShadow = true; g.add(chao);
+  const [x0, x1] = [Math.min(...BAIRROS.map((b) => b.x)) - 14, Math.max(...BAIRROS.map((b) => b.x)) + 14], meio = (x0 + x1) / 2;
+  const chao = new THREE.Mesh(new THREE.CircleGeometry(46 + meio, 48), mat(0x62b033, 1)); chao.rotation.x = -Math.PI / 2; chao.position.x = meio; chao.receiveShadow = true; g.add(chao);
   const rua = (w: number, d: number, x: number, z: number, cor: number, y: number) => { const r = new THREE.Mesh(new THREE.PlaneGeometry(w, d), mat(cor, 1)); r.rotation.x = -Math.PI / 2; r.position.set(x, y, z); r.receiveShadow = true; g.add(r); };
-  rua(1.2, 40, 0, -8, 0xf0dcb4, 0.008); rua(40, 1.56, 0, 2.5, 0xf0dcb4, 0.009); rua(40, 1.56, 0, -2.0, 0xf0dcb4, 0.009);
-  rua(0.96, 40, 0, -8, 0x6f7480, 0.014); rua(40, 1.3, 0, 2.5, 0x6f7480, 0.015); rua(40, 1.3, 0, -2.0, 0x6f7480, 0.015);
-  for (let i = 0; i < 17; i++) if (Math.abs(-9 + i * 1.2) > 0.7) for (const z of [2.5, -2.0]) rua(0.5, 0.06, -9.6 + i * 1.2, z, 0xfff3c8, 0.02);
+  for (const b of BAIRROS) { rua(1.2, 40, b.x, -8, 0xf0dcb4, 0.008); rua(0.96, 40, b.x, -8, 0x6f7480, 0.014); }
+  for (const z of [2.5, -2.0]) { rua(x1 - x0, 1.56, meio, z, 0xf0dcb4, 0.009); rua(x1 - x0, 1.3, meio, z, 0x6f7480, 0.015); }
+  // as faixas da rua vão todas num desenho só, para o celular não pesar
+  const riscos: [number, number][] = [];
+  for (let x = x0 + 0.6; x < x1; x += 1.2) if (BAIRROS.every((b) => Math.abs(x - b.x) > 0.75)) for (const z of [2.5, -2.0]) riscos.push([x, z]);
+  const faixas = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.5, 0.06).rotateX(-Math.PI / 2), mat(0xfff3c8, 1), riscos.length);
+  riscos.forEach(([x, z], k) => faixas.setMatrixAt(k, new THREE.Matrix4().makeTranslation(x, 0.02, z)));
+  faixas.receiveShadow = true; faixas.frustumCulled = false; g.add(faixas);
   const outros: THREE.Group[] = [];
   for (const [p, o] of [['igreja', igrejaFora()], ['escola', escolaFora()], ['mercado', mercadoFora()]] as [Predio, THREE.Group][]) { const [x, z] = PREDIOS[p]; o.position.set(x, 0, z); o.rotation.y = -x * 0.09; g.add(o); outros.push(o); }
-  const pq = parquinhoMini(); pq.position.set(PREDIOS.parque[0], 0, PREDIOS.parque[1]); g.add(pq); outros.push(pq);
-  let minha: THREE.Group | null = null;
+  const pq = parquinhoMini(); pq.position.set(PREDIOS.parque[0], 0, PREDIOS.parque[1]); pq.scale.setScalar(1.28); g.add(pq); outros.push(pq);
+  let minha: THREE.Group | null = null, chaoDela: THREE.Group | null = null;
   const trocaCasa = (nova: Casa) => {
     if (minha) { g.remove(minha); minha.traverse((o) => { if (o instanceof THREE.Mesh) o.geometry.dispose(); }); }
     minha = casa(nova);
     minha.position.set(PREDIOS.casa[0], 0, PREDIOS.casa[1]);
     minha.rotation.y = 0.15;
     g.add(minha);
+    if (chaoDela) { g.remove(chaoDela); solta3D(chaoDela); }
+    g.add((chaoDela = terreno(nova)));
   };
   trocaCasa(c);
   ([['tree_a', 0.36, -3.9, -1], ['tree_b', 0.36, 3.9, -0.8], ['pine_a', 0.42, -3.7, -5.6], ['tree_c', 0.38, 3.9, -5.4], ['tree_a', 0.4, -0.1, -9.4], ['tree_d', 0.4, -2.6, -8.4], ['tree_b', 0.42, 2.5, -8.6], ['pine_a', 0.46, -4.8, -9.5], ['tree_c', 0.42, 5, -9.5], ['bush_a', 0.3, -0.75, -3.6], ['bush_b', 0.3, 0.72, 0.6], ['bush_a', 0.28, -2.95, 1.2], ['bush_b', 0.3, 3.0, 1.1], ['bush_a', 0.34, -3.3, 5.0], ['bush_b', 0.36, 2.1, 4.3]] as [string, number, number, number][]).forEach(([n, s, x, z], i) => g.add(modelo(`n_${n}`, s, x, 0, z, i * 1.7)));
-  for (let i = 0; i < 26; i++) { const a = Math.sin(i * 91.7) * 4371.3, b = Math.sin(i * 37.1) * 9173.7; const x = ((a - Math.floor(a)) - 0.5) * 7, z = 3.6 + (b - Math.floor(b)) * 2.6; if (Math.hypot(x - PREDIOS.parque[0], z - PREDIOS.parque[1]) < 1.15) continue; g.add(modelo(`n_${['flower_a', 'clover', 'flower_b'][i % 3]}`, 0.13, Math.abs(x) < 0.7 ? x + 1.2 : x, 0, z)); }
+  for (let i = 0; i < 26; i++) { const a = Math.sin(i * 91.7) * 4371.3, b = Math.sin(i * 37.1) * 9173.7; const x = ((a - Math.floor(a)) - 0.5) * 7, z = 3.6 + (b - Math.floor(b)) * 2.6; g.add(modelo(`n_${['flower_a', 'clover', 'flower_b'][i % 3]}`, 0.13, Math.abs(x) < 0.7 ? x + 1.2 : x, 0, z)); }
+  lagoa(g, PARQUE);
   return { grupo: g, ceu: 0x7fcdf6, trocaCasa, soCasa: (sim) => outros.forEach((o) => { o.visible = !sim; }) };
 }
 
