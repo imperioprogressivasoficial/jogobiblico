@@ -85,7 +85,7 @@ export class Gangorra extends Base {
   impulso(i: 0 | 1): void {
     if (!this.ativo) return;
     this.agacha[i] = 1;
-    this.m.som.fx('sopro', 0.28, 1.35);
+    this.m.som.faz('balanca');
     const { q, passou } = this.tempo(i);
     const vale = this.jaFoi[i] ? 0.06 : Math.max(0.1, q);
     if (q > 0.5 && !this.jaFoi[i]) this.jaFoi[i] = true;

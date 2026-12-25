@@ -48,6 +48,8 @@ export class Mexe {
   private coisas = new Map<Lugar, Coisa[]>();
   private passos: Passo[] = [];
   private vez = 0;
+  /** O que foi solto no cômodo no meio de uma brincadeira: some se ela trocar de lugar. */
+  private soltos: THREE.Object3D[] = [];
   private lugar: Lugar = 'cozinha';
   private dica = 5;
   private raio = new THREE.Raycaster();
@@ -167,6 +169,9 @@ export class Mexe {
     const ps = this.passos;
     this.passos = [];
     ps.forEach((s) => s.fim());
+    this.soltos.forEach((o) => o.removeFromParent());
+    this.soltos = [];
+    document.body.classList.remove('bebendo');
     for (const cs of this.coisas.values()) for (const { o } of cs) { const c = o.userData.casa; o.position.copy(c.p); o.rotation.copy(c.r); o.scale.copy(c.s); o.userData.mexendo = false; }
     this.recheio.visible = this.passaro.visible = this.livro.visible = false;
     this.fogo.forEach((f) => { f.visible = false; });
@@ -249,7 +254,7 @@ export class Mexe {
     void p.fala(ganhou ? 'geladeira' : 'cozinha');
     if (ganhou) {
       const f = modelo('c_maca', 0.32, -1.52, 0.44, -1.38);
-      this.c.cozinha.grupo.add(f);
+      this.c.cozinha.grupo.add(f); this.soltos.push(f);
       const de = f.position.clone();
       await this.faz(0.9, (k) => { const q = suave(k); f.position.set(de.x + q * 0.35, de.y + q * 0.5 + Math.sin(k * Math.PI) * 0.7, de.z + q * 2.2); f.rotation.y = k * 6; f.scale.setScalar(0.32 * (1 + Math.sin(k * Math.PI) * 0.3) * (k > 0.85 ? (1 - k) / 0.15 : 1)); }).finally(() => 0);
       f.removeFromParent();
@@ -392,7 +397,7 @@ export class Mexe {
     const topo = o.position.clone().setY(2.6);
     // a laranja cai, quica na grama e rola para perto
     const f = modelo('c_laranja', 0.3, topo.x * 0.8, topo.y, Math.max(-3.2, o.position.z + 1.4));
-    this.c.quintal.grupo.add(f);
+    this.c.quintal.grupo.add(f); this.soltos.push(f);
     const de = f.position.clone();
     const ate = V(Math.sign(de.x || 1) * 0.95, 0, 0.75);
     void (async () => {
@@ -422,7 +427,7 @@ export class Mexe {
     void this.balanca(o, 0.12, 1.2);
     for (let i = 0; i < 3; i++) {
       const b = borboleta([0xffb13d, 0xff7fa6, 0x74b9ff][i]);
-      this.c.quintal.grupo.add(b);
+      this.c.quintal.grupo.add(b); this.soltos.push(b);
       const [f, asas] = [Math.random() * 6, b.userData.asas as THREE.Object3D[]];
       const de = o.position.clone().setY(0.6);
       const lado = -Math.sign(de.x || 1);
@@ -489,7 +494,7 @@ export class Mexe {
     const r = capi.raiz;
     const [y0, g] = [r.position.y, new THREE.Group()];
     const estrelas = Array.from({ length: 5 }, () => { const e = estrela(); g.add(e); return e; });
-    r.add(g);
+    r.add(g); this.soltos.push(g);
     const roda = (t: number, q: number) => {
       const p = capi.topo.getWorldPosition(V());
       r.worldToLocal(p);
