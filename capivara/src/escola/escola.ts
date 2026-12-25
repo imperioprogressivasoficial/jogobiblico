@@ -79,6 +79,7 @@ export function escola(m: Sala) {
     const acaba = (): void => {
       const s = saber(e, tipo), subiu = s.n > comecou;
       m.fechaJanela();
+      som.esquece();
       capi.agir('comemora');
       m.coracoes(8);
       const estrelas = dePrimeira >= certos ? 3 : dePrimeira >= certos * 0.6 ? 2 : 1;

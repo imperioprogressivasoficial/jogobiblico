@@ -569,6 +569,8 @@ export class Som {
     f.s.stop(this.ctx.currentTime + 0.08);
   }
   private desiste(): void { const e = this.espera; this.espera = null; e?.fim(0); }
+  /** Esvazia a fila, sem cortar quem está falando: o que ia ser dito já não vale (a pergunta de uma aula que acabou). */
+  esquece(): void { this.desiste(); }
   /** Silêncio: para a fala e esvazia a fila. */
   cala(): void {
     this.vez++;
