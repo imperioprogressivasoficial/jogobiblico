@@ -45,3 +45,11 @@ img.falta { filter: grayscale(1) brightness(.8) opacity(.38); }
 @media (max-height: 610px) { .capa { height: 80px; } }
 @media (max-width: 370px) { .brincar .fim .passos .acao { font-size: 19px !important; gap: 5px; } .brincar .fim .passos img { width: 28px; height: 28px; margin-left: 0; } .brincar .cartao > h2 { font-size: 21px; padding-inline: 46px; } .jogos strong { font-size: 18px; } .fases { gap: 4px; } .fases img { width: 13px; height: 13px; } .brincar { padding: 10px !important; } #meta b { font-size: 16px; } }
 @media (min-width: 700px) { .brincar .cartao { width: min(100%, 560px); } }
+/* Presentes do Noel: quatro botões grandes embaixo */
+#encaixa { position: fixed; inset: auto 0 calc(env(safe-area-inset-bottom) + 14px); display: flex; justify-content: center; gap: clamp(8px, 3vw, 18px); z-index: 2; transition: translate .35s cubic-bezier(.5,-.4,.6,1); }
+#encaixa.fora { translate: 0 180px; }
+#encaixa button { width: clamp(68px, 20vw, 92px); height: clamp(68px, 20vw, 86px); display: grid; place-content: center; border: var(--traco); border-radius: 24px; background: #fff3d0; box-shadow: 0 5px 0 var(--tinta); touch-action: none; }
+#encaixa [data-b=gira] { background: #8ed85f; } #encaixa [data-b=cai] { background: #ffc23d; }
+#encaixa button:active { translate: 0 4px; box-shadow: 0 1px 0 var(--tinta); }
+#encaixa svg { width: 46px; height: 46px; fill: none; stroke: var(--tinta); stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; }
+.com-encaixa #fala { top: calc(env(safe-area-inset-top) + 121px) !important; } .com-encaixa #fala::after { left: 34%; }

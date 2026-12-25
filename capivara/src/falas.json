@@ -487,7 +487,18 @@
   },
   "noel": {
     "ho": "Ho, ho, ho! Feliz Natal!",
-    "presente": "Ho, ho, ho! Um presente para você!"
+    "presente": "Oba! Um presente para você!",
+    "n_ajuda": "Me ajuda a guardar os presentes?",
+    "n_linha": "Muito bem! Que capricho!",
+    "n_uau": "Uau! Você é demais!",
+    "n_calma": "Tudo bem! Eu guardo esses!",
+    "n_cheio": "Oba! O saco está cheinho!",
+    "n_chamine": "Olha a chaminé! Solta o presente!",
+    "n_boa": "Na mosca! Que pontaria!",
+    "n_quase": "Quase! Tenta de novo!",
+    "n_fim": "Todos os presentes entregues! Muito obrigado!",
+    "n_tchau": "Tchau, tchau! Até o ano que vem! Fique com Deus!",
+    "n_jesus": "Sabia? O Natal é o aniversário de Jesus!"
   },
   "ovelha2": {
     "oi": "Oi! Eu sou a Canela!",

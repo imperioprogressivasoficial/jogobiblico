@@ -49,6 +49,8 @@ export function escolhe(e: Partial<Escolha>): void {
   try { localStorage.setItem(CHAVE, JSON.stringify(escolha)); } catch { /* navegação privada */ }
 }
 export const festaAtual = (): Festa | '' => (escolha.festa === 'auto' ? festaDoDia() : escolha.festa);
+/** O Papai Noel ainda brinca até o Dia de Reis (6 de janeiro), mesmo com o tema de Ano Novo. */
+export const epocaDeNatal = (d = new Date()): boolean => festaAtual() === 'natal' || (escolha.festa === 'auto' && (d.getMonth() === 11 || (d.getMonth() === 0 && d.getDate() <= 6)));
 export const tema = (id: string) => FESTAS.find((f) => f.id === id);
 /** Entram na lojinha só para quem ganhou. */
 export const ROUPAS_FESTA = ([['natal', 'Tiara da estrela'], ['anonovo', 'Chapéu de festa'], ['pascoa', 'Coroa de flores'], ['maes', 'Tiara de corações'], ['saojoao', 'Chapéu caipira'], ['pais', 'Boina do papai'], ['criancas', 'Boné de hélice']] as const).map(([id, nome]) => ({ id: `festa_${id}`, parte: 'cabeca' as const, nome, preco: 0, nivel: 1, festa: true }));
