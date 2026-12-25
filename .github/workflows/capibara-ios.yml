@@ -29,9 +29,18 @@ defaults:
     working-directory: capivara
 
 jobs:
+  # um trabalho por aparelho: se um simulador travar, os outros terminam mesmo assim
   simulador:
+    name: ${{ matrix.nome }}
     runs-on: xcode-27
-    timeout-minutes: 90
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { nome: iPhone grande, aparelho: iPhone 18 Pro Max, pasta: iphone }
+          - { nome: iPad 13, aparelho: iPad Pro 13-inch (M5), pasta: ipad }
+          - { nome: iPhone Duo, aparelho: iPhone Duo, pasta: duo }
     steps:
       - &baixa
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -63,20 +72,17 @@ jobs:
           plutil -p "$app/Info.plist"
           test -f "$app/PrivacyInfo.xcprivacy" && test -f "$app/ponte.js" && test -f "$app/jogo/index.html"
           du -sh "$app"
-      # cada aparelho roda mesmo que o anterior tenha falhado, para as fotos mostrarem tudo de uma vez
-      - name: iPhone grande
-        run: ios/testes/simulador.sh ios/build/Build/Products/Debug-iphonesimulator/Capibara.app 'iPhone 18 Pro Max' ios/fotos/iphone
-      - name: iPad 13
-        if: ${{ !cancelled() }}
-        run: ios/testes/simulador.sh ios/build/Build/Products/Debug-iphonesimulator/Capibara.app 'iPad Pro 13-inch (M5)' ios/fotos/ipad
-      - name: iPhone Duo
-        if: ${{ !cancelled() }}
-        run: ios/testes/simulador.sh ios/build/Build/Products/Debug-iphonesimulator/Capibara.app 'iPhone Duo' ios/fotos/duo
+      - name: Joga no simulador
+        timeout-minutes: 45
+        env:
+          APARELHO: ${{ matrix.aparelho }}
+          PASTA: ${{ matrix.pasta }}
+        run: ios/testes/simulador.sh ios/build/Build/Products/Debug-iphonesimulator/Capibara.app "$APARELHO" "ios/fotos/$PASTA"
       - name: Guarda as fotos
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: fotos-do-simulador
+          name: fotos-${{ matrix.pasta }}
           path: capivara/ios/fotos
           retention-days: 14
 
