@@ -4,7 +4,7 @@ import '@fontsource/lilita-one/latin-400.css';
 import './estilo.css';
 import './bichos.css';
 import * as THREE from 'three';
-import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import { CaixaRedonda as RoundedBoxGeometry } from './leve/caixa';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { Capivara, type Ato } from './capivara';
 // os cenários vêm antes das roupas: as cores da casinha precisam estar prontas quando a vila monta
@@ -46,6 +46,8 @@ import { brinquedos } from './brinquedos/brinquedos';
 import { DEGRAUS, FIGURAS, contaUso, saber } from './esperto';
 import { porta } from './pais';
 import { lembra, palpite, PERFIS, type Forca } from './forca';
+import { adianta, fotosProntas } from './leve/fotos';
+import { economia } from './festas/obra';
 import { contaTempo, opcoes, treme, zeraTempo } from './opcoes';
 import './sentir.css';
 import { ACABA, DENTADAS, Mordida, polpa } from './mordida';
@@ -65,7 +67,8 @@ import { Praia } from './praia/praia';
 import { passeio } from './passeio';
 import { Som } from './som';
 import { Brinquedoteca } from './shopping/brinca';
-import { retratosShopping } from './shopping/pecas';
+import { retratosShopping, retratosSorvete } from './shopping/pecas';
+import { retratosBrinquedos } from './shopping/brinquedos';
 import { Shopping } from './shopping/shopping';
 import { sonoriza } from './toques';
 import { DOCES, Educa, type Dica } from './educa';
@@ -94,6 +97,7 @@ if (!gl) {
 }
 const rend = new THREE.WebGLRenderer({ canvas: tela, context: gl });
 let forca: Forca = opcoes.leve ? 0 : palpite(gl);
+economia.leve = !forca;
 let nitidez = Math.min(devicePixelRatio, PERFIS[forca].nitidez);
 rend.setPixelRatio(nitidez);
 rend.shadowMap.enabled = true;
@@ -249,8 +253,9 @@ $('#ui').innerHTML = `
   <div id="clarao"></div>
   <div id="janela"></div>`;
 
-const fotos: Record<string, string> = {};
-function fotografa(lista?: [string, THREE.Object3D, number][]): void {
+// as figuras dos itens já vêm prontas (testes/fotos.cjs tira de novo); só um item novo, sem figura, é fotografado na hora
+const fotos: Record<string, string> = fotosProntas();
+function fotografa(lista?: [string, THREE.Object3D, number][], so?: string[]): void {
   const r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
   r.setSize(224, 224, false);
   r.toneMapping = THREE.NeutralToneMapping;
@@ -264,6 +269,7 @@ function fotografa(lista?: [string, THREE.Object3D, number][]): void {
   s.add(luz);
   const c = new THREE.PerspectiveCamera(26, 1, 0.1, 30);
   const tira = (id: string, o: THREE.Object3D, rx = 0.3, ry = -0.5, caixa?: THREE.Box3) => {
+    if (so && !so.includes(id)) return;
     const g = new THREE.Group();
     const cx = caixa ?? new THREE.Box3().setFromObject(o);
     const meio = cx.getCenter(v3());
@@ -425,6 +431,7 @@ const daRua = (l: Lugar): number => Math.ceil(PERFIS[forca].ela * (l === 'vila' 
 /** Troca a qualidade do desenho na hora. */
 function ajustaForca(f: Forca): void {
   forca = f;
+  economia.leve = !f;
   const p = PERFIS[f];
   nitidez = Math.min(devicePixelRatio, p.nitidez);
   rend.setPixelRatio(nitidez);
@@ -1892,7 +1899,8 @@ async function inicia(): Promise<void> {
   });
   for (const l of LUGARES) cena.add(cenarios[l].grupo);
   usaCorpo(capi.base.geo);
-  fotografa();
+  const semFigura = [...COMIDAS.map((f) => f.id), ...JOGOS.map((j) => (j.objeto ? `j_${j.id}` : '')), ...VEICULOS.map((f) => `v_${f.id}`), ...CASAS.map((f) => `casa_${f.id}`), ...ROUPAS_FESTA.map((f) => `r_${f.id}`)].filter((id) => id && !fotos[id]);
+  if (semFigura.length) fotografa(undefined, semFigura);
   festas = new Festas({
     cena, tela, cenarios, capi, e, som, sol, ceu, fotos, fala: (id, quem) => fala(id, quem), camera: () => cam, brilhos, veste, bandeja, salva: () => gravar(e), fecha: fechaJanela, leve: () => forca === 0,
     faisca: (p) => solta('brilho', p.clone(), 0.04 + Math.random() * 0.04, v3(sorte(1.6), 0.8 + Math.random(), 0.5), 1, 1.4), ocupado: () => !!jogo || inicio || dormindo || dupla.ativa,
@@ -1988,6 +1996,7 @@ async function inicia(): Promise<void> {
   await prepara((q) => andou(0.7 + q * 0.3), filme, visto).catch((err) => console.warn('preparo', err));
   pronto = true;
   document.body.classList.add('pronto');
+  setTimeout(adianta, 4000); // depois que a abertura já está rodando
   document.querySelector<HTMLMetaElement>('meta[name=theme-color]')!.content = '#f7c98b';
   setTimeout(() => barra?.remove(), 450);
   if (visto) filme.pula(); else void comecaFilme();
@@ -2021,4 +2030,4 @@ function retrato(id: string, tom = 0xffefcf, lado = 420, alto = 1.3, longe = 6.6
   return url;
 }
 if (import.meta.env.DEV || new URLSearchParams(location.search).has('teste')) Object.assign(window, { __capi: { ajuda: () => ajuda, pet: () => pet, fotos, cortina, aula: (n: number) => aula.comeca(n), preso: () => [!!segurando, entrando, mordidas.length, bebendo.length, mexe.ocupado, dormindo, inicio, e.aprendeu], get mexe() { return mexe; }, festas: () => festas, casinha: () => casinha, get cenarios() { return cenarios; }, festaDoDia, get emocoes() { return emocoes; }, get camarim() { return camarim; }, raioEm: (x: number, y: number) => { mira({ clientX: x, clientY: y } as PointerEvent); return raio.ray; }, giro, comeJa: (id: string) => { comida = COMIDAS.find((c) => c.id === id)!; segurando = modelo(`c_${id}`, 0.42); segurando.rotation.set(0.25, -0.4, 0); cena.add(segurando); come(); }, som, e, capi, cam, passo, vai, amigos, agir: (a: Ato) => capi.agir(a), fala, veste, lojinha, atelie, armario: () => armario, ROUPAS, achaRoupa, daParte, tiraRoupa, chamaAmigos, premio, rua: () => rua, desenha: (v: boolean) => { semDesenho = !v; }, retrato, jogo: () => jogo?.partida, brinca: () => brinca, solta, filme: () => filme, rend, cena } });
-if ('__capi' in window) Object.assign(window.__capi as object, { historia: () => historia, surpresas: () => surpresas, educa, pausa, veste, dupla, pergunta, saber, DEGRAUS, parque: () => parque, academia: () => academia, praia: () => praia, compras: () => compras, caixote: () => caixote, povo: () => povo });
+if ('__capi' in window) Object.assign(window.__capi as object, { historia: () => historia, surpresas: () => surpresas, educa, pausa, veste, dupla, pergunta, saber, DEGRAUS, parque: () => parque, academia: () => academia, praia: () => praia, compras: () => compras, caixote: () => caixote, povo: () => povo, retrata: fotografa, vivas: () => { for (const k in fotos) if (fotos[k].startsWith('./fotos/')) delete fotos[k]; fotografa(); fotografa([...retratosSorvete(), ...retratosBrinquedos()]); return fotos; } });

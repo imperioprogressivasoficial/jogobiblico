@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { Reflector } from 'three/examples/jsm/objects/Reflector.js';
-import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import { CaixaRedonda as RoundedBoxGeometry } from './leve/caixa';
 import { desenho, listras, sala, tacos, type Cenario } from './cenarios';
 import { massa, metal, pano, type Pano } from './estampas';
 import { bola, chapa, cilindro, F, junta, mistura, poe, sup, torno, tubo, v3, type P3 } from './modela';

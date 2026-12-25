@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import { CaixaRedonda as RoundedBoxGeometry } from './leve/caixa';
 import type { Capivara } from './capivara';
 import { modelo, sombreia, type Lugar } from './cenarios';
 import { Laguinho } from './laguinho';

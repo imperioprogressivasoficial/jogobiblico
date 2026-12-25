@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { baixa } from './baixa';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import { CaixaRedonda as RoundedBoxGeometry } from './leve/caixa';
 
 import { casaPadrao, PAREDES } from './dados';
 import { novaParede } from './casinha/cores';

@@ -26,11 +26,14 @@ function ponto(a: number, x: number, giro = 0, alto = 0, tam = 1): THREE.Matrix4
   return m.setPosition(n.multiplyScalar(RAIO + alto));
 }
 
-/** Junta muitas formas pequenas numa malha só, cada uma com a sua cor (leve para o celular). */
+/** O mundinho é cortado em gomos, como uma laranja: só são desenhados os que a câmera pode ver. */
+const GOMOS = 14;
+/** Junta muitas formas pequenas em poucas malhas (uma por gomo), cada uma com a sua cor (leve para o celular). */
 class Monte {
-  private partes: THREE.BufferGeometry[] = [];
+  private partes: THREE.BufferGeometry[][] = Array.from({ length: GOMOS }, () => []);
   poe(g: THREE.BufferGeometry, cor: number, m: THREE.Matrix4, claro = 0): void {
-    const n = g.index ? g.toNonIndexed() : g.clone();
+    const n = g.clone();
+    if (!n.index) n.setIndex(Array.from({ length: n.attributes.position.count }, (_, i) => i));
     for (const k of Object.keys(n.attributes)) if (k !== 'position' && k !== 'normal') n.deleteAttribute(k);
     const c = new THREE.Color(cor);
     const nor = n.attributes.normal;
@@ -38,13 +41,18 @@ class Monte {
     // mais escuro embaixo e mais claro em cima, como sombra macia
     for (let i = 0; i < nor.count; i++) { const k = 1 + claro * nor.getY(i); cores.set([c.r * k, c.g * k, c.b * k], i * 3); }
     n.setAttribute('color', new THREE.BufferAttribute(cores, 3));
-    this.partes.push(n.applyMatrix4(m));
+    const volta = Math.atan2(m.elements[14], m.elements[13]) / (Math.PI * 2);
+    this.partes[Math.floor((volta + 1) * GOMOS) % GOMOS].push(n.applyMatrix4(m));
   }
-  malha(): THREE.Mesh {
-    const m = new THREE.Mesh(mergeGeometries(this.partes), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 }));
-    m.castShadow = m.receiveShadow = true;
-    this.partes.forEach((p) => p.dispose());
-    return m;
+  malhas(sombra: boolean): THREE.Mesh[] {
+    const tinta = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 });
+    return this.partes.flatMap((l, i) => {
+      if (!l.length) return [];
+      const m = new THREE.Mesh(mergeGeometries(l), tinta);
+      m.castShadow = sombra; m.receiveShadow = true; m.userData.gomo = ((i + 0.5) / GOMOS) * Math.PI * 2;
+      l.forEach((p) => p.dispose());
+      return [m];
+    });
   }
 }
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
@@ -113,7 +121,7 @@ export function mundinho(): Mundinho {
   bolaTerra.receiveShadow = true;
   giro.add(bolaTerra, faixa(-1.25, 3.05, 1.72, 0.018, 0xf3dfb6), faixa(-1.25, 3.05, 1.42, 0.03, 0x767b88), faixa(-1.2, 3.0, 0.07, 0.04, 0xfff3c8, true));
 
-  const predio = (o: THREE.Object3D, a: number, x: number, g: number, tam = 1) => { o.applyMatrix4(ponto(a, x, g, -0.05, tam)); giro.add(o); };
+  const predio = (o: THREE.Object3D, a: number, x: number, g: number, tam = 1) => { o.applyMatrix4(ponto(a, x, g, -0.05, tam)); o.userData.gomo = a; giro.add(o); };
   predio(casa(casaPadrao()), 0, -2.25, 0.16);
   predio(mercadoFora(), -0.02, 2.35, -0.16);
   predio(igrejaFora(), -0.42, -2.35, 0.14);
@@ -145,7 +153,7 @@ export function mundinho(): Mundinho {
     const p = ponto(a, x, s() * 6, 0, 0.7 + s() * 0.6);
     for (const [bx, by, r] of [[0, 0.16, 0.26], [0.24, 0.1, 0.19], [-0.23, 0.1, 0.2]]) m.poe(bolinha, verdes[i % 4], p.clone().multiply(em(bx, by, 0, r)), 0.25);
   }
-  giro.add(m.malha());
+  giro.add(...m.malhas(true));
   const f = new Monte();
   const tons = [0xff7fa6, 0xffffff, 0xffb03a, 0xb48cf2, 0xff6b5e];
   for (let i = 0; i < 420; i++) {
@@ -160,9 +168,10 @@ export function mundinho(): Mundinho {
     const p = ponto(a, x, s() * 6, 0, 0.8 + s() * 0.7);
     for (const g of [-0.35, 0, 0.35]) f.poe(capim, 0x5aa63c, p.clone().multiply(new THREE.Matrix4().makeRotationZ(g)).multiply(em(0, 0.06, 0)), 0);
   }
-  const flores = f.malha();
-  flores.castShadow = false;
-  giro.add(flores);
+  giro.add(...f.malhas(false));
+  // os gomos que estão do outro lado do mundinho nem são mandados para a placa de vídeo
+  const gomos = giro.children.filter((o) => o.userData.gomo !== undefined), anda = giro.updateMatrixWorld;
+  giro.updateMatrixWorld = function (force) { for (const o of gomos) o.visible = Math.cos(o.userData.gomo + giro.rotation.x) > -0.25; anda.call(this, force); };
 
   const nuvens = new THREE.Group();
   const nm = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, emissive: 0xffffff, emissiveIntensity: 0.22 });
