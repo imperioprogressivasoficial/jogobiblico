@@ -12,7 +12,7 @@
 .jogando #mao, .jogando #foco, .jogando #aula { display: none; }
 #jmao { position: fixed; font-size: 78px; margin: -8px 0 0 -28px; pointer-events: none; opacity: 0; z-index: 4; filter: drop-shadow(0 4px 4px #0004); }
 #jmao.arrasta { animation: arrasta 2.1s ease-in-out infinite; } #jmao.toca { animation: toca 1s ease-in-out infinite; }
-.jogando #fala { top: calc(env(safe-area-inset-top) + 142px); }
+.jogando #fala { top: calc(env(safe-area-inset-top) + 132px); }
 
 /* escolher o joguinho, a dificuldade e a fase */
 .brincar .cartao { width: min(100%, 440px); padding: 0 12px 18px; } .brincar .cartao > h2 { margin-inline: -12px !important; }

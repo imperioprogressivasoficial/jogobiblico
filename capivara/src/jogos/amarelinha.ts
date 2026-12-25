@@ -212,8 +212,8 @@ export class Quadro implements Partida {
     const de = v3(0, 0.88, 1).normalize();
     const baixo = -(this.lugar(-1).z + 0.3) * de.y;
     const cima = 1.35 * this.lado * de.z - this.lugar(this.linhas.length).z * de.y;
-    const a = (cima - baixo) * 1.13 + 0.55;
-    return { alvo: v3(0, 0, -((cima + baixo) / 2 - a * 0.03) / de.y), l: this.lado * 2 + 1.25, a, de };
+    const a = (cima - baixo) * 1.17 + 0.62;
+    return { alvo: v3(0, 0, -((cima + baixo) / 2 - a * 0.018) / de.y), l: this.lado * 2 + 1.25, a, de };
   }
   /** Onde ela pisa em cada linha. Se a pedrinha está numa casa dupla, vai na outra. */
   private lugar(l: number): Casa & { dupla: boolean } {
