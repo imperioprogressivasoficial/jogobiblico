@@ -61,3 +61,25 @@ img.falta { filter: grayscale(1) brightness(.8) opacity(.38); }
 #freio.apertado svg { scale: .9; } #freio.chama svg { animation: freio .55s ease-in-out infinite alternate; }
 @keyframes freio { to { scale: 1.14; } }
 @media (prefers-reduced-motion: reduce) { #freio.chama svg { animation: none; } }
+
+/* Corrida dos Amigos: a colocação, o caminho com as carinhas, os números da largada e o botão do turbo */
+.com-kart #meta { visibility: hidden; }
+#kart { position: absolute; inset: calc(env(safe-area-inset-top) + 10px) 16px auto; pointer-events: none; transition: translate .4s cubic-bezier(.5,-.3,.6,1), opacity .3s; } #kart.fora { translate: 0 -160px; opacity: 0; }
+#kart .posto { display: inline-block; height: 60px; font: 400 34px/60px 'Lilita One'; color: #fff; -webkit-text-stroke: 7px var(--tinta); paint-order: stroke fill; transform-origin: 30% 60%; } #kart .posto i { font-style: normal; font-size: 62px; margin-right: 1px; }
+#kart .posto[data-n="1"] { color: #ffd23f; } #kart .posto[data-n="2"] { color: #e6ecf5; } #kart .posto[data-n="3"] { color: #ffb27a; }
+#kart .posto.pula { animation: pulo .34s cubic-bezier(.3,1.6,.5,1); }
+#kart .trilha { position: relative; height: 16px; margin: 12px 20px 0 18px; border: var(--traco); border-radius: 10px; background: #7b818c; }
+#kart .trilha u { position: absolute; right: -4px; top: -20px; width: 26px; height: 22px; border: 3px solid var(--tinta); border-radius: 4px; background: repeating-conic-gradient(#34374a 0 25%, #fffaf0 0 50%) 0 0/10px 10px; }
+#kart .trilha img { position: absolute; top: 50%; width: 32px; height: 32px; margin: -16px 0 0 -16px; border-radius: 50%; border: 3px solid var(--c); background: #fff3d0; object-fit: cover; transition: left .16s linear; } #kart .trilha img[data-q=capi] { width: 42px; height: 42px; margin: -21px 0 0 -21px; box-shadow: 0 0 0 3px var(--tinta); }
+.com-kart #fala { top: calc(env(safe-area-inset-top) + 142px) !important; }
+#kconta { position: fixed; inset: 30% 0 auto; text-align: center; font: 400 170px/1 'Lilita One'; color: #fff; -webkit-text-stroke: 20px var(--tinta); paint-order: stroke fill; pointer-events: none; opacity: 0; z-index: 3; }
+#kconta.on { animation: kconta .85s cubic-bezier(.3,1.4,.5,1) forwards; } #kconta.ja { color: #a6ee6a; font-size: 130px; }
+@keyframes kconta { from { transform: scale(.3); opacity: 0 } 22% { transform: scale(1.08); opacity: 1 } 34%, 70% { transform: scale(1); opacity: 1 } to { transform: scale(1.25); opacity: 0 } }
+#kveu { position: fixed; inset: 0; background: #fff6e2; opacity: 0; pointer-events: none; transition: opacity .32s; z-index: 1; } #kveu.on { opacity: 1; }
+#turbo { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 18px); width: clamp(88px, 26vw, 116px); aspect-ratio: 1; translate: -50% 0; padding: 0; border: var(--traco); border-radius: 50%; background: #ffc23d; box-shadow: 0 6px 0 var(--tinta), inset 0 -8px #0001, inset 0 5px #fff6; z-index: 2; touch-action: none; transition: translate .35s cubic-bezier(.4,1.5,.6,1), background .2s, opacity .2s; }
+#turbo.fora { translate: -50% 200px; } #turbo svg { width: 68%; height: 68%; margin: 11% auto 0; display: block; } #turbo path { fill: #fff6e6; stroke: var(--tinta); stroke-width: 7; stroke-linejoin: round; paint-order: stroke; }
+#turbo span { position: absolute; left: 0; right: 0; bottom: 8%; display: flex; justify-content: center; gap: 5px; } #turbo i { width: 13px; height: 13px; border-radius: 50%; border: 2.5px solid var(--tinta); background: #0003; } #turbo i.cheio { background: #fff; }
+#turbo.vazio { background: #cbbfa9; opacity: .8; } #turbo:not(.vazio):active { translate: -50% 5px; box-shadow: 0 1px 0 var(--tinta); }
+#turbo.chama svg { animation: freio .5s ease-in-out infinite alternate; }
+@media (max-height: 700px) { #kart .posto { height: 50px; line-height: 50px; } #kart .posto i { font-size: 52px; } #kart .trilha { margin-top: 10px; } .com-kart #fala { top: calc(env(safe-area-inset-top) + 124px) !important; } #turbo { width: 86px; } }
+@media (prefers-reduced-motion: reduce) { #turbo.chama svg { animation: none; } }
