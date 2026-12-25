@@ -1,0 +1,17 @@
+/* A pergunta da capibara: o mesmo cartão do conselho, com dois botões grandes lado a lado */
+.pergunta .papo { position: relative; padding-top: 20px; }
+.pergunta .papo h2 { font-size: 24px; padding-right: 34px; }
+.pergunta .papo .fechar { position: absolute; top: -18px; right: -6px; width: 44px; height: 44px; }
+.pergunta .papo .acao { grid-column: auto; }
+.pergunta .papo { grid-template-columns: 1fr 1fr; gap: 4px 12px; }
+.pergunta .papo img { grid-column: 1 / -1; justify-self: start; grid-row: 1; }
+.pergunta .papo h2 { grid-column: 1 / -1; grid-row: 1; margin-left: 90px; min-height: 76px; display: grid; align-items: center; }
+.pergunta .papo .acao { min-height: 62px; }
+@media (max-height: 600px) { .pergunta .papo h2 { margin-left: 70px; min-height: 58px; font-size: 20px; } }
+/* a aba Conversar */
+.perguntas { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; }
+.perguntas button { display: grid; justify-items: center; align-content: start; gap: 5px; min-height: 112px; padding: 9px 5px 8px; border: var(--traco); border-radius: 18px; background: #fff; }
+.perguntas button:active { transform: scale(.95); }
+.perguntas img { width: 52px; height: 52px; object-fit: contain; }
+.perguntas strong { font: 400 15px/1.08 'Lilita One'; color: var(--tinta); text-wrap: balance; }
+@media (max-height: 700px) { .perguntas button { min-height: 96px; } .perguntas img { width: 42px; height: 42px; } .perguntas strong { font-size: 14px; } }

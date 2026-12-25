@@ -25,6 +25,8 @@ export interface Mesa {
   olhaDe(p: THREE.Vector3, a: THREE.Vector3, seg?: number): void; cortina(troca: () => unknown): void; enquadra(): void; salva(): void; fechaJanela(): void;
   /** Liga o joguinho no laço do jogo (ou desliga). */
   usa(j: Rodando | null): void;
+  /** Acabou uma partida, com 1 a 3 estrelas. */
+  jogou?(id: string, estrelas: number): void;
   /** Mostra ou esconde o quintal de verdade. */
   quintal(sim: boolean): void;
 }
@@ -243,6 +245,7 @@ export function joguinhos(m: Mesa, lista: Jogo[]) {
     const outra: Nivel | null = f.s >= 3 && n < 2 ? ((n + 1) as Nivel) : f.s <= -2 && n > 0 ? ((n - 1) as Nivel) : null;
     if (x.id === 'laranjas') e.recorde = Math.max(e.recorde, pontos);
     viu(e, 'jogou'); // conta para a missão do dia
+    m.jogou?.(x.id, quantas);
     gasta(1);
     // 2, mais as estrelas, mais a dificuldade (1 a 3); cada estrela nova desta fase vale mais uma, só na primeira vez
     const moedas = maisUmaPartida(e) > CHEIAS ? 1 : 3 + quantas + n + Math.max(0, quantas - antes);
@@ -303,6 +306,10 @@ export function joguinhos(m: Mesa, lista: Jogo[]) {
 
   return {
     abre, sai,
+    /** Este joguinho existe hoje e já está aberto? */
+    tem: (id: string): boolean => { const x = lista.find((q) => q.id === id); return !!x && aberto(x) && (!x.natal || epocaDeNatal()); },
+    /** Vai para a tela de fases de um joguinho. */
+    mostra: (id: string): void => { const x = lista.find((q) => q.id === id); if (x) fases(x); },
     /** Só para testes e fotos: entra direto numa fase. */
     direto: (id: string, n: Nivel = 0, fase = 0) => { desmonta(); monta(lista.find((x) => x.id === id)!, n, fase); return palco; },
     palco: () => palco, partida: () => partida, desmonta,

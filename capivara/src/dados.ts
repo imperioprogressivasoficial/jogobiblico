@@ -1,6 +1,8 @@
 import { arruma, entre, palavras, lerEscolhas } from './guarda';
 import { nomeLimpo } from './texto';
 import { lerEsperto, type Materia, type Saber } from './esperto';
+import { lerHabitos, rotinaNova, type Rotina } from './aprende';
+import { mudou } from './cofre';
 import type { FichaJogo } from './jogos/nucleo';
 import { lerCanil, type Canil } from './canil';
 import type { Roupa } from './catalogo';
@@ -63,6 +65,8 @@ export interface Estado {
   sexo: 'menina' | 'menino';
   cor: string;
   aprendeu: boolean;
+  /** A rotina que ela aprendeu da criança (aprende.ts). */
+  habitos: Rotina;
   moedas: number;
   xp: number;
   fome: number;
@@ -204,7 +208,12 @@ export function apagarPerfil(id: string): void {
     localStorage.setItem(LISTA, JSON.stringify(perfis().filter((p) => p.id !== id)));
   } catch { /* navegação privada */ }
   if (atual === id) atual = '';
+  mudou(true);
 }
+/** Muda alguma coisa no jogo de uma criança que não está jogando agora. */
+export function mexeNoSalvo(id: string, f: (e: Estado) => void): void { const a = atual; atual = id; const e = ler(); f(e); gravar(e); atual = a; }
+/** Para de gravar: o que está no aparelho acabou de ser trocado. */
+export function larga(): void { atual = ''; }
 /** Lê só para mostrar no cartão do perfil. */
 export function espiar(id: string): Estado { const a = atual; atual = id; const e = ler(); atual = a; return e; }
 /** Quanto cada medida cai por hora (com o jogo aberto ou fechado). */
@@ -224,7 +233,7 @@ export const fase = (xp: number) => (nivel(xp) >= FASES[2].nivel ? 2 : nivel(xp)
 export const MEDIDAS: Medida[] = ['fome', 'sede', 'banho', 'alegria', 'sono'];
 
 const feNova = (): Estado['fe'] => ({ ouviu: [], frutos: [], novos: [], dias: {}, sentidos: 0, cestas: 0, gratos: 0 });
-const novo = (): Estado => ({ fe: feNova(), surpresas: [], nome: '', sexo: 'menina', cor: '', aprendeu: false, moedas: 40, xp: 0, regua: 2, estrelas: 0, fome: 45, sede: 55, banho: 40, alegria: 60, sono: 70, peso: 0, tem: [], repete: { id: '', n: 0 }, sentiu: {}, escolhas: {}, maquiagem: { folha: '', batom: '' }, usa: { cabeca: '', rosto: '', pescoco: '', corpo: '', maos: '', pes: '', costas: '' }, criadas: [], jogos: {}, orou: '', casa: casaPadrao(), brinquedos: [], garagem: [], veiculo: '', oficina: oficinaNova(), despensa: {}, ajudou: [], mascote: lerCanil(null), hoje: { dia: '', feitos: [] }, recorde: 0, idade: -1, foto: '', escola: {}, uso: {}, quando: Date.now() });
+const novo = (): Estado => ({ fe: feNova(), surpresas: [], nome: '', sexo: 'menina', cor: '', aprendeu: false, habitos: rotinaNova(), moedas: 40, xp: 0, regua: 2, estrelas: 0, fome: 45, sede: 55, banho: 40, alegria: 60, sono: 70, peso: 0, tem: [], repete: { id: '', n: 0 }, sentiu: {}, escolhas: {}, maquiagem: { folha: '', batom: '' }, usa: { cabeca: '', rosto: '', pescoco: '', corpo: '', maos: '', pes: '', costas: '' }, criadas: [], jogos: {}, orou: '', casa: casaPadrao(), brinquedos: [], garagem: [], veiculo: '', oficina: oficinaNova(), despensa: {}, ajudou: [], mascote: lerCanil(null), hoje: { dia: '', feitos: [] }, recorde: 0, idade: -1, foto: '', escola: {}, uso: {}, quando: Date.now() });
 
 const COPIA = 'capivara.copia';
 /** O que está guardado; se o arquivo estragou, a cópia de quando ela entrou da última vez. */
@@ -279,6 +288,7 @@ export function ler(): Estado {
     e.fe = { ouviu: textos(f.ouviu), frutos: textos(f.frutos), novos: textos(f.novos), dias: soTextos(f.dias), sentidos: conta(f.sentidos), cestas: conta(f.cestas), gratos: conta(f.gratos) };
     e.surpresas = textos(e.surpresas);
     e.escolhas = lerEscolhas(e.escolhas);
+    e.habitos = lerHabitos(e.habitos);
     passou(e);
     return e;
   } catch {
@@ -301,6 +311,7 @@ export function gravar(e: Estado): void {
   e.quando = Date.now();
   try {
     localStorage.setItem(chave(), JSON.stringify(e));
+    mudou();
   } catch {
     /* navegação privada: segue sem salvar */
   }
