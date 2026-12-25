@@ -1,0 +1,10 @@
+#bandeja.shopping { gap: 6px; padding: 6px 8px 14px; }
+#bandeja.shopping button { pointer-events: auto; }
+#bandeja.shopping .usa img { background: #ffe9a8; box-shadow: 0 0 0 3px #ffd23f, 0 4px 0 3px #0003; }
+/* as placas de seta do corredor, iguais às da rua */
+#corredor { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .2s; } #corredor.on { opacity: 1; }
+#corredor .rumo { position: absolute; bottom: calc(env(safe-area-inset-bottom) + 236px); min-width: 112px; height: 48px; padding: 0 9px 4px 23px; border: 0; background: none; font: 400 19px 'Lilita One'; color: #fff; white-space: nowrap; }
+#corredor .rumo.esq { left: 6px; } #corredor .rumo.dir { right: 6px; padding: 0 23px 4px 9px; }
+#corredor.on .rumo { pointer-events: auto; } #corredor [hidden] { display: none; } #corredor .rumo:active { translate: 0 3px; }
+@media (max-width: 380px) { #corredor .rumo { min-width: 100px; height: 44px; font-size: 17px; } }
+@media (max-height: 700px) { #corredor .rumo { bottom: calc(env(safe-area-inset-bottom) + 200px); } #bandeja.shopping { padding-block: 4px 10px; } #bandeja.shopping .brinq img { width: min(100%, 72px); } }
