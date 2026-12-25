@@ -1,3 +1,4 @@
+import { nomeLimpo, seguro } from './texto';
 import '@fontsource/baloo-2/latin-600.css';
 import '@fontsource/lilita-one/latin-400.css';
 import './estilo.css';
@@ -34,8 +35,9 @@ import { telaPainel } from './painel';
 import { Camarim, botaoMaquia } from './maquiagem';
 import { Aula } from './aula';
 import { copo, ehBebida, Goles } from './bebida';
-import { figurinhas, ligaFigurinhas, nomeLimpo, perguntaIdade, retratoDe, telaJogador } from './entrada';
+import { figurinhas, ligaFigurinhas, perguntaIdade, retratoDe, telaJogador } from './entrada';
 import { pergunta } from './escola/perguntas';
+import { brinquedos } from './brinquedos/brinquedos';
 import { DEGRAUS, FIGURAS, contaUso, saber } from './esperto';
 import { porta } from './pais';
 import { lembra, palpite, PERFIS, type Forca } from './forca';
@@ -612,8 +614,8 @@ function bandeja(): void {
     b.innerHTML = `<button class="item grande" data-ferramenta="esponja"><img src="${arte('m_limpa')}" alt="" draggable="false"><span>Esfregar</span></button><button class="item grande" data-ferramenta="ducha"><img src="${arte('ducha')}" alt="" draggable="false"><span>Enxaguar</span></button><button class="item grande" id="b-escovar"><img src="${arte('escova')}" alt="" draggable="false"><span>Escovar</span></button>`;
     $('#b-escovar').onclick = () => palcoEscova();
   } else if (lugar === 'quarto') {
-    b.innerHTML = `${dormindo ? '' : `<button class="item grande" id="b-orar"><img src="${arte('orar')}" alt=""><span>Orar</span></button>`}<button class="item grande" id="b-dormir"><img src="${arte('sono')}" alt=""><span>${dormindo ? 'Acordar' : 'Dormir'}</span></button>${dormindo ? '' : botaoMaquia(arte('m_batom'))}`;
-    if (!dormindo) { $('#b-orar').onclick = ora; $('#b-maquia').onclick = () => { if (!mexe.ocupado && !capi.ocupada) { giro.alvo = 0; mexe.ocupado = true; camarim.abre(); } }; }
+    b.innerHTML = `${dormindo ? '' : `<button class="item grande" id="b-orar"><img src="${arte('orar')}" alt=""><span>Orar</span></button>`}<button class="item grande" id="b-dormir"><img src="${arte('sono')}" alt=""><span>${dormindo ? 'Acordar' : 'Dormir'}</span></button>${dormindo ? '' : `<button class="item grande" id="b-brinquedos"><img src="./brinquedos/caixa.webp" alt=""><span>Brincar</span></button>${botaoMaquia(arte('m_batom'))}`}`;
+    if (!dormindo) { $('#b-brinquedos').onclick = () => { if (mexe.ocupado) return; som.toque(); caixa!.abre(); }; $('#b-orar').onclick = ora; $('#b-maquia').onclick = () => { if (!mexe.ocupado && !capi.ocupada) { giro.alvo = 0; mexe.ocupado = true; camarim.abre(); } }; }
     $('#b-dormir').onclick = () => (dormindo ? acorda() : dorme());
   } else {
     b.innerHTML = `<button class="item grande" id="b-jogar"><img class="capinha" src="./jogos/jogar.webp" alt=""><span>Jogar</span></button><button class="item grande" id="b-beber"><img src="${arte('agua')}" alt=""><span>Beber</span></button>`;
@@ -764,7 +766,6 @@ function abreLoja(parte?: Parte): void {
 /* ---------- começo: abertura, quem joga, escolher a capivara ---------- */
 let inicio = false;
 let jogador = '';
-const seguro = (s: string) => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 const foco = (sim: boolean) => document.body.classList.toggle('comecando', sim);
 function cartaoBaixo(html: string): HTMLElement {
   const j = $('#janela');
@@ -1292,6 +1293,7 @@ function banho(dt: number): void {
 /* ---------- joguinhos (src/jogos) ---------- */
 let jogo: Rodando | null = null;
 let brinca: ReturnType<typeof joguinhos> | null = null;
+let caixa: ReturnType<typeof brinquedos> | null = null;
 
 /* ---------- câmera e laço ---------- */
 /** Tamanho real do desenho na tela. innerWidth e innerHeight não servem: no iPhone eles encolhem com o teclado aberto e o desenho ficava esticado. */
@@ -1753,6 +1755,9 @@ async function inicia(): Promise<void> {
     fala: (id, quem) => fala(id, quem as Quem), alegra: (q) => ganha('alegria', q), salva: () => { gravar(e); pinta(); }, cortina: (f) => cortina(f, 0, 'jogo'), usa: (j) => { jogo = j; giro.alvo = 0; },
     quintal: (sim) => { cenarios[lugar].grupo.visible = sim; if (sim) { cena.background = new THREE.Color(cenarios[lugar].ceu); cena.fog = lugar === 'quintal' ? new THREE.Fog(cenarios[lugar].ceu, 17, 46) : null; festas?.chega(lugar); } else festas?.descansa(); },
   }, JOGOS);
+  caixa = brinquedos({
+    e, som, fotos, comidas: COMIDAS, arte, premio, aviso, fechaJanela, fala: (id) => fala(id as never), alegra: (q) => ganha('alegria', q), salva: () => { gravar(e); pinta(); },
+  });
   const guardados: THREE.Object3D[] = [];
   const mesa: Mesa = {
     e, som, capi, cena, cam, sol, amigos, turma, fotos, medida, solta, premio, coracoes, aviso, olhaDe, pinta, fechaJanela,
