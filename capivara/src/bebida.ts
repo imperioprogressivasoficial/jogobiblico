@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 
 export const ehBebida = (id: string): boolean => id === 'agua' || id === 'suco';
-const COR: Record<string, number> = { agua: 0x6fcdf2, suco: 0xffa52e };
+const COR: Record<string, number> = { agua: 0x6fcdf2, suco: 0xff8412 };
 const ALTO = 0.4;
 const vidro = new THREE.MeshStandardMaterial({ color: 0xe6f7ff, roughness: 0.08, transparent: true, opacity: 0.34, side: THREE.DoubleSide, depthWrite: false });
 const beira = new THREE.MeshStandardMaterial({ color: 0xf4fcff, roughness: 0.15, emissive: 0xbfe6f5, emissiveIntensity: 0.25 });
@@ -15,7 +15,7 @@ const cheio = new THREE.CylinderGeometry(0.143, 0.115, 0.31, 30).translate(0, 0.
 /** O copo cheio. O líquido fica em `userData.liquido` e desce quando ela bebe. */
 export function copo(id: string): THREE.Group {
   const g = new THREE.Group();
-  const l = new THREE.Mesh(cheio, new THREE.MeshStandardMaterial({ color: COR[id] ?? COR.agua, roughness: 0.12, emissive: COR[id] ?? COR.agua, emissiveIntensity: 0.18 }));
+  const l = new THREE.Mesh(cheio, new THREE.MeshStandardMaterial({ color: COR[id] ?? COR.agua, roughness: 0.12, emissive: COR[id] ?? COR.agua, emissiveIntensity: id === 'suco' ? 0.42 : 0.18 }));
   l.position.y = 0.032;
   g.add(l, new THREE.Mesh(fundo, beira), new THREE.Mesh(aro, beira));
   if (id === 'suco') {

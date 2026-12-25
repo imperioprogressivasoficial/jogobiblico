@@ -109,6 +109,7 @@ export class Capivara {
 
   constructor(readonly especie: Especie = 'capi') {
     this.tr = TRACOS[especie];
+    this.mov.quem = especie;
     const [x, y, z] = this.tr.orelha;
     this.pivos = PIVOS.map((p, i) => (i === 2 ? [x, y, z] : i === 3 ? [-x, y, z] : p));
     this.uni.uPelo.value = this.tr.pelo;

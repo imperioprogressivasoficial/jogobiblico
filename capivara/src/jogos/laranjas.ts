@@ -147,15 +147,15 @@ export class Colheita implements Partida {
     const mundo = it.o.position.clone();
     this.p.ganha(PONTOS[it.tipo], mundo, it.tipo === 'ouro' ? '#ffd23f' : it.tipo === 'melancia' ? '#ff8fa0' : '#ffb35c');
     this.p.meta(this.naCesta, this.total);
-    m.som.sino(523 * 2 ** ([0, 2, 4, 7, 9][this.naCesta % 5] / 12));
-    if (it.tipo === 'ouro') { m.som.brilho(); for (let i = 0; i < 8; i++) m.solta('brilho', mundo.clone(), 0.06, v3(acaso(-1.4, 1.4), acaso(0.4, 1.8), 0.4), 0.8, 2); }
+    if (it.tipo === 'laranja') m.som.pegou(); else m.som.bonus();
+    if (it.tipo === 'ouro') for (let i = 0; i < 8; i++) m.solta('brilho', mundo.clone(), 0.06, v3(acaso(-1.4, 1.4), acaso(0.4, 1.8), 0.4), 0.8, 2);
   }
   /** O cacto cai na cesta: ela dá um pulinho e as laranjas saltam. No fácil todas voltam para dentro. */
   private espeta(it: Cai): void {
     const { m, nivel } = this.p;
     this.p.grupo.remove(it.o);
     this.itens.splice(this.itens.indexOf(it), 1);
-    m.som.toing(); m.som.ai();
+    m.som.ai();
     this.p.fala('ai');
     this.susto = 1;
     this.salto = 0;
@@ -261,7 +261,7 @@ export class Colheita implements Partida {
         o.scale.setScalar(it.tam * (it.tipo === 'laranja' ? 1 : suave(0, 0.5, u)));
         o.position.set(it.de.x + Math.sin(it.t * 24) * 0.035 * suave(0, 0.4, u), it.de.y - 0.1 * suave(0.6, 1, u), it.de.z);
         o.rotation.z = Math.sin(it.t * 24 + 0.6) * 0.22 * suave(0, 0.4, u);
-        if (u >= 1) { it.estado = 'cai'; it.t = 0; this.folhas(o.position, 3); som.fx('folha2', 0.28, 1.3); }
+        if (u >= 1) { it.estado = 'cai'; it.t = 0; this.folhas(o.position, 3); som.cai(); }
       } else if (it.estado === 'cai') {
         it.v.y = Math.max(-vmax * (it.tipo === 'melancia' ? 0.85 : 1), it.v.y - 6.5 * dt);
         if (it.v.x && it.v.y < -0.6) it.v.x -= it.v.x * puxa(dt, 5);
@@ -278,9 +278,8 @@ export class Colheita implements Partida {
         if (it.v.y < 0 && y < 1.5 * tam && y > 0.75 * tam && Math.abs(dx) < (it.tipo === 'cacto' ? 0.42 : raio)) this.apanhou(it);
         else if (y < 0.14) {
           it.estado = 'chao'; it.t = 0;
-          if (it.tipo !== 'cacto') this.perdidas++;
+          if (it.tipo !== 'cacto') { this.perdidas++; som.escapou(); }
           it.v.set(acaso(-0.7, 0.7), 2.1, acaso(0.5, 1.1));
-          som.fx('cesta', 0.35, 0.8);
           o.position.y = 0.14;
         }
       } else if (it.estado === 'mao') {
@@ -316,7 +315,7 @@ export class Colheita implements Partida {
     it.o.scale.setScalar(FRUTA * (it.tipo === 'melancia' ? 1.25 : 1));
     it.o.rotation.set(acaso(-0.5, 0.5), acaso(0, 6), acaso(-0.5, 0.5));
     this.mola.v -= 1.5;
-    som.fx('cesta', 0.6, acaso(0.95, 1.15));
+    som.fx('cesta', 0.3, acaso(0.95, 1.15));
     // as vizinhas dão um pulinho com a batida
     for (const o of this.monte.children) if (o !== it.o && o.position.distanceTo(it.o.position) < 0.3 && !this.soltas.some((s) => s.o === o)) this.soltas.push({ o, t: 0, de: o.position.clone(), v: v3(0, acaso(0.35, 0.7), 0), volta: true });
   }

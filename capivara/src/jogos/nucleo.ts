@@ -169,6 +169,7 @@ export function joguinhos(m: Mesa, lista: Jogo[]) {
     p.meta(0, 1);
     partida = x.cria(p);
     som.toca('jogo');
+    som.contagem(0);
     m.usa({ passo, enquadra, sai, olhar: p.olhar, partida });
     m.enquadra();
   }
@@ -239,7 +240,7 @@ export function joguinhos(m: Mesa, lista: Jogo[]) {
       ${subiu ? '<button class="acao verde" id="b-chega"><span>Continuar</span></button>' : `${prox ? `<button class="acao verde" id="b-prox"><img src="${m.arte('m_estrela')}" alt=""><span>${prox[1] ? 'Próxima fase' : `Agora no ${NIVEIS[prox[0]].nome.toLowerCase()}`}</span></button>` : ''}<div class="passos"><button class="acao ${prox ? 'ouro' : 'verde'}" id="b-denovo"><img src="${m.arte('alegria')}" alt=""><span>De novo</span></button><button class="acao azul" id="b-chega"><img src="${m.arte('quintal')}" alt=""><span>Voltar</span></button></div>`}</div>`;
     for (let i = 0; i < quantas; i++) setTimeout(() => { if (palco === p) { som.sino([659, 784, 1047][i]); } }, 380 + i * 330);
     if (subiu) { $('#b-chega').onclick = () => m.cortina(() => { desmonta(); m.fechaJanela(); m.premio(xp, moedas); m.salva(); }); m.salva(); return; }
-    setTimeout(() => m.premio(xp, moedas), 380 + quantas * 330);
+    setTimeout(() => { if (recorde && antes && palco === p) som.fimDeJogo(true); m.premio(xp, moedas); }, 380 + quantas * 330);
     m.salva();
     void m.fala(recorde && antes ? 'recorde' : 'fim');
     $('#b-denovo').onclick = () => comeca(x, n, fase);
