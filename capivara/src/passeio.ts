@@ -51,13 +51,13 @@ export function passeio(m: Mesa) {
   som.veiculo = () => e.veiculo;
 
   /** Moedas da atividade: uma vez por dia (quanto, diz a tabela de dinheiro.ts; a aula paga pelas estrelas), só experiência depois. */
-  function ganhou(o: string, xp: number, moedas: number): number {
+  function ganhou(o: string, xp: number, moedas: number, piso?: number): number {
     const dia = new Date().toLocaleDateString('pt-BR');
     if (e.hoje.dia !== dia) e.hoje = { dia, feitos: [] };
     const novo = !e.hoje.feitos.includes(o);
     if (novo) e.hoje.feitos.push(o);
     m.alegra(12);
-    const q = novo ? paga(e, o, familia(o) === 'aula' ? moedas : undefined) : 0;
+    const q = novo ? paga(e, o, familia(o) === 'aula' ? moedas : undefined, piso) : 0;
     m.premio(novo ? xp : 2, q, o);
     m.salva();
     return q;
@@ -70,14 +70,14 @@ export function passeio(m: Mesa) {
     return j;
   }
   const naTela = () => $('#janela').classList.contains('on');
-  function fim(titulo: string, moedas: number, foto: string, denovo: () => void): void {
+  function fim(titulo: string, moedas: number, foto: string, denovo: () => void, rotulo = 'De novo', volta = m.fechaJanela): void {
     if (m.formou(moedas, foto)) return; // era a aula do dia: quem mostra o cartão é o relógio (dia.ts)
     // se subiu de nível, o cartão da festa aparece sozinho
     const j = $('#janela');
     j.className = 'on';
-    j.innerHTML = `<div class="cartao fim"><h2>${titulo}</h2>${foto}<p>${moedas ? `Você ganhou ${moedas} moedas.` : 'Amanhã tem mais moedas aqui!'}</p><button class="acao verde" id="b-denovo"><span>De novo</span></button><button class="texto" id="b-chega">Voltar</button></div>`;
+    j.innerHTML = `<div class="cartao fim"><h2>${titulo}</h2>${foto}<p>${moedas ? `Você ganhou ${moedas} ${moedas > 1 ? 'moedas' : 'moeda'}.` : 'Amanhã tem mais moedas aqui!'}</p><button class="acao verde" id="b-denovo"><span>${rotulo}</span></button><button class="texto" id="b-chega">Voltar</button></div>`;
     $('#b-denovo').onclick = denovo;
-    $('#b-chega').onclick = m.fechaJanela;
+    $('#b-chega').onclick = volta;
   }
 
   /* ---------- rua ---------- */
@@ -348,9 +348,10 @@ export function passeio(m: Mesa) {
 
   /* ---------- escola ---------- */
   const foto = (id: string) => `<img src="${m.fotos[id]}" alt="" draggable="false">`;
-  const { aula } = escola({ e, som, capi, fotos: m.fotos, fala: m.fala, onde: m.onde, fechaJanela: () => m.fechaJanela(), salva: () => m.salva(), coracoes: (n) => m.coracoes(n), cartao, fim, ganhou });
+  const { aula, abre: abreAula, doDia, materias } = escola({ e, som, capi, fotos: m.fotos, fala: m.fala, onde: m.onde, fechaJanela: () => m.fechaJanela(), salva: () => m.salva(), coracoes: (n) => m.coracoes(n), cartao, fim, ganhou, aviso: m.aviso });
   /** Cada idade vê as matérias dela; quem ainda não disse a idade responde antes da primeira aula. */
-  const estuda = (o: Materia, certos?: number) => () => { if (e.idade < 0) perguntaIdade(som, e, () => { m.salva(); m.pinta(); aula(o, certos); }, () => m.fechaJanela()); else aula(o, certos); };
+  const comIdade = (faz: () => void) => () => { if (e.idade < 0) perguntaIdade(som, e, () => { m.salva(); m.pinta(); faz(); }, () => m.fechaJanela()); else faz(); };
+  const estuda = (o: Materia, certos?: number) => comIdade(() => aula(o, certos));
 
   /* ---------- mercado ---------- */
   function compras(): void {
@@ -393,7 +394,7 @@ export function passeio(m: Mesa) {
     const lista: [string, string, string, () => void, string?][] | null =
       l === 'vila' ? [['garagem', 'Garagem', 'ouro', garagem], ...(bairro === CENTRO ? [['obra', 'Minha casa', 'verde', arruma] as [string, string, string, () => void]] : [])]
       : l === 'igreja' ? [['historia', 'História', 'verde', m.historias], ['canta', 'Cantar', 'azul', canta], ['orar', 'Orar', 'ouro', m.ora]]
-      : l === 'escola' ? [['conta', '123', 'verde', estuda('conta')], ['letra', 'ABC', 'azul', estuda('letra')], ...(e.idade > 0 ? [['hora', '', 'ouro', estuda('hora'), RELOGIO], ['troco', '', 'verde', estuda('troco'), './arte/moeda.webp']] as [string, string, string, () => void, string][] : [])]
+      : l === 'escola' ? [['aulas', 'Aulas', 'ouro', comIdade(materias), './aulas/1f4da.webp'], ['conta', '123', 'verde', estuda('conta')], ['letra', 'ABC', 'azul', estuda('letra')], ...(e.idade > 0 ? [['hora', '', 'azul', estuda('hora'), RELOGIO], ['troco', '', 'verde', estuda('troco'), './arte/moeda.webp']] as [string, string, string, () => void, string][] : [])]
       : l === 'mercado' ? [['compras', 'Comprinhas', 'verde', compras], ['roupas', 'Roupas', 'azul', m.abreLoja, './arte/i/loja.webp']]
       : l === 'atelie' ? [['criar', 'Criar', 'verde', m.criaRoupa, m.fotos.p_tesoura], ['minhas', 'Minhas', 'ouro', m.minhasRoupas], ['roupas', 'Loja', 'azul', m.abreLoja, './arte/i/loja.webp']] : null;
     if (!lista) return false;
@@ -407,5 +408,5 @@ export function passeio(m: Mesa) {
   $('#placas .rumo.esq').onclick = () => viaja(bairro - 1);
   $('#placas .rumo.dir').onclick = () => viaja(bairro + 1);
   document.querySelectorAll<HTMLElement>('#placas [data-predio]').forEach((b) => { b.onclick = () => segue(b.dataset.predio as Predio); });
-  return { oficina, buzina, aula: (o: Materia, certos?: number) => estuda(o, certos)(), anda, placas, chega, botoes, segue, ganhou, conta, /** Arrastou a rua para o lado. */ vira: (d: number) => viaja(bairro + d), get longe() { return longe; }, /** Corpos por segundo: quem anda é a cidade, então o passo não sai da posição dela. */ get ritmo() { return ritmo; }, get bairro() { return bairro; }, some(sim: boolean) { if (carro) carro.obj.visible = !sim; }, get editando() { return editando; }, get andando() { return rota !== null; }, amigosDe: AMIGOS };
+  return { oficina, buzina, abreAula, materias: comIdade(materias), aulaDoDia: (dia: number, certos?: number) => comIdade(() => void doDia(dia, certos))(), anda, placas, chega, botoes, segue, ganhou, conta, /** Arrastou a rua para o lado. */ vira: (d: number) => viaja(bairro + d), get longe() { return longe; }, /** Corpos por segundo: quem anda é a cidade, então o passo não sai da posição dela. */ get ritmo() { return ritmo; }, get bairro() { return bairro; }, some(sim: boolean) { if (carro) carro.obj.visible = !sim; }, get editando() { return editando; }, get andando() { return rota !== null; }, amigosDe: AMIGOS };
 }

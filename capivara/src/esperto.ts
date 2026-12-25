@@ -38,14 +38,15 @@ export function mudaIdade(e: Estado, idade: number): void {
   for (const m of MATERIAS) if (e.escola[m]) Object.assign(e.escola[m]!, { n: COMECO[m][faixaDe(e)], bons: 0, ruins: 0 });
 }
 /** Arruma o que veio salvo: valor estranho vira o padrão. */
-export function lerEsperto(s: Partial<Estado>): Pick<Estado, 'idade' | 'foto' | 'escola' | 'uso'> {
+export function lerEsperto(s: Partial<Estado>): Pick<Estado, 'idade' | 'foto' | 'escola' | 'aulas' | 'uso'> {
+  const aulas = Object.fromEntries(Object.entries(s.aulas && typeof s.aulas === 'object' ? s.aulas : {}).filter(([k, n]) => /^[a-z]{4,10}\.[a-z0-9]{2,14}$/.test(k) && [1, 2, 3].includes(n)));
   const escola: Estado['escola'] = {}, uso: Estado['uso'] = {};
   for (const m of MATERIAS) {
     const v = s.escola?.[m];
     if (v && typeof v === 'object') { const total = inteiro(v.total, 1e6); escola[m] = { n: inteiro(v.n, DEGRAUS[m].length - 1), bons: inteiro(v.bons, 3), ruins: inteiro(v.ruins, 2), certas: Math.min(total, inteiro(v.certas, 1e6)), total }; }
   }
   if (s.uso && typeof s.uso === 'object') for (const [d, v] of Object.entries(s.uso)) if (/^\d{4}-\d\d-\d\d$/.test(d)) uso[d] = inteiro(v, 86400);
-  return { idade: [0, 1, 2].includes(s.idade as number) ? s.idade! : -1, foto: (FIGURAS as readonly string[]).includes(s.foto ?? '') ? s.foto! : '', escola, uso };
+  return { idade: [0, 1, 2].includes(s.idade as number) ? s.idade! : -1, foto: (FIGURAS as readonly string[]).includes(s.foto ?? '') ? s.foto! : '', escola, aulas, uso };
 }
 
 const dois = (n: number) => String(n).padStart(2, '0');

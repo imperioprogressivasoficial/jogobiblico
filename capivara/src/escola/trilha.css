@@ -1,0 +1,33 @@
+/* Escolher a matéria e a aula */
+#bandeja.materias #b-aulas { flex-grow: 2.5; max-width: 200px; } #bandeja.materias #b-aulas img { width: 36px; height: 36px; }
+/* o título fica parado; só a lista rola */
+.escolhe .cartao { display: flex; flex-direction: column; max-height: calc(100dvh - 96px); overflow: hidden; } .escolhe .cartao > * { flex: none; }
+.escolhe .cartao > :is(.disciplinas, .trilha-aulas) { flex: 0 1 auto; min-height: 0; overflow-y: auto; margin: 0 -10px -10px; padding: 5px 10px 12px; }
+.escolhe h2 { margin: 0 52px 4px; }
+.escolhe .volta { position: absolute; left: 12px; top: 12px; z-index: 2; }
+.escolhe .total { margin: 0 0 10px; font-size: 17px; color: #7a4d1c; } .escolhe .total b { font: 400 21px 'Lilita One'; color: var(--laranja); }
+.disciplinas, .trilha-aulas > div { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; }
+.disciplinas button, .trilha-aulas button { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; align-content: start; gap: 4px; min-width: 0; padding: 9px 5px 8px; border: var(--traco); border-radius: 18px; background: #fff; color: var(--tinta); }
+.disciplinas button:active, .trilha-aulas button:active { transform: scale(.95); }
+.disciplinas img { width: 58px; height: 58px; object-fit: contain; }
+.disciplinas strong { font: 400 clamp(13px, 4.1vw, 18px)/1.15 'Lilita One'; white-space: nowrap; }
+.disciplinas i { width: 86%; height: 9px; border-radius: 5px; background: #ecd3a8; overflow: hidden; } .disciplinas u { display: block; height: 100%; border-radius: 5px; background: #4cba5a; }
+.disciplinas em { font: 600 13px/1 'Baloo 2', sans-serif; color: #7a5a38; }
+.trilha-aulas h3 { margin: 14px 0 7px; font: 400 19px/1 'Lilita One'; text-align: left; } .trilha-aulas h3:first-child { margin-top: 4px; }
+.trilha-aulas button { align-content: space-between; min-height: 124px; }
+.trilha-aulas button > img { width: 50px; height: 50px; object-fit: contain; }
+.trilha-aulas strong { font: 400 14.5px/1.06 'Lilita One'; text-wrap: balance; overflow-wrap: anywhere; }
+.trilha-aulas .ganhas { display: flex; gap: 1px; } .trilha-aulas .ganhas img { width: 19px; height: 19px; } .trilha-aulas .falta { filter: grayscale(1); opacity: .35; }
+.trilha-aulas .paga { display: flex; align-items: center; gap: 3px; padding: 1px 8px 1px 3px; border-radius: 12px; background: #ffe9b0; font: 400 15px/21px 'Lilita One'; } .trilha-aulas .paga :is(img, svg) { width: 19px; height: 19px; }
+.trilha-aulas .vez { background: #fff3cf; box-shadow: 0 0 0 4px #ffc72e; }
+.trilha-aulas .presa { background: #f1e4cc; } .trilha-aulas .presa > img { filter: grayscale(1); opacity: .45; } .trilha-aulas .presa strong { opacity: .6; } .trilha-aulas .tranca svg { width: 20px; height: 20px; opacity: .55; }
+/* a aula com figuras */
+.aula .figura { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; } .aula .figura img { width: 92px; height: 92px; object-fit: contain; } .aula .figura img:nth-child(n + 2), .aula .figura img:has(+ img) { width: 50px; height: 50px; }
+.aula .opcoes .desenho { height: 108px; background: #fff; box-shadow: 0 5px 0 #d9b98a; } .aula .opcoes .desenho img { width: 78px; height: 78px; object-fit: contain; pointer-events: none; }
+.aula .opcoes.emfila .texto { height: auto; min-height: 56px; padding: 8px 12px; font-size: 21px; line-height: 1.12; }
+.aula .pede.longo { font-size: 20px; text-align: left; margin-right: 8px; }
+.aula .ouvir { display: inline-grid; place-items: center; width: 48px; height: 48px; margin: 2px auto 6px; border: var(--traco); border-radius: 50%; background: #3b9be8; color: #fff; } .aula .ouvir svg { width: 26px; height: 26px; } .aula .ouvir:active { transform: scale(.92); }
+.aula .continha.ingles { font-size: 40px; color: #2c6fb8; letter-spacing: 0; }
+@media (max-height: 700px) { .escolhe .total { margin-bottom: 6px; } .disciplinas { gap: 7px; } .disciplinas button { padding: 6px 4px; gap: 3px; } .disciplinas img { width: 46px; height: 46px; } }
+@media (max-height: 640px) { .aula .figura img { width: 70px; height: 70px; } .aula .opcoes .desenho { height: 88px; } .aula .opcoes .desenho img { width: 64px; height: 64px; } .aula .opcoes.emfila .texto { min-height: 48px; padding-block: 5px; font-size: 19px; } }
+@media (max-width: 350px) { #bandeja.materias #b-aulas { font-size: 18px !important; gap: 2px; padding-inline: 2px; } #bandeja.materias #b-aulas img { width: 28px; height: 28px; } .trilha-aulas strong { font-size: 13px; } }

@@ -29,6 +29,7 @@ const LISTA: Record<Grupo, Atividade[]> = {
   escola: [
     // o caminho todo: arrumar, ir e estudar. Só aparece quando ainda dá para ir hoje (relogio.ts)
     { id: 'escola', nome: 'Ir para a escola', foto: './fotos/d_escola.webp', uma: true, tem: (e) => programa(e) === 'escola' && (aberta(e) || e.rel.foi) },
+    { id: 'aula', nome: 'Aulas das matérias', foto: './aulas/1f4da.webp', lugar: 'escola', toca: '#b-aulas', ja: true },
     { id: 'conta', nome: 'Aula de números', foto: '123', lugar: 'escola', toca: '#b-conta', ja: true, uma: true },
     { id: 'letra', nome: 'Aula de letras', foto: 'ABC', lugar: 'escola', toca: '#b-letra', ja: true, uma: true },
     { id: 'hora', nome: 'Ver as horas', foto: 'hora', lugar: 'escola', toca: '#b-hora', ja: true, uma: true, tem: maior },

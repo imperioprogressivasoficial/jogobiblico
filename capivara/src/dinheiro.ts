@@ -47,17 +47,17 @@ export const hoje = (e: Pick<Estado, 'hoje'>): Hoje => (e.hoje.dia === dia() ? e
 export const familia = (motivo: string): string => { const f = motivo in VALE ? motivo : motivo.split('_')[0]; return OUTRO[f] ?? f; };
 export const grupoDe = (motivo: string): Grupo | undefined => VALE[familia(motivo)]?.[0];
 
-/** Quanto esta atividade vale agora. `cheio`: o valor da primeira vez, quando não é o da tabela (os joguinhos pagam pelas estrelas). */
-export function quanto(e: Pick<Estado, 'hoje'>, motivo: string, cheio?: number): number {
+/** Quanto esta atividade vale agora. `cheio`: o valor da primeira vez, quando não é o da tabela (os joguinhos pagam pelas estrelas). `piso`: o mínimo, mesmo com o grupo cansado (aula nova). */
+export function quanto(e: Pick<Estado, 'hoje'>, motivo: string, cheio?: number, piso = 1): number {
   const f = familia(motivo), v = VALE[f], base = cheio ?? v?.[1] ?? 0;
   if (!base) return 0;
   const h = hoje(e), n = h.vezes?.[motivo] ?? 0, g = v && !FIXO.has(f) ? h.ganho?.[v[0]] ?? 0 : 0;
   if (n >= ULTIMA) return 0;
-  return Math.max(1, Math.round(base * (VEZ[n] ?? 0) * (g < CHEIO ? 1 : g < MEIO ? 0.5 : 0.2)));
+  return Math.max(piso, Math.round(base * (VEZ[n] ?? 0) * (g < CHEIO ? 1 : g < MEIO ? 0.5 : 0.2)));
 }
 /** Anota que ela fez e devolve as moedas que entram. */
-export function paga(e: Pick<Estado, 'hoje'>, motivo: string, cheio?: number): number {
-  const q = quanto(e, motivo, cheio), f = familia(motivo), g = grupoDe(motivo), h = hoje(e);
+export function paga(e: Pick<Estado, 'hoje'>, motivo: string, cheio?: number, piso = 1): number {
+  const q = quanto(e, motivo, cheio, piso), f = familia(motivo), g = grupoDe(motivo), h = hoje(e);
   (h.vezes ??= {})[motivo] = (h.vezes[motivo] ?? 0) + 1;
   if (g) (h.ganho ??= {})[g] = (h.ganho[g] ?? 0) + (FIXO.has(f) ? 0 : q);
   return q;

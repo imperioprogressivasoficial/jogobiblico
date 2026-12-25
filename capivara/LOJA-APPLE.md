@@ -80,7 +80,7 @@ DO SEU JEITO
 
 UMA CIDADE PARA PASSEAR
 • Igreja: histórias da Bíblia contadas pelos amigos, música nos sininhos e oração
-• Escola: números, letras, horas e troco com brincadeiras curtinhas
+• Escola: 164 aulas curtinhas de português, matemática, inglês, ciências, história, geografia, artes, saúde e Bíblia, para 3 idades
 • Mercado: ache os itens da lista e ganhe moedinhas
 • Parque: balanço, gangorra, escorregador e gira-gira
 • Praia: castelo de areia, conchas e surfe

@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import './oficina.css';
 import type { Capivara } from '../capivara';
 import { VEICULOS, type Estado } from '../dados';
+import { LANCHE } from '../dinheiro';
 import { Obra, cordao, estrela, reparte, solta3D } from '../festas/obra';
 import { bandeirinha } from '../festas/pecas';
 import { I } from '../icones';
@@ -13,7 +14,7 @@ import type { Veiculo } from '../vila';
 
 export interface Bancada {
   e: Estado; som: Som; capi: Capivara; cena: THREE.Scene; cam: THREE.PerspectiveCamera; sol: THREE.DirectionalLight; tela: HTMLCanvasElement; fotos: Record<string, string>; cidade: THREE.Object3D;
-  fala(id: string): unknown; aviso(t: string): void; pinta(): void; salva(): void; enquadra(): void; faisca(p: THREE.Vector3): void;
+  fala(id: string): unknown; aviso(t: string): void; /** Conversa antes de gastar quase tudo: devolve se parou para conversar. */ poupa(segue: () => void): boolean; pinta(): void; salva(): void; enquadra(): void; faisca(p: THREE.Vector3): void;
   olha(p: THREE.Vector3, a: THREE.Vector3, seg: number): void; /** Tira a foto de um objeto e guarda em `fotos`. */ retrata(l: [string, THREE.Object3D, number][]): void;
 }
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -241,10 +242,11 @@ export class Oficina {
     if (a !== 'buzina') this.troca();
     this.painel();
   }
-  private compra(): void {
+  private compra(certeza = false): void {
     const p = this.prova, { e, som } = this.m;
     if (!p) return;
-    if (e.moedas < p.item.preco) { som.nao(); this.m.aviso(`Faltam ${p.item.preco - e.moedas} moedas. Brinque comigo para ganhar!`); return; }
+    if (e.moedas < p.item.preco) { som.nao(); this.m.aviso(`Faltam ${p.item.preco - e.moedas} moedas. Toque na moeda e veja como ganhar!`); return; }
+    if (!certeza && e.moedas - p.item.preco < LANCHE && this.m.poupa(() => this.compra(true))) return;
     e.moedas -= p.item.preco;
     e.oficina.tem.push(chaveDe(p.aba, p.item.id));
     this.prova = null;

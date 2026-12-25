@@ -39,7 +39,7 @@ DO SEU JEITO
 
 UMA CIDADE PARA PASSEAR
 • Igreja: histórias da Bíblia contadas pelos amigos, música nos sininhos e oração
-• Escola: números e letras com brincadeiras curtinhas
+• Escola: 164 aulas curtinhas de português, matemática, inglês, ciências, história, geografia, artes, saúde e Bíblia, para 3 idades
 • Mercado: ache os itens da lista e ganhe moedinhas
 • Garagem: bicicleta, moto, carro, van e muito mais
 

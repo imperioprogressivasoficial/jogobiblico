@@ -1,6 +1,8 @@
 /** Só para adultos: senha de quatro números, descanso e o resumo do que a criança aprendeu. Tudo fica no aparelho. */
 import { boasEscolhas } from './educa';
 import type { Estado } from './dados';
+import { DISCIPLINAS, TOTAL } from './escola/aulas';
+import { TAMANHO } from './escola/trilha';
 import { DEGRAUS, IDADES, NOME_MATERIA, diaDe, type Materia } from './esperto';
 import { I } from './icones';
 import type { Som } from './som';
@@ -100,13 +102,18 @@ export function criaSenha(som: Som, pronto: (criou: boolean) => void): void {
 /* ---------- resumo ---------- */
 const tempo = (s: number) => { const m = Math.round(s / 60); return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}`; };
 const DIAS = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
+/** As aulas de cada matéria: quantas fez e quantas com três estrelas. */
+function aulasFeitas(e: Estado): string {
+  const l = DISCIPLINAS.map((d) => ({ ...d, n: Object.entries(e.aulas).filter(([k]) => k.startsWith(`${d.id}.`)).map(([, x]) => x) })).filter((d) => d.n.length);
+  return `<h3>Aulas da escola: ${Math.min(TOTAL, Object.keys(e.aulas).length)} de ${TOTAL}</h3>${l.length ? `<ul class="saberes">${l.map((d) => { const f = Math.min(TAMANHO[d.id], d.n.length); return `<li><strong>${d.nome}</strong><span>${f} de ${TAMANHO[d.id]} aulas</span><u><i style="width:${Math.round((f / TAMANHO[d.id]) * 100)}%"></i></u><em>${d.n.filter((x) => x === 3).length} com três estrelas</em></li>`; }).join('')}</ul>` : ''}`;
+}
 /** Tempo dos últimos sete dias e o que ela está aprendendo em cada matéria. */
 export function resumo(e: Estado): string {
   const dias = Array.from({ length: 7 }, (_, i) => { const d = new Date(); d.setDate(d.getDate() - 6 + i); return { nome: i === 6 ? 'hoje' : DIAS[d.getDay()], s: e.uso[diaDe(d)] ?? 0 }; });
   const maior = Math.max(600, ...dias.map((d) => d.s)), total = dias.reduce((a, d) => a + d.s, 0);
   const materias = (Object.keys(NOME_MATERIA) as Materia[]).filter((m) => e.escola[m]?.total);
   return `<h3>Tempo de jogo na semana: ${tempo(total)}</h3><div class="semana">${dias.map((d) => `<div><b>${d.s ? tempo(d.s) : ''}</b><i style="height:${Math.round((d.s / maior) * 64)}px"></i><span>${d.nome}</span></div>`).join('')}</div>
-    <h3>Na escola</h3>${materias.length ? `<ul class="saberes">${materias.map((m) => { const s = e.escola[m]!, d = DEGRAUS[m]; return `<li><strong>${NOME_MATERIA[m]}</strong><span>${d[s.n]}</span><u><i style="width:${Math.round(((s.n + 1) / d.length) * 100)}%"></i></u><em>${s.certas} de ${s.total} de primeira</em></li>`; }).join('')}</ul>` : '<p class="menor">Ainda não foi à escola. Ela fica em Passear, no Centro.</p>'}
+    ${aulasFeitas(e)}<h3>Contas, letras, horas e moedas</h3>${materias.length ? `<ul class="saberes">${materias.map((m) => { const s = e.escola[m]!, d = DEGRAUS[m]; return `<li><strong>${NOME_MATERIA[m]}</strong><span>${d[s.n]}</span><u><i style="width:${Math.round(((s.n + 1) / d.length) * 100)}%"></i></u><em>${s.certas} de ${s.total} de primeira</em></li>`; }).join('')}</ul>` : '<p class="menor">Ainda não foi à escola. Ela fica em Passear, no Centro.</p>'}
     ${boasEscolhas(e)}
     <p class="menor">${e.idade >= 0 ? `Idade: ${IDADES[e.idade].toLowerCase()} anos. ` : ''}A dificuldade sobe e desce sozinha com os acertos.</p>`;
 }

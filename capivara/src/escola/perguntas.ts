@@ -2,7 +2,7 @@
 import { COMIDAS } from '../dados';
 import type { Materia } from '../esperto';
 
-export interface Pergunta { /** Para não repetir a mesma em seguida. */ chave: string; fala: string; titulo?: string; meio: string; opcoes: string[]; certo: string; /** Respostas em palavras: uma embaixo da outra. */ larga?: boolean; /** Aparece quando erra, para ela entender. */ ajuda?: string; /** O que acontece no desenho quando acerta (a letra entra no lugar). */ encaixa?: string }
+export interface Pergunta { /** Para não repetir a mesma em seguida. */ chave: string; fala: string; titulo?: string; meio: string; opcoes: string[]; certo: string; /** Respostas em palavras: uma embaixo da outra. */ larga?: boolean; /** Aparece quando erra, para ela entender. */ ajuda?: string; /** O que acontece no desenho quando acerta (a letra entra no lugar). */ encaixa?: string; /** A pergunta na voz da professora (arquivos de public/voz/aula, um depois do outro). */ voz?: string[]; /** O que ela diz quando acerta: a palavra em inglês. */ sabe?: string[] }
 export interface Ajudante { foto(id: string): string; nome: string }
 
 const um = <T>(l: readonly T[]) => l[Math.floor(Math.random() * l.length)];

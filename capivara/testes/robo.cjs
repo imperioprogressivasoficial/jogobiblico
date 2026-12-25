@@ -81,7 +81,7 @@ function regras(D) {
   const A = {
     limpou: { seg: 45, xp: 8, cura: 'banho' }, dormiu: { seg: 30, xp: 5, cura: 'sono' }, escovou: { seg: 40, xp: 4, peso: 0.6, ate: 1 }, leu: { seg: 10, xp: 4, peso: 0.4, ate: 1 }, emocao: { seg: 35, xp: 4, peso: 0.5, ate: 5 }, maquiou: { seg: 60, xp: 4, peso: 0.4, ate: 1 },
     orou: { seg: 35, xp: 8, peso: 1, ate: 1 }, historia: { seg: 80, xp: 8, peso: 1, ate: 8 }, musica: { seg: 60, xp: 10, peso: 0.7, ate: 1 }, gratidao: { seg: 40, xp: 4, peso: 0.4, ate: 1 }, oracao: { seg: 30, xp: 4, peso: 0.4, ate: 1 }, versos: { seg: 60, xp: 6, peso: 0.4, ate: 1 },
-    aula: { seg: 100, xp: 6, peso: 1.2, ate: 4 }, atelie: { seg: 120, xp: 10, peso: 0.5, ate: 1 }, mercado: { seg: 60, xp: 6, peso: 1 }, povo: { seg: 60, xp: 6, peso: 1, ate: 9 }, amigo: { seg: 120, xp: 3, peso: 1, ate: 4 },
+    aula: { seg: 85, xp: 6, peso: 2.2, ate: 30 }, atelie: { seg: 120, xp: 10, peso: 0.5, ate: 1 }, mercado: { seg: 60, xp: 6, peso: 1 }, povo: { seg: 60, xp: 6, peso: 1, ate: 9 }, amigo: { seg: 120, xp: 3, peso: 1, ate: 4 },
     jogo: { seg: 75, xp: 7, peso: 4 }, brinquedo: { seg: 60, xp: 4, peso: 1.4 }, parque: { seg: 50, xp: 8, peso: 1.4, ate: 4 }, praia: { seg: 55, xp: 6, peso: 1.2, ate: 5 }, academia: { seg: 50, xp: 6, peso: 0.9, ate: 3 }, surpresa: { seg: 25, xp: 2, peso: 0.5 }, casa: { seg: 60, xp: 6, peso: 0.4, ate: 1 }, pet: { seg: 70, xp: 4, peso: 0.8, ate: 1 },
     passo: { seg: 14, xp: 1 }, pronta: { seg: 4, xp: 2 }, escola: { seg: 20, xp: 6 },
   };
@@ -89,14 +89,16 @@ function regras(D) {
   // quantos jeitos diferentes tem cada uma (4 brinquedos do parque...); ela vai trocando. Os joguinhos são os que já abriram no nível dela
   const JEITOS = { brinquedo: 6, parque: 4, praia: 5, academia: 3, povo: 9, historia: 8, emocao: 5, ajuda: 4 };
   const vezes = (e, id) => Object.entries(e.hoje.vezes ?? {}).reduce((q, [k, n]) => q + (D.familia(k) === D.familia(id) ? n : 0), 0);
-  const cheio = (e, a) => (a.id === 'jogo' ? 6 : a.id === 'brinquedo' ? 4 : undefined);
+  const cheio = (e, a) => (a.id === 'jogo' ? 6 : a.id === 'brinquedo' ? 4 : a.id === 'aula' ? (e.licoes < 164 ? 4 + (e.licoes % 2) : 2) : undefined);
+  // as 164 aulas da escola: a nova paga pelo menos 2 moedas; quando acabarem, ela repete
+  const piso = (e, a) => (a.id === 'aula' && e.licoes < 164 ? 2 : 1);
   const jogos = (e) => D.JOGOS.filter((j) => !j.natal && j.abre <= D.nivel(e.xp)).map((j) => j.id), qualJogo = (e) => { const l = jogos(e); return l[(vezes(e, 'jogo') + (e.dia ?? 0)) % l.length]; };
-  const motivo = (e, a) => (a.id === 'jogo' ? `jogo_${qualJogo(e)}` : a.id === 'amigo' ? (e.amigos < 4 ? 'amigonovo' : `ajuda_${vezes(e, 'ajuda') % 4}`) : a.id === 'aula' ? ['conta', 'letra', 'hora', 'troco'][vezes(e, 'aula') % 4] : JEITOS[a.id] ? `${a.id}_${vezes(e, a.id) % JEITOS[a.id]}` : a.id);
+  const motivo = (e, a) => (a.id === 'jogo' ? `jogo_${qualJogo(e)}` : a.id === 'amigo' ? (e.amigos < 4 ? 'amigonovo' : `ajuda_${vezes(e, 'ajuda') % 4}`) : a.id === 'aula' ? `aula_${e.licoes % 164}` : JEITOS[a.id] ? `${a.id}_${vezes(e, a.id) % JEITOS[a.id]}` : a.id);
   return {
     /** O jogo aconselha a guardar isto antes de comprar (para a comidinha). */ guarda: D.LANCHE,
     nivel: D.nivel, atos: A, presenteNivel: D.presenteNivel, veiculos: D.VEICULOS, roupas: D.ROUPAS.filter((r) => !r.festa), pets: D.PETS,
     /** A Corrida dos Amigos leva uma volta inteira; o resto é mais curto. */ tempo: (e, a) => (a.id === 'jogo' && qualJogo(e) === 'kart' ? 90 : a.seg),
-    comeca: () => ({ moedas: D.COMECO, xp: 6, garagem: [], tem: [], filhotes: [], estrelas: 0, amigos: 0, surpresas: 0, hoje: { dia: '', feitos: [] }, rel: { d: 0, t: 0, foi: false, viu: [] } }),
+    comeca: () => ({ moedas: D.COMECO, xp: 6, garagem: [], tem: [], filhotes: [], estrelas: 0, licoes: 0, amigos: 0, surpresas: 0, hoje: { dia: '', feitos: [] }, rel: { d: 0, t: 0, foi: false, viu: [] } }),
     // um dia novo de verdade: o caderninho do dia zera sozinho, como no jogo
     novoDia: (e, d) => { e.dia = d; e.hoje = { dia: '', feitos: [] }; D.hoje(e); e.missoes = 0; e.escolas = 0; },
     // o relógio do jogo é o de verdade (relogio.ts): cada visita começa de manhã, a noite espera ela dormir
@@ -114,8 +116,8 @@ function regras(D) {
     viu: () => {}, rende: (e, xp) => D.rende(e, xp),
     comida: (e, sorte) => { const l = D.COMIDAS.filter((c) => c.preco > 0 && c.preco < 9 && c.fome > 12); return l[Math.floor(sorte() * l.length)]; },
     pode: (e, a) => (a.id === 'pet' && !e.filhotes.length ? false : a.id === 'surpresa' ? e.surpresas < 18 : a.id === 'amigo' ? vezes(e, 'ajuda') + vezes(e, 'amigonovo') < 4 : !a.ate || vezes(e, a.id) < a.ate),
-    quanto: (e, a) => D.quanto(e, motivo(e, a), cheio(e, a)),
-    ganha: (e, a) => { const id = motivo(e, a), moedas = D.paga(e, id, cheio(e, a)); if (id === 'amigonovo') e.amigos++; if (a.id === 'surpresa') e.surpresas++; return { moedas, xp: id === 'amigonovo' ? 14 : a.xp }; },
+    quanto: (e, a) => D.quanto(e, motivo(e, a), cheio(e, a), piso(e, a)),
+    ganha: (e, a) => { const id = motivo(e, a), moedas = D.paga(e, id, cheio(e, a), piso(e, a)); if (a.id === 'aula') e.licoes++; if (id === 'amigonovo') e.amigos++; if (a.id === 'surpresa') e.surpresas++; return { moedas, xp: id === 'amigonovo' ? 14 : a.xp }; },
     // missões (três por dia, uma a cada três atividades diferentes), estrelas e baús
     extras: (e, quer) => {
       if (!quer) return 0;
