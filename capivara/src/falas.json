@@ -132,6 +132,15 @@
   "semsede": "Já bebi bastante água!",
   "noel": "Olha lá! É o Papai Noel!",
   "noel2": "Obrigada, Papai Noel!",
+  "parque": "Eba, o parquinho! Vamos brincar?",
+  "parque_gangorra": "Sobe e desce! Toca pra dar impulso!",
+  "parque_balanco": "Me empurra! Quero ir bem alto!",
+  "parque_empurra": "Segura bem! Agora eu te empurro!",
+  "parque_escorregador": "Um de cada vez! Lá vou eu!",
+  "parque_roda": "Gira, gira, gira-gira!",
+  "parque_dez": "Dez! Que brincadeira gostosa!",
+  "parque_cinco": "Cinco vezes! De novo, de novo!",
+  "parque_fim": "Obrigada por brincar comigo!",
   "atelie": "Oba! Vamos criar uma roupa?",
   "at_corta": "Arrasta a tesoura pra cortar!",
   "at_costura": "Passa o dedo na linha!",
@@ -171,7 +180,8 @@
   "calma2": "Que paz gostosa! Agora eu tô calminho!",
   "conversa": "Às vezes eu fico assim. Obrigado por me ouvir!",
   "maquia2": "Uau! Olha como eu fiquei lindo!",
-  "noel2": "Obrigado, Papai Noel!"
+  "noel2": "Obrigado, Papai Noel!",
+  "parque_fim": "Obrigado por brincar comigo!"
  },
  "ovelha": {
   "oi": "Oi! Eu sou a Lãzinha!",
@@ -180,7 +190,8 @@
   "h1": "Um pastor tinha cem ovelhinhas. Ele amava todas elas!",
   "h2": "Um dia, uma ovelhinha se perdeu.",
   "h3": "O pastor procurou, procurou, até achar!",
-  "h4": "Ele voltou tão feliz que fez uma festa! Jesus também cuida assim de você."
+  "h4": "Ele voltou tão feliz que fez uma festa! Jesus também cuida assim de você.",
+  "parque": "Oba! Eu brinco com você!"
  },
  "coelho": {
   "oi": "Oi! Eu sou o Pulinho!",
@@ -189,7 +200,8 @@
   "h1": "No começo, Deus criou o céu e a terra.",
   "h2": "Deus disse: haja luz! E a luz apareceu.",
   "h3": "Depois, ele fez o mar, as plantas e todos os bichinhos.",
-  "h4": "E fez as pessoas também! E Deus viu que tudo era muito bom."
+  "h4": "E fez as pessoas também! E Deus viu que tudo era muito bom.",
+  "parque": "Pula, pula! Vamos brincar!"
  },
  "leao": {
   "oi": "Oi! Eu sou o Judá!",
@@ -198,7 +210,8 @@
   "h1": "Daniel orava a Deus todos os dias.",
   "h2": "Por causa disso, colocaram Daniel na cova dos leões.",
   "h3": "Mas Deus mandou um anjo, que fechou a boca dos leões!",
-  "h4": "Daniel saiu sem nenhum arranhão. Deus cuidou dele!"
+  "h4": "Daniel saiu sem nenhum arranhão. Deus cuidou dele!",
+  "parque": "Pode deixar, eu seguro firme!"
  },
  "jumento": {
   "oi": "Oi! Eu sou o Tobias!",
@@ -207,7 +220,8 @@
   "h1": "Jesus estava chegando na cidade de Jerusalém.",
   "h2": "Ele foi montado num jumentinho, igual a mim!",
   "h3": "O povo colocou as suas capas pelo caminho.",
-  "h4": "E todos louvavam a Deus com muita alegria!"
+  "h4": "E todos louvavam a Deus com muita alegria!",
+  "parque": "Eu ajudo a empurrar!"
  },
  "noel": {
   "ho": "Ho, ho, ho! Feliz Natal!",
