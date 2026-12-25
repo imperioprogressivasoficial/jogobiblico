@@ -1,3 +1,4 @@
+import type { FichaJogo } from './jogos/nucleo';
 import { lerCanil, type Canil } from './canil';
 import { ROUPAS_FESTA } from './festas/temas';
 
@@ -90,12 +91,14 @@ export interface Estado {
   /** Pintura do rosto (imagem pequena) e a cor do batom. */
   maquiagem: { folha: string; batom: string };
   /** O que já rendeu moedas hoje. */
-  hoje: { dia: string; feitos: string[]; /** Experiência já ganha hoje. */ xp?: number; /** Missões do dia e o que já aconteceu para elas. */ missoes?: string[]; viu?: string[] };
+  hoje: { dia: string; feitos: string[]; /** Experiência já ganha hoje. */ xp?: number; /** Missões do dia e o que já aconteceu para elas. */ missoes?: string[]; viu?: string[]; /** Partidas de joguinho hoje. */ jogos?: number };
   /** Uma por missão cumprida; nunca diminui. */
   estrelas: number;
   /** Qual régua de níveis este salvo usa (a 2 é a da jornada longa). */
   regua: number;
   recorde: number;
+  /** Estrelas e recordes dos joguinhos. */
+  jogos: Record<string, FichaJogo>;
   quando: number;
 }
 
@@ -177,7 +180,7 @@ export const FASES = [{ nivel: 1, menina: 'Bebê', menino: 'Bebê' }, { nivel: 5
 export const fase = (xp: number) => (nivel(xp) >= FASES[2].nivel ? 2 : nivel(xp) >= FASES[1].nivel ? 1 : 0);
 export const MEDIDAS: Medida[] = ['fome', 'sede', 'banho', 'alegria', 'sono'];
 
-const novo = (): Estado => ({ nome: '', sexo: 'menina', cor: '', aprendeu: false, moedas: 40, xp: 0, regua: 2, estrelas: 0, fome: 45, sede: 55, banho: 40, alegria: 60, sono: 70, peso: 0, tem: [], repete: { id: '', n: 0 }, sentiu: {}, maquiagem: { folha: '', batom: '' }, usa: { cabeca: '', corpo: '', rosto: '' }, orou: '', casa: casaPadrao(), garagem: [], veiculo: '', despensa: {}, ajudou: [], mascote: lerCanil(null), hoje: { dia: '', feitos: [] }, recorde: 0, quando: Date.now() });
+const novo = (): Estado => ({ nome: '', sexo: 'menina', cor: '', aprendeu: false, moedas: 40, xp: 0, regua: 2, estrelas: 0, fome: 45, sede: 55, banho: 40, alegria: 60, sono: 70, peso: 0, tem: [], repete: { id: '', n: 0 }, sentiu: {}, maquiagem: { folha: '', batom: '' }, usa: { cabeca: '', corpo: '', rosto: '' }, orou: '', casa: casaPadrao(), garagem: [], veiculo: '', despensa: {}, ajudou: [], mascote: lerCanil(null), hoje: { dia: '', feitos: [] }, recorde: 0, jogos: {}, quando: Date.now() });
 
 export function ler(): Estado {
   try {
@@ -195,6 +198,7 @@ export function ler(): Estado {
     if (e.usa.cabeca === 'laranja') e.usa.cabeca = ''; // a laranja saiu da cabeça de vez
     e.casa = { ...casaPadrao(), ...(s.casa ?? {}) };
     if (!Array.isArray(e.garagem)) e.garagem = [];
+    if (!e.jogos || typeof e.jogos !== 'object') e.jogos = {};
     if (!e.despensa || typeof e.despensa !== 'object') e.despensa = {};
     if (!Array.isArray(e.ajudou)) e.ajudou = [];
     e.mascote = lerCanil(e.mascote);
@@ -256,6 +260,12 @@ export function rende(e: Estado, xp: number): number {
   if (e.hoje.dia !== dia) e.hoje = { dia, feitos: [] };
   e.hoje.xp = (e.hoje.xp ?? 0) + v;
   return v;
+}
+/** Conta mais uma partida de joguinho hoje e devolve quantas já foram, com esta. */
+export function maisUmaPartida(e: Estado): number {
+  const dia = new Date().toLocaleDateString('pt-BR');
+  if (e.hoje.dia !== dia) e.hoje = { dia, feitos: [] };
+  return (e.hoje.jogos = (e.hoje.jogos ?? 0) + 1);
 }
 /** Este prêmio faz subir de nível? (para a tela de fim de jogo dar a vez à festa) */
 export const sobeCom = (e: Estado, xp: number) => nivel(e.xp + vale(e, xp)) > nivel(e.xp);

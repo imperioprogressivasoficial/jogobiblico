@@ -1,0 +1,296 @@
+/** O que todos os joguinhos têm em comum: tela de escolher, dificuldade, fases, estrelas, moedas, recorde, mãozinha e câmera. */
+import * as THREE from 'three';
+import type { Capivara } from '../capivara';
+import type { Estado } from '../dados';
+import { maisUmaPartida, nivel as nivelDe, sobeCom } from '../dados';
+import { viu } from '../jornada';
+import { I } from '../icones';
+import type { Som } from '../som';
+import './jogos.css';
+import { CEU, terreiro } from './terreiro';
+
+export type Nivel = 0 | 1 | 2;
+export const FASES_POR_NIVEL = 12;
+/** Partidas por dia que valem o prêmio inteiro; daí em diante, uma moedinha. */
+const CHEIAS = 7;
+/** O que o jogo grande empresta para os pequenos. */
+export interface Mesa {
+  e: Estado; som: Som; capi: Capivara; turma: Map<string, Capivara>; cena: THREE.Scene; cam: THREE.PerspectiveCamera; sol: THREE.DirectionalLight; fotos: Record<string, string>; /** Figura da família de ícones (public/arte/i). */ arte(id: string): string; medida: { l: number; a: number };
+  fala(id: string, quem?: string): Promise<number>; premio(xp: number, moedas?: number): void; alegra(q: number): void; aviso(t: string): void; coracoes(n: number): void; brilhos(n: number): void;
+  solta(tipo: 'migalha' | 'brilho' | 'coracao' | 'agua' | 'espuma', p: THREE.Vector3, tam: number, v: THREE.Vector3, vida: number, peso?: number): void;
+  olhaDe(p: THREE.Vector3, a: THREE.Vector3, seg?: number): void; cortina(troca: () => unknown): void; enquadra(): void; salva(): void; fechaJanela(): void;
+  /** Liga o joguinho no laço do jogo (ou desliga). */
+  usa(j: Rodando | null): void;
+  /** Mostra ou esconde o quintal de verdade. */
+  quintal(sim: boolean): void;
+}
+export interface Rodando { passo(dt: number): number; enquadra(): void; sai(): void; olhar: THREE.Vector2; partida: Partida }
+/** Uma partida em andamento. */
+export interface Partida {
+  /** Move tudo; devolve quanto a capibara está andando (0 a 1), quando é o laço que cuida dela. */
+  passo(dt: number): number;
+  /** Centro, largura e altura do que precisa caber na tela, e de onde se olha. */
+  vista(): { alvo: THREE.Vector3; l: number; a: number; de: THREE.Vector3 };
+  /** Dedo na tela. */
+  dedo?(tipo: 'desce' | 'anda' | 'sobe', d: Dedo): void;
+  acaba?(): void;
+}
+export interface Dedo { x: number; y: number; apertado: boolean; raio: THREE.Raycaster }
+/** Um joguinho na lista. Para criar outro: um arquivo em `src/jogos`, uma foto em `public/jogos/<id>.webp` e uma linha em `lista.ts`. */
+export interface Jogo { id: string; nome: string; /** Nível em que ele aparece aberto. */ abre: number; /** Altura do rosto na foto (0 a 100), para a capa não cortar. */ foco: number; /** Figura da barrinha: um nome de `fotos`... */ icone: string; /** ...ou um objeto 3D, fotografado com o nome `j_<id>`. */ objeto?(): THREE.Object3D; cria(p: Palco): Partida }
+export interface FichaJogo { e: number[][]; r: number[]; n: Nivel; viu: boolean }
+
+const $ = <T extends HTMLElement>(q: string) => document.querySelector<T>(q)!;
+const NIVEIS = [{ nome: 'Fácil', de: 'ovelha' }, { nome: 'Médio', de: 'coelho' }, { nome: 'Difícil', de: 'leao' }] as const;
+const v3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
+
+/** O que cada joguinho usa para falar com a tela. */
+export class Palco {
+  readonly grupo = new THREE.Group();
+  readonly dedo: Dedo = { x: 0, y: 0, apertado: false, raio: new THREE.Raycaster() };
+  readonly olhar = new THREE.Vector2();
+  pontos = 0;
+  acabou = false;
+  /** Quanto tempo já passou. */
+  t = 0;
+  constructor(readonly m: Mesa, readonly nivel: Nivel, readonly fase: number, readonly primeira: boolean, private readonly termina: (estrelas: number) => void) {}
+  /** Lugar de um ponto do mundo na tela. */
+  tela(p: THREE.Vector3): [number, number] { const q = p.clone().project(this.m.cam); return [((q.x + 1) / 2) * this.m.medida.l, ((1 - q.y) / 2) * this.m.medida.a]; }
+  /** Soma pontos, com o número subindo de onde aconteceu. */
+  ganha(q: number, onde?: THREE.Vector3, cor = ''): void {
+    this.pontos += q;
+    const b = $('#pontos');
+    b.textContent = String(this.pontos);
+    b.classList.remove('pula'); void b.offsetWidth; b.classList.add('pula');
+    if (onde) this.letreiro(`+${q}`, onde, cor);
+  }
+  letreiro(t: string, onde: THREE.Vector3, cor = ''): void {
+    const [x, y] = this.tela(onde);
+    const n = document.createElement('b');
+    n.className = 'jmais';
+    n.textContent = t;
+    Object.assign(n.style, { left: `${x}px`, top: `${y}px`, color: cor });
+    document.body.append(n);
+    setTimeout(() => n.remove(), 950);
+  }
+  meta(feito: number, total: number): void {
+    $('#meta u').style.width = `${Math.min(1, feito / total) * 100}%`;
+    $('#meta b').textContent = `${Math.min(feito, total)}/${total}`;
+  }
+  /** Mãozinha mostrando o que fazer (sem ponto, some). `ate` é até onde ela arrasta. */
+  mao(p?: THREE.Vector3 | null, ate?: THREE.Vector3): void {
+    const o = $('#jmao');
+    if (!p) { if (o.className) o.className = ''; return; }
+    const [x, y] = this.tela(p);
+    Object.assign(o.style, { left: `${x}px`, top: `${y}px` });
+    if (ate) { const [a, b] = this.tela(ate); o.style.setProperty('--dx', `${a - x}px`); o.style.setProperty('--dy', `${b - y}px`); }
+    const c = ate ? 'arrasta' : 'toca';
+    if (o.className !== c) o.className = c;
+  }
+  fala(id: string, quem?: string): void { if (!this.acabou) void this.m.fala(id, quem); }
+  /** Fim da fase, com 1 a 3 estrelas. */
+  fim(estrelas: number): void { if (this.acabou) return; this.acabou = true; this.mao(null); this.termina(Math.max(1, Math.min(3, estrelas))); }
+}
+
+export function joguinhos(m: Mesa, lista: Jogo[]) {
+  const { e, som, capi } = m;
+  let palco: Palco | null = null;
+  let partida: Partida | null = null;
+  let atual: Jogo | null = null;
+  let guardado: { c: Capivara; pai: THREE.Object3D | null; p: THREE.Vector3; g: THREE.Euler; s: THREE.Vector3; v: boolean }[] = [];
+  const luz = { p: v3(), a: v3(), c: { left: 0, right: 0, top: 0, bottom: 0, far: 0 } };
+
+  const mao = document.createElement('div');
+  mao.id = 'jmao';
+  mao.innerHTML = I.mao;
+  $('#ui').append(mao);
+
+  const ficha = (id: string): FichaJogo => (e.jogos[id] ??= { e: [[], [], []], r: [0, 0, 0], n: 0, viu: false });
+  const estrelas = (n: number, de = 3) => Array.from({ length: de }, (_, i) => `<img src="${m.arte('m_estrela')}" class="${i < n ? '' : 'falta'}" alt="">`).join('');
+  /** Quem já ganhou estrela num joguinho continua com ele aberto. */
+  const aberto = (j: Jogo) => nivelDe(e.xp) >= j.abre || !!e.jogos[j.id]?.e.flat().some((q) => q > 0);
+  const foto = (j: Jogo) => `./jogos/${j.id}.webp`;
+  const icone = (j: Jogo) => m.fotos[j.icone] ?? j.icone;
+
+  /** Tela de escolher o joguinho. */
+  function abre(): void {
+    const j = $('#janela');
+    j.className = 'on brincar';
+    j.innerHTML = `<div class="cartao"><button class="redondo fechar" aria-label="Fechar">${I.fechar}</button><h2>Joguinhos</h2><div class="jogos">${lista.map((x) => {
+      const f = ficha(x.id);
+      const tem = f.e.flat().reduce((a, b) => a + (b || 0), 0);
+      if (!aberto(x)) return `<button data-jogo="${x.id}" class="preso"><img src="${foto(x)}" alt=""><strong>${x.nome}</strong><span><img src="${m.arte('nivel')}" alt="">Nível ${x.abre}</span></button>`;
+      return `<button data-jogo="${x.id}"><img src="${foto(x)}" alt=""><strong>${x.nome}</strong>${tem ? `<span><img src="${m.arte('m_estrela')}" alt="">${tem}</span>` : ''}</button>`;
+    }).join('')}</div></div>`;
+    j.querySelector<HTMLElement>('.fechar')!.onclick = () => { som.toque(); m.fechaJanela(); };
+    j.querySelectorAll<HTMLElement>('[data-jogo]').forEach((b) => { b.onclick = () => { const x = lista.find((q) => q.id === b.dataset.jogo)!; if (!aberto(x)) { som.nao(); m.aviso(`Abre no nível ${x.abre}!`); return; } som.toque(); fases(x); }; });
+  }
+
+  /** Dificuldade e fases do joguinho escolhido. */
+  function fases(x: Jogo, parado = false): void {
+    const f = ficha(x.id);
+    const feitas = f.e[f.n];
+    const abertas = Math.min(FASES_POR_NIVEL, feitas.filter((q) => q > 0).length + 1);
+    let fase = feitas.findIndex((q) => !q);
+    if (fase < 0) fase = feitas.length < FASES_POR_NIVEL ? feitas.length : FASES_POR_NIVEL - 1;
+    const j = $('#janela');
+    j.className = 'on brincar';
+    j.innerHTML = `<div class="cartao ${parado ? 'parado' : ''}"><button class="redondo fechar" aria-label="Voltar">${I.volta}</button><h2>${x.nome}</h2>
+      <div class="capa"><img src="${foto(x)}" alt="" style="object-position:50% ${x.foco}%">${f.r[f.n] ? `<span><img src="${m.arte('nivel')}" alt="Recorde">${f.r[f.n]}</span>` : ''}</div>
+      <div class="niveis">${NIVEIS.map((n, i) => `<button data-n="${i}" class="n${i} ${i === f.n ? 'ativo' : ''}"><img src="./amigos/${n.de}.webp" alt=""><strong>${n.nome}</strong></button>`).join('')}</div>
+      <div class="fases">${Array.from({ length: FASES_POR_NIVEL }, (_, i) => `<button data-f="${i}" class="${i === fase ? 'vez' : ''}" ${i >= abertas ? 'disabled' : ''} aria-label="Fase ${i + 1}"><b>${i + 1}</b><span>${i < abertas ? estrelas(feitas[i] ?? 0) : ''}</span></button>`).join('')}</div>
+      <button class="acao verde" id="b-ja"><img src="${m.arte('dividir')}" alt=""><span>Jogar</span></button></div>`;
+    j.querySelector<HTMLElement>('.fechar')!.onclick = () => { som.toque(); abre(); };
+    j.querySelectorAll<HTMLElement>('[data-n]').forEach((b) => { b.onclick = () => { f.n = Number(b.dataset.n) as Nivel; som.sino([523, 659, 784][f.n]); m.salva(); fases(x, true); }; });
+    j.querySelectorAll<HTMLElement>('[data-f]').forEach((b) => { b.onclick = () => comeca(x, f.n, Number(b.dataset.f)); });
+    $('#b-ja').onclick = () => comeca(x, f.n, fase);
+  }
+
+  function comeca(x: Jogo, n: Nivel, fase: number): void {
+    if (e.sono < 8) { m.fechaJanela(); void m.fala('cansada'); capi.negar(); som.nao(); return; }
+    som.toque();
+    m.cortina(() => { desmonta(); monta(x, n, fase); });
+  }
+  function monta(x: Jogo, n: Nivel, fase: number): void {
+    m.fechaJanela();
+    const f = ficha(x.id);
+    atual = x;
+    guardado = [capi, ...m.turma.values()].map((c) => ({ c, pai: c.raiz.parent, p: c.raiz.position.clone(), g: c.raiz.rotation.clone(), s: c.raiz.scale.clone(), v: c.raiz.visible }));
+    for (const g of guardado) { g.c.raiz.visible = false; if (!g.pai) m.cena.add(g.c.raiz); }
+    capi.raiz.visible = true;
+    m.quintal(false);
+    const t = terreiro();
+    t.casa(e.casa);
+    m.cena.add(t.grupo);
+    m.cena.background = new THREE.Color(CEU);
+    m.cena.fog = new THREE.Fog(CEU, 20, 58);
+    luz.p.copy(m.sol.position); luz.a.copy(m.sol.target.position);
+    const s = m.sol.shadow.camera;
+    luz.c = { left: s.left, right: s.right, top: s.top, bottom: s.bottom, far: s.far };
+    const p = (palco = new Palco(m, n, fase, !f.viu, (q) => acabou(q)));
+    m.cena.add(p.grupo);
+    document.body.classList.add('jogando');
+    $('#meta img').setAttribute('src', icone(x));
+    $('#pontos').textContent = '0';
+    p.meta(0, 1);
+    partida = x.cria(p);
+    som.toca('jogo');
+    som.contagem(0);
+    m.usa({ passo, enquadra, sai, olhar: p.olhar, partida });
+    m.enquadra();
+  }
+  function desmonta(): void {
+    if (!palco) return;
+    partida?.acaba?.();
+    palco.acabou = true;
+    palco.mao(null);
+    m.cena.remove(palco.grupo, terreiro().grupo);
+    for (const g of guardado) {
+      g.c.jeito = null;
+      g.c.abrirBoca(0);
+      g.c.raiz.position.copy(g.p); g.c.raiz.rotation.copy(g.g); g.c.raiz.scale.copy(g.s);
+      g.c.raiz.visible = g.v;
+      if (!g.pai) m.cena.remove(g.c.raiz);
+    }
+    m.sol.position.copy(luz.p); m.sol.target.position.copy(luz.a);
+    Object.assign(m.sol.shadow.camera, luz.c);
+    m.sol.shadow.camera.updateProjectionMatrix();
+    palco = null;
+    partida = atual = null;
+    document.body.classList.remove('jogando');
+    m.usa(null);
+    capi.raiz.position.set(0, 0, 0);
+    capi.raiz.rotation.set(0, 0, 0);
+    m.quintal(true);
+    som.toca('quintal');
+    m.enquadra();
+  }
+  /** Brincar alegra, cansa um pouquinho e gasta a barriguinha. */
+  function gasta(k: number): void {
+    m.alegra(25 * k);
+    e.sono = Math.max(0, e.sono - 6 * k);
+    e.fome = Math.max(0, e.fome - 6 * k);
+    e.sede = Math.max(0, e.sede - 8 * k);
+    e.banho = Math.max(0, e.banho - 7 * k);
+    if (e.peso > 0) e.peso = Math.max(0, e.peso - 0.16 * k);
+  }
+  /** Botão de sair: volta para o quintal com a escolha dos jogos aberta. */
+  function sai(): void {
+    if (!palco) return;
+    som.toque();
+    const x = atual!;
+    const k = Math.min(1, palco.t / 40);
+    m.cortina(() => { desmonta(); gasta(k); m.salva(); fases(x); });
+  }
+
+  function acabou(quantas: number): void {
+    const [x, p] = [atual!, palco!];
+    const f = ficha(x.id);
+    const { nivel: n, fase, pontos } = p;
+    const antes = f.e[n][fase] ?? 0;
+    const recorde = pontos > (f.r[n] ?? 0);
+    f.e[n][fase] = Math.max(antes, quantas);
+    f.r[n] = Math.max(f.r[n] ?? 0, pontos);
+    f.viu = true;
+    if (x.id === 'laranjas') e.recorde = Math.max(e.recorde, pontos);
+    viu(e, 'jogou'); // conta para a missão do dia
+    gasta(1);
+    // 2, mais as estrelas, mais a dificuldade (1 a 3); cada estrela nova desta fase vale mais uma, só na primeira vez
+    const moedas = maisUmaPartida(e) > CHEIAS ? 1 : 3 + quantas + n + Math.max(0, quantas - antes);
+    const xp = Math.round(1 + quantas * 2 + n * 1.5);
+    const subiu = sobeCom(e, xp);
+    // a próxima fase; no fim das doze, a primeira da dificuldade seguinte
+    const prox: [Nivel, number] | null = fase + 1 < FASES_POR_NIVEL ? [n, fase + 1] : n < 2 ? [(n + 1) as Nivel, 0] : null;
+    const j = $('#janela');
+    j.className = 'on brincar';
+    j.innerHTML = `<div class="cartao fim"><h2>${recorde && antes ? 'Novo recorde!' : quantas === 3 ? 'Perfeito!' : 'Muito bem!'}</h2><div class="ganhou">${estrelas(quantas)}</div>
+      <div class="placa"><div><img src="${icone(x)}" alt=""><b>${pontos}</b></div><div>${I.moeda}<b>+${moedas}</b></div></div><p class="recorde"><img src="${m.arte('nivel')}" alt="">Recorde: ${f.r[n]}</p>
+      ${subiu ? '<button class="acao verde" id="b-chega"><span>Continuar</span></button>' : `${prox ? `<button class="acao verde" id="b-prox"><img src="${m.arte('m_estrela')}" alt=""><span>${prox[1] ? 'Próxima fase' : `Agora no ${NIVEIS[prox[0]].nome.toLowerCase()}`}</span></button>` : ''}<div class="passos"><button class="acao ${prox ? 'ouro' : 'verde'}" id="b-denovo"><img src="${m.arte('alegria')}" alt=""><span>De novo</span></button><button class="acao azul" id="b-chega"><img src="${m.arte('quintal')}" alt=""><span>Voltar</span></button></div>`}</div>`;
+    for (let i = 0; i < quantas; i++) setTimeout(() => { if (palco === p) { som.sino([659, 784, 1047][i]); } }, 380 + i * 330);
+    if (subiu) { $('#b-chega').onclick = () => m.cortina(() => { desmonta(); m.fechaJanela(); m.premio(xp, moedas); m.salva(); }); m.salva(); return; }
+    setTimeout(() => { if (recorde && antes && palco === p) som.fimDeJogo(true); m.premio(xp, moedas); }, 380 + quantas * 330);
+    m.salva();
+    void m.fala(recorde && antes ? 'recorde' : 'fim');
+    $('#b-denovo').onclick = () => comeca(x, n, fase);
+    $('#b-chega').onclick = () => { som.toque(); m.cortina(() => { desmonta(); abre(); }); };
+    if (prox) $('#b-prox').onclick = () => { f.n = prox[0]; comeca(x, ...prox); };
+  }
+
+  /* ---------- laço, câmera e dedo ---------- */
+  function passo(dt: number): number {
+    if (!palco || !partida) return 0;
+    palco.t += dt;
+    terreiro().passo(palco.t);
+    return partida.passo(dt);
+  }
+  function enquadra(): void {
+    if (!partida) return;
+    const { alvo, l, a, de } = partida.vista();
+    const d = Math.max(a, l / (m.medida.l / m.medida.a)) / 2 / Math.tan(THREE.MathUtils.degToRad(m.cam.fov / 2));
+    m.olhaDe(alvo.clone().addScaledVector(de.clone().normalize(), d), alvo);
+    m.cam.updateProjectionMatrix();
+    m.cam.updateMatrixWorld();
+  }
+  const toque = (tipo: 'desce' | 'anda' | 'sobe') => (ev: PointerEvent) => {
+    if (!palco || !partida || palco.acabou) return;
+    if (tipo === 'desce' && (ev.target as HTMLElement).id !== 'tela') return;
+    if (tipo === 'sobe' && !palco.dedo.apertado) return;
+    const d = palco.dedo;
+    [d.x, d.y] = [ev.clientX, ev.clientY];
+    if (tipo !== 'anda') d.apertado = tipo === 'desce';
+    m.cam.updateMatrixWorld();
+    d.raio.setFromCamera(new THREE.Vector2((d.x / m.medida.l) * 2 - 1, 1 - (d.y / m.medida.a) * 2), m.cam);
+    partida.dedo?.(tipo, d);
+  };
+  addEventListener('pointerdown', toque('desce'));
+  addEventListener('pointermove', toque('anda'));
+  addEventListener('pointerup', toque('sobe'));
+  addEventListener('pointercancel', toque('sobe'));
+
+  return {
+    abre, sai,
+    /** Só para testes e fotos: entra direto numa fase. */
+    direto: (id: string, n: Nivel = 0, fase = 0) => { desmonta(); monta(lista.find((x) => x.id === id)!, n, fase); return palco; },
+    palco: () => palco, partida: () => partida, desmonta,
+  };
+}

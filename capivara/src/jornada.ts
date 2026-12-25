@@ -49,7 +49,7 @@ const CAPITULOS = ['Primeiros passos', 'Nossa rua', 'Coração que ajuda', 'Gran
 /** Um versículo no fim de cada capítulo do mapa. */
 const LUZ = [6, 0, 5, 4, 3, 1].map((i) => VERSICULOS[i]);
 
-export interface MesaJornada { e: Estado; foto(id: string): string; fotos: Record<string, string>; retratoFase(i: number): string; roupas(n: number): { nome: string; foto?: string }[]; moeda: string }
+export interface MesaJornada { e: Estado; foto(id: string): string; fotos: Record<string, string>; retratoFase(i: number): string; roupas(n: number): { nome: string; foto?: string }[]; /** Joguinhos que abrem neste nível. */ jogos?(n: number): { nome: string; foto: string }[]; moeda: string }
 export function telaMissoes({ e, foto, fotos, moeda }: MesaJornada): string {
   const l = deHoje(e), n = e.estrelas, alvo = TROFEUS.find((t) => t > n), de = [0, ...TROFEUS].filter((t) => t <= n).pop()!;
   return `<div class="jornada"><div class="missoes">${l.map((m) => { const v = Math.min(m.quantas, vistos(e, m)), ok = feita(e, m), ja = pegou(e, m);
@@ -59,7 +59,7 @@ export function telaMissoes({ e, foto, fotos, moeda }: MesaJornada): string {
 }
 const ALTO = 86;
 const lado = (n: number) => 48 + Math.round(17 * Math.sin(n * 1.05));
-export function telaMapa({ e, fotos, retratoFase, roupas }: MesaJornada): string {
+export function telaMapa({ e, fotos, retratoFase, roupas, jogos }: MesaJornada): string {
   const eu = nivel(e.xp), fim = Math.max(30, eu + 3);
   let y = 0, risco = '', html = '';
   for (let n = 1; n <= fim; n++) {
@@ -69,6 +69,7 @@ export function telaMapa({ e, fotos, retratoFase, roupas }: MesaJornada): string
     if (f > 0) chega.push([retratoFase(f), FASES[f][e.sexo]]);
     for (const a of AMIGOS) if (a.nivel === n) chega.push([`./amigos/${a.id}.webp`, a.nome]);
     for (const v of VEICULOS) if (v.nivel === n) chega.push([fotos[`v_${v.id}`] ?? '', v.nome]);
+    for (const q of jogos?.(n) ?? []) chega.push([q.foto, q.nome]);
     const r = roupas(n);
     if (r.length && (chega.length || r.length > 3)) chega.push([r.find((x) => x.foto)?.foto ?? '', r.length > 1 ? `${r.length} roupas` : r[0].nome]);
     else for (const x of r) chega.push([x.foto ?? '', x.nome]);
