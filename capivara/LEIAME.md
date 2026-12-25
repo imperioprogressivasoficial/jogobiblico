@@ -1,15 +1,15 @@
 # Capibara
 
-Jogo de cuidar de uma capivara 3D (comida, banho, carinho, sono), com um joguinho de pegar laranjas.
+Jogo de cuidar de uma capivara 3D: casa, cidade, escola com 164 aulas, igreja, parque, praia, shopping, academia e joguinhos.
 É separado do jogo do Davi: pasta, link e jogo salvo próprios (`capivara.v1` no aparelho).
 
 - Rodar: `npm install` e `npm run dev`. Gerar: `npm run build` (sai em `dist/`).
 - Ver os números por dentro: abrir com `?teste` (`window.__capi`).
 - A capivara é nossa: esculpida por código em `ferramentas/` e salva em `public/modelos/capivara.bin`. O pelo é feito em `src/capivara.ts`.
 - Pacotes livres (CC0): móveis Kenney Furniture Kit; comidas, plantas e coroa Quaternius; músicas na tabela abaixo.
-- Amigos (ovelha, coelho, leão, jumento), roupas, níveis e versículos: `src/dados.ts`. Falas: `src/falas.json`; depois de mudar uma frase, gerar a voz com `ferramentas/vozes.py` (voz Piper pt_BR faber, CC0).
-- Link de teste: `/david-runner/capivara/` no servidor (pasta própria, não mexe em `/jogar/` nem `/teste/`).
-- Cidade (`src/vila.ts` monta, `src/passeio.ts` faz funcionar): casa com formato e cores à escolha, igreja (4 histórias, música dos sininhos, oração), escola (123 e ABC), mercado (lista de compras) e garagem com 6 veículos.
+- Amigos (ovelha, coelho, leão, jumento), roupas, níveis e versículos: `src/dados.ts`. Falas: `src/falas.json`; depois de mudar uma frase, gerar a voz com `ferramentas/vozes.py` (Qwen3-TTS, Apache 2.0; cada personagem tem a sua voz em `ferramentas/vozes-ref/`).
+- Link: https://capibara.n8nimperio.tech/ (página de vendas em `/conheca/`, feita de `pagina/`).
+- Cidade (`src/vila.ts` monta, `src/passeio.ts` faz funcionar): casa com formato e cores à escolha, igreja (4 histórias, música dos sininhos, oração), escola (veja abaixo), mercado (lista de compras) e garagem com 6 veículos.
 - Moedas de cada atividade: cheias na primeira vez do dia. O mercado paga sempre. O que se compra lá vai para a cozinha.
 - Modelos da rua (`public/modelos/mundo.glb`): Kenney Car Kit, Mini Shop e Furniture Kit (CC0), juntados com `ferramentas/junta.py`. Casas, igreja, escola, mercado, bicicleta e moto são feitos em código.
 - Testes automáticos: com `npx vite preview --port 4330` ligado, `node testes/cuidar.cjs inicio|comer|roupa|banho|jogo|nivel` e `node testes/cidade.cjs rua|igreja|escola|mercado` e `node testes/som.cjs musica|ajustes|fila|volta|limite` e `node testes/abertura.cjs filme|pular|nocelular` e `node testes/efeitos.cjs arquivos|comeco|casa|corpo|banho|gestos|rua|cidade|jogo|novos|mistura`.
@@ -17,6 +17,18 @@ Jogo de cuidar de uma capivara 3D (comida, banho, carinho, sono), com um joguinh
 - Configurações (`src/ajustes.ts`): música, sons e voz separados, trocar de jogador e área dos pais (apagar jogador, privacidade, créditos). Valem para o aparelho todo (`capivara.ajustes`).
 - App Android e Google Play: `android/`, `loja/` e o guia `LOJA.md`.
 - App para iPhone e iPad e App Store: `ios/`, `loja/apple/` e o guia `LOJA-APPLE.md`. Quem monta e testa é um Mac do GitHub (`.github/workflows/capibara-ios.yml`).
+
+## Escola
+
+- Nove matérias em `src/escola/materias/*.ts`, 164 aulas, três idades (`0` até 5, `1` de 6 a 8, `2` de 9 a 12). O jeito de escrever uma aula está no começo de `src/escola/aulas.ts`.
+- A resposta certa é sempre a primeira da linha; o jogo embaralha. Cada aula sorteia 5 perguntas e dá de 1 a 3 estrelas e moedinhas (`src/dinheiro.ts`).
+- A aula do dia muda de matéria a cada dia e está dentro da rotina: o relógio avisa, ela se arruma e vai (`src/relogio.ts`, `src/arrumar.ts`).
+- Mudou ou criou uma pergunta: `ferramentas/vozes_aulas.py lista`, `grava`, `confere` e `entrega`. Frase sem voz aparece escrita, sem o botão de ouvir. Figura nova: `ferramentas/figuras_aulas.py`.
+- Testes: `node testes/aulas.cjs lista|estuda|dia|pequeno|dinheiro|cabe`. O `lista` confere todas as perguntas, figuras e vozes; o `cabe` abre as mais compridas nas telas pequenas.
+
+## Fotos das lojas
+
+`node ferramentas/fotos_loja.cjs <largura> <altura> <escala> <pasta> <começo> <png|jpeg>` tira do próprio jogo. Os tamanhos de cada loja estão no começo do arquivo.
 
 ## Filme de abertura
 - 15 segundos, 32 batidas da música da casa (130 por minuto): amanhece, ela acorda, sai de carro, os amigos chegam e o nome do jogo cai letra por letra.
