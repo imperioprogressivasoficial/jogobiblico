@@ -80,20 +80,32 @@ export const ROUPAS: Roupa[] = [
   ...(Object.keys(LINHAS) as Parte[]).flatMap((p) => LINHAS[p].flatMap((l, k) => faz(p, l, k))),
   ...ROUPAS_FESTA.map((r): Roupa => ({ ...r, para: 'todos', forma: 'objeto', a: 'amarelo', b: 'branco', c: 'vermelho', est: 'liso' })),
 ];
-/** Do nível 1 ao 30, com novidade em todos eles e em todas as partes. O preço e o nível escritos nas LINHAS só dizem o que é mais bonito: o mais simples abre primeiro. */
-const ULTIMO = 30, COMECO = 6;
-const CONTA: [number, number][] = [[1, 25], [5, 88], [10, 215], [20, 540], [30, 1000]];
+/**
+ * Do nível 1 ao 100, com novidade em todos eles: mais da metade até o 30, quando os níveis são curtos, e o resto dali até o 100.
+ * O preço e o nível escritos nas LINHAS só dizem o que é mais bonito: o mais simples abre primeiro.
+ */
+const ULTIMO = 100, COMECO = 6, MEIO = 30, CEDO = 0.58;
+const CONTA: [number, number][] = [[1, 25], [5, 88], [10, 215], [20, 540], [30, 1000], [60, 1500], [100, 2400]];
 const meio = (n: number): number => { const k = Math.max(1, CONTA.findIndex(([x]) => x >= n)), [a, p] = CONTA[k - 1], [b, q] = CONTA[k]; return p + ((q - p) * (n - a)) / (b - a); };
-function espalha(l: Roupa[]): void {
+/** `vez`: cada parte começa num ponto diferente, para as novidades não caírem todas no mesmo nível. */
+function espalha(l: Roupa[], vez: number): void {
   const formas = new Map<string, Roupa[]>(); for (const r of l) formas.set(r.forma, [...(formas.get(r.forma) ?? []), r]);
   const vale = (q: Roupa[]) => q.reduce((s, r) => s + r.preco, 0) / q.length;
   const nota = new Map<Roupa, number>();
   [...formas.values()].sort((a, b) => vale(a) - vale(b)).forEach((q, i, t) => q.sort((a, b) => a.preco - b.preco).forEach((r, k) => nota.set(r, (i + 0.5) / t.length + (0.34 * k) / q.length)));
-  const fila = l.sort((a, b) => nota.get(a)! - nota.get(b)!), resto = fila.length - COMECO;
-  fila.forEach((r, i) => { r.nivel = i < COMECO ? 1 : 2 + Math.floor(((i - COMECO) * (ULTIMO - 1)) / resto); });
+  const fila = l.sort((a, b) => nota.get(a)! - nota.get(b)!), cedo = COMECO + Math.round((fila.length - COMECO) * CEDO), tarde = fila.length - cedo;
+  fila.forEach((r, i) => { r.nivel = i < COMECO ? 1 : i < cedo ? 2 + Math.floor(((i - COMECO) * (MEIO - 1)) / (cedo - COMECO)) : MEIO + 1 + Math.floor(((i - cedo + vez) * (ULTIMO - MEIO)) / tarde); });
   for (let n = 1; n <= ULTIMO; n++) fila.filter((r) => r.nivel === n).forEach((r, i, q) => { const p = meio(n) * (0.8 + (0.45 * (i + 0.5)) / q.length), passo = p < 100 ? 5 : p < 400 ? 10 : 50; r.preco = Math.round(p / passo) * passo; });
 }
-for (const p of Object.keys(LINHAS) as Parte[]) espalha(ROUPAS.filter((r) => r.parte === p && !r.festa));
+(Object.keys(LINHAS) as Parte[]).forEach((p, i, t) => espalha(ROUPAS.filter((r) => r.parte === p && !r.festa), i / t.length));
+// nível nenhum fica sem novidade, para menina ou para menino: quem ficou vazio pega uma peça do vizinho que tem mais
+for (let n = MEIO + 1; n <= ULTIMO; n++) for (const s of ['menina', 'menino']) {
+  const tem = (q: number) => ROUPAS.filter((r) => !r.festa && r.nivel === q && (r.para === 'todos' || r.para === s));
+  if (tem(n).length) continue;
+  const l = [n - 1, n + 1, n - 2, n + 2].filter((q) => q > MEIO && q <= ULTIMO).map(tem).sort((a, b) => b.length - a.length)[0];
+  const r = l.find((x) => x.para === s) ?? l[l.length - 1];
+  if (l.length > 1) r.nivel = n;
+}
 const POR_ID = new Map(ROUPAS.map((r) => [r.id, r]));
 /** Roupas que a criança criou no ateliê entram aqui. */
 let criadas: () => Roupa[] = () => [];

@@ -9,6 +9,7 @@ import { aberta, programa } from './relogio';
 import type { Lugar } from './cenarios';
 import { PETS } from './mascote';
 import { BRINQUEDOS } from './shopping/brinquedos';
+import { atalhos } from './premios';
 import type { Som } from './som';
 
 /** Para onde o botão leva: o lugar, o que mostrar lá (`toca`), se já abre direto (`ja`) e o que tocar na tela que abriu (`depois`). */
@@ -61,7 +62,7 @@ const LISTA: Record<Grupo, Atividade[]> = {
 /** O que aparece no selinho da moeda para o que não tem cartão. */
 const OUTROS: Record<string, [string, string]> = {
   missao: ['Missão', arte('m_estrela')], passo: ['Arrumando', './fotos/d_relogio.webp'], pronta: ['Toda arrumada', arte('m_brilho')], amigonovo: ['Amigo novo', arte('abraco')], emocao: ['Carinho', arte('alegria')], casa: ['Casinha', arte('vila')], leu: ['Leitura', './fe/biblia.webp'], conselho: ['Boa escolha', arte('m_estrela')],
-  surpresa: ['Surpresa', arte('m_brilho')], oracao: ['Oração', arte('orar')], versos: ['Versículo', './fe/biblia.webp'], colheita: ['Colheita', './fe/arvore.webp'], festa: ['Presente', './fotos/r_festa_natal.webp'], bau: ['Baú do dia', './fotos/d_bau2.webp'],
+  surpresa: ['Surpresa', arte('m_brilho')], oracao: ['Oração', arte('orar')], versos: ['Versículo', './fe/biblia.webp'], colheita: ['Colheita', './fe/arvore.webp'], festa: ['Presente', './fotos/r_festa_natal.webp'], bau: ['Baú do dia', './fotos/d_bau2.webp'], presente: ['Presente do dia', './fotos/d_presente.webp'], roda: ['Roda do dia', './fotos/d_presente.webp'], bau_nivel: ['Baú do nível', './fotos/d_bau2.webp'],
 };
 const CURTO: Record<string, string> = { escola: 'Escola', mamou: 'Mamadeira', limpou: 'Banho', escovou: 'Dentes', pet: 'Filhotinho', dormiu: 'Soninho', maquiou: 'Pintura', atelie: 'Costura', amigo: 'Ajuda', mercado: 'Compras', povo: 'Conversa', dupla: 'Dupla', jogo: 'Joguinho', brinquedo: 'Brinquedo', parque: 'Parquinho', sorvete: 'Sorvete', orou: 'Oração', historia: 'História', musica: 'Canto', gratidao: 'Gratidão', aula: 'Aula' };
 const ABA: Record<Grupo, string> = { cuidar: arte('alegria'), escola: './fotos/d_escola.webp', ajudar: arte('abraco'), brincar: arte('quintal'), fe: arte('orar') };
@@ -69,6 +70,7 @@ const ABA: Record<Grupo, string> = { cuidar: arte('alegria'), escola: './fotos/d
 export interface Banca {
   e: Estado; som: Som; fotos: Record<string, string>; relogio: string;
   fala(id: string): void; aviso(t: string): void; fecha(): void; salva(): void; leva(r: Rumo): void; ganha(moedas: number): void; loja(parte: Parte): void; /** Chama para se arrumar e ir. */ escola(): void;
+  /** O presente do dia ou a roda. */ premio(q: 'presente' | 'roda'): void;
 }
 
 /** O que dá para querer: carros, brinquedos do shopping, filhotinhos e roupas. `meta` guarda "v:bicicleta", "b:bola", "p:ursinho" ou "r:camiseta_c0". */
@@ -117,12 +119,14 @@ export function telaGanhar(m: Banca, aba?: Grupo): void {
     <div class="topo">${cofre}</div>
     <div class="abas desenho" role="tablist">${GRUPOS.map((g) => `<button role="tab" data-aba="${g.id}" aria-label="${g.nome}" aria-selected="${g.id === grupo}"${feitos.includes(g.id) ? ' class="feita"' : ''}><img src="${ABA[g.id]}" alt=""><small>${g.nome}</small></button>`).join('')}</div>
     <div class="fazer">${lista.map(({ a, ja, q }) => `<button data-faz="${a.id}" class="${ja ? 'ja' : ''}">${figura(a)}<strong>${a.nome}</strong>${ja ? `<b class="feito" aria-label="Feito">${I.certo}</b>` : ''}${q ? `<em>${I.moeda}${q}</em>` : ''}<span class="vai">Ir</span></button>`).join('')}</div>
+    ${atalhos(e, m.fotos)}
     ${vem ? `<div class="bau${pronto >= 0 ? ' pronto' : ''}"><img src="${m.fotos.d_bau ?? ''}" alt=""><span><strong>Baú do dia</strong><i>${Array.from({ length: vem[0] }, (_, i) => `<u class="${i < n ? 'tem' : ''}"></u>`).join('')}</i></span>${pronto >= 0 ? '<button class="acao verde" id="b-bau"><span>Abrir</span></button>' : `<em>${I.moeda}${vem[1]}</em>`}</div>` : `<div class="bau"><img src="${m.fotos.d_bau2 ?? ''}" alt=""><span><strong>Você fez de tudo hoje!</strong></span></div>`}</div>`;
   veste(j);
   const clica = (q: string, f: (b: HTMLElement) => void) => j.querySelectorAll<HTMLElement>(q).forEach((b) => { b.onclick = () => { m.som.toque(); f(b); }; });
   clica('.fechar', m.fecha);
   clica('[data-aba]', (b) => { const g = b.dataset.aba as Grupo; telaGanhar(m, g); m.fala(`g_${g}`); });
   clica('[data-faz]', (b) => { const a = LISTA[grupo].find((x) => x.id === b.dataset.faz)!; m.fecha(); if (a.id === 'escola') { if (!e.rel.foi) m.escola(); else m.leva({ lugar: 'escola' }); } else m.leva(a); });
+  clica('[data-premio]', (b) => m.premio(b.dataset.premio as 'presente' | 'roda'));
   clica('#b-meta', () => escolhe(m, grupo));
   clica('#b-comprar', () => { m.fecha(); if (alvo!.parte) m.loja(alvo!.parte); else m.leva(alvo!.onde); });
   clica('#b-bau', () => {

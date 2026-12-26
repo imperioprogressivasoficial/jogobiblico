@@ -3,7 +3,8 @@ import './jornada.css';
 import { querMexer } from './academia/energia';
 import { BRINQUEDOS } from './shopping/brinquedos';
 import { MISSAO, presenteNivel } from './dinheiro';
-import { AMIGOS, FASES, VEICULOS, VERSICULOS, nivel, type Estado } from './dados';
+import { AMIGOS, FASES, NIVEL_MAX, VEICULOS, VERSICULOS, nivel, type Estado } from './dados';
+import { CADA, TROFEUS_NIVEL, bauEspera, fotoTrofeu, ganhos } from './premios';
 
 export interface Missao { id: string; nome: string; quantas: number; foto: string; conta: RegExp; desde?: number }
 /** `conta`: os acontecimentos que valem. Com mais de uma, cada acontecimento diferente vale um. */
@@ -52,9 +53,9 @@ export const temPremio = (e: Estado) => prontas(e).some((m) => !pegou(e, m));
 
 /** Presentes por juntar estrelas (uma por missão). Ninguém perde estrela por faltar um dia. */
 export const TROFEUS = [5, 15, 30, 60, 100, 150, 220, 300, 400, 500];
-const CAPITULOS = ['Primeiros passos', 'Nossa rua', 'Coração que ajuda', 'Grandes passeios', 'Mãos que constroem', 'Luz do mundo'];
+const CAPITULOS = ['Primeiros passos', 'Nossa rua', 'Coração que ajuda', 'Grandes passeios', 'Mãos que constroem', 'Luz do mundo', 'Sementes do bem', 'Olhos curiosos', 'Amigos de verdade', 'Mesa para todos', 'Coração sincero', 'Depois da chuva', 'Subindo a montanha', 'Esperança firme', 'Campo de trigo', 'Vento de paz', 'Todos têm lugar', 'Casa da sabedoria', 'Passos de fé', 'Amor sem fim'];
 /** Um versículo no fim de cada capítulo do mapa. */
-const LUZ = [6, 0, 5, 4, 3, 1].map((i) => VERSICULOS[i]);
+const LUZ = [6, 0, 5, 4, 3, 1, 18, 7, 13, 11, 9, 17, 8, 15, 12, 16, 10, 14, 2, 21].map((i) => VERSICULOS[i]);
 
 export interface MesaJornada { e: Estado; foto(id: string): string; fotos: Record<string, string>; retratoFase(i: number): string; roupas(n: number): { nome: string; foto?: string }[]; /** Joguinhos que abrem neste nível. */ jogos?(n: number): { nome: string; foto: string }[]; moeda: string; /** Põe a foto das roupas do mapa conforme elas aparecem na tela. */ veste(j: HTMLElement): void }
 export function telaMissoes({ e, foto, fotos, moeda }: MesaJornada): string {
@@ -67,11 +68,12 @@ export function telaMissoes({ e, foto, fotos, moeda }: MesaJornada): string {
 const ALTO = 86;
 const lado = (n: number) => 48 + Math.round(17 * Math.sin(n * 1.05));
 export function telaMapa({ e, fotos, retratoFase, roupas, jogos }: MesaJornada): string {
-  const eu = nivel(e.xp), fim = Math.max(30, eu + 3);
+  const eu = nivel(e.xp), fim = NIVEL_MAX, meus = ganhos(e), espera = bauEspera(e);
   let y = 0, risco = '', html = '';
   for (let n = 1; n <= fim; n++) {
     if ((n - 1) % 5 === 0 && CAPITULOS[(n - 1) / 5]) { const c = (n - 1) / 5; html += `<h3 style="top:${y}px">${CAPITULOS[c]}</h3>`; y += 40; }
     const chega: [string, string][] = [];
+    if (n % CADA === 0) chega.push([fotoTrofeu(n), TROFEUS_NIVEL[n / CADA - 1][0]]);
     const f = FASES.findIndex((x) => x.nivel === n);
     if (f > 0) chega.push([retratoFase(f), FASES[f][e.sexo]]);
     for (const a of AMIGOS) if (a.nivel === n) chega.push([`./amigos/${a.id}.webp`, a.nome]);
@@ -79,7 +81,7 @@ export function telaMapa({ e, fotos, retratoFase, roupas, jogos }: MesaJornada):
     for (const b of BRINQUEDOS) if (b.nivel === n) chega.push([fotos[`br_${b.id}`] ?? fotos.s_brinquedo ?? '', b.nome]);
     for (const v of VEICULOS) if (v.nivel === n) chega.push([fotos[`v_${v.id}`] ?? '', v.nome]);
     const r = roupas(n);
-    if (r.length && (chega.length || r.length > 3)) chega.push([r.find((x) => x.foto)?.foto ?? '', r.length > 1 ? `${r.length} roupas` : r[0].nome]);
+    if (r.length && (chega.length || r.length > 2 || (r.length > 1 && r.some((x) => x.nome.length > 23)))) chega.push([r.find((x) => x.foto)?.foto ?? '', r.length > 1 ? `${r.length} roupas` : r[0].nome]);
     else for (const x of r) chega.push([x.foto ?? '', x.nome]);
     const x = lado(n), m = y + ALTO / 2 - 6;
     risco += `${n === 1 ? 'M' : 'L'}${x} ${m}`;
@@ -87,5 +89,5 @@ export function telaMapa({ e, fotos, retratoFase, roupas, jogos }: MesaJornada):
     y += ALTO;
     if (n % 5 === 0 && LUZ[n / 5 - 1]) { const [t, ref] = LUZ[n / 5 - 1]; html += `<blockquote class="${n < eu ? '' : 'vem'}" style="top:${y}px">${n < eu ? `${t} <cite>${ref}</cite>` : 'Um versículo espera aqui'}</blockquote>`; y += 72; }
   }
-  return `<div class="jornada"><div class="mapa"><div style="height:${y}px"><svg style="width:100px;height:${y}px" viewBox="0 0 100 ${y}" aria-hidden="true"><path d="${risco}"/></svg>${html}</div></div></div>`;
+  return `<div class="jornada"><button class="estantinha${espera ? ' espera' : ''}" id="b-estante"><img src="${espera ? fotos.d_bau ?? '' : fotoTrofeu(Math.max(1, meus) * CADA)}" alt=""><strong>${espera ? 'Tem baú para abrir!' : 'Meus troféus'}</strong><em>${meus} de ${TROFEUS_NIVEL.length}</em></button><div class="mapa"><div style="height:${y}px"><svg style="width:100px;height:${y}px" viewBox="0 0 100 ${y}" aria-hidden="true"><path d="${risco}"/></svg>${html}</div></div></div>`;
 }

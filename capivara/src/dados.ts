@@ -120,6 +120,8 @@ export interface Estado {
   fe: { ouviu: string[]; frutos: string[]; novos: string[]; dias: Record<string, string>; sentidos: number; cestas: number; gratos: number };
   /** Surpresas escondidas que a criança já achou. */
   surpresas: string[];
+  /** Prêmios (premios.ts): baús de nível já abertos, presentes do dia já pegos e o dia do último, e o dia da última volta da roda. */
+  premios: { baus: number; dias: number; dia: string; roda: string };
   /** Estrelas e recordes dos joguinhos. */
   jogos: Record<string, FichaJogo>;
   /** Faixa de idade: 0 até 5, 1 de 6 a 8, 2 de 9 a 12 (-1 ainda não perguntou). */
@@ -243,7 +245,7 @@ export const fase = (xp: number) => (nivel(xp) >= FASES[2].nivel ? 2 : nivel(xp)
 export const MEDIDAS: Medida[] = ['fome', 'sede', 'banho', 'alegria', 'sono'];
 
 const feNova = (): Estado['fe'] => ({ ouviu: [], frutos: [], novos: [], dias: {}, sentidos: 0, cestas: 0, gratos: 0 });
-const novo = (): Estado => ({ fe: feNova(), surpresas: [], nome: '', sexo: 'menina', cor: '', aprendeu: false, habitos: rotinaNova(), moedas: 30, xp: 0, regua: 2, estrelas: 0, meta: '', mama: 0, rel: { d: 0, t: 0, foi: false, viu: [] }, fome: 45, sede: 55, banho: 40, alegria: 60, sono: 70, peso: 0, tem: [], repete: { id: '', n: 0 }, sentiu: {}, escolhas: {}, maquiagem: { folha: '', batom: '' }, usa: { cabeca: '', rosto: '', pescoco: '', corpo: '', maos: '', pes: '', costas: '' }, criadas: [], jogos: {}, orou: '', casa: casaPadrao(), brinquedos: [], garagem: [], veiculo: '', oficina: oficinaNova(), despensa: {}, ajudou: [], mascote: lerCanil(null), hoje: { dia: '', feitos: [] }, recorde: 0, idade: -1, foto: '', escola: {}, aulas: {}, uso: {}, quando: Date.now() });
+const novo = (): Estado => ({ fe: feNova(), surpresas: [], premios: { baus: 0, dias: 0, dia: '', roda: '' }, nome: '', sexo: 'menina', cor: '', aprendeu: false, habitos: rotinaNova(), moedas: 30, xp: 0, regua: 2, estrelas: 0, meta: '', mama: 0, rel: { d: 0, t: 0, foi: false, viu: [] }, fome: 45, sede: 55, banho: 40, alegria: 60, sono: 70, peso: 0, tem: [], repete: { id: '', n: 0 }, sentiu: {}, escolhas: {}, maquiagem: { folha: '', batom: '' }, usa: { cabeca: '', rosto: '', pescoco: '', corpo: '', maos: '', pes: '', costas: '' }, criadas: [], jogos: {}, orou: '', casa: casaPadrao(), brinquedos: [], garagem: [], veiculo: '', oficina: oficinaNova(), despensa: {}, ajudou: [], mascote: lerCanil(null), hoje: { dia: '', feitos: [] }, recorde: 0, idade: -1, foto: '', escola: {}, aulas: {}, uso: {}, quando: Date.now() });
 
 const COPIA = 'capivara.copia';
 /** O que está guardado; se o arquivo estragou, a cópia de quando ela entrou da última vez. */
@@ -297,6 +299,8 @@ export function ler(): Estado {
     const f = objeto(e.fe);
     e.fe = { ouviu: textos(f.ouviu), frutos: textos(f.frutos), novos: textos(f.novos), dias: soTextos(f.dias), sentidos: conta(f.sentidos), cestas: conta(f.cestas), gratos: conta(f.gratos) };
     e.surpresas = textos(e.surpresas);
+    const pr = objeto(e.premios);
+    e.premios = { baus: conta(pr.baus), dias: conta(pr.dias), dia: texto(pr.dia), roda: texto(pr.roda) };
     e.escolhas = lerEscolhas(e.escolhas); e.meta = texto(e.meta).slice(0, 60); e.rel = lerRel(s); e.mama = e.mama === 1 || e.mama === 2 ? e.mama : 0;
     e.habitos = lerHabitos(e.habitos);
     passou(e);
@@ -338,9 +342,22 @@ export function gastar(e: Estado, dt: number, dormindo: boolean): void {
   }
 }
 
-/** Experiência que pede o segundo nível; cada nível seguinte pede bem mais que o anterior (5 em alguns dias, 10 em semanas, 30 em meses). */
+/** Experiência que pede o segundo nível; até o 30, cada nível pede bem mais que o anterior (5 em alguns dias, 10 em semanas, 30 em meses). */
 const PASSO = 30;
-export const nivel = (xp: number) => 1 + Math.floor(Math.sqrt(xp / PASSO));
+/** O fim da jornada. Do 30 em diante o nível ainda fica mais comprido, mas devagar: meia hora por dia chega no 100 em uns três anos. */
+export const NIVEL_MAX = 100;
+const CURVA = 30, DEPOIS = 1770, CRESCE = 9;
+/** Com quanta experiência o nível `n` começa. */
+export const comeco = (n: number): number => (n <= CURVA ? (n - 1) ** 2 * PASSO : (CURVA - 1) ** 2 * PASSO + DEPOIS * (n - CURVA) + CRESCE * (n - CURVA) * (n - CURVA - 1));
+export const nivel = (xp: number): number => {
+  if (xp < comeco(CURVA)) return 1 + Math.floor(Math.sqrt(xp / PASSO));
+  let n = CURVA;
+  while (n < NIVEL_MAX && xp >= comeco(n + 1)) n++;
+  return n;
+};
+/** Depois do nível 100 a jornada continua: cada estrela dourada pede isto. */
+const DOURADA = 3000;
+export const douradas = (xp: number): number => Math.max(0, Math.floor((xp - comeco(NIVEL_MAX)) / DOURADA));
 /** Quem já jogava na régua antiga continua com os amigos, o tamanho e o pedaço da barra que tinha. */
 function paraRegua2(xp: number): number {
   const antigo = 1 + Math.floor(Math.sqrt(xp / 18));
@@ -361,9 +378,9 @@ export function rende(e: Estado, xp: number): number {
   return v;
 }
 /** Este prêmio faz subir de nível? (para a tela de fim de jogo dar a vez à festa) */
-export const sobeCom = (e: Estado, xp: number) => nivel(e.xp + vale(e, xp)) > nivel(e.xp);
+export const sobeCom = (e: Estado, xp: number) => { const v = e.xp + vale(e, xp); return nivel(v) > nivel(e.xp) || douradas(v) > douradas(e.xp); };
+/** O pedaço da barra já cheio (no nível 100, o caminho da próxima estrela dourada). */
 export const faltaNivel = (xp: number) => {
-  const n = nivel(xp);
-  const a = (n - 1) ** 2 * PASSO;
-  return (xp - a) / (n * n * PASSO - a);
+  const n = nivel(xp), a = comeco(n);
+  return n === NIVEL_MAX ? ((xp - a) % DOURADA) / DOURADA : (xp - a) / (comeco(n + 1) - a);
 };

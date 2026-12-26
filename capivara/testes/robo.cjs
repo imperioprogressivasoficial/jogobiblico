@@ -20,6 +20,7 @@ function robo(R, minutos, semente = 1, jeito = 'crianca', dias = 30) {
       if (d > 1 || v) for (const k in m) m[k] = Math.max(Math.min(m[k], 12), m[k] - (QUEDA[k] / 3) * (24 / visitas - 1) * 0.9);
       let t = (minutos * 60) / visitas - (d === 1 && !v ? 240 : 0); // no primeiro dia, escolher a capibara e a aulinha
       R.chegou(e);
+      soma(R.premia(e, sorte));
       const passa = (seg) => { t -= seg; for (const k in m) m[k] = Math.max(0, m[k] - (QUEDA[k] / 3600) * seg); R.passa(e, seg); };
       const sobe = (xp) => { const a = R.nivel(e.xp); e.xp += R.rende(e, xp); for (let n = a + 1; n <= R.nivel(e.xp); n++) soma(R.presenteNivel(n)); };
       const faz = (a) => { passa(R.tempo(e, a)); const { moedas, xp } = R.ganha(e, a); soma(moedas); sobe(xp); if (a.cura) m[a.cura] = 100; m.alegria = Math.min(100, m.alegria + 12); };
@@ -50,6 +51,7 @@ function robo(R, minutos, semente = 1, jeito = 'crianca', dias = 30) {
         soma(R.extras(e, esperto ? 1 : sorte() < 0.8 ? 1 : 0));
       }
       soma(R.extras(e, 1));
+      soma(R.premia(e, sorte));
       // compras: um filhotinho por semana (o primeiro assim que der), o próximo veículo quando der; roupinha simples a cada dia ou dois
       if (!esperto && d >= proximoFilhote) {
         const l = R.pets.filter((x) => !e.filhotes.includes(x.tipo)), p = l[Math.floor(sorte() * l.length)];
@@ -98,9 +100,9 @@ function regras(D) {
     /** O jogo aconselha a guardar isto antes de comprar (para a comidinha). */ guarda: D.LANCHE,
     nivel: D.nivel, atos: A, presenteNivel: D.presenteNivel, veiculos: D.VEICULOS, roupas: D.ROUPAS.filter((r) => !r.festa), pets: D.PETS,
     /** A Corrida dos Amigos leva uma volta inteira; o resto é mais curto. */ tempo: (e, a) => (a.id === 'jogo' && qualJogo(e) === 'kart' ? 90 : a.seg),
-    comeca: () => ({ moedas: D.COMECO, xp: 6, garagem: [], tem: [], filhotes: [], estrelas: 0, licoes: 0, amigos: 0, surpresas: 0, hoje: { dia: '', feitos: [] }, rel: { d: 0, t: 0, foi: false, viu: [] } }),
+    comeca: () => ({ moedas: D.COMECO, xp: 6, garagem: [], tem: [], filhotes: [], sexo: 'menina', despensa: [], premios: { baus: 0, dias: 0, dia: '', roda: '' }, estrelas: 0, licoes: 0, amigos: 0, surpresas: 0, hoje: { dia: '', feitos: [] }, rel: { d: 0, t: 0, foi: false, viu: [] } }),
     // um dia novo de verdade: o caderninho do dia zera sozinho, como no jogo
-    novoDia: (e, d) => { e.dia = d; e.hoje = { dia: '', feitos: [] }; D.hoje(e); e.missoes = 0; e.escolas = 0; },
+    novoDia: (e, d) => { e.dia = d; e.hoje = { dia: '', feitos: [] }; D.hoje(e); e.premios.dia = e.premios.roda = ''; e.missoes = 0; e.escolas = 0; },
     // o relógio do jogo é o de verdade (relogio.ts): cada visita começa de manhã, a noite espera ela dormir
     bebe: (e) => D.fase(e.xp) === 0, mama: (e) => D.paga(e, 'mamou'),
     chegou: (e) => D.relogio.abriu(e, 8),
@@ -114,10 +116,21 @@ function regras(D) {
       return Object.assign([A.passo, A.passo, A.passo, A.passo, A.pronta, A.aula, A.escola], { depois: () => r.voltou(e) });
     },
     viu: () => {}, rende: (e, xp) => D.rende(e, xp),
-    comida: (e, sorte) => { const l = D.COMIDAS.filter((c) => c.preco > 0 && c.preco < 9 && c.fome > 12); return l[Math.floor(sorte() * l.length)]; },
+    comida: (e, sorte) => { if (e.despensa.length) return { ...e.despensa.pop(), preco: 0 }; const l = D.COMIDAS.filter((c) => c.preco > 0 && c.preco < 9 && c.fome > 12); return l[Math.floor(sorte() * l.length)]; },
     pode: (e, a) => (a.id === 'pet' && !e.filhotes.length ? false : a.id === 'surpresa' ? e.surpresas < 18 : a.id === 'amigo' ? vezes(e, 'ajuda') + vezes(e, 'amigonovo') < 4 : !a.ate || vezes(e, a.id) < a.ate),
     quanto: (e, a) => D.quanto(e, motivo(e, a), cheio(e, a), piso(e, a)),
     ganha: (e, a) => { const id = motivo(e, a), moedas = D.paga(e, id, cheio(e, a), piso(e, a)); if (a.id === 'aula') e.licoes++; if (id === 'amigonovo') e.amigos++; if (a.id === 'surpresa') e.surpresas++; return { moedas, xp: id === 'amigonovo' ? 14 : a.xp }; },
+    // presente do dia, roda (depois da aula) e baús de nível: a roupa entra no armário, a comida na despensa
+    premia: (e, sorte) => {
+      const P = D.premios; let q = 0;
+      for (const p of [P.pegaPresente(e, sorte), P.gira(e, sorte)?.p, P.abreBauNivel(e, sorte)?.p]) {
+        if (!p) continue;
+        q += p.moedas ?? 0;
+        if (p.roupa) e.tem.push(p.roupa);
+        for (let i = 0; i < (p.comida?.[1] ?? 0); i++) e.despensa.push(D.COMIDAS.find((c) => c.id === p.comida[0]));
+      }
+      return q;
+    },
     // missões (três por dia, uma a cada três atividades diferentes), estrelas e baús
     extras: (e, quer) => {
       if (!quer) return 0;

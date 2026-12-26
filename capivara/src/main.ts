@@ -16,7 +16,7 @@ import { foto, fechaEstudio, usaCorpo, tira as tiraRoupa } from './foto';
 import { Loja } from './loja';
 import { Atelie } from './atelie';
 import { costura } from './atelie-lugar';
-import { AMIGOS, CASAS, COMIDAS, CORES, VEICULOS, MEDIDAS, SEDE, VERSICULOS, entrar, espiar, faltaNivel, gastar, gravar, ler, nivel, novoPerfil, perfis, renomeia, mexeNoSalvo, type Medida, type Parte, FASES, engorda, faixa, fase, passou, rende } from './dados';
+import { AMIGOS, CASAS, COMIDAS, CORES, VEICULOS, MEDIDAS, SEDE, VERSICULOS, NIVEL_MAX, comeco, douradas, entrar, espiar, faltaNivel, gastar, gravar, ler, nivel, novoPerfil, perfis, renomeia, mexeNoSalvo, type Medida, type Parte, FASES, engorda, faixa, fase, passou, rende } from './dados';
 import { ajudas } from './ajudas';
 import { fe } from './fe/fe';
 import { surpresas as esconde } from './surpresas/surpresas';
@@ -48,6 +48,8 @@ import * as dinheiro from './dinheiro';
 import { bauPronto, cansou, LANCHE, MISSAO, paga, presenteEstrela, presenteNivel } from './dinheiro';
 import { meta, porque, telaGanhar, type Rumo } from './ganhar';
 import { retratosDia } from './objetos-dia';
+import { retratosPremios } from './premios-arte';
+import * as premios from './premios';
 import { Colheradas, Mamadeira, PAPINHAS, papinha } from './mamadeira';
 import { Camarim, botaoMaquia } from './maquiagem';
 import { Aula } from './aula';
@@ -327,6 +329,7 @@ function fotografa(lista?: [string, THREE.Object3D, number][], so?: string[]): v
   for (const [id, o, ry] of retratosShopping()) tira(id, o, 0.2, ry);
   for (const [id, o, ry] of retratosPraia()) tira(`q_${id}`, o, 0.35, ry);
   for (const [id, o, ry, rx] of retratosDia()) tira(id, o, rx ?? 0.26, ry);
+  for (const [id, o, ry] of retratosPremios()) tira(id, o, id === 'd_presente' ? 0.26 : 0.1, ry);
   tira('i_quintal', modelo('n_tree_a'), 0.1, 0.3);
   tira('ducha', ducha(), 0.1, -0.6);
   fim();
@@ -549,7 +552,7 @@ function corpoDela(): void {
 /** Prêmio de uma atividade: quem diz quantas moedas é a tabela de dinheiro.ts (0 continua 0). */
 const por = (motivo: string) => (xp: number, moedas = 0): void => premio(xp, moedas ? paga(e, motivo) : 0, motivo);
 function premio(xp: number, moedas = 0, motivo = ''): void {
-  const antes = nivel(e.xp);
+  const antes = nivel(e.xp), estrelasAntes = douradas(e.xp);
   const eraFase = fase(e.xp);
   e.xp += rende(e, xp);
   e.moedas += moedas;
@@ -561,6 +564,10 @@ function premio(xp: number, moedas = 0, motivo = ''): void {
     coracoes(8);
     brilhos(16);
     novidade(nivel(e.xp), fase(e.xp) > eraFase);
+  } else if (douradas(e.xp) > estrelasAntes) {
+    // depois do nível 100 a jornada continua, com uma estrela dourada de cada vez
+    e.moedas += 100;
+    som.nivel(); capi.agir('comemora'); brilhos(16); aviso('Estrela dourada! Ganhou 100 moedas!');
   } else if (moedas) som.moeda();
   pinta();
 }
@@ -579,6 +586,7 @@ function juntou(): void {
 /** A moeda chama: tem baú para abrir, dá para comprar o que ela quer, ou a criança ainda não conhece a tela. */
 function chamaMoeda(): boolean {
   const s = meta({ e, fotos });
+  if (e.premios.dias && (premios.temPresente(e) || premios.podeGirar(e))) return true;
   return s ? e.moedas >= s.preco && nivel(e.xp) >= s.nivel : bauPronto(e) >= 0 || (!e.meta && !doDia(e).viu?.includes('g_abriu'));
 }
 /** A tela das atividades que dão moeda. */
@@ -591,6 +599,7 @@ function ganhos(): void {
   telaGanhar({
     e, som, fotos, relogio: relogioDesenho(3, 0, 64), fala: (id) => void fala(id as never, 'capi', true), aviso, fecha: () => { fechaEstudio(); fechaJanela(); }, salva: () => gravar(e), leva, loja: (p) => abreLoja(p), escola: () => dia.escola(),
     ganha: (q) => { premio(2, q, 'bau'); gravar(e); },
+    premio: (q) => (q === 'roda' ? abreRoda() : premios.telaPresente(mesaPremios)),
   });
   void fala('g_ganhar', 'capi', true);
 }
@@ -607,6 +616,32 @@ function leva({ lugar: l, toca, ja, depois, filhotes }: Rumo): void {
   if (!l || l === lugar) { chega(); return; }
   cortina(() => vai(l), 0, l);
   quando(() => lugar === l && !fechando && !entrando && !mexe.ocupado && !document.querySelector('#cortina'), () => setTimeout(chega, 120), () => lugar !== l && !fechando);
+}
+
+/** Presente do dia, roda, baús de nível e troféus (premios.ts). */
+const mesaPremios: premios.MesaPremios = {
+  e, som, fotos, calmo, fala: (id) => void fala(id as never, 'capi', true), fecha: () => { fechaJanela(); pinta(); }, salva: () => gravar(e),
+  festa: () => { som.festa(); capi.agir('comemora'); brilhos(14); },
+  aula: () => leva({ lugar: 'escola', toca: '#b-aulas', ja: true }),
+  entrega: (p, motivo) => {
+    if (p.comida) { e.despensa[p.comida[0]] = (e.despensa[p.comida[0]] ?? 0) + p.comida[1]; if (lugar === 'cozinha') bandeja(); }
+    if (p.roupa && !e.tem.includes(p.roupa)) e.tem.push(p.roupa);
+    if (p.moedas) { e.moedas += p.moedas; porque(motivo, p.moedas); }
+    pinta();
+  },
+};
+const abreRoda = (): void => { premios.telaRoda(mesaPremios); if (premios.podeGirar(e)) void fala('p_roda', 'capi', true); };
+/** O presente do dia aparece quando ela chega; a roda, quando a aula acaba. Uma vez cada, sem insistir: depois ficam na tela das moedas. */
+let esperaPremio = 2.5;
+function chamaPremio(dt: number): void {
+  if (!e.aprendeu) { esperaPremio = 60; return; } // no primeiro dia, primeiro ela aprende a brincar
+  if (!aulaLivre() || papeando() || dormindo || som.conversando() || document.body.classList.contains('ajudando') || dia.arruma.ativa || mama.ativa || dupla.ativa) return;
+  esperaPremio -= dt;
+  if (esperaPremio > 0) return;
+  esperaPremio = 1;
+  const visto = (id: string) => { if (doDia(e).viu?.includes(id)) return false; viu(e, id); return true; };
+  if (CASA.includes(lugar) && premios.temPresente(e) && visto('p_presente')) { premios.telaPresente(mesaPremios); void fala('p_presente', 'capi', true); }
+  else if ((lugar === 'escola' || CASA.includes(lugar)) && premios.podeGirar(e) && visto('p_roda')) abreRoda();
 }
 
 /** Festa de subir de nível: mostra o que chegou de novo. */
@@ -626,7 +661,7 @@ function novidade(n: number, cresceu = false): void {
       ${brincar.length ? `<p class="menor">Joguinho novo no quintal:</p><div class="chegou novo">${brincar.map((q) => `<div><img src="./jogos/${q.id}.webp" alt=""><span>${q.nome}</span></div>`).join('')}</div>` : ''}
       <div class="rodape"><button class="acao verde" id="b-oba"><span>Oba!</span></button></div></div>`;
     j.querySelectorAll<HTMLImageElement>('[data-peca]').forEach((i) => foto(i, achaRoupa(i.dataset.peca!)!));
-    $('#b-oba').onclick = () => { fechaJanela(); if (amigo) { vai('quintal'); setTimeout(() => void fala('oi', amigo.id), 700); } };
+    $('#b-oba').onclick = () => { fechaJanela(); if (premios.bauEspera(e)) { premios.telaBau(mesaPremios); return; } if (amigo) { vai('quintal'); setTimeout(() => void fala('oi', amigo.id), 700); } };
     if (amigo) som.amigo(amigo.id);
     void fala(cresceu ? `cresci${fase(e.xp)}` : amigo ? 'amigo' : 'nivel');
   };
@@ -692,6 +727,7 @@ function crescimento(): void {
     foto: (m) => fotoConversa(m === 'sede' ? 'agua' : m),
     pergunta: responde,
     pega: pegaMissao,
+    estante: (volta) => premios.telaEstante(mesaPremios, volta),
     jornada: { e, foto: arte, fotos, retratoFase, moeda: I.moeda, jogos: (n) => JOGOS.filter((q) => q.abre === n && !q.natal).map((q) => ({ nome: q.nome, foto: `./jogos/${q.id}.webp` })), roupas: (n) => ROUPAS.filter((r) => r.nivel === n && !r.festa).sort((a, b) => b.preco - a.preco).map((r) => ({ nome: r.nome, foto: `peca:${r.id}` })), veste: (j) => j.querySelectorAll<HTMLImageElement>('[data-peca]').forEach((i) => foto(i, achaRoupa(i.dataset.peca!)!)) },
     sente: (q) => { if (!CASA.includes(lugar)) vai('cozinha'); giro.alvo = 0; setTimeout(() => void emocoes.sente(q), 350); },
   });
@@ -1162,6 +1198,8 @@ function comecaJogo(): void {
 
 /* ---------- educação positiva ---------- */
 const TESTE = new URLSearchParams(location.search).has('teste');
+/** Nos testes o presente do dia e a roda só aparecem sozinhos com `&premios`. */
+const PREMIOS = new URLSearchParams(location.search).has('premios');
 const aulaLivre = () => !jogo && !document.querySelector('#cortina, #janela.on') && !segurando && (!mexe.ocupado || dormindo) && !entrando && !mordidas.length && !bebendo.length;
 const educa = new Educa({
   e, som, texto: (id) => (e.sexo === 'menino' && (FALAS.capim as Record<string, string>)[id]) || (FALAS.capi as Record<string, string>)[id],
@@ -1801,6 +1839,7 @@ function passo(dt: number): void {
   if (!inicio) contaUso(e, dt);
   if (!inicio && !TESTE) educa.relogio(dt, () => aulaLivre() && !document.body.classList.contains('ajudando'), pausa, () => { if (lugar !== 'quarto') cortina(() => vai('quarto'), 0, 'quarto'); });
   dia.passo(dt, dormindo);
+  if (!inicio && (!TESTE || PREMIOS)) chamaPremio(dt);
   if (lugar === 'escola') lili?.passo(dt, capi.raiz.position);
   if (!inicio && !TESTE && CASA.includes(lugar)) conversa.passo(dt, () => aulaLivre() && !papeando() && !dormindo && !som.conversando() && !document.body.classList.contains('ajudando') && !dia.arruma.ativa && !mama.ativa);
   if (ajuda?.ativa) { ajuda.passo(dt); voaGotas(dt); return; }
@@ -2288,4 +2327,4 @@ function retrato(id: string, tom = 0xffefcf, lado = 420, alto = 1.3, longe = 6.6
   return url;
 }
 if (import.meta.env.DEV || new URLSearchParams(location.search).has('teste')) Object.assign(window, { __capi: { ajuda: () => ajuda, pet: () => pet, fotos, cortina, aula: (n: number) => aula.comeca(n), preso: () => [!!segurando, entrando, mordidas.length, bebendo.length, mexe.ocupado, dormindo, inicio, e.aprendeu], get mexe() { return mexe; }, festas: () => festas, casinha: () => casinha, get cenarios() { return cenarios; }, festaDoDia, get emocoes() { return emocoes; }, get camarim() { return camarim; }, raioEm: (x: number, y: number) => { mira({ clientX: x, clientY: y } as PointerEvent); return raio.ray; }, giro, anda: avanca, comeJa: (id: string) => { comida = COMIDAS.find((c) => c.id === id)!; segurando = modelo(`c_${id}`, 0.42); segurando.rotation.set(0.25, -0.4, 0); cena.add(segurando); come(); }, som, e, capi, cam, passo, vai, amigos, agir: (a: Ato) => capi.agir(a), fala, veste, lojinha, atelie, armario: () => armario, ROUPAS, achaRoupa, daParte, tiraRoupa, chamaAmigos, premio, rua: () => rua, desenha: (v: boolean) => { semDesenho = !v; }, retrato, jogo: () => jogo?.partida, brinca: () => brinca, solta, filme: () => filme, rend, cena } });
-if ('__capi' in window) Object.assign(window.__capi as object, { aulas: { ...aulas, TAMANHO }, licao: (id: string) => rua!.abreAula(id), dinheiro: { ...dinheiro, JOGOS: JOGOS.map(({ id, abre, natal }) => ({ id, abre, natal })), PETS, VEICULOS, COMIDAS, ROUPAS, nivel, fase, rende, TROFEUS, relogio: horario }, dia, lili: () => lili, mama, ganhos, leva, historia: () => historia, surpresas: () => surpresas, educa, conversa, aprende, cofre, pausa, veste, dupla, pergunta, saber, DEGRAUS, parque: () => parque, academia: () => academia, praia: () => praia, compras: () => compras, caixote: () => caixote, povo: () => povo, retrata: fotografa, vivas: () => { for (const k in fotos) if (fotos[k].startsWith('./fotos/')) delete fotos[k]; fotografa(); fotografa([...retratosSorvete(), ...retratosBrinquedos()]); return fotos; } });
+if ('__capi' in window) Object.assign(window.__capi as object, { aulas: { ...aulas, TAMANHO }, licao: (id: string) => rua!.abreAula(id), dinheiro: { ...dinheiro, JOGOS: JOGOS.map(({ id, abre, natal }) => ({ id, abre, natal })), PETS, VEICULOS, COMIDAS, ROUPAS, nivel, fase, rende, TROFEUS, relogio: horario }, premios: { ...premios, mesa: mesaPremios, abreRoda, comeco, NIVEL_MAX }, dia, lili: () => lili, mama, ganhos, leva, historia: () => historia, surpresas: () => surpresas, educa, conversa, aprende, cofre, pausa, veste, dupla, pergunta, saber, DEGRAUS, parque: () => parque, academia: () => academia, praia: () => praia, compras: () => compras, caixote: () => caixote, povo: () => povo, retrata: fotografa, vivas: () => { for (const k in fotos) if (fotos[k].startsWith('./fotos/')) delete fotos[k]; fotografa(); fotografa([...retratosSorvete(), ...retratosBrinquedos()]); return fotos; } });

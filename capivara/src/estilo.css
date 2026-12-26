@@ -131,7 +131,8 @@ body:has(#janela.on) #aviso { bottom: calc(env(safe-area-inset-bottom) + 18px); 
 .versiculo blockquote { font: 400 25px/1.28 'Lilita One'; margin: 16px 0 8px; } .versiculo cite { display: block; font-style: normal; font-size: 18px; margin-bottom: 16px; color: #8a5a22; }
 .cartao .amigo { border-radius: 50%; margin: 0 0 10px; }
 /* o botão fica sempre à vista, mesmo quando o cartão precisa rolar */
-.rodape { position: sticky; bottom: 0; z-index: 2; margin: 0 -18px -22px; padding: 16px 18px 22px; background: linear-gradient(#fff8ea00, var(--creme) 14px); }
+/* a folga de baixo do cartão conta na conta do sticky: sem o -22 sobra uma fresta por onde passa o que rola */
+.rodape { position: sticky; bottom: -22px; z-index: 2; margin: 0 -18px -22px; padding: 16px 18px 22px; background: linear-gradient(#fff8ea00, var(--creme) 14px); }
 
 /* começo */
 .comecando header, .comecando footer { display: none; }

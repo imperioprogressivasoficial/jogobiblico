@@ -12,7 +12,7 @@ const lugar=()=>p.evaluate(()=>document.body.dataset.lugar);const ate=(f,a,t=200
 
 if(parte==='dinheiro'){await pagina();await guarda();await entra();
  // `bicho`: ela também adota um filhotinho por semana
- const conta=(min,jeito,n,bicho)=>p.evaluate(`(()=>{const robo=${robo};const mede=${mede};const regras=${regras};return mede(regras({...__capi.dinheiro,COMECO:30,PETS:${!!bicho}?__capi.dinheiro.PETS:[]}),${min},'${jeito}',${n})})()`);
+ const conta=(min,jeito,n,bicho)=>p.evaluate(`(()=>{const robo=${robo};const mede=${mede};const regras=${regras};return mede(regras({...__capi.dinheiro,premios:__capi.premios,COMECO:30,PETS:${!!bicho}?__capi.dinheiro.PETS:[]}),${min},'${jeito}',${n})})()`);
  const r15=await conta(15,'crianca',7),r35=await conta(35,'crianca',9),r90=await conta(90,'crianca',7),mal=await conta(90,'esperto',3);
  const diz=r=>`bicicleta ${r.veiculos.bicicleta}, moto ${r.veiculos.moto}, carro ${r.veiculos.carro}, van ${r.veiculos.van}, ${r.porDia} moedas por dia, ${r.roupas} roupas`;
  for(const r of[r15,r35,r90])ok(`${r.minutos} min: a comida cabe no bolso`,r.semMoeda<=1,`${r.semMoeda} vez(es) no mês em que só deu para a alface, que é de graça`);

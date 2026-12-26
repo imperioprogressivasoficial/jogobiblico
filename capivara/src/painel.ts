@@ -22,6 +22,8 @@ interface Mundo {
   fecha(): void;
   jornada: MesaJornada;
   pega(missao: string): void;
+  /** A estante dos troféus; ao voltar, reabre o mapa. */
+  estante(volta: () => void): void;
 }
 const PRECISA: Record<Medida, { nome: string; lugar: Lugar; bom: string; meio: string; ruim: string }> = {
   fome: { nome: 'Barriguinha', lugar: 'cozinha', bom: 'Cheinha', meio: 'Quero um lanche', ruim: 'Com fome' },
@@ -63,6 +65,8 @@ export function telaPainel(m: Mundo, aba: Aba = 'missoes'): void {
   j.querySelectorAll<HTMLElement>('[data-aba]').forEach((b) => { b.onclick = () => { m.toque(); telaPainel(m, b.dataset.aba as Aba); }; });
   j.querySelectorAll<HTMLElement>('[data-pega]').forEach((b) => { b.onclick = () => m.pega(b.dataset.pega!); });
   m.jornada.veste(j);
+  const estante = j.querySelector<HTMLElement>('#b-estante');
+  if (estante) estante.onclick = () => { m.toque(); m.estante(() => telaPainel(m, 'mapa')); };
   const mapa = j.querySelector<HTMLElement>('.mapa'), aqui = j.querySelector<HTMLElement>('.passo.aqui');
   if (mapa && aqui) mapa.scrollTop = aqui.offsetTop - mapa.clientHeight / 2 + 40;
   j.querySelectorAll<HTMLElement>('[data-ir]').forEach((b) => { b.onclick = () => { m.fecha(); m.vai(b.dataset.ir as Lugar); }; });
