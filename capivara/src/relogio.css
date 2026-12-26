@@ -13,6 +13,8 @@ body:is(.orando, .ajudando, .comecando, .aprendendo, .jogando, .dormindo, .na-lo
 /* o álbum das surpresas desce para dar lugar */
 #b-surpresas { top: calc(env(safe-area-inset-top) + 272px); }
 @media (max-height: 640px) { #b-relogio { top: calc(env(safe-area-inset-top) + 172px); } #b-surpresas { top: calc(env(safe-area-inset-top) + 250px); } }
+/* na rua do celular ele sobe para perto das barrinhas e deixa a placa da escola livre */
+@media (max-width: 699px) { body[data-lugar=vila] #b-relogio { top: calc(env(safe-area-inset-top) + 104px); } }
 /* na rua do celular bem estreito as placas dos prédios chegam até a borda: ali ele espera em casa */
 @media (max-width: 340px) { body[data-lugar=vila] #b-relogio { display: none; } }
 @media (prefers-reduced-motion: reduce) { #b-relogio.soa span { animation: none; } }
