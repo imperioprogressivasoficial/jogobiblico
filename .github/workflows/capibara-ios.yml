@@ -33,13 +33,14 @@ jobs:
   simulador:
     name: ${{ matrix.nome }}
     runs-on: xcode-27
-    timeout-minutes: 60
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
         include:
           - { nome: iPhone grande, aparelho: iPhone 18 Pro Max, pasta: iphone }
-          - { nome: iPad 13, aparelho: iPad Pro 13-inch (M5), pasta: ipad }
+          # o de 13 polegadas congela a máquina do GitHub inteira (tela pesada demais); a tela dele é conferida em testes/tablet.cjs
+          - { nome: iPad, aparelho: iPad mini, pasta: ipad }
           - { nome: iPhone Duo, aparelho: iPhone Duo, pasta: duo }
     steps:
       - &baixa
@@ -73,6 +74,7 @@ jobs:
           test -f "$app/PrivacyInfo.xcprivacy" && test -f "$app/ponte.js" && test -f "$app/jogo/index.html"
           du -sh "$app"
       - name: Joga no simulador
+        timeout-minutes: 30
         timeout-minutes: 45
         env:
           APARELHO: ${{ matrix.aparelho }}
