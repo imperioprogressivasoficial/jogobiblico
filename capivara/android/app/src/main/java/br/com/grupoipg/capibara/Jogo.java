@@ -26,6 +26,8 @@ import android.widget.FrameLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import org.json.JSONObject;
+
 import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.io.FileInputStream;
@@ -70,6 +72,9 @@ public class Jogo extends Activity {
     private int quedas;
     private long ultimaQueda;
     private FrameLayout raiz;
+    private Loja loja;
+    /** A página já perguntou do passe: a partir daí, cada volta ao jogo pergunta de novo (um Pix pode ter caído). */
+    private boolean perguntou;
     private WebView web;
 
     @Override
@@ -124,6 +129,7 @@ public class Jogo extends Activity {
         s.setMediaPlaybackRequiresUserGesture(false);
         s.setAllowFileAccess(false);
         s.setAllowContentAccess(false);
+        s.setBlockNetworkLoads(true);
         s.setGeolocationEnabled(false);
         s.setSupportZoom(false);
         s.setTextZoom(100);
@@ -169,11 +175,12 @@ public class Jogo extends Activity {
             }
         });
         web.addJavascriptInterface(new Aparelho(), "aparelho");
+        web.addJavascriptInterface(new Caixa(), "loja");
         raiz.addView(web);
         web.loadUrl(CASA + "index.html");
     }
 
-    /** A única coisa que a página pode pedir ao aparelho: guardar a cópia do jogo onde o adulto escolher. */
+    /** A página pede para guardar a cópia do jogo onde o adulto escolher. */
     private final class Aparelho {
         @JavascriptInterface
         public void guarda(String nome, String texto) {
@@ -187,6 +194,31 @@ public class Jogo extends Activity {
             String limpo = nome.replaceAll("[^A-Za-z0-9.-]", "");
             runOnUiThread(() -> pede(new Intent(Intent.ACTION_CREATE_DOCUMENT).putExtra(Intent.EXTRA_TITLE, limpo), GUARDAR));
         }
+    }
+
+    /** A página pergunta do passe e pede a compra; quem mostra o preço, cobra e responde é a Google Play. */
+    private final class Caixa {
+        @JavascriptInterface
+        public void confere() {
+            runOnUiThread(() -> {
+                perguntou = true;
+                loja().confere();
+            });
+        }
+
+        @JavascriptInterface
+        public void compra() {
+            runOnUiThread(() -> loja().compra());
+        }
+    }
+
+    private Loja loja() {
+        if (loja == null) {
+            loja = new Loja(this, (aviso, valor) -> {
+                if (web != null) web.evaluateJavascript("window.__passe && __passe(" + JSONObject.quote(aviso) + "," + JSONObject.quote(valor) + ")", null);
+            });
+        }
+        return loja;
     }
 
     private File copia() {
@@ -275,6 +307,7 @@ public class Jogo extends Activity {
     protected void onResume() {
         super.onResume();
         if (web != null) web.onResume();
+        if (perguntou) loja().confere();
     }
 
     /** Volta uma tela dentro do jogo; na primeira tela, sai. */
@@ -291,6 +324,7 @@ public class Jogo extends Activity {
 
     @Override
     protected void onDestroy() {
+        if (loja != null) loja.fecha();
         if (web != null) {
             raiz.removeAllViews();
             web.destroy();

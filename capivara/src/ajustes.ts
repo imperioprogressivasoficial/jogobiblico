@@ -2,6 +2,7 @@
 import { seguro } from './texto';
 import { I } from './icones';
 import { abre, guarda as guardaCopia, traz, type Trazido } from './cofre';
+import { passe } from './compra';
 import { aprendido, rotinaNova, type Rotina } from './aprende';
 import { apagarPerfil, espiar, larga, perfis } from './dados';
 import { DESCANSOS, mudaOpcao, opcoes, treme, zeraTempo } from './opcoes';
@@ -25,7 +26,7 @@ export function lerAjustes(): Ajustes {
 }
 const guarda = (a: Ajustes) => { try { localStorage.setItem(CHAVE, JSON.stringify(a)); } catch { /* navegação privada */ } };
 
-export function telaAjustes(m: { som: Som; fecha(): void; prova(c: Canal): void; troca(): void; apagou(id: string): void; temas(): void; nomeDoJogo(id: string): string; /** Muda o que ela aprendeu da rotina de uma criança. */ habitos(id: string, f: (e: { habitos: Rotina }) => void): void; /** Nome, figurinha e idade de quem está jogando. */ jogador(volta: () => void): void; /** Guarda o jogo antes de mostrar o resumo. */ salva(): void }): void {
+export function telaAjustes(m: { som: Som; fecha(): void; prova(c: Canal): void; troca(): void; /** O adulto vê o passe lendário. */ passe(volta: () => void): void; apagou(id: string): void; temas(): void; nomeDoJogo(id: string): string; /** Muda o que ela aprendeu da rotina de uma criança. */ habitos(id: string, f: (e: { habitos: Rotina }) => void): void; /** Nome, figurinha e idade de quem está jogando. */ jogador(volta: () => void): void; /** Guarda o jogo antes de mostrar o resumo. */ salva(): void }): void {
   const { som } = m;
   const j = document.querySelector<HTMLElement>('#janela')!;
   const cartao = (html: string, volta?: () => void) => {
@@ -70,9 +71,10 @@ export function telaAjustes(m: { som: Som; fecha(): void; prova(c: Canal): void;
   function pais(): void {
     m.salva();
     const l = perfis();
-    cartao(`<h2>Área dos pais</h2><p class="menor">Sem anúncios e sem compras. Tudo fica salvo só neste aparelho.${location.hostname.startsWith('appassets.') ? '' : ' No Em dupla não há conversa, e nenhum nome é enviado.'}</p>
+    cartao(`<h2>Área dos pais</h2><p class="menor">${passe.mostra() ? 'Sem anúncios. A única compra é o Passe lendário, e só o adulto chega nela.' : 'Sem anúncios e sem compras.'} Tudo fica salvo só neste aparelho.${location.hostname.startsWith('appassets.') ? '' : ' No Em dupla não há conversa, e nenhum nome é enviado.'}</p>
       <h3>Jogadores</h3><ul class="jogadores">${!l.length ? '<li><span>Nenhum jogador</span></li>' : l.map((p) => `<li><span>${seguro(p.jogador)}</span><div><button class="ve" data-ve="${p.id}">Ver resumo</button><button data-apaga="${p.id}">Apagar</button></div></li>`).join('')}</ul>
       ${GUARDA ? `<h3>Guardar o jogo</h3><p class="menor">Faça uma cópia para não perder nada, ou para continuar em outro celular.</p><div class="lado-a-lado"><button class="acao verde" id="b-copia" ${l.length ? '' : 'disabled'}><span>Guardar cópia</span></button><button class="acao azul" id="b-trazer"><span>Trazer cópia</span></button></div>` : ''}
+      ${passe.mostra() ? `<h3>Passe da Capivara</h3><button class="acao azul" id="b-passe"><span>${passe.dono() ? 'O passe já é da família' : passe.pendente() ? 'Pagamento em análise' : 'Ver o Passe lendário'}</span></button>` : ''}
       <h3>Parar para descansar</h3><div class="abas tempos">${DESCANSOS.map((d) => `<button data-tempo="${d}" aria-selected="${d === opcoes.descanso}">${d ? `${d} min` : 'Nunca'}</button>`).join('')}</div>
       <div class="lado-a-lado"><button class="acao verde" id="b-senha"><span>${temSenha() ? 'Trocar senha' : 'Criar senha'}</span></button><button class="acao azul" id="b-privacidade"><span>Privacidade</span></button></div>${temSenha() ? '<button class="texto" id="b-semsenha">Tirar a senha</button>' : ''}<button class="texto" id="b-creditos">Créditos</button><small>Versão ${__VERSAO__}</small>`, principal);
     j.querySelectorAll<HTMLElement>('[data-apaga]').forEach((b) => { b.onclick = () => { som.toque(); apaga(b.dataset.apaga!); }; });
@@ -88,6 +90,7 @@ export function telaAjustes(m: { som: Som; fecha(): void; prova(c: Canal): void;
         f.click();
       });
     }
+    if (passe.mostra()) clica('#b-passe', () => m.passe(pais));
     clica('#b-senha', () => criaSenha(som, pais));
     if (temSenha()) clica('#b-semsenha', () => { tiraSenha(); pais(); });
     clica('#b-privacidade', () => void texto('privacidade'));

@@ -1,9 +1,10 @@
 import type { Parte } from './dados';
 import { CORES, PANOS } from './estampas';
 import { ROUPAS_FESTA } from './festas/temas';
+import { LENDAS } from './lendas';
 
 /** Uma roupinha da loja (ou feita no ateliê). para: quem costuma usar (o filtro da loja), mas todo mundo pode vestir tudo. */
-export interface Roupa { id: string; parte: Parte; nome: string; preco: number; nivel: number; para: 'menina' | 'menino' | 'todos'; forma: string; a: string; b: string; c: string; est: string; /** Presente de uma festa: só aparece para quem ganhou. */ festa?: boolean; extra?: unknown }
+export interface Roupa { id: string; parte: Parte; nome: string; preco: number; nivel: number; para: 'menina' | 'menino' | 'todos'; forma: string; a: string; b: string; c: string; est: string; /** Presente de uma festa: só aparece para quem ganhou. */ festa?: boolean; /** Do Passe da Capivara. */ lenda?: boolean; extra?: unknown }
 
 const TODOS = 'vermelho.branco.marinho azul.creme.amarelo amarelo.branco.coral verde.creme.marrom menta.branco.coral marinho.vermelho.branco coral.creme.mar mar.branco.amarelo caramelo.creme.marrom cinza.branco.vermelho ceu.branco.marinho mostarda.branco.marinho roxo.amarelo.branco pessego.branco.mar preto.branco.vermelho'.split(' ');
 const MENINA = 'rosa.branco.pink lilas.branco.roxo bebe.pink.branco menta.rosa.branco coral.bebe.branco amarelo.rosa.branco roxo.lilas.branco ceu.rosa.branco pink.bebe.branco pessego.branco.coral vinho.bebe.ouro branco.rosa.pink'.split(' ');
@@ -79,6 +80,7 @@ export const ROUPAS: Roupa[] = [
   ...DE_ANTES.map(([id, parte, nome, preco, nivel, forma, t]): Roupa => { const [c, est] = t.split('/'); const [a, b, d] = c.split('.'); return { id, parte, nome, preco, nivel, forma, a, b, c: d, est, para: /passadeira/.test(id) || id === 'bolinhas' || id === 'oculos' ? 'menina' : 'todos' }; }),
   ...(Object.keys(LINHAS) as Parte[]).flatMap((p) => LINHAS[p].flatMap((l, k) => faz(p, l, k))),
   ...ROUPAS_FESTA.map((r): Roupa => ({ ...r, para: 'todos', forma: 'objeto', a: 'amarelo', b: 'branco', c: 'vermelho', est: 'liso' })),
+  ...LENDAS.map((l): Roupa => ({ id: l.roupa, parte: l.parte, nome: l.nome, forma: l.forma, preco: 0, nivel: 1, para: 'todos', a: 'ouro', b: 'branco', c: 'vermelho', est: 'liso', festa: true, lenda: true })),
 ];
 /**
  * Do nível 1 ao 100, com novidade em todos eles: mais da metade até o 30, quando os níveis são curtos, e o resto dali até o 100.

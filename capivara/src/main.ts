@@ -50,6 +50,8 @@ import { meta, porque, telaGanhar, type Rumo } from './ganhar';
 import { retratosDia } from './objetos-dia';
 import { retratosPremios } from './premios-arte';
 import * as premios from './premios';
+import { telaAdulto, telaPasse } from './passe';
+import { passe } from './compra';
 import { Colheradas, Mamadeira, PAPINHAS, papinha } from './mamadeira';
 import { Camarim, botaoMaquia } from './maquiagem';
 import { Aula } from './aula';
@@ -599,7 +601,7 @@ function ganhos(): void {
   telaGanhar({
     e, som, fotos, relogio: relogioDesenho(3, 0, 64), fala: (id) => void fala(id as never, 'capi', true), aviso, fecha: () => { fechaEstudio(); fechaJanela(); }, salva: () => gravar(e), leva, loja: (p) => abreLoja(p), escola: () => dia.escola(),
     ganha: (q) => { premio(2, q, 'bau'); gravar(e); },
-    premio: (q) => (q === 'roda' ? abreRoda() : premios.telaPresente(mesaPremios)),
+    premio: (q) => (q === 'roda' ? abreRoda() : telaPasse(mesaPremios)),
   });
   void fala('g_ganhar', 'capi', true);
 }
@@ -620,12 +622,12 @@ function leva({ lugar: l, toca, ja, depois, filhotes }: Rumo): void {
 
 /** Presente do dia, roda, baús de nível e troféus (premios.ts). */
 const mesaPremios: premios.MesaPremios = {
-  e, som, fotos, calmo, fala: (id) => void fala(id as never, 'capi', true), fecha: () => { fechaJanela(); pinta(); }, salva: () => gravar(e),
+  e, som, fotos, calmo, fala: (id) => void fala(id as never, 'capi', true), fecha: () => { fechaEstudio(); fechaJanela(); pinta(); }, salva: () => gravar(e),
   festa: () => { som.festa(); capi.agir('comemora'); brilhos(14); },
   aula: () => leva({ lugar: 'escola', toca: '#b-aulas', ja: true }),
   entrega: (p, motivo) => {
     if (p.comida) { e.despensa[p.comida[0]] = (e.despensa[p.comida[0]] ?? 0) + p.comida[1]; if (lugar === 'cozinha') bandeja(); }
-    if (p.roupa && !e.tem.includes(p.roupa)) e.tem.push(p.roupa);
+    for (const r of [p.roupa, ...(p.lendas ?? [])]) if (r && !e.tem.includes(r)) e.tem.push(r);
     if (p.moedas) { e.moedas += p.moedas; porque(motivo, p.moedas); }
     pinta();
   },
@@ -640,7 +642,7 @@ function chamaPremio(dt: number): void {
   if (esperaPremio > 0) return;
   esperaPremio = 1;
   const visto = (id: string) => { if (doDia(e).viu?.includes(id)) return false; viu(e, id); return true; };
-  if (CASA.includes(lugar) && premios.temPresente(e) && visto('p_presente')) { premios.telaPresente(mesaPremios); void fala('p_presente', 'capi', true); }
+  if (CASA.includes(lugar) && premios.temPresente(e) && visto('p_presente')) { telaPasse(mesaPremios); void fala('p_presente', 'capi', true); }
   else if ((lugar === 'escola' || CASA.includes(lugar)) && premios.podeGirar(e) && visto('p_roda')) abreRoda();
 }
 
@@ -2052,6 +2054,7 @@ $('#b-ajustes').onclick = () => {
     som, fecha: () => { if (recomeca) location.reload(); else fechaJanela(); },
     prova: (c) => { if (c === 'voz') void fala('oi'); else if (c === 'efeitos') som.cuic(); },
     troca: () => { if (!recomeca) gravar(e); location.reload(); },
+    passe: (volta) => telaAdulto(mesaPremios, volta),
     apagou: (id) => { if (id === jogador) recomeca = true; },
     temas: () => { if (recomeca) location.reload(); else festas?.painel(); },
     salva: () => { if (!recomeca) gravar(e); },
@@ -2327,4 +2330,4 @@ function retrato(id: string, tom = 0xffefcf, lado = 420, alto = 1.3, longe = 6.6
   return url;
 }
 if (import.meta.env.DEV || new URLSearchParams(location.search).has('teste')) Object.assign(window, { __capi: { ajuda: () => ajuda, pet: () => pet, fotos, cortina, aula: (n: number) => aula.comeca(n), preso: () => [!!segurando, entrando, mordidas.length, bebendo.length, mexe.ocupado, dormindo, inicio, e.aprendeu], get mexe() { return mexe; }, festas: () => festas, casinha: () => casinha, get cenarios() { return cenarios; }, festaDoDia, get emocoes() { return emocoes; }, get camarim() { return camarim; }, raioEm: (x: number, y: number) => { mira({ clientX: x, clientY: y } as PointerEvent); return raio.ray; }, giro, anda: avanca, comeJa: (id: string) => { comida = COMIDAS.find((c) => c.id === id)!; segurando = modelo(`c_${id}`, 0.42); segurando.rotation.set(0.25, -0.4, 0); cena.add(segurando); come(); }, som, e, capi, cam, passo, vai, amigos, agir: (a: Ato) => capi.agir(a), fala, veste, lojinha, atelie, armario: () => armario, ROUPAS, achaRoupa, daParte, tiraRoupa, chamaAmigos, premio, rua: () => rua, desenha: (v: boolean) => { semDesenho = !v; }, retrato, jogo: () => jogo?.partida, brinca: () => brinca, solta, filme: () => filme, rend, cena } });
-if ('__capi' in window) Object.assign(window.__capi as object, { aulas: { ...aulas, TAMANHO }, licao: (id: string) => rua!.abreAula(id), dinheiro: { ...dinheiro, JOGOS: JOGOS.map(({ id, abre, natal }) => ({ id, abre, natal })), PETS, VEICULOS, COMIDAS, ROUPAS, nivel, fase, rende, TROFEUS, relogio: horario }, premios: { ...premios, mesa: mesaPremios, abreRoda, comeco, NIVEL_MAX }, dia, lili: () => lili, mama, ganhos, leva, historia: () => historia, surpresas: () => surpresas, educa, conversa, aprende, cofre, pausa, veste, dupla, pergunta, saber, DEGRAUS, parque: () => parque, academia: () => academia, praia: () => praia, compras: () => compras, caixote: () => caixote, povo: () => povo, retrata: fotografa, vivas: () => { for (const k in fotos) if (fotos[k].startsWith('./fotos/')) delete fotos[k]; fotografa(); fotografa([...retratosSorvete(), ...retratosBrinquedos()]); return fotos; } });
+if ('__capi' in window) Object.assign(window.__capi as object, { aulas: { ...aulas, TAMANHO }, licao: (id: string) => rua!.abreAula(id), dinheiro: { ...dinheiro, JOGOS: JOGOS.map(({ id, abre, natal }) => ({ id, abre, natal })), PETS, VEICULOS, COMIDAS, ROUPAS, nivel, fase, rende, TROFEUS, relogio: horario }, premios: { ...premios, mesa: mesaPremios, abreRoda, telaPasse, telaAdulto, passe, comeco, NIVEL_MAX }, dia, lili: () => lili, mama, ganhos, leva, historia: () => historia, surpresas: () => surpresas, educa, conversa, aprende, cofre, pausa, veste, dupla, pergunta, saber, DEGRAUS, parque: () => parque, academia: () => academia, praia: () => praia, compras: () => compras, caixote: () => caixote, povo: () => povo, retrata: fotografa, vivas: () => { for (const k in fotos) if (fotos[k].startsWith('./fotos/')) delete fotos[k]; fotografa(); fotografa([...retratosSorvete(), ...retratosBrinquedos()]); return fotos; } });

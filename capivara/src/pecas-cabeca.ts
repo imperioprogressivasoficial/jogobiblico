@@ -5,15 +5,15 @@ import type { Faz, Pedaco, Tinta } from './pecas';
 
 const { PI, sin, cos, abs } = Math;
 const G = PI / 180;
-const T = (g: THREE.BufferGeometry, m: THREE.Material): Pedaco => ({ g, m, em: 'cabeca' });
+export const T = (g: THREE.BufferGeometry, m: THREE.Material): Pedaco => ({ g, m, em: 'cabeca' });
 /** Ponto da pele da cabeça na direção dada, e para onde a pele olha. */
 export function cabD(x: number, y: number, z: number, fora = 0): { p: THREE.Vector3; n: THREE.Vector3 } { const d = v3(x, y, z).normalize(); return { p: cab(Math.atan2(d.x, d.z), Math.asin(d.y), fora), n: d }; }
 const perola = () => massa(0xfff8ee, { rug: 0.18 });
-const joia = (c: string | number) => massa(c, { rug: 0.08, brilho: 2.4 });
+export const joia = (c: string | number) => massa(c, { rug: 0.08, brilho: 2.4 });
 /** Beirada do gorro: alta na testa (não cobre a sobrancelha) e mais baixa atrás. */
 const testa = (frente = 41, atras = 4) => (az: number) => mistura(frente, atras, liso(0.7, 2.5, abs(az))) * G;
 /** Fita que acompanha a beirada. */
-const barrado = (borda: (az: number) => number, larg: number, fora: number, sobe = 0, esp = 0.03) => fita(Array.from({ length: 72 }, (_, i) => { const a = (i / 72) * 2 * PI; const el = borda(a > PI ? a - 2 * PI : a) + sobe; const p = cab(a > PI ? a - 2 * PI : a, el, fora); return { p, n: p.clone().sub(MEIO).normalize() }; }), larg, esp, { fecha: true, ru: 1.4, rv: 11 });
+export const barrado = (borda: (az: number) => number, larg: number, fora: number, sobe = 0, esp = 0.03) => fita(Array.from({ length: 72 }, (_, i) => { const a = (i / 72) * 2 * PI; const el = borda(a > PI ? a - 2 * PI : a) + sobe; const p = cab(a > PI ? a - 2 * PI : a, el, fora); return { p, n: p.clone().sub(MEIO).normalize() }; }), larg, esp, { fecha: true, ru: 1.4, rv: 11 });
 const pompom = (r: number, p: P3) => { const g = new THREE.SphereGeometry(r, 40, 30); const q = g.getAttribute('position'); for (let i = 0; i < q.count; i++) { const v = v3().fromBufferAttribute(q, i); const k = 1 + 0.07 * sin(v.x * 95) * sin(v.y * 90 + 1) * sin(v.z * 98 + 2) + 0.035 * sin(v.x * 190 + v.y * 170); q.setXYZ(i, v.x * k, v.y * k, v.z * k); } g.computeVertexNormals(); return g.translate(...p); };
 /** Passadeira: arco de uma orelha à outra, na frente delas. */
 const ARCO = 0.13;
@@ -22,7 +22,7 @@ const arco = (larg = 0.075, esp = 0.035) => fita(Array.from({ length: 49 }, (_, 
 /** Enfeite em pé em cima da passadeira, olhando para a frente. */
 const emPe = (g: THREE.BufferGeometry, a: number, alto: number, inclina = 1) => { const { p } = noArco(a, 0); return g.rotateX(-0.12).rotateZ(-a * inclina).translate(p.x + sin(a) * alto, p.y + cos(a) * alto, p.z + 0.03); };
 /** Chapéu sentado no alto, entre as orelhas. */
-const CHAO = 1.81;
+export const CHAO = 1.81;
 
 export const CABECA: Record<string, Faz> = {
   gorro: (t) => {

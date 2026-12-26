@@ -41,3 +41,10 @@ android {
     bundle { language { enableSplit = false } }
     dependenciesInfo { includeInApk = false }
 }
+
+// só a compra do passe (Loja.java)
+dependencies {
+    implementation 'com.android.billingclient:billing:9.2.1'
+    // junta as versões do Kotlin que ela traz (sem isso, classes repetidas)
+    implementation platform('org.jetbrains.kotlin:kotlin-bom:1.8.22')
+}

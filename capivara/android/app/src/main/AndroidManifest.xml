@@ -1,6 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- Nenhuma permissão: nem internet. O jogo vai inteiro dentro do app. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
+    <!--
+        Sem internet: o jogo vai inteiro dentro do app, e a compra do passe é feita pelo aplicativo da Google Play.
+        A biblioteca de compra traz junto um envio de estatísticas de uso; aqui ele fica desligado, para nada sair do aparelho.
+        Sem o "cct" abaixo ela só descarta essas mensagens.
+    -->
+    <uses-permission android:name="android.permission.INTERNET" tools:node="remove" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" tools:node="remove" />
     <uses-feature android:glEsVersion="0x00030000" android:required="true" />
     <application
         android:label="@string/nome"
@@ -16,6 +22,9 @@
         android:supportsRtl="false">
         <meta-data android:name="android.webkit.WebView.MetricsOptOut" android:value="true" />
         <meta-data android:name="android.webkit.WebView.EnableSafeBrowsing" android:value="false" />
+        <service android:name="com.google.android.datatransport.runtime.backends.TransportBackendDiscovery" android:exported="false" tools:node="merge">
+            <meta-data android:name="backend:com.google.android.datatransport.cct.CctBackendFactory" tools:node="remove" />
+        </service>
         <activity
             android:name=".Jogo"
             android:exported="true"

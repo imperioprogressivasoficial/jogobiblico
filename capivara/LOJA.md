@@ -1,13 +1,13 @@
 # Capibara na Google Play
 
-Tudo o que o Play Console pede, pronto para copiar e colar. App nativo em `android/`: abre o jogo que vai inteiro dentro dele, sem internet e **sem nenhuma permissão**.
+Tudo o que o Play Console pede, pronto para copiar e colar. App nativo em `android/`: abre o jogo que vai inteiro dentro dele, sem permissão de internet. A única permissão é a de compra da Google Play, para o passe.
 
 | Dado | Valor |
 |---|---|
 | Nome do pacote | `br.com.grupoipg.capibara` (**não pode mudar depois do primeiro envio**) |
 | Versão | 1.0.0, código 1 |
 | Android | mínimo 7.0 (API 24), alvo API 36 |
-| Tipo | Jogo, Educativo, gratuito |
+| Tipo | Jogo, Educativo, gratuito, com 1 compra no app (o passe) |
 | Política de privacidade | https://capibara.n8nimperio.tech/privacidade.html |
 | Contato | e-mail público do Play Console, escolhido pelo Bruno |
 
@@ -54,6 +54,9 @@ UMA CIDADE PARA PASSEAR
 JOGOS PARA GANHAR MOEDINHAS
 Pega-laranjas, pular corda, amarelinha, pega-varetas, corrida dos amigos e outros, que ficam mais difíceis aos poucos.
 
+PASSE DA CAPIVARA
+Todo dia tem um presente grátis esperando. São 30 casinhas, e quem falta não perde nada: o presente espera. A cada 5 níveis chega um troféu, até o nível 100.
+
 AMIGOS QUE CHEGAM AOS POUCOS
 Lãzinha, a ovelha. Pulinho, o coelho. Judá, o leão. Tobias, o jumento. E bichinhos para adotar, que seguem vocês por todo lugar.
 
@@ -62,7 +65,8 @@ Ela sente medo, alegria e tristeza, e ensina o que fazer. Antes de algo errado, 
 
 TRANQUILO PARA OS PAIS
 • Sem anúncios
-• Sem compras: as moedinhas só se ganham brincando
+• As moedinhas só se ganham brincando, nunca com dinheiro
+• Uma única compra, opcional e só para adultos: o Passe lendário, com 10 roupas à mostra antes, sem sorteio e sem assinatura
 • Funciona sem internet
 • Não coleta nenhum dado
 • Música, sons e voz com volume separado
@@ -76,7 +80,7 @@ Para crianças de 4 a 12 anos.
 
 ```
 <pt-BR>
-Primeira versão do Capibara. Cuide da sua capivara, passeie pela cidade, brinque nos jogos e aprenda em 164 aulas.
+Primeira versão do Capibara. Cuide da sua capivara, passeie pela cidade, brinque nos jogos, aprenda em 164 aulas e pegue um presente todo dia no Passe da Capivara.
 </pt-BR>
 ```
 
@@ -99,11 +103,13 @@ Primeira versão do Capibara. Cuide da sua capivara, passeie pela cidade, brinqu
 
 ### Segurança dos dados
 
-- O app coleta ou compartilha dados? **Não.** O nome da criança e o progresso ficam só no aparelho; o app nem tem permissão de internet.
+- O app coleta ou compartilha dados? **Não.** O nome da criança e o progresso ficam só no aparelho; o app nem tem permissão de internet. O pagamento do passe é todo da Google Play: o app não vê nome, cartão nem e-mail, só pergunta se o passe já foi comprado.
 
 ### Classificação do conteúdo (IARC), categoria Jogo
 
-Responder **Não** para: violência, sangue, medo, sexualidade, palavrões, drogas, apostas, compras digitais, conversa entre usuários, compartilhar localização, compartilhar dados pessoais e navegação livre na internet. Resultado esperado: **Livre**.
+Responder **Não** para: violência, sangue, medo, sexualidade, palavrões, drogas, apostas, conversa entre usuários, compartilhar localização, compartilhar dados pessoais e navegação livre na internet. Resultado esperado: **Livre**.
+
+Compras digitais: responder **Sim** (é o passe). Se perguntar por **itens aleatórios pagos** (caixa surpresa): **Não**. O passe mostra as 10 roupas antes, e o baú, a roda e os presentes são sempre grátis.
 
 ## 3. Passo a passo
 
@@ -111,15 +117,36 @@ Responder **Não** para: violência, sangue, medo, sexualidade, palavrões, drog
 2. Preencher **Conteúdo do app** com a seção 2.
 3. Preencher a **Ficha principal** com a seção 1 e as imagens.
 4. **Testes > Teste interno > Criar nova versão**, subir `capibara-1.0.0.aab` e instalar no celular pelo link do teste.
-5. Jogou e gostou: **Produção > Países e regiões > Brasil**, criar a versão com o mesmo arquivo e enviar para revisão.
+5. Criar o passe (seção 4). O produto só pode ser criado depois que o arquivo com a permissão de compra subir.
+6. Jogou e gostou: **Produção > Países e regiões > Brasil**, criar a versão com o mesmo arquivo e enviar para revisão.
 
 Se a conta for do tipo **pessoal** criada depois de 13/11/2023 e ainda sem app em produção, o Google exige antes um teste fechado com 12 pessoas por 14 dias. Conta de **organização** não precisa.
 
-## 4. Chave de assinatura
+## 4. O Passe da Capivara
+
+1. **Perfil de pagamentos**: em Configuração do Play Console, criar o perfil de comerciante da empresa (CNPJ e conta bancária). Sem ele não dá para vender.
+2. **Monetizar > Produtos > Produtos únicos > Criar produto**:
+
+| Campo | Valor |
+|---|---|
+| ID do produto | `passe_capivara` (**exatamente assim; não muda depois**) |
+| Nome | Passe lendário |
+| Descrição | 10 roupas lendárias da Bíblia para a sua capivara. Paga uma vez só. |
+| Tipo | Comprar (não é aluguel nem assinatura) |
+| Preço | escolhido pelo Bruno, só Brasil |
+
+3. **Ativar** o produto. O preço aparece sozinho no jogo; para mudar, é só trocar aqui, sem enviar versão nova.
+4. **Testar sem pagar**: em Configuração > Teste de licença, incluir o e-mail de quem vai testar. Instalar pelo link do teste interno e comprar com o cartão de teste.
+
+Enquanto o produto não existir ou estiver desativado, o jogo não mostra nada de compra e a trilha grátis funciona normal.
+
+Regras da casa: só o adulto chega na compra (pergunta de ano de nascimento ou senha), a criança não vê preço, nada pago tem sorteio, e o passe não dá moeda. Se a Google devolver o dinheiro, a trilha paga fecha e as roupas já ganhas ficam.
+
+## 5. Chave de assinatura
 
 A chave (`capibara-envio.jks`) e a senha **não ficam no Git**. O Bruno recebeu as duas no arquivo `capibara-chave.zip`. Toda atualização precisa ser assinada com ela. Se perder, dá para pedir a troca da chave de envio no Play Console (Integridade do app), porque a chave final fica com o Google.
 
-## 5. Gerar uma versão nova
+## 6. Gerar uma versão nova
 
 1. Subir `versionCode` (sempre maior) e `versionName` em `android/app/build.gradle`, e `version` em `package.json`.
 2. `npm run build`

@@ -2,6 +2,7 @@
 import './ganhar.css';
 import { foto as fotoRoupa } from './foto';
 import { achaRoupa, daParte } from './catalogo';
+import { passe } from './compra';
 import { VEICULOS, fase, nivel, type Estado, type Parte } from './dados';
 import { BAUS, GRUPOS, abreBau, bauPronto, familia, fez, gruposFeitos, quanto, type Grupo } from './dinheiro';
 import { I } from './icones';
@@ -119,7 +120,7 @@ export function telaGanhar(m: Banca, aba?: Grupo): void {
     <div class="topo">${cofre}</div>
     <div class="abas desenho" role="tablist">${GRUPOS.map((g) => `<button role="tab" data-aba="${g.id}" aria-label="${g.nome}" aria-selected="${g.id === grupo}"${feitos.includes(g.id) ? ' class="feita"' : ''}><img src="${ABA[g.id]}" alt=""><small>${g.nome}</small></button>`).join('')}</div>
     <div class="fazer">${lista.map(({ a, ja, q }) => `<button data-faz="${a.id}" class="${ja ? 'ja' : ''}">${figura(a)}<strong>${a.nome}</strong>${ja ? `<b class="feito" aria-label="Feito">${I.certo}</b>` : ''}${q ? `<em>${I.moeda}${q}</em>` : ''}<span class="vai">Ir</span></button>`).join('')}</div>
-    ${atalhos(e, m.fotos)}
+    ${atalhos(e, m.fotos, passe.dono())}
     ${vem ? `<div class="bau${pronto >= 0 ? ' pronto' : ''}"><img src="${m.fotos.d_bau ?? ''}" alt=""><span><strong>Baú do dia</strong><i>${Array.from({ length: vem[0] }, (_, i) => `<u class="${i < n ? 'tem' : ''}"></u>`).join('')}</i></span>${pronto >= 0 ? '<button class="acao verde" id="b-bau"><span>Abrir</span></button>' : `<em>${I.moeda}${vem[1]}</em>`}</div>` : `<div class="bau"><img src="${m.fotos.d_bau2 ?? ''}" alt=""><span><strong>Você fez de tudo hoje!</strong></span></div>`}</div>`;
   veste(j);
   const clica = (q: string, f: (b: HTMLElement) => void) => j.querySelectorAll<HTMLElement>(q).forEach((b) => { b.onclick = () => { m.som.toque(); f(b); }; });

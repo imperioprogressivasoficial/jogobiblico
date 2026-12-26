@@ -6,7 +6,7 @@ import type { Faz, Pedaco } from './pecas';
 /* Luvas e calçados: feitos para a pata esquerda; a direita é o espelho. */
 const { PI, sin, cos, abs, max, min } = Math;
 const L = (g: THREE.BufferGeometry, m: THREE.Material, cobre?: number): Pedaco => ({ g, m, em: 'mao', cobre });
-const S = (g: THREE.BufferGeometry, m: THREE.Material): Pedaco => ({ g, m, em: 'pe' });
+export const S = (g: THREE.BufferGeometry, m: THREE.Material): Pedaco => ({ g, m, em: 'pe' });
 
 /** Luva inteira, do punho (t0) até a ponta, com polegar. */
 function luva(t0: number, gordo = 1, o: { ru?: number; polegar?: boolean; fim?: number } = {}): THREE.BufferGeometry {
@@ -67,7 +67,7 @@ function pegada(u: number, fora = 0, bico = 0): THREE.Vector3 {
 }
 const local = (x: number, y: number, z: number) => v3(PX + x * cos(GIRO) + z * sin(GIRO), y, PZ - x * sin(GIRO) + z * cos(GIRO));
 /** Sola: placa redonda em volta da pegada. */
-const sola = (h = 0.055, fora = 0.02, y = 0) => sup(56, 11, (u, v) => { const [k, yy] = ([[0, 0], [0.7, 0], [0.96, 0], [0.99, 0.12], [1, 0.4], [1, 0.7], [0.985, 0.95], [0.94, 1], [0.7, 1], [0.4, 1], [0.01, 1], [0, 1]] as const)[Math.round(v * 11)]; const p = pegada(u, fora); return v3(mistura(PX, p.x, k), y + yy * h, mistura(PZ, p.z, k)); }, { fecha: true, vira: false, ru: 8, rv: 1 });
+export const sola = (h = 0.055, fora = 0.02, y = 0) => sup(56, 11, (u, v) => { const [k, yy] = ([[0, 0], [0.7, 0], [0.96, 0], [0.99, 0.12], [1, 0.4], [1, 0.7], [0.985, 0.95], [0.94, 1], [0.7, 1], [0.4, 1], [0.01, 1], [0, 1]] as const)[Math.round(v * 11)]; const p = pegada(u, fora); return v3(mistura(PX, p.x, k), y + yy * h, mistura(PZ, p.z, k)); }, { fecha: true, vira: false, ru: 8, rv: 1 });
 interface Cabedal { boca?: [number, number, number, number]; alto?: number; tomba?: number; de?: number; bico?: number; bojo?: number; ru?: number; rv?: number }
 /** Parte de cima: sobe da sola e fecha em volta do tornozelo. boca: [x, z, raio x, raio z]. */
 function cabedal(o: Cabedal = {}): THREE.BufferGeometry {
@@ -80,13 +80,13 @@ function cabedal(o: Cabedal = {}): THREE.BufferGeometry {
 }
 /** Cano que sobe do tornozelo, inclinado para a frente para aparecer junto da barriga. */
 const cano = (y0: number, y1: number, o: { frente?: number; r0?: number; r1?: number } = {}) => sup(44, 12, (u, v) => { const a = u * 2 * PI; const r = mistura(o.r0 ?? 0.185, o.r1 ?? 0.205, v); const f = (o.frente ?? 0.11) * v; return local(0.02 + sin(a) * r, mistura(y0, y1, v), 0.05 + f + cos(a) * r * 1.12); }, { fecha: true, ru: 6, rv: 1.6, vira: false });
-const bocaAnel = (y: number, g: number, o: { r?: number; z?: number; tomba?: number; onda?: (a: number) => number } = {}) => tubo(Array.from({ length: 36 }, (_, i) => { const a = (i / 36) * 2 * PI; const r = (o.r ?? 0.18) * (1 + (o.onda?.(a) ?? 0)); return local(0.02 + sin(a) * r, y - (o.tomba ?? 0) * cos(a), (o.z ?? 0.05) + cos(a) * r * 1.13); }), g, { fecha: true, n: 60, ru: 1, rv: 6 });
+export const bocaAnel = (y: number, g: number, o: { r?: number; z?: number; tomba?: number; onda?: (a: number) => number } = {}) => tubo(Array.from({ length: 36 }, (_, i) => { const a = (i / 36) * 2 * PI; const r = (o.r ?? 0.18) * (1 + (o.onda?.(a) ?? 0)); return local(0.02 + sin(a) * r, y - (o.tomba ?? 0) * cos(a), (o.z ?? 0.05) + cos(a) * r * 1.13); }), g, { fecha: true, n: 60, ru: 1, rv: 6 });
 /** Ponto em cima do bico do pé: x para o lado, z para a frente (0.1 a 0.42). */
-const noPe = (x: number, z: number, fora = 0) => { const h = 0.30 * Math.sqrt(max(0.02, 1 - (max(0, z - 0.02) / 0.47) ** 2.2)) * Math.sqrt(max(0.05, 1 - (x / 0.262) ** 2)); return local(x, h + 0.012 + fora, z); };
-const normalPe = (z: number) => v3(-0.1, 0.75, 0.25 + max(0, z) * 1.6).normalize();
+export const noPe = (x: number, z: number, fora = 0) => { const h = 0.30 * Math.sqrt(max(0.02, 1 - (max(0, z - 0.02) / 0.47) ** 2.2)) * Math.sqrt(max(0.05, 1 - (x / 0.262) ** 2)); return local(x, h + 0.012 + fora, z); };
+export const normalPe = (z: number) => v3(-0.1, 0.75, 0.25 + max(0, z) * 1.6).normalize();
 const cadarco = (zs: number[], fora = 0.012) => junta([...zs.map((z) => tubo([noPe(-0.085, z, fora - 0.006), noPe(0, z, fora + 0.012), noPe(0.085, z, fora - 0.006)], 0.0135, { n: 12, l: 8 })), ...(() => { const z = zs[0]; const p = noPe(0, z, fora + 0.03); return [1, -1].map((s) => tubo([p, p.clone().add(v3(0.07 * s, 0.035, 0.02)), p.clone().add(v3(0.105 * s, 0.0, 0.03)), p.clone().add(v3(0.05 * s, -0.012, 0.03)), p], 0.011, { n: 20, l: 8 })); })()]);
-const tira = (z: number, larg: number, fora = 0.014, ate = 0.235) => fita(Array.from({ length: 22 }, (_, i) => { const x = mistura(-ate, ate, i / 21); const p = noPe(x, z, fora); return { p, n: v3((x / 0.26) * 0.9, 0.7, 0.2).normalize() }; }), larg, 0.026, { rv: 3, ru: 0.7 });
-const enfeitePe = (g: THREE.BufferGeometry, z = 0.27, fora = 0.03, x = 0) => cola(g, noPe(x, z, fora), normalPe(z));
+export const tira = (z: number, larg: number, fora = 0.014, ate = 0.235) => fita(Array.from({ length: 22 }, (_, i) => { const x = mistura(-ate, ate, i / 21); const p = noPe(x, z, fora); return { p, n: v3((x / 0.26) * 0.9, 0.7, 0.2).normalize() }; }), larg, 0.026, { rv: 3, ru: 0.7 });
+export const enfeitePe = (g: THREE.BufferGeometry, z = 0.27, fora = 0.03, x = 0) => cola(g, noPe(x, z, fora), normalPe(z));
 const carinha = (t: Parameters<Faz>[0]) => {
   const o = (s: number): THREE.BufferGeometry => (t.est === 'coelho' ? cola(bola(1, { e: [0.045, 0.14, 0.028], n: 18 }).translate(0, 0.12, 0), noPe(0.085 * s, 0.10, 0.0), v3(0.2 * s, 0.35, 1), -0.25 * s) : t.est === 'gato' ? cola(torno([[0, 0.1], [0.06, 0], [0.06, -0.03]], { n: 18, ez: 0.5 }), noPe(0.14 * s, 0.14, 0.0), v3(0.2 * s, 0.3, 1), -0.3 * s) : t.est === 'sapo' ? bola(0.066, { p: noPe(0.11 * s, 0.17, 0.02).toArray() as P3, n: 18 }) : bola(0.066, { p: noPe(0.15 * s, 0.15, 0.02).toArray() as P3, e: [1, 1, 1], n: 18 }));
   const base = t.est === 'panda' ? 'preto' : t.a;

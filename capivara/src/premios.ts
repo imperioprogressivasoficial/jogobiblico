@@ -1,7 +1,7 @@
 /**
- * Prêmios: um troféu e um baú a cada cinco níveis, o presente do dia e a roda.
+ * Prêmios: um troféu e um baú a cada cinco níveis, o presente do dia (a trilha do passe, telas em passe.ts) e a roda.
  *
- * - Tudo aqui é de graça e se ganha brincando ou aprendendo. Nunca vender baú, roda ou giro: a Lei 15.211/2025 (art. 20)
+ * - Tudo aqui é de graça e se ganha brincando ou aprendendo; só as roupas lendárias são do passe pago, e nelas não há sorteio. Nunca vender baú, roda ou giro: a Lei 15.211/2025 (art. 20)
  *   proíbe prêmio surpresa pago em jogo de criança.
  * - Quem falta um dia não perde nada: o presente conta os dias em que ela veio, não os seguidos.
  * - A roda gira uma vez por dia, depois de uma aula. As oito fatias são do mesmo tamanho e têm a mesma chance; todas dão prêmio.
@@ -13,6 +13,7 @@ import { COMIDAS, NIVEL_MAX, douradas, nivel, type Estado } from './dados';
 import { fez } from './dinheiro';
 import { foto as fotoRoupa } from './foto';
 import { I } from './icones';
+import { LENDAS } from './lendas';
 import type { Som } from './som';
 
 const calendario = new Intl.DateTimeFormat('pt-BR');
@@ -39,7 +40,7 @@ export const vantagem = (n: number): string => (n % 10 ? '' : n % 20 ? 'O presen
 export const moedasBau = (n: number) => 10 + Math.round(n / 2);
 
 /* ---------- os prêmios ---------- */
-export interface Premio { moedas?: number; comida?: [id: string, q: number]; roupa?: string }
+export interface Premio { moedas?: number; comida?: [id: string, q: number]; roupa?: string; /** Do passe lendário. */ lendas?: string[] }
 /** Uma roupa que ela ainda não tem: das mais bonitas do nível no baú, das simples no dia a dia. */
 export function roupaNova(e: Estado, rica: boolean, sorte = Math.random): string {
   const l = ROUPAS.filter((r) => !r.festa && r.nivel <= nivel(e.xp) && (r.para === 'todos' || r.para === e.sexo) && !e.tem.includes(r.id)).sort((a, b) => a.preco - b.preco);
@@ -48,17 +49,25 @@ export function roupaNova(e: Estado, rica: boolean, sorte = Math.random): string
 }
 const comRoupa = (e: Estado, rica: boolean, moedas: number, sorte?: () => number): Premio => { const roupa = roupaNova(e, rica, sorte); return roupa ? { moedas: moedas || undefined, roupa } : { moedas: moedas + (rica ? 40 : 10) }; };
 
-/** Os sete presentes; depois do sétimo, começa de novo. */
+/** A trilha do Passe da Capivara: trinta casinhas, uma por dia de visita. A fileira grátis repete esta semana. */
 const SEMANA: Premio[] = [{ moedas: 2 }, { comida: ['maca', 2] }, { moedas: 3 }, { comida: ['melancia', 1] }, { moedas: 5 }, { comida: ['bolinho', 1] }, { moedas: 8, roupa: '?' }];
+export const CASINHAS = 30;
+const naCasa = (k: number): Premio => (k === CASINHAS - 1 ? SEMANA[6] : SEMANA[k % SEMANA.length]);
 export const temPresente = (e: Estado) => e.premios.dia !== dia();
-export const passoDoDia = (e: Estado) => e.premios.dias % SEMANA.length;
-const doPresente = (e: Estado, i: number): Premio => { const p = SEMANA[i]; return p.moedas ? { ...p, moedas: p.moedas + maisPresente(nivel(e.xp)) } : p; };
-export function pegaPresente(e: Estado, sorte?: () => number): Premio | null {
-  if (!temPresente(e)) return null;
+export const passoDoDia = (e: Estado) => e.premios.dias % CASINHAS;
+export const doPresente = (e: Estado, k: number): Premio => { const p = naCasa(k); return p.moedas ? { ...p, moedas: p.moedas + maisPresente(nivel(e.xp)) } : p; };
+/** A casinha (de 1 a 30) em que cada roupa lendária chega: a primeira na hora, depois uma a cada três dias. */
+export const casaDaLenda = (i: number) => i * 3 + 1;
+/** As lendárias que já são dela e ela ainda não pegou. Quem compra depois recebe as que ficaram para trás. */
+export const lendasDevidas = (e: Estado, dono: boolean, dias = e.premios.dias): string[] => (dono ? LENDAS.filter((l, i) => casaDaLenda(i) <= dias && !e.tem.includes(l.roupa)).map((l) => l.roupa) : []);
+export function pegaPresente(e: Estado, sorte?: () => number, dono = false): Premio | null {
+  if (!temPresente(e)) { const lendas = lendasDevidas(e, dono); return lendas.length ? { lendas } : null; }
   const p = doPresente(e, passoDoDia(e));
   e.premios.dias++;
   e.premios.dia = dia();
-  return p.roupa ? comRoupa(e, false, p.moedas ?? 0, sorte) : p;
+  const r: Premio = p.roupa ? comRoupa(e, false, p.moedas ?? 0, sorte) : { ...p }, lendas = lendasDevidas(e, dono);
+  if (lendas.length) r.lendas = lendas;
+  return r;
 }
 
 const FATIAS: Premio[] = [{ moedas: 2 }, { comida: ['maca', 2] }, { moedas: 3 }, { comida: ['banana', 2] }, { moedas: 5 }, { comida: ['picole', 1] }, { moedas: 8 }, { roupa: '?' }];
@@ -89,16 +98,16 @@ export interface MesaPremios {
   /** Leva para a aula que libera a roda. */
   aula(): void;
 }
-const janela = () => document.querySelector<HTMLElement>('#janela')!;
+export const janela = () => document.querySelector<HTMLElement>('#janela')!;
 const comida = (id: string) => COMIDAS.find((c) => c.id === id)!;
 const veste = (j: HTMLElement) => j.querySelectorAll<HTMLImageElement>('[data-peca]').forEach((i) => fotoRoupa(i, achaRoupa(i.dataset.peca!)!));
 /** O desenho pequeno de um prêmio, com a quantidade. */
-function figura(m: MesaPremios, p: Premio): string {
+export function figura(m: MesaPremios, p: Premio): string {
   if (p.roupa) return p.roupa === '?' ? `<img src="${m.fotos.d_bau ?? ''}" alt="Surpresa">` : `<img data-peca="${p.roupa}" alt="">`;
   if (p.comida) return `<img src="${m.fotos[p.comida[0]] ?? ''}" alt="${comida(p.comida[0]).nome}">${p.comida[1] > 1 ? `<b>${p.comida[1]}</b>` : ''}`;
   return `<img src="./arte/moeda.webp" alt="Moedas"><b>${p.moedas}</b>`;
 }
-function abreCartao(classe: string, titulo: string, html: string, m: MesaPremios, fecha = true): HTMLElement {
+export function abreCartao(classe: string, titulo: string, html: string, m: MesaPremios, fecha = true): HTMLElement {
   const j = janela();
   j.className = 'on';
   j.innerHTML = `<div class="cartao premio ${classe}">${fecha ? `<button class="redondo fechar" aria-label="Fechar">${I.fechar}</button>` : ''}<h2>${titulo}</h2>${html}</div>`;
@@ -107,26 +116,14 @@ function abreCartao(classe: string, titulo: string, html: string, m: MesaPremios
   return j;
 }
 /** Mostra o que ela ganhou, grande, e só então segue. */
-function mostra(m: MesaPremios, p: Premio, titulo: string, extra: string, segue: () => void): void {
-  const l: string[] = [];
+export function mostra(m: MesaPremios, p: Premio, titulo: string, extra: string, segue: () => void): void {
+  const l: string[] = (p.lendas ?? []).map((id) => `<div class="lenda"><img data-peca="${id}" alt=""><strong>${achaRoupa(id)?.nome ?? ''}</strong></div>`);
   if (p.roupa) l.push(`<div><img data-peca="${p.roupa}" alt=""><strong>${achaRoupa(p.roupa)?.nome ?? ''}</strong></div>`);
   if (p.comida) l.push(`<div><img src="${m.fotos[p.comida[0]] ?? ''}" alt=""><strong>${p.comida[1] > 1 ? `${p.comida[1]} ${comida(p.comida[0]).nome.toLowerCase()}s` : comida(p.comida[0]).nome}</strong></div>`);
   if (p.moedas) l.push(`<div><img src="./arte/moeda.webp" alt=""><strong>${p.moedas} moedas</strong></div>`);
-  const j = abreCartao('ganhou', titulo, `<div class="achados">${l.join('')}</div>${extra}${p.roupa ? '<p>Está no guarda-roupa!</p>' : p.comida ? '<p>Está na cozinha!</p>' : ''}<button class="acao verde" id="b-pego"><span>Oba!</span></button>`, m, false);
+  const j = abreCartao('ganhou', titulo, `<div class="achados ${l.length > 3 ? 'muitos' : ''}">${l.join('')}</div>${extra}${p.roupa || p.lendas ? '<p>Está no guarda-roupa!</p>' : p.comida ? '<p>Está na cozinha!</p>' : ''}<button class="acao verde" id="b-pego"><span>Oba!</span></button>`, m, false);
   j.querySelector<HTMLElement>('#b-pego')!.onclick = () => { m.som.toque(); segue(); };
   m.festa();
-}
-
-/** O presente de hoje: sete caixinhas, a de hoje acesa. */
-export function telaPresente(m: MesaPremios): void {
-  const { e } = m, tem = temPresente(e), i = tem ? passoDoDia(e) : (e.premios.dias - 1) % SEMANA.length;
-  const j = abreCartao('presente', 'Presente do dia', `<div class="semana7">${SEMANA.map((_, k) => `<div class="${k < i || (k === i && !tem) ? 'ja' : k === i ? 'hoje' : ''}"><small>${k === i ? 'Hoje' : k + 1}</small><i>${figura(m, doPresente(e, k))}</i>${k < i || (k === i && !tem) ? `<u aria-label="Já peguei">${I.certo}</u>` : ''}</div>`).join('')}</div>
-    ${tem ? '<button class="acao verde" id="b-pega"><span>Pegar</span></button><p>Faltou um dia? O presente espera por você.</p>' : '<p>Amanhã tem outro!</p>'}`, m);
-  const b = j.querySelector<HTMLElement>('#b-pega');
-  if (!b) return;
-  const pega = () => { const p = pegaPresente(e); if (!p) return; m.entrega(p, 'presente'); m.salva(); m.fala('p_ganhou'); mostra(m, p, 'Oba!', '', m.fecha); };
-  b.onclick = pega;
-  j.querySelector<HTMLElement>('.hoje')!.onclick = pega;
 }
 
 const COR = ['#ffd25e', '#f58f6c', '#8ccf7e', '#79bfe6'];
@@ -219,7 +216,7 @@ export function telaEstante(m: MesaPremios, volta: () => void): void {
   });
 }
 /** Os dois botões da tela "Ganhar moedas". */
-export function atalhos(e: Estado, fotos: Record<string, string>): string {
-  const p = temPresente(e), r = podeGirar(e);
-  return `<div class="atalhos"><button data-premio="presente" class="${p ? 'tem' : ''}"><img src="${fotos.d_presente ?? ''}" alt=""><span><strong>Presente</strong><em>${p ? 'Pegar!' : 'Amanhã'}</em></span></button><button data-premio="roda" class="${r ? 'tem' : ''}"><i class="rodinha">${RODA}</i><span><strong>Roda</strong><em>${r ? 'Girar!' : girou(e) ? 'Amanhã' : 'Faça uma aula'}</em></span></button></div>`;
+export function atalhos(e: Estado, fotos: Record<string, string>, dono = false): string {
+  const p = temPresente(e) || !!lendasDevidas(e, dono).length, r = podeGirar(e);
+  return `<div class="atalhos"><button data-premio="presente" class="${p ? 'tem' : ''}"><img src="${fotos.d_presente ?? ''}" alt=""><span><strong>Passe</strong><em>${p ? 'Pegar!' : 'Amanhã'}</em></span></button><button data-premio="roda" class="${r ? 'tem' : ''}"><i class="rodinha">${RODA}</i><span><strong>Roda</strong><em>${r ? 'Girar!' : girou(e) ? 'Amanhã' : 'Faça uma aula'}</em></span></button></div>`;
 }
