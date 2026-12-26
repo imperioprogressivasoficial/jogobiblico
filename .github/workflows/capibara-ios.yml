@@ -75,7 +75,6 @@ jobs:
           du -sh "$app"
       - name: Joga no simulador
         timeout-minutes: 30
-        timeout-minutes: 45
         env:
           APARELHO: ${{ matrix.aparelho }}
           PASTA: ${{ matrix.pasta }}
