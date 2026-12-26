@@ -68,7 +68,7 @@ const olho = typeof IntersectionObserver === 'undefined' ? null : new Intersecti
 const dono = new WeakMap<HTMLImageElement, () => void>();
 function pede(img: HTMLImageElement, r: Roupa, o?: Outra): void { const u = prontas.get(o ? `o_${o.nome}` : chave(r)); if (u) { mostra(img, u); return; } fila.push({ r, img, o }); if (!rodando) { rodando = true; requestAnimationFrame(anda); } }
 /** Coloca a foto da peça na imagem quando ela aparecer na tela. */
-export function foto(img: HTMLImageElement, r: Roupa): void { const f = () => pede(img, r); if (olho) { dono.set(img, f); olho.observe(img); } else f(); }
+export function foto(img: HTMLImageElement, r: Roupa): void { if (r.lenda) { mostra(img, `./fotos/${r.id}.webp`); return; } /* as do passe vêm prontas: a tela abre todo dia, na hora */ const f = () => pede(img, r); if (olho) { dono.set(img, f); olho.observe(img); } else f(); }
 export function fotoDe(img: HTMLImageElement, o: Outra): void { pede(img, null as unknown as Roupa, o); }
 export const oCorpo = (): THREE.BufferGeometry => corpo!;
 /** Fechou a loja: solta a placa de vídeo (as fotos prontas ficam). */
