@@ -1,10 +1,10 @@
 // Fotos das lojas, tiradas do próprio jogo.
 // uso: node ferramentas/fotos_loja.cjs <largura> <altura> <escala> <pasta> <começo do nome> <png|jpeg> [cenas]   (PORTA=4391, com o vite preview ligado)
-//   Android 360 720 3 loja tela- png | iPhone 440 956 3 loja/apple iphone- jpeg | iPad 1032 1376 2 loja/apple ipad- jpeg
+//   Android 360 720 3 loja tela- png | iPhone 440 956 3 loja/apple iphone- jpeg | iPad 688 917.34 3 loja/apple ipad- jpeg (o app do iPad mostra tudo 1,5 vez maior: 1032 x 1376 vira 688 x 917); sai com 2751 de altura: esticar para 2064 x 2752, a medida exata da Apple
 const {chromium}=require('playwright');const [,,w,h,escala,pasta,pre,tipo,quais]=process.argv;const W=+w,H=+h;
 const CENAS=(quais||'capa,comida,cidade,materias,aula,parque,corrida,roupas').split(',');
 (async()=>{const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
-const p=await b.newPage({viewport:{width:W,height:H},deviceScaleFactor:+escala,hasTouch:true});p.setDefaultTimeout(120000);p.on('pageerror',e=>console.log('ERRO',e.message));
+const p=await b.newPage({viewport:{width:W,height:Math.ceil(H)},deviceScaleFactor:+escala,hasTouch:true});p.setDefaultTimeout(120000);p.on('pageerror',e=>console.log('ERRO',e.message));
 await p.addInitScript(()=>{Date.prototype.getHours=()=>10;if(localStorage.getItem('capivara.perfis'))return;localStorage.setItem('capivara.perfis','[{"id":"a","jogador":"Ana"}]');
  const bicho=(tipo,nome)=>({tipo,nome,fome:90,banho:90,carinho:90,sono:90,xp:12});
  localStorage.setItem('capivara.v1.a',JSON.stringify({aprendeu:true,idade:1,nome:'Pipoca',sexo:'menina',xp:900,regua:2,mama:2,fome:86,sede:78,banho:92,alegria:95,sono:74,moedas:347,som:false,rel:{d:1,t:0,foi:true,viu:['escola']},mascote:{lista:[bicho('cachorrinho','Bolota'),bicho('gatinho','Mel')],com:0,visto:Date.now(),junto:['cachorrinho','gatinho']},quando:Date.now()}))});
@@ -20,7 +20,7 @@ const sai=async()=>{await p.evaluate(()=>{const b=[...document.querySelectorAll(
 // a imagem 3D é tirada uma vez só, no tamanho cheio, e a tela é fotografada por cima
 const tira=async n=>{await p.evaluate(async()=>{const s=document.querySelector('#f-parado')||document.head.appendChild(Object.assign(document.createElement('style'),{id:'f-parado'}));s.textContent='*{transition:none!important}#mao,#aviso{visibility:hidden!important}';await Promise.all([...document.images].filter(i=>i.offsetParent&&!i.complete).map(i=>i.decode().catch(()=>0)));await document.fonts.ready});await p.waitForTimeout(500);
  await p.evaluate(()=>{const k=__capi;k.rend.shadowMap.needsUpdate=true;k.rend.render(k.cena,k.filme()?.cam??k.cam);const u=k.rend.domElement.toDataURL('image/jpeg',.95);let i=document.querySelector('#f-foto');if(!i){i=new Image();i.id='f-foto';i.style.cssText='position:fixed;inset:0;width:100%;height:100%;z-index:0';document.body.prepend(i)}i.src=u;i.style.display='';k.rend.domElement.style.opacity=0;return i.decode()});
- await p.screenshot({path:`${pasta}/${pre}${n}.${tipo==='jpeg'?'jpg':'png'}`,type:tipo,...(tipo==='jpeg'?{quality:90}:{})});await p.evaluate(()=>{document.querySelector('#f-foto').style.display='none';__capi.rend.domElement.style.opacity='';document.querySelector('#f-parado')?.remove()})};
+ await p.screenshot({clip:{x:0,y:0,width:W,height:H},path:`${pasta}/${pre}${n}.${tipo==='jpeg'?'jpg':'png'}`,type:tipo,...(tipo==='jpeg'?{quality:90}:{})});await p.evaluate(()=>{document.querySelector('#f-foto').style.display='none';__capi.rend.domElement.style.opacity='';document.querySelector('#f-parado')?.remove()})};
 const faz={
  capa:async()=>{await anda(1)},
  comida:async()=>{await vai('cozinha');await anda(2);await p.evaluate(()=>{__capi.comeJa('laranja')});await anda(.8)},
