@@ -46,6 +46,7 @@ if modo == 'entrega':
     B = sys.argv[2]; falta = []
     for q in (sys.argv[3].split(',') if len(sys.argv) > 3 else F):
         for k, t in F[q].items():
+            if SO and k not in ANTES: continue
             f = f'{B}/{q}_{k}.{cod(t)}.wav'
             if not os.path.exists(f): falta.append(f'{q}_{k}'); continue
             corta = 'silenceremove=start_periods=1:start_threshold=-46dB:start_silence=0.05,areverse,silenceremove=start_periods=1:start_threshold=-46dB:start_silence=0.12,areverse'

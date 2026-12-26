@@ -6,7 +6,7 @@ const manda = (n) => (FAZ[n] ? `__capi.capi.${FAZ[n]}` : `__capi.capi.agir('${n}
 /** O que pode: movimento que é assim mesmo. [tipo, quem, cena, até que segundo] */
 exports.PODE = [
   ['salto', /obra|peça/, /treina|treinar|sobe: (esteira|bici)|desce: (esteira|bici)/], // a lona da esteira e a paisagem da bicicleta dão a volta num desenho que se repete
-  ['freada', /cabeca|topo|orelha/, /comemora/], // pés batendo no chão na volta de cada pulinho da comemoração
+  ['freada', /cabeca|topo|orelha/, /comemora|rodou/], // pés batendo no chão na volta de cada pulinho da comemoração (rodando ela também comemora)
   ['salto', /orelha/, /ruge/], // as orelhas sacodem no rugido
   ['some', /obra/, /castelo/], ['aparece', /obra/, /castelo/], // a torre nasce debaixo do balde e a areia dentro dele
   ['aparece', /./, /com um toque|^bebe$|esponja|chuveiro/, 0.2], // sai da bandeja debaixo do dedo, já do tamanho da figura
@@ -63,6 +63,8 @@ exports.cozinha = { faz: async (j) => {
   await cena('carinho com o dedo', async () => { await dedo(j, [[170, 420], [230, 420, 0.4], [160, 430, 0.4], [230, 410, 0.4], [165, 420, 0.4]]); await anda(2); }, livre);
   await cena('um toque', async () => { await toque(j, ...ROSTO); await anda(2.2); }, livre);
   await cena('dois toques seguidos', async () => { await toque(j, ...ROSTO); await anda(0.3); await toque(j, ...ROSTO); await anda(0.35); await toque(j, ...ROSTO); await anda(2.2); }, livre);
+  await cena('rodou com o dedo: uma volta', async () => { await ev(() => { __capi.mexe.rodopia(1, 1); }); await anda(3.5); }, livre);
+  await cena('rodou três voltas e ficou tonta', async () => { await ev(() => { __capi.mexe.rodopia(3, -1); }); await anda(8); }, livre);
   await cena('bateram na cabeça: cai e levanta', async () => { await ev(() => { void __capi.mexe.tonteia(); }); await anda(11); }, livre);
   await cena('geladeira', async () => { await ev(() => { void __capi.mexe.geladeira(); }); await anda(7); }, livre);
   await cena('torradeira, fogão e passarinho', async () => { await ev(() => { const m = __capi.mexe, a = (n) => m.coisas.get('cozinha').find((c) => c.o.children[0]?.name === n)?.acao(); a('toaster'); a('kitchenstove'); a('c_laranja'); m.visita(__capi.cenarios.cozinha.grupo.getObjectByName('vidro'), 'cozinha'); }); await anda(7); }, livre);

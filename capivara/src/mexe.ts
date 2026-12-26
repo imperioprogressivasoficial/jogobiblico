@@ -30,6 +30,8 @@ export interface Palco {
 interface Coisa { o: THREE.Object3D; acao: () => unknown; caixa: THREE.Box3; tocada: boolean }
 interface Passo { t: number; dur: number; f: (k: number, t: number) => void; fim: () => void }
 
+/** Aparelho pedindo menos movimento: ela roda devagar. */
+const CALMO = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const sorte = (a: number) => (Math.random() - 0.5) * a;
 export const suave = (x: number) => { const k = THREE.MathUtils.clamp(x, 0, 1); return k * k * (3 - 2 * k); };
@@ -71,6 +73,11 @@ export class Mexe {
   noite = false;
   /** Cochilinho no chão, depois da tontura. */
   cochila = false;
+  /** Tonta de tanto rodar: os olhinhos dão voltas. */
+  zonza = false;
+  /** Rodando com o empurrão do dedo. */
+  girando = false;
+  private pir = { a: 0, v: 0, g: 0, n: 0, fim: -9, dedo: null as number | null };
   private fogo: THREE.Mesh[] = [];
 
   constructor(private c: Record<Lugar, { grupo: THREE.Group }>, private p: Palco) {
@@ -170,7 +177,10 @@ export class Mexe {
   chega(l: Lugar): void {
     this.vez++;
     this.lugar = l;
-    this.ocupado = this.cochila = false;
+    this.ocupado = this.cochila = this.zonza = false;
+    if (this.girando || this.pir.a) this.p.capi.raiz.rotation.set(0, 0, 0);
+    this.girando = false;
+    Object.assign(this.pir, { a: 0, v: 0, g: 0, n: 0, dedo: null });
     this.andando = 0;
     this.dica = 6;
     const ps = this.passos;
@@ -193,6 +203,7 @@ export class Mexe {
       if (s.t >= s.dur) { const i = this.passos.indexOf(s); if (i >= 0) { this.passos.splice(i, 1); s.fim(); } }
     }
     this.luz.intensity += ((this.acesa ? 5.5 : this.noite ? 3.2 : 0) - this.luz.intensity) * (1 - Math.exp(-dt * 9));
+    if (this.girando || this.pir.a || this.pir.dedo !== null) this.roda(dt);
     this.lago.passo(dt, this.p, this.lugar === 'quintal');
     // de vez em quando uma coisa que ainda não foi tocada pisca, para a criança descobrir
     this.dica -= dt;
@@ -497,8 +508,48 @@ export class Mexe {
   }
 
   /* ---------- ela ---------- */
-  /** Muitos toques no rosto: fica tonta com estrelinhas, senta sem se machucar, ri e levanta. */
-  async tonteia(): Promise<void> {
+  /** O dedo leva ela para o lado (em radianos); nulo solta. */
+  leva(a: number | null): void { this.pir.dedo = this.ocupado ? null : a; }
+  /** Um empurrão: roda tantas voltas (s = 1 para a direita). Somou três, fica tonta. */
+  rodopia(n: number, s: number): void {
+    if (this.ocupado && !this.girando) return;
+    const p = this.pir, V2 = Math.PI * 2;
+    if (!this.girando) { if (this.tempo - p.fim > 4) p.n = 0; if (!p.n) { this.p.som.cala(); void this.p.fala('rodopio'); } this.p.capi.agir('comemora'); }
+    this.girando = this.ocupado = true;
+    p.dedo = null;
+    p.n += n;
+    // soma às voltas que faltam, sem passar de quatro, e sempre para de frente
+    const [de, ate] = [Math.round(p.g / V2) + s * n, Math.trunc(p.a / V2) + s * 4];
+    p.g = (Math.sign(p.g - p.a) === -s ? Math.round(p.a / V2) + s * n : s > 0 ? Math.min(de, ate) : Math.max(de, ate)) * V2;
+    this.p.som.fx('sopro', 0.3, 1.1 + n * 0.15);
+  }
+  private roda(dt: number): void {
+    const p = this.pir, r = this.p.capi.raiz;
+    if (this.ocupado && !this.girando) { p.a = p.v = p.g = 0; p.dedo = null; return; }
+    if (p.dedo !== null) { p.a += (p.dedo - p.a) * (1 - Math.exp(-dt * 16)); p.v = 0; r.rotation.y = p.a; return; }
+    const volta = Math.floor(p.a / Math.PI), partes = Math.ceil(dt / 0.017), h = dt / partes; // em pedacinhos: roda igual num celular que engasga
+    for (let i = 0; i < partes; i++) {
+      const falta = p.g - p.a;
+      p.v += (Math.sign(falta) * Math.min(CALMO ? 5 : 13, Math.abs(falta) * 3.2) - p.v) * (1 - Math.exp(-h * 14));
+      p.a += p.v * h;
+    }
+    r.rotation.y = p.a;
+    if (!this.girando) { if (Math.abs(p.a) < 0.004) p.a = p.v = r.rotation.y = 0; return; }
+    // embalada: balança como pião
+    const q = Math.min(1, Math.abs(p.v) / 9);
+    r.rotation.x = Math.sin(this.tempo * 5.2) * 0.05 * q;
+    if (Math.floor(p.a / Math.PI) !== volta && q > 0.5) this.p.som.fx('sopro', 0.1 * q, 1.5);
+    const tonta = p.n >= 3, resto = p.a - p.g;
+    if (Math.abs(p.g - p.a) > (tonta ? 0.3 : 0.01)) return;
+    r.rotation.set(0, tonta ? resto : 0, 0);
+    this.girando = this.ocupado = false;
+    p.a = p.v = p.g = 0;
+    p.fim = this.tempo;
+    this.p.alegra(2);
+    if (tonta) { p.n = 0; void this.tonteia(true, resto); }
+  }
+  /** Muitos toques no rosto: fica tonta com estrelinhas, cai macio, dorme um pouquinho e levanta. De tanto rodar, só cambaleia e ri. */
+  async tonteia(rodou = false, y1 = 0): Promise<void> {
     if (this.ocupado) return;
     this.ocupado = true;
     const { capi, som } = this.p;
@@ -517,6 +568,22 @@ export class Mexe {
     som.cala(); // corta o "devagar, assim dói", senão o "tô tontinha" se perde na fila
     void this.p.fala('tonta');
     let T = 0;
+    if (rodou) {
+      this.zonza = true;
+      await this.faz(3, (k, t) => {
+        const q = suave(Math.min(1, t / 0.3)) * (1 - suave(Math.max(0, (k - 0.45) / 0.55)));
+        r.rotation.set(Math.sin(t * 2.7) * 0.06 * q, y1 * Math.exp(-3.2 * t) + Math.sin(t * 2.6) * 0.45 * q, Math.sin(t * 3.9) * 0.19 * q);
+        r.position.x = Math.sin(t * 1.95) * 0.2 * q;
+        roda(t, mola(Math.min(1, t / 0.35)) * (1 - suave(Math.max(0, (k - 0.78) / 0.2))));
+      });
+      r.remove(g);
+      r.rotation.set(0, 0, 0);
+      r.position.set(0, y0, 0);
+      this.zonza = this.ocupado = false;
+      capi.negar();
+      void this.p.fala('rodou');
+      return;
+    }
     await this.faz(1.7, (k, t) => { T = t; const q = Math.sin(k * Math.PI); r.rotation.z = Math.sin(t * 4.4) * 0.17 * q; r.rotation.y = Math.sin(t * 3.1) * 0.4 * q; r.position.x = Math.sin(t * 4.4) * 0.12 * q; roda(t, mola(t / 0.35)); });
     // cai de ladinho, macio, com um quique e uma poeirinha
     const s = capi.tamanho;

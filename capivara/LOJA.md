@@ -30,7 +30,7 @@ Cuide da sua capivara, passeie com os amigos e aprenda em 164 aulas divertidas.
 ```
 Uma capivara fofinha está esperando por você!
 
-Ela nasce bebê, toma mamadeira, cresce e vira adulta com o seu cuidado. Dê comida, água, banho, carinho e uma boa noite de sono. Ela conversa em português, conta quando está com fome e faz a maior festa quando você chega.
+Ela nasce bebê, toma mamadeira, cresce e vira adulta com o seu cuidado. Dê comida, água, banho, carinho e uma boa noite de sono. Ela conversa em português, conta quando está com fome e faz a maior festa quando você chega. Passe o dedo rápido e ela roda até ficar tontinha!
 
 DO SEU JEITO
 • Escolha menina ou menino, a cor do pelo e o nome

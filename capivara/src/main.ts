@@ -1486,7 +1486,11 @@ function engole(c: (typeof COMIDAS)[number], prato: THREE.Object3D): void {
   ensina('comeu');
 }
 
-let noFundo = false;
+let noFundo = false, desde = 0;
+/** O dedo puxou ela para o lado: rápido e numa direção só, ela roda; devagar ou indo e voltando, é carinho. */
+let puxa: { dx: number; /** A hora do próprio toque: num celular lento, a do relógio chega atrasada. */ t: number; /** Começou no fundo e passou por cima dela. */ fundo?: boolean } | null = null;
+const podeRodar = () => !jogo && !dormindo && !segurando && !entrando && !fechando && naCasa(lugar) && !lojinha.aberta && !atelie.aberto && !inicio && !filme && !casinha?.aberta && !aula.dando && !mordidas.length && !bebendo.length && (!mexe.ocupado || mexe.girando);
+const soltaPuxao = () => { puxa = null; mexe.leva(null); };
 addEventListener('pointerdown', (ev) => {
   if (!pronto) return;
   som.destravar();
@@ -1496,7 +1500,10 @@ addEventListener('pointerdown', (ev) => {
   ultimo = { x: ev.clientX, y: ev.clientY };
   if (camarim.aberto) { if ((ev.target as HTMLElement).id === 'tela') camarim.dedo(raio.ray, true); return; }
   if (papeando()) { apertado = false; return; }
-  if (jogo || $('#janela').classList.contains('on') || mexe.ocupado) return;
+  if (jogo || $('#janela').classList.contains('on') || (mexe.ocupado && !mexe.girando)) return;
+  puxa = podeRodar() && (ev.target as HTMLElement).id === 'tela' && (mexe.girando || encosta()) ? { dx: 0, t: ev.timeStamp } : null;
+  desde = ev.timeStamp;
+  if (mexe.girando) return;
   const b = (ev.target as HTMLElement).closest<HTMLElement>('.item[data-comida], .item[data-ferramenta]');
   if (b) { giro.alvo = 0; pega(b); }
   noFundo = !b && podeGirar() && (ev.target as HTMLElement).id === 'tela' && !encosta();
@@ -1516,9 +1523,16 @@ addEventListener('pointermove', (ev) => {
   }
   if (noFundo && apertado) {
     const dx = ev.clientX - inicioToque.x;
+    if (ev.timeStamp - desde < 420 && Math.abs(dx) > 12 && Math.abs(dx) > 1.5 * Math.abs(ev.clientY - inicioToque.y) && podeRodar() && encosta()) { noFundo = false; giro.alvo = giro.de; puxa = { dx, t: desde, fundo: true }; return; }
     if (Math.abs(dx) > 10) giro.alvo = THREE.MathUtils.clamp(giro.de - (dx / medida.l) * 1.9, -1, 1);
     return;
   }
+  if (puxa && apertado) {
+    const dx = ev.clientX - inicioToque.x, dy = Math.abs(ev.clientY - inicioToque.y);
+    if (!podeRodar() || Math.abs(dx) < Math.abs(puxa.dx) - 12 || dy > 34 + Math.abs(dx) || (!mexe.girando && ev.timeStamp - puxa.t > 420)) { if (puxa.fundo) { noFundo = true; soltaPuxao(); return; } if (!mexe.girando) mimo = Math.abs(puxa.dx); soltaPuxao(); }
+    else { if (Math.abs(dx) > Math.abs(puxa.dx)) puxa.dx = dx; if (Math.abs(dx) > 12) mexe.leva((dx / medida.l) * 2.6); return; }
+  }
+  if (mexe.girando) return;
   if (jogo || lugar === 'vila' || segurando || !apertado || dormindo || (ev.target as HTMLElement).id !== 'tela') return;
   if (encosta()) {
     mimo += andou;
@@ -1556,6 +1570,12 @@ function solto(ev: PointerEvent): void {
   apertado = false;
   mimo = 0;
   if (camarim.aberto) { camarim.solta(); return; }
+  if (puxa) {
+    const l = (ev.clientX - inicioToque.x) / medida.l, fundo = puxa.fundo, v = Math.abs(l) / Math.max(0.05, (ev.timeStamp - puxa.t) / 1000);
+    soltaPuxao();
+    if (podeRodar() && Math.abs(l) > 0.15 && v > 0.6) { giro.alvo = 0; mexe.rodopia(v > 2.6 ? 3 : v > 1.3 ? 2 : 1, Math.sign(l)); ensina('carinho'); return; }
+    if (fundo) { giro.alvo = THREE.MathUtils.clamp(giro.de - l * 1.9, -1, 1); return; }
+  }
   const toque = Math.hypot(ev.clientX - inicioToque.x, ev.clientY - inicioToque.y) < 12;
   if (comida && segurando) {
     if (toque) { voa(); som.faz('voa'); return; }
@@ -1593,7 +1613,7 @@ function solto(ev: PointerEvent): void {
     // antes de ficar tonta ela pede com jeitinho
     if (toques.length === 4 && naCasa(lugar) && !aula.dando) { capi.negar(); void fala('ed_bate'); return; }
     if (toques.length === 5) { capi.negar(); return; }
-    if (!capi.ocupada || aula.dando) void fala(um('papo1', 'papo2', 'papo3', 'papo4', 'carinho1', 'carinho3'));
+    if (!capi.ocupada || aula.dando) void fala(naCasa(lugar) && !aula.dando ? um('papo1', 'papo2', 'papo3', 'papo4', 'carinho1', 'carinho3', 'me_gira') : um('papo1', 'papo2', 'papo3', 'papo4', 'carinho1', 'carinho3'));
     capi.pular();
     som.faz('cocega');
     ganha('alegria', 2);
@@ -1603,7 +1623,7 @@ function solto(ev: PointerEvent): void {
   }
 }
 addEventListener('pointerup', solto);
-addEventListener('pointercancel', () => { apertado = false; if (!voando) larga(); });
+addEventListener('pointercancel', () => { apertado = false; soltaPuxao(); if (!voando) larga(); });
 addEventListener('contextmenu', (ev) => ev.preventDefault());
 
 let somBanho = 0;
@@ -1920,7 +1940,8 @@ function passo(dt: number): void {
   if (apertado || segurando) {
     const c = capi.raiz.position.clone().setY(1.4).project(cam);
     capi.olhar.set(THREE.MathUtils.clamp((dedo.x - c.x) * 1.3, -1, 1), THREE.MathUtils.clamp((dedo.y - c.y) * 1.3, -1, 1));
-  } else capi.olhar.set(Math.sin(agora / 2300) * 0.35, Math.sin(agora / 3100) * 0.15);
+  } else if (mexe.zonza) capi.olhar.set(Math.cos(agora / 150) * 1.2, Math.sin(agora / 150));
+  else capi.olhar.set(Math.sin(agora / 2300) * 0.35, Math.sin(agora / 3100) * 0.15);
   if (jogo) { capi.olhar.copy(jogo.olhar); capi.humor = 'feliz'; }
   lojinha.passo(dt);
   atelie.passo(dt);
