@@ -180,9 +180,9 @@ export async function lua(t: Teatro): Promise<void> {
   await p.diz('capi', 'lua_oi');
   // entra na cabine num pulo
   som.fx('vupt2', 0.35);
-  await t.pula(c.c.raiz, v3(0.35, 1.72, -1.6), 1.4, 0.9, 0.44);
+  await t.pula(c.c.raiz, v3(0.35, 2.09, -1.56), 1.4, 0.9, 0.44);
   p.grupo.updateMatrixWorld();
-  f.g.add(c.c.raiz); c.c.raiz.position.set(0, 1.56, 0); c.giro = 0; c.tam = 0.44; cap.visible = false;
+  f.g.add(c.c.raiz); c.c.raiz.position.set(0, 1.93, 0.04); c.giro = 0; c.tam = 0.44; cap.visible = false;
   painel.visible = true; void t.brota(painel, 1.15, 0.4).catch(() => 0);
   painel.position.x = -0.85;
   await p.diz('capi', 'lua_cinto');
