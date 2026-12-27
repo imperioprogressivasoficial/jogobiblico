@@ -210,24 +210,44 @@ export function chuvinha(n = 190): { o: THREE.LineSegments; forca: { value: numb
 }
 
 /** A árvore do fruto do Espírito. */
-export const GALHOS: P3[] = [[-0.92, 1.72, 0.42], [-0.45, 2.42, 0.5], [0.42, 2.5, 0.48], [0.95, 1.82, 0.42], [0, 1.95, 0.72], [-0.62, 1.32, 0.62], [0.62, 1.38, 0.62], [-0.02, 2.88, 0.3], [0.05, 1.36, 0.72]];
+const COPAS: [number, number, number, number][] = [[0, 2.1, -0.15, 0.95], [-0.72, 1.75, -0.05, 0.68], [0.74, 1.82, -0.05, 0.68], [-0.42, 2.48, -0.05, 0.62], [0.45, 2.55, -0.08, 0.62], [0, 2.86, -0.1, 0.5]];
+/** Até onde a folhagem vem para a frente nesse ponto; sem folha atrás devolve null, e ali não pode nascer fruto. */
+export function folhagem(x: number, y: number): number | null {
+  let z: number | null = null;
+  for (const [cx, cy, cz, r] of COPAS) { const k = 1 - ((x - cx) / r) ** 2 - ((y - cy) / (r * 0.86)) ** 2; if (k > 0) z = Math.max(z ?? -9, cz + r * 0.82 * Math.sqrt(k)); }
+  return z;
+}
+/** Onde cada fruto fica: a criança vê todos, e cada um encosta na folhagem (nenhum solto no ar). */
+export const GALHOS: P3[] = ([[-0.98, 1.72], [-0.5, 2.6], [0.52, 2.64], [1.0, 1.8], [0.02, 2.22], [-0.56, 1.42], [0.56, 1.48], [0, 2.98], [-0.04, 1.66]] as const).map(([x, y]) => [x, y, (folhagem(x, y) ?? 0) + 0.07]);
 export function arvoreFruto(o: Obra): void {
   o.cor(0x8a5a34, 0.95, 'madeira');
   o.barra([0, 0, 0], [0.03, 0.7, 0], 0.21, 0.15, 14).barra([0.03, 0.66, 0], [-0.6, 1.5, 0.05], 0.12, 0.07).barra([0.03, 0.66, 0], [0.62, 1.55, 0.05], 0.12, 0.07).barra([0.03, 0.66, 0], [0.02, 1.9, 0], 0.13, 0.07);
   for (const [x, z] of [[0.24, 0.12], [-0.24, 0.1], [0.05, 0.26], [-0.1, -0.2]] as const) o.barra([0, 0.16, 0], [x * 1.25, -0.02, z * 1.25], 0.1, 0.045);
-  const copas: [number, number, number, number][] = [[0, 2.1, -0.15, 0.95], [-0.72, 1.75, -0.05, 0.68], [0.74, 1.82, -0.05, 0.68], [-0.42, 2.48, -0.05, 0.62], [0.45, 2.55, -0.08, 0.62], [0, 2.86, -0.1, 0.5]];
-  for (const [x, y, z, r] of copas) o.cor(o.um([0x5b9a45, 0x67a84e]), 0.95).varia(0.05).bola(r, x, y, z, 1, 0.86, 0.82, 0, 0, 0, 26);
-  // folhinhas por cima, para não parecer bola
-  for (const [x, y, z, r] of copas) for (let i = 0; i < 74; i++) {
+  for (const [x, y, z, r] of COPAS) o.cor(o.um([0x5b9a45, 0x67a84e]), 0.95).varia(0.05).bola(r, x, y, z, 1, 0.86, 0.82, 0, 0, 0, 26);
+  // folhinhas por cima, para não parecer bola; nenhuma na frente de um fruto
+  for (const [x, y, z, r] of COPAS) for (let i = 0; i < 74; i++) {
     const a = o.s(0, 6.283), v = o.s(-0.5, 1), q = Math.sqrt(1 - v * v);
-    const n: P3 = [Math.cos(a) * q, v, Math.abs(Math.sin(a)) * q];
-    o.cor(o.um([0x6fb353, 0x82c061, 0x579642, 0x93cb6e]), 0.85).bola(0.085, x + n[0] * r * 1.0, y + n[1] * r * 0.88, z + n[2] * r * 0.84, 1, 0.3, 0.62, o.s(-1, 1), a, o.s(-1, 1), 7);
+    const n: P3 = [Math.cos(a) * q, v, Math.abs(Math.sin(a)) * q], [fx, fy] = [x + n[0] * r, y + n[1] * r * 0.88];
+    if (GALHOS.some(([gx, gy]) => Math.hypot(fx - gx, fy - gy) < 0.24)) continue;
+    o.cor(o.um([0x6fb353, 0x82c061, 0x579642, 0x93cb6e]), 0.85).bola(0.085, fx, fy, z + n[2] * r * 0.84, 1, 0.3, 0.62, o.s(-1, 1), a, o.s(-1, 1), 7);
   }
 }
-/** Uma frutinha da árvore, com cabinho e folha. */
-export const fruto = (cor: number): THREE.Group => faz((o) => {
-  o.cor(cor, 0.34, 'liso', 0.1).bola(0.16, 0, 0, 0, 1.04, 0.96, 1.04, 0, 0, 0, 24).cor(0xffffff, 0.3, 'liso', 0.2).bola(0.036, -0.06, 0.075, 0.115, 1.2, 0.7, 0.4, 0, 0, 0.6, 10);
-  o.cor(0x6f4526, 0.9).barra([0, 0.13, 0], [0.02, 0.23, 0], 0.013).cor(0x7cb858, 0.75).bola(0.07, 0.075, 0.19, 0, 1.1, 0.25, 0.55, 0.3, 0, 0.35, 12);
+/** Cada fruto do Espírito tem a sua fruta: assim ninguém confunde um com o outro. O zero é o meio da fruta. */
+const FRUTA: Record<string, (o: Obra) => number> = {
+  amor: (o) => { o.cor(0xd8453c, 0.36).bola(0.115, -0.062, 0.02, 0, 1, 1.12, 1, 0, 0, 0.2, 20).bola(0.115, 0.062, 0.02, 0, 1, 1.12, 1, 0, 0, -0.2, 20).bola(0.13, 0, -0.045, 0, 1, 1, 0.95, 0, 0, 0, 20).cor(0xf6b09a, 0.4).bola(0.032, -0.085, 0.065, 0.085, 0.8, 1.4, 0.4, 0, 0, -0.3, 10); return 0.1; },
+  alegria: (o) => { o.cor(0xf0a02c, 0.62).varia(0.03).bola(0.165, 0, 0, 0, 1, 0.94, 1, 0, 0, 0, 24).cor(0xdd8a1e, 0.8); for (let i = 0; i < 26; i++) { const a = i * 2.4, v = -0.7 + (i / 26) * 1.4, q = Math.sqrt(1 - v * v); o.bola(0.008, Math.cos(a) * q * 0.163, v * 0.154, Math.sin(a) * q * 0.163, 1, 1, 1, 0, 0, 0, 5); } return 0.14; },
+  paz: (o) => { for (const [x, y, z] of [[-0.085, 0.03, 0], [0.085, 0.045, 0.01], [0, -0.07, 0.05]] as const) { o.cor(0x5b86c4, 0.6).varia(0.03).bola(0.1, x, y, z, 1, 0.95, 1, 0, 0, 0, 18).cor(0x3f5f96, 0.8); for (let i = 0; i < 5; i++) { const a = i * 1.257; o.bola(0.016, x + Math.cos(a) * 0.028, y + Math.sin(a) * 0.028, z + 0.094, 1, 1, 0.5, 0, 0, 0, 6); } } return 0.11; },
+  paciencia: (o) => { for (const [n, y, r] of [[5, 0.09, 0.1], [6, 0.02, 0.11], [5, -0.055, 0.085], [3, -0.125, 0.05], [1, -0.185, 0]] as const) for (let i = 0; i < n; i++) { const a = (i / n) * 6.283 + y * 9; o.cor(0x8d63bd, 0.38).varia(0.06).bola(0.056, Math.cos(a) * r, y, Math.sin(a) * r + 0.01, 1, 1, 1, 0, 0, 0, 12); } return 0.12; },
+  gentileza: (o) => { o.cor(0xf3a08c, 0.85).bola(0.155, 0, 0, 0, 1, 0.98, 1, 0, 0, 0, 22).cor(0xe9738a, 0.85).bola(0.13, 0.045, 0.02, 0.045, 0.95, 0.95, 0.9, 0, 0, 0, 20).cor(0xd86a78, 0.9).fio([[-0.02, 0.145, 0.02], [-0.045, 0.07, 0.135], [-0.045, -0.03, 0.15], [-0.025, -0.12, 0.09]], 0.007, 14); return 0.13; },
+  bondade: (o) => { o.cor(0xe8703a, 0.4).torno([[0.001, -0.13], [0.07, -0.12], [0.115, -0.05], [0.125, 0.03], [0.09, 0.12], [0.03, 0.15], [0.001, 0.15]], 0, 0.02, 0, 24).cor(0xf4b04a, 0.45).bola(0.07, -0.04, 0.09, 0.055, 1, 0.8, 0.6, 0, 0, 0.3, 14).cor(0x7c5a3c, 0.6).bola(0.052, 0.025, -0.145, 0.015, 1.3, 0.75, 0.8, 0, 0, 0.35, 14); return 0.15; },
+  fe: (o) => { o.cor(0xe9c84e, 0.5).varia(0.02).torno([[0.001, -0.16], [0.07, -0.155], [0.135, -0.09], [0.14, -0.03], [0.095, 0.05], [0.062, 0.11], [0.045, 0.155], [0.001, 0.165]], 0, 0, 0, 26).cor(0xf7e7a0, 0.5).bola(0.03, -0.075, -0.03, 0.1, 0.8, 1.7, 0.4, 0, 0, -0.15, 10); return 0.15; },
+  mansidao: (o) => { o.cor(0x8fc06a, 0.4).bola(0.15, 0, 0, 0, 1.05, 0.95, 1.05, 0, 0, 0, 22).cor(0xc6e09a, 0.45).bola(0.035, -0.065, 0.055, 0.115, 0.8, 1.4, 0.4, 0, 0, -0.3, 10).cor(0x6fa04e, 0.6).bola(0.05, 0, 0.128, 0, 1, 0.3, 1, 0, 0, 0, 12); return 0.12; },
+  dominio: (o) => { o.cor(0x5d4a94, 0.42).bola(0.135, 0, 0, 0, 1, 1.18, 1, 0, 0, 0, 22).cor(0x9a8acb, 0.5).bola(0.032, -0.055, 0.06, 0.105, 0.8, 1.6, 0.4, 0, 0, -0.2, 10).cor(0x4a3a7c, 0.7).fio([[0.01, 0.155, 0.02], [0.035, 0.08, 0.125], [0.035, -0.04, 0.135], [0.015, -0.14, 0.06]], 0.007, 14); return 0.14; },
+};
+/** A fruta com cabinho e folha, um pouco maior que as folhas da árvore. */
+export const fruto = (id: string): THREE.Group => faz((o) => {
+  const y = FRUTA[id](o);
+  o.cor(0x6f4526, 0.9).barra([0, y - 0.01, 0], [0.015, y + 0.09, 0], 0.013).cor(0x7cb858, 0.75).bola(0.065, 0.075, y + 0.055, 0.01, 1.15, 0.25, 0.55, 0.3, 0, 0.35, 12);
 });
 /** Botãozinho de flor onde o fruto ainda vai nascer. */
 export const botao = (): THREE.Group => faz((o) => { for (let i = 0; i < 5; i++) { const a = i * 1.2566; o.cor(0xffe9ef, 0.8).bola(0.05, Math.cos(a) * 0.058, Math.sin(a) * 0.058, 0, 1, 1, 0.4, 0, 0, 0, 10); } o.cor(0xf2c14a, 0.8).bola(0.034, 0, 0, 0.02, 1, 1, 0.7, 0, 0, 0, 10); });
