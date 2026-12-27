@@ -6,7 +6,7 @@
 .canhoto #b-horta:not(.volta) { right: auto; left: 4px; padding: 0 6px 4px 22px; } .canhoto #b-horta:not(.volta) svg { scale: 1 1; }
 @media (max-height: 700px) { #b-horta { bottom: calc(env(safe-area-inset-bottom) + 220px); } }
 @media (min-width: 700px) { #b-horta { right: calc(300px - 50vw); } #b-horta.volta { left: calc(300px - 50vw); right: auto; } .canhoto #b-horta:not(.volta) { left: calc(300px - 50vw); right: auto; } }
-body:is(.orando, .ajudando, .comecando, .aprendendo, .jogando, .dormindo, .na-loja, .no-atelie, .cuidando, .maquiando, .escovando, .lavando, .sentindo, .em-dupla, .arrumando, .brincando, .mamando, .estudando, .conversando, .no-vidro, .pulando, .bebendo) #b-horta { display: none; }
+body:is(.orando, .ajudando, .comecando, .aprendendo, .jogando, .dormindo, .na-loja, .no-atelie, .cuidando, .maquiando, .escovando, .lavando, .na-geladeira, .sentindo, .em-dupla, .arrumando, .brincando, .mamando, .estudando, .conversando, .no-vidro, .pulando, .bebendo) #b-horta { display: none; }
 /* na horta: o balão em cima do rosto dela, a câmera de foto no outro canto, e as galinhas livres */
 body[data-lugar=horta] #fala { top: calc(env(safe-area-inset-top) + 143px); z-index: 5; }
 html body[data-lugar=horta] #b-xis { left: auto; right: 10px; top: calc(env(safe-area-inset-top) + 106px); } html body[data-lugar=horta] #b-tempo { left: auto; right: 1px; top: calc(env(safe-area-inset-top) + 162px); }

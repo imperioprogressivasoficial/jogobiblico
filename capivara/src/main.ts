@@ -30,7 +30,7 @@ import { ligaDupla } from './dupla/ligar';
 import { Estudio } from './estudio';
 import { Casinha } from './casinha/casinha';
 import { FOTOS_OFICINA, giroFoto, pecaFoto } from './oficina/enfeita';
-import { Festas } from './festas/festas';
+import { logoDeHoje, Festas } from './festas/festas';
 import { ROUPAS_FESTA, festaDoDia } from './festas/temas';
 import { Povo } from './povo/povo';
 import { buscaPovo } from './povo/bicho';
@@ -63,7 +63,8 @@ import { retratosPremios } from './premios-arte';
 import * as premios from './premios';
 import { telaAdulto, telaPasse } from './passe';
 import { passe } from './compra';
-import { Colheradas, Mamadeira, PAPINHAS, papinha } from './mamadeira';
+import { Colheradas, Mamadeira, PAPINHAS, mamadeira, papinha } from './mamadeira';
+import { atualiza } from './atual';
 import { Camarim, botaoMaquia } from './maquiagem';
 import { Aula } from './aula';
 import { copo, ehBebida, Goles } from './bebida';
@@ -114,6 +115,7 @@ import * as cofre from './cofre';
 import { Vigilia } from './vigilia';
 import { saco, varia } from './variar';
 import { Anjinho, ANJOS, buscaAnjos } from './anjos';
+import { Geladeira } from './geladeira';
 import { Maos } from './maos';
 import { Vidro } from './vidro';
 import { faltaNoite, orouHoje, visto } from './arrumar';
@@ -890,7 +892,7 @@ function vai(l: Lugar): void {
   giro.alvo = giro.k = 0;
   mexe.chega(l);
   rotina.larga();
-  vigilia.larga(); maos.larga(); vidro.larga();
+  vigilia.larga(); maos.larga(); vidro.larga(); geladeira.larga();
   if (l === 'quintal' || l === 'horta' || naRua(l)) maos.sujas = !TESTE || new URLSearchParams(location.search).has('maos');
   emocoes.larga();
   if (camarim.aberto) camarim.fecha();
@@ -1009,6 +1011,30 @@ const maos = new Maos({
   lavou: (mao) => { if (mao) { viu(e, 'lavou_maos'); if (umaVez('maos')) por('maos')(2, 1); } coracoes(3); gravar(e); },
 });
 if (/[?&]teste/.test(location.search) && !/[?&]maos/.test(location.search)) maos.sujas = false;
+/** A geladeira aberta (geladeira.ts): primeiro o que já é dela, depois o que cabe nas moedas. */
+const naMaoDela = (id: string): THREE.Object3D => (ehBebida(id) ? copo(id) : bebe() && PAPINHAS.includes(id) ? papinha(id) : comidaNaMao(id, fotos[id], 0.42));
+const geladeira = new Geladeira({
+  capi, som, cam, mexe: () => mexe, sala: () => cenarios.cozinha.grupo, moeda: I.moeda, fechar: I.fechar, fala: (id) => void fala(id as never), olha: (p, a, seg) => olhaDe(p, a, seg), enquadra: (seg) => enquadra(seg), largo: () => medida.l / medida.a,
+  brilho: (p, n) => { for (let i = 0; i < n; i++) solta('brilho', p.clone().add(v3(sorte(0.2), sorte(0.15), 0.05)), 0.03 + Math.random() * 0.03, v3(sorte(0.6), 0.4 + Math.random() * 0.4, 0.2), 0.8); },
+  pratos: async () => {
+    await maisComidas().catch(() => 0);
+    const guarda = (id: string) => e.despensa[id] ?? 0, pode = (c: (typeof COMIDAS)[number]) => +(e.moedas >= c.preco);
+    // nem a mesma que já enjoou na frente, nem só doce: o que alimenta vem antes
+    const l = COMIDAS.filter((c) => (bebe() ? c.id === 'agua' || PAPINHAS.includes(c.id) : !NA_GELADEIRA_NAO.includes(c.id)));
+    const ordem = l.map((c, i) => ({ c, v: (guarda(c.id) ? 100 : 0) + pode(c) * 20 - (e.repete.id === c.id && e.repete.n > 2 ? 40 : 0) - (DOCES.includes(c.id) ? 6 : 0) - ((i * 7 + new Date().getDate() * 5) % 11) })).sort((a, b) => b.v - a.v).slice(0, 9).map((x) => x.c);
+    const pratos = ordem.map((c) => ({ id: c.id as string, nome: c.nome as string, tem: guarda(c.id), preco: c.preco as number, caro: !guarda(c.id) && e.moedas < c.preco, obj: naMaoDela(c.id) }));
+    if (bebe()) { const obj = mamadeira(); obj.scale.setScalar(0.85); pratos.unshift({ id: 'mama', nome: 'Mamadeira', tem: 0, preco: 0, caro: false, obj }); }
+    return pratos;
+  },
+  semMoeda: (p) => { aviso(`Faltam ${p.preco - e.moedas} moedas`); void fala('moedas'); },
+  pegou: (id, obj) => {
+    larga();
+    if (id === 'mama') { obj.removeFromParent(); if (e.fome > 92) { capi.negar(); void fala('cheia'); } else mama.abre(); return; }
+    comida = COMIDAS.find((c) => c.id === id)!; segurando = obj; saiu.copy(obj.position); cena.add(obj); $('#mao').classList.add('some'); voando = 0.01;
+  },
+});
+/** O que não mora na geladeira: vai na bandeja mesmo. */
+const NA_GELADEIRA_NAO = ['pao', 'capim', 'pipoca', 'prato', 'tapioca', 'sopa', 'rosquinha'];
 /** Conta o instante em que a barra fica cheia, antes de ela abrir os olhos. */
 let cheiaT = 0;
 function acorda(cheia = false): void {
@@ -1167,7 +1193,7 @@ async function comecaFilme(): Promise<void> {
   j.className = 'on inicio titulo';
   j.innerHTML = '';
   if (await som.livre()) { void rodar(); return; }
-  j.innerHTML = '<span></span><button class="acao verde" id="b-comecar"><span>Começar</span></button>';
+  j.innerHTML = `<img class="logo-capa" src="${logoDeHoje()}" alt="Capibara"><button class="acao verde" id="b-comecar"><span>Começar</span></button>`;
   $('#b-comecar').onclick = () => { som.destravar(); void rodar(); };
 }
 let fechando = false;
@@ -1562,7 +1588,7 @@ function pega(b: HTMLElement): void {
   b.classList.add('pego');
   if (b.dataset.comida) {
     comida = COMIDAS.find((c) => c.id === b.dataset.comida)!;
-    segurando = ehBebida(comida.id) ? copo(comida.id) : bebe() && PAPINHAS.includes(comida.id) ? papinha(comida.id) : comidaNaMao(comida.id, fotos[comida.id], 0.42);
+    segurando = naMaoDela(comida.id);
     segurando.rotation.set(0.25, -0.4, 0);
   } else {
     ferramenta = b.dataset.ferramenta as 'esponja' | 'ducha';
@@ -1763,7 +1789,7 @@ addEventListener('pointermove', (ev) => {
     else { if (Math.abs(dx) > Math.abs(puxa.dx)) puxa.dx = dx; if (Math.abs(dx) > 12) mexe.leva((dx / medida.l) * 2.6); return; }
   }
   if (mexe.girando) return;
-  if (jogo || lugar === 'vila' || segurando || !apertado || dormindo || maos.ativa || vigilia.ativa || vidro.ativa || (ev.target as HTMLElement).id !== 'tela') return;
+  if (jogo || lugar === 'vila' || segurando || !apertado || dormindo || maos.ativa || geladeira.ativa || vigilia.ativa || vidro.ativa || (ev.target as HTMLElement).id !== 'tela') return;
   if (encosta()) {
     mimo += andou;
     if (mimo > 60) {
@@ -2391,6 +2417,7 @@ $('#b-ajustes').onclick = () => {
   if (historia?.ativa) { historia.volta(); return true; }
   if (pet?.cuidando) { pet.fecha(); return true; }
   if (mama.ativa) { mama.fecha(); return true; }
+  if (geladeira.volta()) return true;
   if (camarim.aberto) { camarim.fecha(); return true; }
   if (parque?.sair() || academia?.sair() || praia?.sair() || compras?.sair() || caixote?.sair()) return true;
   if (horta?.sair()) return true;
@@ -2471,6 +2498,7 @@ async function inicia(): Promise<void> {
     fala: (id) => fala(id),
     alegra: (q) => { ganha('alegria', q); pinta(); },
     ganhaComida: (id, motivo) => { if (!umaVez(motivo)) return false; e.despensa[id] = (e.despensa[id] ?? 0) + 1; if (lugar === 'cozinha') bandeja(); return true; },
+    geladeira: (porta, cheia) => { larga(); giro.alvo = 0; void geladeira.abre(porta, cheia); },
     premia: (motivo) => { if (umaVez(motivo)) por(motivo)(4, 1); dia.arruma.viu(motivo); },
     olha: olhaDe, enquadra, dorme: () => dorme(), temSede: () => { ensina('lago'); return e.sede <= 94; },
     bebeu: () => { sobe('sede', 60); ganha('sede', 60); coracoes(4); premio(2); void fala(um('agua1', 'agua2')); pinta(); gravar(e); },
@@ -2640,7 +2668,7 @@ async function inicia(): Promise<void> {
   laco();
 }
 /* Se o começo falhar (3D ocupado, arquivo que não chegou), o jogo tenta de novo sozinho; a tela de erro só aparece quando a segunda tentativa também falha. */
-inicia().then(() => { try { sessionStorage.removeItem('capivara.denovo'); } catch { /* sem memória da sessão */ } }, (err) => {
+inicia().then(() => { atualiza(() => pronto && (inicio ? !$('#janela').classList.contains('on') && !filme : folgada()), () => { if (!inicio) gravar(e); }); try { sessionStorage.removeItem('capivara.denovo'); } catch { /* sem memória da sessão */ } }, (err) => {
   console.error('não abriu:', err);
   try {
     const vez = Number(sessionStorage.getItem('capivara.denovo') ?? 0);

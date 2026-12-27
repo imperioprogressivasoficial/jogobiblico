@@ -19,6 +19,8 @@ export interface Palco {
   alegra(q: number): void;
   /** Uma vez por dia; devolve se valeu. */
   ganhaComida(id: string, motivo: string): boolean;
+  /** Abre a geladeira: `porta` de 0 a 1, `cheia` mostra as prateleiras. */
+  geladeira(porta: (k: number) => void, cheia: (sim: boolean) => void): void;
   premia(motivo: string): void;
   olha(p: THREE.Vector3, a: THREE.Vector3, seg: number): void;
   enquadra(seg: number): void;
@@ -95,11 +97,10 @@ export class Mexe {
     const dentro = new THREE.Mesh(new THREE.PlaneGeometry(1.42, 1.94), new THREE.MeshBasicMaterial({ color: 0xf4fbff }));
     dentro.position.set(-1.95, 1.12, -1.49);
     this.recheio.add(dentro);
-    [0.42, 1.0, 1.58].forEach((y, i) => {
+    [0.42, 1.0, 1.58].forEach((y) => {
       const prat = caixinha(1.4, 0.04, 0.24, mat(0xbfe0ee, 0.2), 0.015);
       prat.position.set(-1.95, y, -1.42);
       this.recheio.add(prat);
-      [['c_melancia', 'c_cenoura', 'c_maca'], ['c_laranja', 'c_banana', 'c_laranja'], ['c_alface', 'c_maca', 'c_bolinho']][i].forEach((n, k) => this.recheio.add(modelo(n, 0.32, -2.36 + k * 0.42, y + 0.02, -1.38, k)));
     });
     this.recheio.visible = false;
     c.cozinha.grupo.add(this.porta, this.recheio, this.pao, this.passaro);
@@ -192,6 +193,7 @@ export class Mexe {
     document.body.classList.remove('bebendo');
     for (const cs of this.coisas.values()) for (const { o } of cs) { const c = o.userData.casa; o.position.copy(c.p); o.rotation.copy(c.r); o.scale.copy(c.s); o.userData.mexendo = false; }
     this.recheio.visible = this.passaro.visible = this.livro.visible = false;
+    this.porta.rotation.y = 0;
     this.fogo.forEach((f) => { f.visible = false; });
   }
   passo(dt: number): void {
@@ -262,34 +264,10 @@ export class Mexe {
   }
 
   /* ---------- cozinha ---------- */
-  private async geladeira(): Promise<void> {
-    const { som, p } = { som: this.p.som, p: this.p };
-    this.ocupado = true;
-    p.olha(V(-1.0, 1.85, 3.0), V(-1.9, 1.3, -1.5), 0.75);
-    await this.faz(0.55);
-    this.recheio.visible = true;
-    som.fx('sopro', 0.35, 0.8);
-    await this.faz(0.8, (k) => { this.porta.rotation.y = -embalo(k) * 1.95; });
-    this.solta('brilho', V(-1.95, 1.2, -1.2), 8, 0.05);
-    som.brilho();
-    p.capi.agir('palmas');
-    const ganhou = p.ganhaComida('maca', 'geladeira');
-    void p.fala(ganhou ? 'geladeira' : 'cozinha');
-    if (ganhou) {
-      const f = modelo('c_maca', 0.32, -1.52, 0.44, -1.38);
-      this.c.cozinha.grupo.add(f); this.soltos.push(f);
-      const de = f.position.clone();
-      await this.faz(0.9, (k) => { const q = suave(k); f.position.set(de.x + q * 0.35, de.y + q * 0.5 + Math.sin(k * Math.PI) * 0.7, de.z + q * 2.2); f.rotation.y = k * 6; f.scale.setScalar(0.32 * (1 + Math.sin(k * Math.PI) * 0.3) * (k > 0.85 ? (1 - k) / 0.15 : 1)); }).finally(() => 0);
-      f.removeFromParent();
-      som.fx('cesta', 0.6);
-      p.aviso('Maçã guardada para comer!');
-    }
-    await this.faz(1.7);
-    await this.faz(0.55, (k) => { this.porta.rotation.y = -(1 - suave(k)) * 1.95; });
-    som.toque();
-    this.recheio.visible = false;
-    this.ocupado = false;
-    p.enquadra(0.7);
+  /** Abre a porta e deixa a criança escolher: quem cuida é a geladeira.ts. */
+  private geladeira(): void {
+    this.p.ganhaComida('maca', 'geladeira'); // uma maçã por dia já é dela
+    this.p.geladeira((k) => { this.porta.rotation.y = -k * 1.95; }, (sim) => { this.recheio.visible = sim; });
   }
   private fogao(): void {
     if (this.fogo[0].visible) return;

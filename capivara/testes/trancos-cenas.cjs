@@ -66,7 +66,7 @@ exports.cozinha = { faz: async (j) => {
   await cena('rodou com o dedo: uma volta', async () => { await ev(() => { __capi.mexe.rodopia(1, 1); }); await anda(3.5); }, livre);
   await cena('rodou três voltas e ficou tonta', async () => { await ev(() => { __capi.mexe.rodopia(3, -1); }); await anda(8); }, livre);
   await cena('bateram na cabeça: cai e levanta', async () => { await ev(() => { void __capi.mexe.tonteia(); }); await anda(11); }, livre);
-  await cena('geladeira', async () => { await ev(() => { void __capi.mexe.geladeira(); }); await anda(7); }, livre);
+  await cena('geladeira', async () => { await ev(() => { void __capi.mexe.geladeira(); }); await anda(2.4); await ev(() => document.querySelector('#geladeira .vaga').click()); await anda(5); }, livre);
   await cena('torradeira, fogão e passarinho', async () => { await ev(() => { const m = __capi.mexe, a = (n) => m.coisas.get('cozinha').find((c) => c.o.children[0]?.name === n)?.acao(); a('toaster'); a('kitchenstove'); a('c_laranja'); m.visita(__capi.cenarios.cozinha.grupo.getObjectByName('vidro'), 'cozinha'); }); await anda(7); }, livre);
   await cena('vira a vista com o dedo', async () => { await dedo(j, [[330, 200], [120, 200, 0.4]]); await anda(1.2); await dedo(j, [[60, 200], [300, 200, 0.4]]); await anda(1.2); }, livre);
   await cena('come e troca de lugar', async () => { await toque(j, ...await meio(j, '[data-comida=laranja]')); await anda(1.4); await ev(() => __capi.vai('quintal')); await anda(2.5); }, livre);
@@ -271,7 +271,7 @@ exports.tempo = { estado: { banho: 20, sono: 40, xp: 5000 }, faz: async (j) => {
   await cena('come outra coisa', async () => { await toque(j, ...await meio(j, '[data-comida=maca]')); await anda(5); }, livre);
   await cena('bebe', async () => { await toque(j, ...await meio(j, '[data-comida=agua]')); await anda(5); }, async () => { await livre(); await j.poe({ sede: 30 }); });
   await cena('bateram na cabeça', async () => { await ev(() => { void __capi.mexe.tonteia(); }); await anda(9); }, livre);
-  await cena('geladeira', async () => { await ev(() => { void __capi.mexe.geladeira(); }); await anda(5); }, livre);
+  await cena('geladeira', async () => { await ev(() => { void __capi.mexe.geladeira(); }); await anda(2.4); await ev(() => document.querySelector('#geladeira .fechar').click()); await anda(3); }, livre);
   await cena('corações e brilhos', async () => { await toque(j, ...ROSTO); await anda(2); }, livre);
   await cena('emoções', async () => { for (const q of ['medo', 'raiva', 'tristeza', '']) { await ev((q) => { __capi.capi.sente = q; }, q); await anda(1); } }, livre);
   await cena('esponja', async () => { const a = await meio(j, '[data-ferramenta=esponja]'); await dedo(j, [a, [195, 420, 0.4], [150, 380, 0.4], [240, 420, 0.4], [150, 460, 0.4]]); await anda(1); }, async () => { await vai('banho'); await anda(1); });

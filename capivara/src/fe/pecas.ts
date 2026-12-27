@@ -225,10 +225,10 @@ export function arvoreFruto(o: Obra): void {
   for (const [x, z] of [[0.24, 0.12], [-0.24, 0.1], [0.05, 0.26], [-0.1, -0.2]] as const) o.barra([0, 0.16, 0], [x * 1.25, -0.02, z * 1.25], 0.1, 0.045);
   for (const [x, y, z, r] of COPAS) o.cor(o.um([0x5b9a45, 0x67a84e]), 0.95).varia(0.05).bola(r, x, y, z, 1, 0.86, 0.82, 0, 0, 0, 26);
   // folhinhas por cima, para não parecer bola; nenhuma na frente de um fruto
-  for (const [x, y, z, r] of COPAS) for (let i = 0; i < 74; i++) {
-    const a = o.s(0, 6.283), v = o.s(-0.5, 1), q = Math.sqrt(1 - v * v);
+  for (const [x, y, z, r] of COPAS) for (let i = 0; i < 92; i++) {
+    const a = o.s(0, 6.283), v = o.s(-0.62, 1), q = Math.sqrt(1 - v * v);
     const n: P3 = [Math.cos(a) * q, v, Math.abs(Math.sin(a)) * q], [fx, fy] = [x + n[0] * r, y + n[1] * r * 0.88];
-    if (GALHOS.some(([gx, gy]) => Math.hypot(fx - gx, fy - gy) < 0.24)) continue;
+    if (GALHOS.some(([gx, gy]) => Math.hypot(fx - gx, fy - gy) < 0.21)) continue;
     o.cor(o.um([0x6fb353, 0x82c061, 0x579642, 0x93cb6e]), 0.85).bola(0.085, fx, fy, z + n[2] * r * 0.84, 1, 0.3, 0.62, o.s(-1, 1), a, o.s(-1, 1), 7);
   }
 }

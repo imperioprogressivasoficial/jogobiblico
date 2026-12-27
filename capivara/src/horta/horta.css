@@ -6,7 +6,7 @@
 .bolha[data-q=tranca] { width: auto; height: auto; padding: 1px 9px 2px; border-radius: 12px; background: #ffd24a; } .bolha[data-q=tranca] b { font-size: 15px; color: var(--tinta); }
 .bolha[data-q=espera] { width: 30px; height: 30px; padding: 0; background: conic-gradient(#6cc04a var(--k, 0%), #fff6dc 0); } .bolha[data-q=espera]::after { content: ''; position: absolute; inset: -10px; }
 .bolha.ave { display: none; background: #ffd24a; } .bolha.ave.on { display: grid; animation: quer-ave .7s ease-in-out infinite alternate; } .bolha.ave b { color: var(--tinta); } @keyframes quer-ave { to { margin-top: -9px; } }
-body:is(.orando, .ajudando, .comecando, .aprendendo, .jogando, .dormindo, .na-loja, .no-atelie, .cuidando, .maquiando, .escovando, .lavando, .sentindo, .em-dupla, .arrumando, .mamando, .estudando, .no-vidro) #hortinha { display: none; }
+body:is(.orando, .ajudando, .comecando, .aprendendo, .jogando, .dormindo, .na-loja, .no-atelie, .cuidando, .maquiando, .escovando, .lavando, .na-geladeira, .sentindo, .em-dupla, .arrumando, .mamando, .estudando, .no-vidro) #hortinha { display: none; }
 #bandeja .item span i { display: inline-block; min-width: 20px; margin-left: 3px; padding: 0 5px; border-radius: 9px; background: #fff; font-style: normal; }
 #bandeja:is(.horta, .sementes) .item.depois { opacity: .8; filter: grayscale(.85); }
 /* o cartão do passarinho */

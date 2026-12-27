@@ -162,6 +162,8 @@ body:has(#janela.on) #aviso { bottom: calc(env(safe-area-inset-bottom) + 18px); 
 .p-porta { top: 0; bottom: 0; width: 50.2%; background: repeating-linear-gradient(90deg, #b06f3b 0 44px, #9a5d2f 44px 47px); box-shadow: inset 0 0 0 10px #7d4722, inset 0 0 50px #0004; } .p-porta.esq { left: 0; transform-origin: 0 50%; } .p-porta.dir { right: 0; transform-origin: 100% 50%; } .p-porta u { left: 0; width: 72%; height: 16px; background: #54402f; border-radius: 0 12px 12px 0; top: 20%; } .p-porta.dir u { left: auto; right: 0; border-radius: 12px 0 0 12px; } .p-porta u:nth-child(2) { top: 78%; } .p-porta i { top: 50%; right: 22px; width: 34px; height: 34px; border-radius: 50%; border: 7px solid #e2b13c; } .p-porta.dir i { right: auto; left: 22px; }
 .pular { border: var(--traco); position: absolute; top: calc(env(safe-area-inset-top) + 16px); right: 16px; min-height: 48px; padding: 0 20px; border-radius: 14px; background: #fff6e6; color: var(--tinta); font: 400 19px 'Lilita One'; }
 .oculto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+/* a logo na tela de começar, no alto, com o botão embaixo */
+#janela.titulo:has(.logo-capa) { align-content: space-between; padding-top: calc(env(safe-area-inset-top) + 4vh); } .logo-capa { width: min(84vw, 48vh, 440px); height: auto; filter: drop-shadow(0 7px 0 #4a261633); animation: chegalogo .7s cubic-bezier(.2,1.5,.4,1) both; } @keyframes chegalogo { from { opacity: 0; transform: translateY(-40px) scale(.8); } }
 .titulo .acao { min-width: 230px; min-height: 78px; font-size: 38px !important; animation: pulsa 1.6s ease-in-out 1s infinite; }
 @keyframes pulsa { 50% { transform: scale(1.06) } }
 .perfis { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; max-height: 42vh; overflow: auto; }
@@ -276,6 +278,12 @@ body:has(#janela.on.inicio) footer { visibility: hidden; }
 /* lavando as mãos */
 #maos { position: absolute; left: 50%; translate: -50% 0; bottom: calc(env(safe-area-inset-bottom) + 30px); display: none; gap: 9px; justify-items: center; width: min(300px, 78vw); pointer-events: none; } .lavando #maos { display: grid; } .lavando :is(footer, #lado, #b-surpresas, #chama) { visibility: hidden; }
 #maos b { padding: 6px 18px 7px; border: var(--traco); border-radius: 16px; background: var(--creme); font: 400 20px/1.1 'Lilita One'; color: var(--tinta); } #maos span { display: block; width: 100%; height: 22px; background: #fff; border: var(--traco); border-radius: 12px; overflow: hidden; } #maos i { display: block; height: 100%; width: 0; background: #59c8ec; border-radius: 8px; transition: width .15s; }
+/* a geladeira aberta: cada comida é um botão, com a plaquinha embaixo */
+#geladeira { position: absolute; inset: 0; display: none; pointer-events: none; } #geladeira.on { display: block; } .na-geladeira :is(footer, #lado, #b-surpresas, #chama, #bandeja, .setas) { visibility: hidden; }
+#geladeira b { position: absolute; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 26px); translate: -50% 0; white-space: nowrap; padding: 7px 20px 8px; border: var(--traco); border-radius: 16px; background: var(--creme); font: 400 21px/1.1 'Lilita One'; color: var(--tinta); }
+#geladeira .fechar { position: absolute; right: 14px; bottom: calc(env(safe-area-inset-bottom) + 84px); pointer-events: auto; }
+#geladeira .vaga { position: absolute; translate: -50% -50%; pointer-events: auto; display: grid; align-items: end; justify-items: center; background: none; border: 0; padding: 0; border-radius: 18px; } #geladeira .vaga:active { background: #ffffff66; }
+#geladeira .vaga span { display: inline-flex; align-items: center; gap: 3px; margin-bottom: -9px; padding: 1px 8px 2px; border: 2px solid var(--tinta); border-radius: 10px; background: var(--creme); font: 400 15px/1.15 'Lilita One'; color: var(--tinta); white-space: nowrap; } #geladeira .vaga span.tem { background: #d9efc4; } #geladeira .vaga.caro span { opacity: .6; } #geladeira .vaga svg, #geladeira .vaga span img { width: 15px; height: 15px; }
 #dentes > span { display: block; width: 100%; height: 22px; background: #fff; border: var(--traco); border-radius: 12px; overflow: hidden; } #dentes > span i { display: block; height: 100%; width: 0; background: #59c8ec; border-radius: 8px; transition: width .15s; }
 
 /* surpresa que sai do presente */

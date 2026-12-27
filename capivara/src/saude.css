@@ -5,7 +5,7 @@
 #b-tempo span { margin-top: -9px; padding: 1px 9px 2px; border: 2.5px solid var(--tinta); border-radius: 11px; background: #ffd24a; color: var(--tinta); font: 400 15px/18px 'Lilita One'; white-space: nowrap; }
 #b-tempo:active img { scale: .94; }
 @keyframes tempo-vem { from { opacity: 0; transform: translateX(-26px); } }
-body:is(.orando, .ajudando, .comecando, .aprendendo, .jogando, .dormindo, .na-loja, .no-atelie, .cuidando, .maquiando, .escovando, .lavando, .sentindo, .em-dupla, .arrumando, .brincando, .mamando, .estudando, .conversando, .no-vidro) #b-tempo { display: none; }
+body:is(.orando, .ajudando, .comecando, .aprendendo, .jogando, .dormindo, .na-loja, .no-atelie, .cuidando, .maquiando, .escovando, .lavando, .na-geladeira, .sentindo, .em-dupla, .arrumando, .brincando, .mamando, .estudando, .conversando, .no-vidro) #b-tempo { display: none; }
 /* em casa ele fica embaixo da maquininha de foto */
 body:is([data-lugar=cozinha], [data-lugar=banho], [data-lugar=quarto], [data-lugar=quintal]) #b-tempo { top: calc(env(safe-area-inset-top) + 380px); }
 @media (max-height: 640px) { #b-tempo { top: calc(env(safe-area-inset-top) + 238px); } #b-tempo img { width: 54px; height: 54px; border-radius: 18px; padding: 5px; } body:is([data-lugar=cozinha], [data-lugar=banho], [data-lugar=quarto], [data-lugar=quintal]) #b-tempo { top: calc(env(safe-area-inset-top) + 357px); } }

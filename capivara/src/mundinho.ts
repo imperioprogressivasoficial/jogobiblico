@@ -207,7 +207,7 @@ export function ceu(): Ceu {
         vec3 c = mix(baixo, alto, pow(clamp(v.y * 1.5 + 0.22, 0.0, 1.0), 0.75));
         // estrelas da madrugada
         vec2 q = vec2(atan(v.x, -v.z), v.y) * 26.0; vec2 id = floor(q); float e = h(id);
-        float br = smoothstep(0.13 * e, 0.0, length(fract(q) - 0.5)) * step(0.8, e) * (0.6 + 0.4 * sin(t * 3.0 + e * 60.0));
+        vec2 o = (vec2(h(id + 3.7), h(id + 9.1)) - 0.5) * 0.72; float br = smoothstep(0.05 + 0.08 * fract(e * 57.0), 0.0, length(fract(q) - 0.5 - o)) * step(0.72, e) * (0.6 + 0.4 * sin(t * 3.0 + e * 60.0));
         c += br * noite * step(0.05, v.y);
         // sol de desenho, com raios girando devagar
         float f = max(dot(v, sol), 0.0);

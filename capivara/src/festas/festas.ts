@@ -64,6 +64,8 @@ const KITS: Record<Festa, Kit> = {
 };
 /** Datas que já têm logo própria em public/arte/logo_<id>.webp. */
 const LOGOS: Festa[] = ['natal'];
+/** A logo recortada de hoje, para pôr em cima do céu: a da festa, se tiver, ou a de sempre. */
+export const logoDeHoje = (): string => { const f = festaAtual(); return `./arte/logo${f && LOGOS.includes(f) ? `_${f}` : ''}_solta.webp`; };
 // a tela de carregar já chega no clima da festa
 {
   const [t, a] = [tema(festaAtual()), document.querySelector<HTMLElement>('#abrindo')];
