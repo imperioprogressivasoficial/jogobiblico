@@ -1046,7 +1046,16 @@
     "ed_boa3": "Que ideia boa! Meu corpo agradece!",
     "ed_boa4": "Você pensa antes de fazer. Isso é muito inteligente!",
     "cozinha_v2": "Chegamos na cozinha! O que tem de bom hoje?",
-    "cozinha_v3": "Aqui na cozinha a gente cuida do corpo!"
+    "cozinha_v3": "Aqui na cozinha a gente cuida do corpo!",
+    "so_vem": "Hum... que sonho gostoso... vem sonhar comigo?",
+    "so_vem2": "Estou sonhando... entra no meu sonho!",
+    "so_vem3": "Olha que lugar lindo... vem comigo!",
+    "so_escada": "Sonhei com uma escada que vai até o céu! Arrasta o dedo para eu subir nos degraus de luz!",
+    "so_escada_f": "Jacó sonhou com essa escada! E Deus disse para ele: eu estou com você onde você for!",
+    "so_feijao": "Um pé de feijão gigante! Me leva com o dedo e pega os ovos de ouro na ordem!",
+    "so_feijao_f": "Chegamos no castelo das nuvens! Um passinho de cada vez leva a gente bem alto!",
+    "so_lua": "Eu estou voando para a lua! Pega as letras na ordem e forma a palavra!",
+    "so_lua_f": "Que vista linda! Deus fez a lua, as estrelas e fez você também!"
   },
   "capim": {
     "ng_tchau": "Muito obrigado pela ajuda! Volte sempre!",

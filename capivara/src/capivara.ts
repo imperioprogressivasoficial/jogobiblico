@@ -460,6 +460,7 @@ export class Capivara {
 
   /** Pose extra que um joguinho soma por cima da normal (null = nenhuma). */
   set jeito(f: ((p: Pose) => void) | null) { this.mov.jeito = f; }
+  get jeito(): ((p: Pose) => void) | null { return this.mov.jeito; }
   /** Osso do peito, para prender a cesta. */
   get peito(): THREE.Bone { return this.ossos[8]; }
   /** Palma da mão no mundo (1 = esquerda dela). */

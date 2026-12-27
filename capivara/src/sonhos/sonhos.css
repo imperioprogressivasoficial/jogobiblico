@@ -1,0 +1,22 @@
+/* a nuvem do sonho: sai da cabeça dela em bolinhas e abre num mundo */
+#sonho { position: absolute; left: 50%; top: calc(env(safe-area-inset-top) + 9vh); width: min(74vw, 300px); height: min(50vw, 204px); margin: 0; padding: 0; border: 0; background: none; translate: -50% 0; z-index: 6; transition: none; animation: so-abre .7s cubic-bezier(.3,1.5,.5,1) both, so-boia 3.6s ease-in-out .7s infinite; }
+#sonho[hidden] { display: none; }
+#sonho.vai { animation: so-vai .4s ease-in both; pointer-events: none; }
+#sonho span { position: absolute; inset: 6% 5% 12%; }
+#sonho span::before { content: ''; position: absolute; inset: -9% -7%; background: radial-gradient(closest-side, #fff 97%, #0000) 0 40% / 46% 62%, radial-gradient(closest-side, #fff 97%, #0000) 100% 46% / 44% 60%, radial-gradient(closest-side, #fff 97%, #0000) 26% 0 / 48% 62%, radial-gradient(closest-side, #fff 97%, #0000) 76% 4% / 46% 58%, radial-gradient(closest-side, #fff 97%, #0000) 34% 100% / 46% 56%, radial-gradient(closest-side, #fff 97%, #0000) 72% 98% / 46% 56%; background-repeat: no-repeat; filter: drop-shadow(0 5px 10px #1b124066); }
+#sonho span img { position: absolute; inset: 5% 6%; width: 88%; height: 90%; object-fit: cover; object-position: 50% 44%; border-radius: 47% 53% 50% 50% / 56% 54% 46% 44%; }
+#sonho b { position: absolute; left: 50%; bottom: -9%; translate: -50% 0; white-space: nowrap; padding: 7px 18px 9px; border: var(--traco); border-radius: 18px; background: #ffc93d; color: var(--tinta); font: 400 21px/1 'Lilita One'; box-shadow: 0 4px 0 #0003; }
+#sonho i { position: absolute; border-radius: 50%; background: #fff; box-shadow: 0 3px 6px #1b124055; animation: so-bolha 1.8s ease-in-out infinite alternate; }
+#sonho i:nth-of-type(1) { width: 22px; height: 20px; left: 62%; top: 112%; } #sonho i:nth-of-type(2) { width: 14px; height: 13px; left: 59%; top: 127%; animation-delay: -.6s; } #sonho i:nth-of-type(3) { width: 9px; height: 8px; left: 57%; top: 138%; animation-delay: -1.1s; }
+@keyframes so-abre { from { transform: translateY(40px) scale(.1); opacity: 0; } } @keyframes so-vai { to { transform: translateY(-30px) scale(.4); opacity: 0; } } @keyframes so-boia { 50% { transform: translateY(-7px) rotate(-1deg); } } @keyframes so-bolha { to { transform: translateY(-4px) scale(1.1); } }
+.calmo #sonho, .calmo #sonho i { animation: none; }
+.com-sonho.dormindo #fala { display: none; }
+/* dentro do sonho: o que juntar agora */
+.so-placa { position: absolute; left: 50%; top: calc(env(safe-area-inset-top) + 88px); translate: -50% 0; display: flex; gap: 5px; align-items: center; padding: 6px 10px; border: var(--traco); border-radius: 18px; background: #fffaf0; pointer-events: none; z-index: 3; max-width: 94%; }
+.so-placa[hidden] { display: none; } .so-placa.muda { animation: pulo .32s cubic-bezier(.3,1.6,.5,1); }
+.so-placa i { display: grid; place-content: center; min-width: 32px; height: 36px; padding: 0 5px; border-radius: 10px; background: #efe3cf; color: #b9a48b; font: 400 24px/1 'Lilita One'; } .so-placa i.ja { background: #6cc65a; color: #fff; } .so-placa i.vez { background: #ffc93d; color: var(--tinta); box-shadow: 0 0 0 3px var(--tinta); }
+.so-placa b { font: 400 24px/1.1 'Lilita One'; color: var(--tinta); white-space: nowrap; padding: 2px 6px; } .so-placa .so-virtude { color: #c2571b; font-size: 27px; }
+.jogando.sonhando #fala { top: calc(env(safe-area-inset-top) + 214px); }
+.so-album { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: 2px 0 14px; } .so-album i { width: 42px; height: 42px; border-radius: 50%; overflow: hidden; border: 3px solid #fff; box-shadow: 0 0 0 2px #0002; display: grid; place-content: center; } .so-album i.falta { background: #e6dcf2; color: #a493c4; font: 400 22px/1 'Lilita One'; } .so-album i.este { border-color: #ffc93d; box-shadow: 0 0 0 3px #ffc93d; } .so-album img { width: 42px; height: 42px; object-fit: cover; object-position: 50% 40%; }
+@media (max-width: 370px) { .so-placa i { min-width: 27px; height: 32px; font-size: 20px; padding: 0 3px; } .so-placa .so-virtude { font-size: 24px; } }
+@media (max-height: 640px) { .so-album i, .so-album img { width: 34px; height: 34px; } }
