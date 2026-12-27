@@ -29,7 +29,7 @@ export class Roda extends Base {
     this.grupo.add(pe.fecha(), this.disco);
   }
   protected chao(i: 0 | 1): [number, number, number] { return [i ? 2.05 : -2.05, 0.75, i ? -Math.PI / 2 : Math.PI / 2]; }
-  protected ajusta(): void { for (const i of [0, 1]) { const k = this.relativo(i); this.lugares[i].position.set((RODA.alca + (0.6 + (this.gente[i].braco - 1) * 0.75) * k) * (i ? 1 : -1), RODA.alto + 0.13 - 0.1 * k, 0); } }
+  protected ajusta(): void { for (const i of [0, 1]) { const k = this.relativo(i); this.lugares[i].position.set((RODA.alca + (0.6 + (this.gente[i].braco - 1) * 0.75 - 0.14 * Math.max(0, this.gente[i].c.peso)) * k) * (i ? 1 : -1), RODA.alto + 0.13 - 0.1 * k, 0); } }
   estado(): number[] { return [curva(this.a), this.v]; }
   /** No outro celular cada uma está do lado oposto da roda. */
   espelha(s: number[]): number[] { return [curva(s[0] + Math.PI), s[1]]; }

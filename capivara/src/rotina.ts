@@ -176,7 +176,7 @@ export class Rotina {
     capi.assento.y = 0;
     this.p.enquadra(1.1);
     som.pulo();
-    await this.m.faz(0.9, (k) => { const q = suave(k * 1.12); r.position.set((CAMA + 0.01) * (1 - q), 0.88 * (1 - suave((k - 0.55) / 0.45)) + Math.sin(k * Math.PI) * 0.4, 0.1 * (1 - q)); r.rotation.set(0, -0.8 * Math.sin(k * Math.PI), 0); });
+    await this.m.faz(0.9, (k) => { const q = suave(k * 1.12); r.position.set((CAMA + 0.01) * (1 - q), 0.88 * (1 - suave((k - 0.55) / 0.45)) + Math.sin(k * Math.PI) * 0.46, 0.1 * (1 - q)); r.rotation.set(0, -0.8 * Math.sin(k * Math.PI), 0); });
     r.position.set(0, 0, 0);
     r.rotation.set(0, 0, 0);
     r.rotation.order = 'XYZ';

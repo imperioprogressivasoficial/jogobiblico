@@ -52,7 +52,7 @@ export function ajudas(m: Mesa) {
   const { e, som, cena } = m;
   let palco: Palco | null = null;
   let abrindo = false;
-  let visita: { h: Historia; c: Capivara; t: number; vel: number; fase: 'vem' | 'espera' | 'vai'; antes: { p: THREE.Vector3; e: number; g: THREE.Euler; pai: THREE.Object3D | null } } | null = null;
+  let visita: { h: Historia; c: Capivara; t: number; vel: number; fase: 'vem' | 'espera' | 'vai'; para: { x: number; z: number }; antes: { p: THREE.Vector3; e: number; g: THREE.Euler; pai: THREE.Object3D | null } } | null = null;
   let descanso = 24;
   const ui = $('#ui');
   ui.insertAdjacentHTML('beforeend', `<div id="palco"></div><button id="chama" aria-label="Ajudar"><img alt=""><span></span></button><div id="lado"><button class="redondo" id="b-album" aria-label="Amigos ajudados"><img src="${m.arte('dividir')}" alt=""></button></div>`);
@@ -142,8 +142,8 @@ export function ajudas(m: Mesa) {
   }
 
   /* ---------- a visita ---------- */
-  /** Onde o visitante espera: na frente e para o lado, longe dos braços dela e da beirada da cama. */
-  const PARA = { x: 0.88, z: 1.1 };
+  /** Onde o visitante espera em cada cômodo: para o lado, longe dos braços dela, da beirada da cama e do que estiver no chão. */
+  const PARA = { cozinha: { x: 1, z: 0.72 }, quarto: { x: 0.98, z: 1.06 } };
   /** Guarda o que apareceu por último, para não repetir. */
   const viu = (h: Historia): void => { e.vistas = [...e.vistas.filter((x) => x !== h.id), h.id].slice(-40); };
   /** Quem vem agora: primeiro as que faltam, trocando de bichos e de joguinho; uma história comprida a cada três ou quatro. */
@@ -170,12 +170,12 @@ export function ajudas(m: Mesa) {
     if (visita || abrindo) return;
     const c = await bicho(m, h.quem);
     if (visita || palco || !cabe()) return;
-    const r = c.raiz;
-    visita = { h, c, t: 0, vel: 0, fase: 'vem', antes: { p: r.position.clone(), e: r.scale.x, g: r.rotation.clone(), pai: r.parent } };
+    const r = c.raiz, para = m.onde() === 'quarto' ? PARA.quarto : PARA.cozinha;
+    visita = { h, c, t: 0, vel: 0, fase: 'vem', para, antes: { p: r.position.clone(), e: r.scale.x, g: r.rotation.clone(), pai: r.parent } };
     viu(h);
     cena.add(r);
     r.visible = true;
-    r.position.set(2.7, 0.03, PARA.z); // em cima do tapete
+    r.position.set(2.7, 0.03, para.z); // em cima do tapete
     r.rotation.set(0, -1.4, 0);
     r.scale.setScalar(0.5);
     c.humor = 'normal';
@@ -208,7 +208,7 @@ export function ajudas(m: Mesa) {
     const { c, h } = visita;
     const r = c.raiz;
     visita.t += dt;
-    const x = visita.fase === 'vai' ? 2.9 : PARA.x;
+    const x = visita.fase === 'vai' ? 2.9 : visita.para.x;
     const falta = x - r.position.x;
     // sai com embalo e freia antes de chegar
     visita.vel = Math.min(1.25, visita.vel + 4 * dt, Math.sqrt(0.02 + 4 * Math.abs(falta)));

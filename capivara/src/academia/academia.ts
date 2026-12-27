@@ -177,7 +177,7 @@ export class Academia {
       this.solta();
       this.agora = t;
       this.parada = 0;
-      t.mede(capi.tamanho);
+      t.mede(capi.tamanho, capi.peso);
       this.m.ocupa(true);
       document.body.classList.add('no-treino');
       if (id === 'bici') {
