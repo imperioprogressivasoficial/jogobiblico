@@ -37,6 +37,10 @@ export class Conto {
     this.tela.querySelector<HTMLElement>('.sai')!.onclick = () => { this.m.som.toque(); this.sai(); };
   }
   get ativa(): boolean { return !!this.com; }
+  /** De que lado ele está dela: -1, 1, ou 0 se ninguém está conversando. */
+  get deQueLado(): number { return this.com ? this.lado : 0; }
+  /** O que a câmera mostra de perto agora (a lembrança nova), para ninguém ficar na frente. */
+  get mostrando(): THREE.Vector3 | null { return this.com && this.olha === 'coisa' ? this.coisa : null; }
   private get pe(): HTMLElement { return this.tela.querySelector('.pe')!; }
 
   /* ---------- tempo ---------- */
@@ -56,7 +60,9 @@ export class Conto {
     if (!v) return;
     if (this.olha === 'coisa' && this.coisa) {
       const alto = Math.max(1.75, 1.35 / a), d = alto / 2 / t, y = 0.42;
-      this.m.olha(new THREE.Vector3(this.coisa.x * 0.82, y + d * 0.3, this.coisa.z + d * 0.955), new THREE.Vector3(this.coisa.x, y, this.coisa.z), seg);
+      // chega perto na mesma linha de onde a rua é vista: o que aparece de longe não fica atrás de prédio de perto
+      const alvo = new THREE.Vector3(this.coisa.x, y, this.coisa.z), rumo = new THREE.Vector3(0, 11.4, 18.4).sub(alvo).normalize();
+      this.m.olha(alvo.clone().addScaledVector(rumo, d), alvo, seg);
       return;
     }
     // os dois inteiros, entre o balão e o cartão de baixo
@@ -73,9 +79,11 @@ export class Conto {
     this.com = v; this.olha = 'dois'; this.pe.innerHTML = '';
     const longe = m.rua()!.longe, x0 = v.b.raiz.position.x - longe;
     this.lado = x0 < -0.05 ? -1 : 1;
-    this.seguro = { senta: v.b.senta, giro: m.capi.raiz.rotation.y };
-    v.b.senta = 0; v.b.reza = false;
+    this.seguro = { senta: +(v.turno.faz === 'senta'), giro: m.capi.raiz.rotation.y };
+    v.b.senta = 0; v.b.reza = false; v.chamando = false;
     m.ocupa(true); m.apeia(true);
+    // quem estava falando na rua dá a vez para ele
+    m.som.cala();
     document.body.classList.add('proseando'); this.tela.classList.add('on');
     m.capi.acenar(); m.som.toing();
     this.enquadra(1.3);

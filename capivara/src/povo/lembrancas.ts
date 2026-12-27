@@ -33,14 +33,14 @@ export const LEMBRANCAS: Record<string, Lembranca> = {
     o.cor(0xf0a9bd, 0.7, 'pano').aro(0.126, 0.018, 0, 0.665, 0, Math.PI / 2, 0, 0, 6.283, 22); laco(o, 0, 0.67, 0.14, 0.09, ROSA);
     for (let i = 0; i < 13; i++) { const a = -1.5 + (i % 5) * 0.72 + (i / 5) * 0.21, y = 0.34 + Math.floor(i / 5) * 0.11, r = 0.285 - (y - 0.34) * 0.52; o.cor(0xffe08a, 0.4, 'liso', 0.45, i / 13).forma(estrela(), 0.012, Math.sin(a) * r, y, Math.cos(a) * r, -0.25, a, 0, 0.034, 0.004); }
   } },
-  nuvem: { onde: [2.45, 3.5, -0.2], nome: 'A colcha da mamãe', tam: 0.85, faz: (o) => {
+  nuvem: { onde: [-2.35, 1.62, 0.25], nome: 'A colcha da mamãe', tam: 0.82, faz: (o) => {
     for (const l of [-1, 1]) o.cor(PAU, 0.65, 'madeira').barra([0.46 * l, 0, 0.14], [0.46 * l, 0.72, 0], 0.024).barra([0.46 * l, 0, -0.14], [0.46 * l, 0.72, 0], 0.024);
     o.barra([-0.52, 0.72, 0], [0.52, 0.72, 0], 0.026);
     const c = [0xf2b8a8, 0x9ad0c0, 0xf4d58a, 0xb9a3dc, 0xa8cbe8, 0xf6c3d2];
     for (let i = 0; i < 6; i++) for (let j = 0; j < 4; j++) { const x = -0.34 + i * 0.136; o.cor(c[(i * 2 + j * 3) % 6], 0.95, 'pano').cubo(0.133, 0.134, 0.022, x, 0.6 - j * 0.132, 0.045 + j * 0.018, 0.13, 0, 0, 0.01); if ((i + j) % 3 === 0) flor(o, x, 0.665 - j * 0.132, 0.075 + j * 0.018, CREME, 0.018); }
     o.cor(CREME, 0.95, 'pano').cubo(0.84, 0.05, 0.05, 0, 0.71, 0.01, 0, 0, 0, 0.02).cor(CORAL, 0.6).forma(coracao(), 0.02, 0, 0.47, 0.1, -0.13, 0, 0, 0.065, 0.008);
   } },
-  nino: { onde: [1.5, 3.5, -0.15], nome: 'A caixa de correio', tam: 0.85, faz: (o) => {
+  nino: { onde: [-0.64, -2.75, 0.2], nome: 'A caixa de correio', tam: 0.85, faz: (o) => {
     o.cor(PAU, 0.65, 'madeira').cubo(0.08, 0.56, 0.08, 0, 0, 0, 0, 0, 0, 0.015);
     o.cor(CORAL, 0.45).cubo(0.3, 0.16, 0.42, 0, 0.55, 0, 0, 0, 0, 0.02).em(0, 0.71, 0, () => o.geo(new THREE.CylinderGeometry(0.15, 0.15, 0.42, 20, 1, false, -Math.PI / 2, Math.PI).rotateX(Math.PI / 2).rotateZ(Math.PI), new THREE.Matrix4().makeScale(1, -1, 1).multiply(new THREE.Matrix4().makeScale(1, -1, 1))));
     o.cor(CREME, 0.5).cubo(0.24, 0.13, 0.02, 0, 0.58, 0.212, 0, 0, 0, 0.008).cor(CORAL, 0.5).forma(coracao(), 0.012, 0, 0.65, 0.23, 0, 0, 0, 0.036, 0.004);
@@ -53,18 +53,18 @@ export const LEMBRANCAS: Record<string, Lembranca> = {
     for (const [x, l] of [[-0.26, [0xf2993a, 0xf2993a, 0xf5b04f, 0xf2993a, 0xf2993a]], [0.03, [0xd9483b, 0x8fb84e, 0xd9483b, 0xd9483b, 0x8fb84e]], [0.31, [0xf6d35b, 0xf6d35b, 0xf2c84a, 0xf6d35b, 0xf6d35b]]] as [number, number[]][]) { o.cor(0xc99a5e, 0.95, 'palha').torno([[0.001, 0.46], [0.1, 0.46], [0.135, 0.54], [0.12, 0.54], [0.09, 0.48]], x, 0, 0, 18); l.forEach((c, i) => o.cor(c, 0.55).bola(0.052, x + Math.cos(i * 1.57) * 0.055 * +(i < 4), 0.555 + 0.06 * +(i > 3), Math.sin(i * 1.57) * 0.055 * +(i < 4), 1, 0.95, 1, 0, 0, 0, 12)); }
     o.cor(PAU, 0.6, 'madeira').barra([-0.3, 0.5, -0.24], [-0.3, 0.98, -0.24], 0.018).barra([0.3, 0.5, -0.24], [0.3, 0.98, -0.24], 0.018).cor(CREME, 0.7).cubo(0.74, 0.2, 0.03, 0, 0.88, -0.24, 0, 0, 0, 0.014).cor(CORAL, 0.6).forma(coracao(), 0.02, 0, 0.98, -0.215, 0, 0, 0, 0.055, 0.006); for (const l of [-1, 1]) o.cor(VERDE, 0.7).bola(0.05, 0.17 * l, 0.98, -0.22, 1.5, 0.6, 0.3, 0, 0, 0.5 * l, 10);
   } },
-  calma: { onde: [-1.5, 3.5, 0.15], nome: 'O banquinho do céu', tam: 0.85, faz: (o) => {
+  calma: { onde: [-0.7, -4.1, 0.25], nome: 'O banquinho do céu', tam: 0.85, faz: (o) => {
     for (const l of [-1, 1]) o.cor(PAU, 0.7, 'madeira').barra([0.36 * l, 0, 0.12], [0.36 * l, 0.28, 0.12], 0.03).barra([0.36 * l, 0, -0.12], [0.36 * l, 0.62, -0.17], 0.03);
     for (let i = 0; i < 3; i++) o.cor(ROSA, 0.6, 'madeira').cubo(0.86, 0.035, 0.09, 0, 0.28, -0.1 + i * 0.1, 0, 0, 0, 0.012); for (let i = 0; i < 2; i++) o.cubo(0.86, 0.1, 0.03, 0, 0.39 + i * 0.13, -0.15 - i * 0.015, -0.1, 0, 0, 0.012);
     o.cor(CREME, 0.5).forma(coracao(), 0.014, 0, 0.51, -0.125, -0.1, 0, 0, 0.05, 0.005).cor(0x9ad0c0, 0.95, 'pano').cubo(0.2, 0.17, 0.08, 0.27, 0.32, -0.06, -0.3, 0, 0, 0.035);
     for (const [x, z, c] of [[-0.52, 0.02, ROSA], [-0.46, 0.14, 0xf7e08c], [0.52, 0.05, LILAS], [0.47, 0.16, CREME], [-0.56, -0.1, LILAS], [0.55, -0.1, ROSA]] as P3[]) { o.cor(VERDE, 0.8).barra([x, 0, z], [x, 0.13, z], 0.009, 0.009, 5).bola(0.03, x + 0.03, 0.06, z, 1.4, 0.4, 0.8, 0, 0, 0.5, 7); flor(o, x, 0.15, z, c, 0.036); }
   } },
-  lili: { onde: [1.5, 3.5, -0.15], nome: 'A casinha de livros', tam: 0.85, faz: (o) => {
+  lili: { onde: [1.15, -3.72, -0.2], nome: 'A casinha de livros', tam: 0.95, faz: (o) => {
     o.cor(PAU, 0.65, 'madeira').cubo(0.09, 0.42, 0.09, 0, 0, 0, 0, 0, 0, 0.015).cor(MENTA, 0.6, 'madeira').cubo(0.5, 0.42, 0.03, 0, 0.42, -0.13, 0, 0, 0, 0.012).cubo(0.03, 0.42, 0.28, -0.235, 0.42, 0, 0, 0, 0, 0.012).cubo(0.03, 0.42, 0.28, 0.235, 0.42, 0, 0, 0, 0, 0.012).cubo(0.52, 0.035, 0.3, 0, 0.41, 0, 0, 0, 0, 0.012).cubo(0.46, 0.022, 0.26, 0, 0.63, 0, 0, 0, 0, 0.006);
     for (const l of [-1, 1]) o.cor(CORAL, 0.7, 'madeira').cubo(0.38, 0.035, 0.38, 0.15 * l, 0.89, 0, 0, 0, -0.62 * l, 0.012); o.cor(CREME, 0.6).bola(0.06, 0, 0.91, 0.13, 1, 1, 0.3).cor(OURO, 0.4).forma(estrela(), 0.012, 0, 0.91, 0.155, 0, 0, 0, 0.034, 0.003);
     const c = [CORAL, 0xf4d58a, AZUL, LILAS, VERDE, ROSA, 0xf2993a, MENTA]; for (let j = 0; j < 2; j++) for (let i = 0; i < 8; i++) { const h = 0.13 + ((i * 7 + j * 3) % 4) * 0.012; o.cor(c[(i + j * 3) % 8], 0.75, 'pano').cubo(0.045, h, 0.16, -0.185 + i * 0.052, 0.444 + j * 0.208, 0.03, 0, 0, i === 7 ? 0.16 : 0, 0.006); }
   } },
-  bento: { onde: [-2.45, 1.3, 0.2], nome: 'A lanterna do farol', tam: 0.95, faz: (o) => {
+  bento: { onde: [-1.62, 1.5, 0.2], nome: 'A lanterna do farol', tam: 0.95, faz: (o) => {
     o.cor(0x9aa0a4, 0.95, 'pedra').tubo(0.15, 0.19, 0.1).cor(CREME, 0.6).torno([[0.13, 0.1], [0.085, 0.72], [0.1, 0.74]], 0, 0, 0, 20); for (let i = 0; i < 2; i++) o.cor(CORAL, 0.55).torno([[0.124 - i * 0.021, 0.2 + i * 0.26], [0.113 - i * 0.021, 0.34 + i * 0.26]].map(([a, b]) => [a + 0.004, b] as [number, number]), 0, 0, 0, 20);
     o.cor(FERRO, 0.5).tubo(0.14, 0.14, 0.03, 0, 0.73).cor(0xffe39a, 0.2, 'liso', 1.1, 0.4).tubo(0.075, 0.075, 0.15, 0, 0.77); for (let i = 0; i < 4; i++) { const a = i * 1.57 + 0.78; o.cor(FERRO, 0.5).barra([Math.cos(a) * 0.1, 0.75, Math.sin(a) * 0.1], [Math.cos(a) * 0.1, 0.94, Math.sin(a) * 0.1], 0.009, 0.009, 5); }
     o.cor(CORAL, 0.5).torno([[0.15, 0.93], [0.13, 0.96], [0.04, 1.06], [0.001, 1.08]], 0, 0, 0, 20).cor(OURO, 0.4).bola(0.028, 0, 1.1, 0); o.halo(0, 0.85, 0, 0xffdf90, 1.1, 0.3, 0.55);
@@ -128,7 +128,7 @@ export const LEMBRANCAS: Record<string, Lembranca> = {
     o.em(0, 0.6, 0, () => { o.cor(0x4a5aa0, 0.4).tubo(0.085, 0.07, 0.5, 0, -0.18, 0).cor(OURO, 0.3).tubo(0.098, 0.098, 0.05, 0, 0.3, 0).tubo(0.075, 0.075, 0.03, 0, -0.02, 0).cor(0xbfe6f4, 0.1, 'liso', 0.2).bola(0.08, 0, 0.345, 0, 1, 0.25, 1).cor(ESCURO, 0.5).tubo(0.04, 0.045, 0.12, 0, -0.3, 0); for (const [x, y] of [[0.03, 0.12], [-0.03, 0.22], [0.02, -0.1]]) o.cor(0xffe08a, 0.4, 'liso', 0.3).forma(estrela(), 0.008, x, y, 0.082, 0, 0, 0, 0.02, 0.002); }, 0, 1, -0.75, -0.25);
     o.cor(PAU, 0.6, 'madeira').cubo(0.2, 0.14, 0.16, -0.3, 0, 0.06, 0, 0.3, 0, 0.02);
   } },
-  vera: { onde: [-0.66, -0.35, 0.5], nome: 'A placa dos lugares', tam: 0.95, faz: (o) => {
+  vera: { onde: [-0.98, -0.85, 0.4], nome: 'A placa dos lugares', tam: 0.95, faz: (o) => {
     o.cor(PAU, 0.65, 'madeira').barra([0, 0, 0], [0, 1.05, 0], 0.035).cor(0x9aa0a4, 0.95, 'pedra').bola(0.09, 0.05, 0.03, 0.04, 1.2, 0.7, 1).bola(0.075, -0.07, 0.025, 0.03, 1.1, 0.7, 1);
     [[CORAL, 1, 0.86, 0.1], [0xf6d47e, -1, 0.7, -0.12], [MENTA, 1, 0.54, -0.06], [0x9acbe8, -1, 0.38, 0.09]].forEach(([c, l, y, r], i) => { const s = new THREE.Shape([[-0.08, 0], [0.24, 0], [0.33, 0.06], [0.24, 0.12], [-0.08, 0.12]].map(([a, b]) => new THREE.Vector2(a * l, b))); o.cor(c, 0.65, 'madeira').forma(s, 0.03, 0, y, 0.04, 0, r, 0, 1, 0.008).cor(CREME, 0.6); if (i === 0) o.forma(coracao(), 0.01, 0.1 * l, y + 0.065, 0.064, 0, r, 0, 0.034, 0.003); else for (let k = 0; k < 3; k++) o.cubo(0.05, 0.018, 0.01, (0.02 + k * 0.075) * l, y + 0.052, 0.062, 0, r, 0, 0.004); });
     o.cor(0xe6c37c, 0.95, 'palha').torno([[0.17, 1.03], [0.09, 1.06], [0.085, 1.13], [0.05, 1.16], [0.001, 1.165]], 0, 0, 0, 18).cor(CORAL, 0.8, 'pano').torno([[0.094, 1.06], [0.091, 1.09]], 0, 0, 0, 18);
