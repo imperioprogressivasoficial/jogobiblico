@@ -234,3 +234,27 @@ export function cubinho(t: string, cor: number, tam = 0.48, tinta = cor === CORE
   g.add(e);
   return g;
 }
+
+/* ---------- quadro grande na parede: para os joguinhos de quadradinhos ---------- */
+/** Meio, tamanho e distância do quadro; ela e o amigo ficam embaixo, na frente dele. */
+export const QUADRO = { y: 2.93, z: -1.3, l: 3.28, a: 2.98 };
+export const vistaQuadro = () => ({ alvo: v3(0, 2.62, -0.6), l: 3.6, a: 5.3, de: v3(0, 0.1, 1) });
+export const NO_QUADRO: [number, number, number] = [-1.0, -0.1, 0.35];
+export const amigoNoQuadro = (f: number): [Quem, number, number, number, number][] => [[VIZINHOS[f % 4], 1.05, -0.15, -0.35, 0.72]];
+/** Põe a moldura e o fundo pintado. */
+export function quadro(r: Rodada, moldura: number, pinta: (x: CanvasRenderingContext2D, l: number, a: number) => void): void {
+  r.obra((o) => { o.cor(moldura, 0.8, 'madeira').cubo(QUADRO.l + 0.22, QUADRO.a + 0.22, 0.12, 0, QUADRO.y - QUADRO.a / 2 - 0.11, QUADRO.z - 0.16, 0, 0, 0, 0.09); });
+  const c = document.createElement('canvas'); c.width = 256; c.height = 232;
+  pinta(c.getContext('2d')!, 256, 232);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  r.poe(new THREE.Mesh(new THREE.PlaneGeometry(QUADRO.l, QUADRO.a), new THREE.MeshBasicMaterial({ map: t, toneMapped: false })), 0, QUADRO.y, QUADRO.z - 0.09);
+}
+/** Fundo em degradê com bolinhas claras. */
+export const degrade = (...cores: string[]) => (x: CanvasRenderingContext2D, l: number, a: number): void => {
+  const g = x.createLinearGradient(0, 0, 0, a);
+  cores.forEach((c, i) => g.addColorStop(i / Math.max(1, cores.length - 1), c));
+  x.fillStyle = g; x.fillRect(0, 0, l, a);
+};
+/** Material simples e colorido, um por cor, para peças que mudam de forma durante o jogo. */
+const lisos = new Map<number, THREE.MeshStandardMaterial>();
+export const liso = (cor: number): THREE.MeshStandardMaterial => { let m = lisos.get(cor); if (!m) { m = new THREE.MeshStandardMaterial({ color: cor, roughness: 0.45 }); lisos.set(cor, m); } return m; };

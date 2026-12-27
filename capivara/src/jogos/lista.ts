@@ -42,9 +42,25 @@ import { pizza } from './novos/pizza';
 import { correio } from './novos/correio';
 import { reparte } from './novos/reparte';
 import { relogio } from './novos/relogio';
+import { mm } from './novos/mm';
+import { escondido } from './novos/escondido';
+import { liga } from './novos/liga';
+import { domino } from './novos/domino';
+import { bolo } from './novos/bolo';
+import { basquete } from './novos/basquete';
+import { sopa } from './novos/sopa';
+import { canos } from './novos/canos';
+import { latas } from './novos/latas';
+import { muro } from './novos/muro';
+import { rebate } from './novos/rebate';
+import { davi } from './novos/davi';
+import { caixotes } from './novos/caixotes';
+import { nave } from './novos/nave';
+import { bolhas } from './novos/bolhas';
 import { varetas } from './varetas';
 
 export const JOGOS: Jogo[] = [encaixa, chamines, corrida, kart, laranjas, corda, amarelinha, varetas,
   baloes, sombras, toupeiras, pesca, separa, labirinto, torre, balanca, sequencia, boliche,
   ovelha, abc, diferente, sorvete, trem, tinta, arcaDeNoe, sapo, palavra, espelho, abelha, argola,
-  vagalume, estrelas, vogais, jardim, ordem, mana, banda, coposJogo, reparte, pizza, gol, correio, relogio];
+  vagalume, estrelas, vogais, jardim, ordem, mana, banda, coposJogo, reparte, pizza, gol, correio, relogio,
+  mm, escondido, liga, domino, bolo, basquete, sopa, canos, latas, muro, rebate, davi, caixotes, nave, bolhas];
