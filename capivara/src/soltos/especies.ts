@@ -7,7 +7,9 @@ export type Especie = 'caramelo' | 'gato' | 'galinha' | 'passaro' | 'borboleta' 
 /** `patas`: balançam em par. `asas`: batem. `rabo`: abana. `bola`: a forma enrolada do tatu. */
 export interface Corpo { g: THREE.Group; corpo: THREE.Object3D; cabeca?: THREE.Object3D; patas: THREE.Object3D[]; asas: THREE.Object3D[]; rabo?: THREE.Object3D; bola?: THREE.Object3D; /** Pálpebras: só aparecem quando ele dorme. */ sono?: THREE.Object3D }
 const M = Math.PI;
-const peca = (pai: THREE.Object3D, f: (o: Obra) => void, x = 0, y = 0, z = 0): THREE.Group => { const o = new Obra(); f(o); const g = o.fecha(); g.position.set(x, y, z); pai.add(g); return g; };
+/** Na cidade eles aparecem pequenininhos: menos lados em cada bolinha. */
+let detalhe = 1;
+const peca = (pai: THREE.Object3D, f: (o: Obra) => void, x = 0, y = 0, z = 0): THREE.Group => { const o = new Obra(); o.poupa *= detalhe; f(o); const g = o.fecha(); g.position.set(x, y, z); pai.add(g); return g; };
 const olho = (o: Obra, x: number, y: number, z: number, r: number) => { o.cor(0x241c1a, 0.15).bola(r, x, y, z, 1, 1.1, 0.6, 0, 0, 0, 10).cor(0xffffff, 0.2).bola(r * 0.34, x + r * 0.25, y + r * 0.4, z + r * 0.45, 1, 1, 0.6, 0, 0, 0, 6); };
 /** Olhinhos fechados por cima dos abertos. */
 function fecha(c: Corpo, cor: number, x: number, y: number, z: number, r: number): Corpo { c.sono = peca(c.cabeca!, (o) => { for (const l of [-1, 1]) o.cor(cor, 0.95).bola(r * 1.3, x * l, y, z, 1, 1.1, 0.75, 0, 0, 0, 12).cor(0x3b2a22, 0.6).fio([[x * l - r, y, z + r * 0.8], [x * l, y - r * 0.55, z + r * 1.05], [x * l + r, y, z + r * 0.8]], r * 0.16, 8); }); c.sono.visible = false; return c; }
@@ -87,4 +89,4 @@ const FAZ: Record<Especie, () => Corpo> = {
   gaivota: () => { const q = gaivota(), g = new THREE.Group(); g.add(q.g); return { g, corpo: q.g, patas: [], asas: q.asas }; },
   siri: () => { const q = siri(), g = new THREE.Group(); q.g.scale.setScalar(0.72); g.add(q.g); return { g, corpo: q.g, patas: [], asas: [] }; },
 };
-export const nasceBicho = (e: Especie): Corpo => FAZ[e]();
+export const nasceBicho = (e: Especie, longe = false): Corpo => { detalhe = longe ? 0.5 : 0.8; return FAZ[e](); };

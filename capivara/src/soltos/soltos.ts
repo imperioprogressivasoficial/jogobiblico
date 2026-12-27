@@ -49,7 +49,7 @@ const CIDADE: Morada[][] = [
 const FORA: Partial<Record<Lugar, Morada[]>> = {
   quintal: [{ e: 'caramelo', p: [[-1.9, -1.5], [1.7, -1.7], [0.3, -2.6]] }, { e: 'passaro', p: [[-0.9, 2.75], [-0.2, 2.85], [-1.2, 2.7]] }, { e: 'tatu', p: [[0.35, 2.85], [1.1, 2.95]] }, { e: 'esquilo', p: [[1.6, -2.4], [-1.2, -2.8], [0.5, -2.2]] }],
   parque: [{ e: 'esquilo', p: [[-1.5, 2.0], [-1.25, 2.7], [-1.6, 1.6]] }, { e: 'borboleta', p: [[1.2, 1.4], [-1.2, 1.6]] }, { e: 'caramelo', p: [[-2.2, -2.2], [1.8, -2.4]] }],
-  praia: [{ e: 'caramelo', p: [[-2.2, -1.7], [2.0, -1.8]] }, { e: 'gaivota', p: [[0.4, -3.4]] }],
+  praia: [{ e: 'caramelo', p: [[-2.2, -1.7], [2.0, -1.8]] }, { e: 'gaivota', p: [[-1.75, -3.3]] }],
   horta: [{ e: 'beija', p: [[-1.2, 0.4], [1.2, 0.2], [0.2, 1.2]] }, { e: 'borboleta', p: [[1.4, 0.6], [-1.3, 1.0]] }, { e: 'jabuti', p: [[-1.5, 3.45], [1.4, 3.5]] }],
   academia: [{ e: 'gato', p: [[-1.3, 1.5], [1.2, 1.55]] }],
 };
@@ -64,11 +64,11 @@ class Solto {
   /** Fazendo uma graça porque alguém tocou nele. */ graca = -1; private medo = 0; private longe = false; private vem = 0; private farejou = 4 + Math.random() * 6; private bica = 0;
   private deitou = false; private readonly y0: number; readonly tam: number; private trilha: THREE.Vector3[] = [];
   constructor(readonly m: Morada, private x0: number, k: number) {
-    this.r = REGRAS[m.e]; this.c = nasceBicho(m.e); this.tam = this.r.tam * k; this.y0 = this.c.corpo.position.y;
+    this.r = REGRAS[m.e]; this.c = nasceBicho(m.e, k < 1); this.tam = this.r.tam * k; this.y0 = this.c.corpo.position.y;
     this.c.g.scale.multiplyScalar(this.tam); this.raiz.add(this.c.g); this.raiz.name = `solto_${m.e}`;
     this.raiz.position.set(x0 + m.p[0][0], 0, m.p[0][1]); this.raiz.rotation.y = sorte(-1, 1); this.espera = sorte(0.5, 3);
     if (this.r.jeito === 'nada') this.c.patas.forEach((p) => { p.visible = false; });
-    for (let i = 0; i < (m.filhos ?? 0); i++) { const f = nasceBicho('passaro'); tinge(f.g); f.g.scale.multiplyScalar(this.tam * 0.62); f.g.position.copy(this.raiz.position).x -= 0.1 * (i + 1); this.filhos.push({ c: f, no: i }); }
+    for (let i = 0; i < (m.filhos ?? 0); i++) { const f = nasceBicho('passaro', true); tinge(f.g); f.g.scale.multiplyScalar(this.tam * 0.62); f.g.position.copy(this.raiz.position).x -= 0.1 * (i + 1); this.filhos.push({ c: f, no: i }); }
   }
   get tudo(): THREE.Object3D[] { return [this.raiz, ...this.filhos.map((f) => f.c.g)]; }
   get cabeca(): THREE.Vector3 { return this.raiz.getWorldPosition(new THREE.Vector3()).add(V.set(0, this.r.alt * this.tam + 0.08, 0)); }

@@ -1839,7 +1839,7 @@ function tocaPredio(): void {
     const z = PREDIOS[k][1], y = PREDIOS[k][2], x = PREDIOS[k][0] - (rua?.longe ?? 0);
     return raio.ray.intersectsBox(new THREE.Box3(new THREE.Vector3(x - 1.2, 0, z - 1), new THREE.Vector3(x + 1.2, y, z + 1)));
   }).sort((a, b) => PREDIOS[b][1] - PREDIOS[a][1])[0];
-  if (festas?.tocaPresente(raio) || rua?.buzina(raio) || surpresas?.toca(raio.ray) || soltos?.toca(raio.ray) || povo?.toca(raio.ray)) return;
+  if (festas?.tocaPresente(raio) || rua?.buzina(raio) || surpresas?.toca(raio.ray) || (!povo?.ajudando && soltos?.toca(raio.ray)) || povo?.toca(raio.ray) || soltos?.toca(raio.ray)) return;
   if (perto) rua?.segue(perto); else if (naBarraca(raio.ray, rua?.longe ?? 0)) rua?.segue('praia'); else festas?.toca(raio);
 }
 const palcoEscova = () => { if (lugar === 'banho' && !entrando && !mexe.ocupado) { larga(); semEspuma(); void rotina.escovar(piso('banho')); } };
