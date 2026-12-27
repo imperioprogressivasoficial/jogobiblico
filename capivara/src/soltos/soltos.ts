@@ -28,7 +28,7 @@ const REGRAS: Record<Especie, Regra> = {
   galinha: { jeito: 'anda', v: 0.42, tam: 1, alt: 0.45, raio: 0.2, noite: 'some', som: ['pmad2', 0.2, 1.6], parado: [2, 5] },
   tatu: { jeito: 'anda', v: 0.5, tam: 1, alt: 0.3, raio: 0.26, noite: 'igual', chuva: true, som: ['mole2', 0.35, 1.3], parado: [1, 3] },
   jabuti: { jeito: 'anda', v: 0.13, tam: 1.05, alt: 0.3, raio: 0.24, noite: 'dorme', chuva: true, som: ['pmad1', 0.3, 0.9], parado: [2, 6] },
-  esquilo: { jeito: 'pula', v: 1.1, tam: 1.1, alt: 0.35, raio: 0.2, noite: 'some', som: ['pop2', 0.3, 1.7], parado: [1.5, 4] },
+  esquilo: { jeito: 'pula', v: 1.1, tam: 1.1, alt: 0.35, raio: 0.3, noite: 'some', som: ['pop2', 0.3, 1.7], parado: [1.5, 4] },
   sapo: { jeito: 'pula', v: 0.9, tam: 1.05, alt: 0.25, raio: 0.14, noite: 'igual', chuva: true, som: ['boing', 0.22, 0.8], parado: [2, 6] },
   passaro: { jeito: 'pia', v: 0.8, tam: 0.86, alt: 0.35, raio: 0.13, noite: 'some', som: ['passaro2', 0.34, 1.05], parado: [0.8, 2.4] },
   gaivota: { jeito: 'plana', v: 0.6, tam: 0.8, alt: 0.4, raio: 0, noite: 'some', som: ['gaivota2', 0.2, 1], parado: [3, 6] },

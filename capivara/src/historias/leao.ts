@@ -164,7 +164,7 @@ function foge(p: Palco, v: Voz): void {
 }
 async function volta(p: Palco, v: Voz): Promise<void> {
   const lado = v === 'ovelha' ? -1 : 1;
-  await p.anda(v, lado * 0.66, -1.7, 0, 1.9);
+  await p.anda(v, lado * 0.58, -1.9, 0, 1.9);
   await p.anda(v, v === 'ovelha' ? -0.5 : 0.95, -1.05, -lado * 0.25, 1.9);
   p.alegres(v);
   p.a(v).c.pular();

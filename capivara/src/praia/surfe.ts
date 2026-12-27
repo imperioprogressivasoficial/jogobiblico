@@ -274,7 +274,7 @@ export class Surfe extends Jogo {
         // a estrelinha sobe rodando pela frente dela até o alto da cabeça
         Q.set(this.x.x, mar.nivel(0, ONDE) + 2.7 * s, ONDE);
         o.position.lerpVectors(c.de, Q, suave(0, 0.75, k)).y += Math.sin(k * Math.PI) * 0.5 * s;
-        o.position.z = THREE.MathUtils.lerp(Math.max(c.de.z, ONDE + 1.45 * s), ONDE, suave(0.5, 1, k));
+        o.position.z = THREE.MathUtils.lerp(Math.max(c.de.z, ONDE + 1.05 * s + 0.42), ONDE, suave(0.5, 1, k));
         o.rotation.y += dt * 13;
         o.scale.setScalar(s * (1 + 0.35 * Math.sin(k * Math.PI)) * (1 - suave(0.7, 1, k)));
       }
@@ -292,7 +292,7 @@ export class Surfe extends Jogo {
       o.position.y += (0.42 - 0.7 * (1 - nasce)) * s + Math.sin(t * 2.6 + c.x * 3) * 0.05;
       o.rotation.set(-0.12, FRENTE + Math.sin(t * 1.9 + c.x) * 0.55, Math.sin(t * 2.3 + c.x * 2) * 0.12);
     }
-    const bate = ONDE + (c.argola ? 0.1 : 1.3 * s);
+    const bate = ONDE + (c.argola ? 0.1 : 0.9 * s + 0.42);
     if (this.fase === 'surfa' && antes > bate && c.z <= bate && Math.abs(c.x - this.x.x) < this.jeito.raio * (0.55 + 0.45 * s) * (c.argola ? 1.2 : 1)) { this.pega(c); return; }
     // o que ela não pegou é levado pela água da prancha e passa ao lado
     if (this.fase === 'surfa' && c.z <= bate) {

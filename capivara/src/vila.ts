@@ -379,7 +379,7 @@ export function igreja(): Cenario {
   for (const l of [-1, 1]) {
     const f = caixa(g, 0.24, 0.035, 0.3, 0.12 * l, 1.02, -1.9, mat(0xfffdf5), 0.01); f.rotation.z = 0.14 * l;
     tubo(g, 0.045, 0.045, 0.3, 0.45 * l, 0.97, -1.95, CREME); const c = new THREE.Mesh(new THREE.SphereGeometry(0.04, 12, 10), new THREE.MeshBasicMaterial({ color: 0xffb52e })); c.scale.y = 1.6; c.position.set(0.45 * l, 1.33, -1.95); g.add(c);
-    for (const z of [-1.65, 0.05]) { const b = new THREE.Group(); caixa(b, 1.5, 0.12, 0.45, 0, 0.42, 0, MADEIRA); caixa(b, 1.5, 0.95, 0.1, 0, 0, 0.25, MADEIRA); caixa(b, 0.1, 0.62, 0.5, -0.72, 0, 0, ESCURA); caixa(b, 0.1, 0.62, 0.5, 0.72, 0, 0, ESCURA); b.position.set(2.56 * l, 0, z); g.add(b); }
+    for (const z of [-1.65, 0.05]) { const b = new THREE.Group(); caixa(b, 1.5, 0.12, 0.45, 0, 0.42, 0, MADEIRA); caixa(b, 1.5, 0.95, 0.1, 0, 0, 0.25, MADEIRA); caixa(b, 0.1, 0.62, 0.5, -0.72, 0, 0, ESCURA); caixa(b, 0.1, 0.62, 0.5, 0.72, 0, 0, ESCURA); b.position.set(2.72 * l, 0, z); g.add(b); }
     g.add(modelo('pottedplant', 1.1, 1.0 * l, 0, -2.2));
   }
   return { grupo: sombra(g), ceu: 0xf7e3bd };

@@ -143,7 +143,7 @@ const ondeIa = new THREE.Vector3();
 /** Quanto chão ela e os amigos ocupam agora: quem anda por perto desvia. */
 function ocupa(dt: number): void {
   chao.quadro(lugar);
-  const { position: p, scale: s, rotation: g } = capi.raiz, longe = lugar === 'vila' ? rua?.longe ?? 0 : 0, r = capi.assento.y > 0 && lugar === 'vila' ? 0.52 : (0.56 + (1 - capi.tamanho) * 0.25) * s.x * capi.tamanho * (1 + Math.max(0, e.peso) * 0.3); // bebê é mais cabeçuda
+  const { position: p, scale: s, rotation: g } = capi.raiz, longe = lugar === 'vila' ? rua?.longe ?? 0 : 0, r = capi.assento.y > 0 && lugar === 'vila' ? 0.52 : (0.56 + (1 - capi.tamanho) * 0.45) * s.x * capi.tamanho * (1 + Math.max(0, e.peso) * 0.3); // bebê é mais cabeçuda
   if (capi.raiz.visible) {
     chao.aqui(capi, p.x + longe, p.z, r);
     // andando, ela pede licença um pouco antes de chegar

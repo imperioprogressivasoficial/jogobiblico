@@ -77,7 +77,7 @@ export class Conchinhas extends Jogo {
     if (n === 5) capi.agir('palmas');
     void this.anima(0.5, (k) => {
       const arco = Math.sin(k * Math.PI); // por cima e pela frente dela: em linha reta a concha entrava na barriga
-      p.o.position.lerpVectors(de, ate, k); p.o.position.y += arco * 0.75; p.o.position.z += arco * 0.55 * s;
+      p.o.position.lerpVectors(de, ate, k); p.o.position.y += arco * 0.75; p.o.position.z += arco * (0.28 * s + 0.36);
       p.o.rotation.set(k * 6.9, p.gira, 0); p.o.scale.setScalar(1.35 + (0.8 * s - 1.35) * k);
     }).then(async (ok) => {
       if (!ok) return;
