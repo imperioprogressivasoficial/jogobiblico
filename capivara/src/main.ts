@@ -2309,7 +2309,7 @@ function passo(dt: number): void {
   enjoada = Math.max(0, enjoada - dt);
   capi.enjoo += ((enjoada > 0 ? 1 : 0) - capi.enjoo) * Math.min(1, dt * 4);
   if (enjoada > 0 && !capi.ocupada) capi.balanca(0.25);
-  capi.atualizar(dt, andando, (!jogo && (rua?.ritmo || compras?.ritmo)) || 0);
+  capi.atualizar(dt, andando, (jogo ? jogo.partida.perninhas : rua?.ritmo || compras?.ritmo) || 0);
   espuma?.passo(dt);
   parque?.passo(dt);
   academia?.passo(dt);

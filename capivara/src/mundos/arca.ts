@@ -59,7 +59,7 @@ export function arca(o: Obra, bichos = true): void {
   for (const x of [-0.38, 0.38]) vao(x);
   if (bichos) { o.em(-0.38, 0.84, 0.24, () => leaozinho(o), 0.1, 0.52); o.em(0.38, 0.56, 0.0, () => elefante(o, false), -0.15, 0.46); o.em(-0.98, 0.2, 0.0, () => girafa(o, false), 0.35, 0.92); o.em(-1.16, 0.12, -0.12, () => girafa(o, false), -0.25, 0.82); ovelhinha(o, 0.94, 0.86, 0.12, 0.62); ovelhinha(o, 1.16, 0.92, -0.08, 0.5); }
 }
-function ovelhinha(o: Obra, x: number, y: number, z: number, t: number): void {
+export function ovelhinha(o: Obra, x: number, y: number, z: number, t: number): void {
   o.em(x, y, z, () => { o.cor(0xfaf3e6, 1, 'pano', 0.05); for (let i = 0; i < 9; i++) { const a = i * 2.4, r = 0.12 * Math.sqrt(i / 9) * 1.6; o.bola(0.13, Math.cos(a) * r, 0.3 + Math.sin(a) * r, -0.04, 1, 1, 0.9, 0, 0, 0, 9); } o.cor(0x8b6a57, 0.95, 'pano').bola(0.13, 0, 0.27, 0.1, 0.9, 1.05, 0.8, 0, 0, 0, 12); for (const l of [1, -1]) { o.cor(0x8b6a57, 0.95, 'pano').bola(0.06, 0.16 * l, 0.31, 0.05, 1.3, 0.55, 0.5, 0, 0, -0.35 * l, 8); olhinho(o, 0.05 * l, 0.3, 0.19, 0.022); } o.cor(0x4d352b, 0.6).bola(0.02, 0, 0.23, 0.205, 1.2, 0.8, 0.7, 0, 0, 0, 7); }, 0, t);
 }
 const mar = (o: Obra, r: number): void => { for (let i = 0; i < 3; i++) o.cor([0x7fb6cf, 0x94c4d8, 0xb5d8e4][i], 0.35, 'liso', 0.04).aro(r * (1 - i * 0.16), 0.11 - i * 0.02, 0, 0.05 + i * 0.045, 0, Math.PI / 2, 0, 0, 6.283, 44, 1, 0.5, 1); };

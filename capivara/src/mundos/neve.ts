@@ -35,7 +35,7 @@ export function pinguim(o: Obra): void {
 export function pinheiro(o: Obra, h = 2): void {
   o.em(0, 0, 0, () => { o.cor(0x7a563a, 0.9, 'madeira').tubo(0.08, 0.11, 0.4, 0, 0, 0, 0, 0, 0, 12); for (let i = 0; i < 4; i++) { const r = 0.62 - i * 0.135, y = 0.3 + i * 0.4; o.cor(FOLHA, 0.95, 'palha').varia(0.06).torno([[0.001, 0.05], [r * 0.7, -0.02], [r, -0.05], [r * 0.92, 0.04], [r * 0.38, 0.38], [0.001, 0.58]], 0, y, 0, 24).cor(NEVE, 1, 'pedra', 0.06).torno([[r * 0.9, 0.065], [r * 0.86, 0.1], [r * 0.36, 0.42], [0.001, 0.62]], 0, y, 0, 24); for (let k = 0; k < 9; k++) { const a = k * 0.698 + i; o.bola(0.075 - i * 0.009, Math.cos(a) * r * 0.9, y + 0.05, Math.sin(a) * r * 0.9, 1.2, 0.7, 1, 0, 0, 0, 8); } } }, 0, h / 2.1);
 }
-function iglu(o: Obra): void {
+export function iglu(o: Obra): void {
   o.cor(0xe9f1f8, 0.95, 'pedra', 0.05).geo(new THREE.SphereGeometry(0.85, 36, 14, 0, 6.283, 0, Math.PI / 2), new THREE.Matrix4()); for (let i = 1; i < 5; i++) { const a = i * 0.29; o.cor(0xc6d7e6, 0.95).aro(0.855 * Math.cos(a), 0.012, 0, 0.855 * Math.sin(a), 0, Math.PI / 2, 0, 0, 6.283, 48); for (let k = 0; k < 12; k++) { const b = (k + (i % 2) * 0.5) * 0.5236, c = a - 0.145; o.bola(0.02, Math.cos(b) * 0.855 * Math.cos(c), 0.855 * Math.sin(c), Math.sin(b) * 0.855 * Math.cos(c), 0.6, 5.6, 0.6, Math.sin(b) * -c * 0.9, 0, Math.cos(b) * c * 0.9, 6); } }
   o.cor(0xdde8f2, 0.95, 'pedra', 0.05).aro(0.34, 0.1, 0, 0.02, 0.98, 0, 0, 0, Math.PI, 26, 1, 1.15, 2).cor(0x6e8bab, 1).tubo(0.33, 0.33, 0.03, 0, 0.02, 0.9, Math.PI / 2, 0, 0, 26); monte(o, 0.75, 0.6, 0.34); monte(o, -0.8, 0.55, 0.36);
 }

@@ -37,6 +37,8 @@ export interface Partida {
   passo(dt: number): number;
   /** Centro, largura e altura do que precisa caber na tela, e de onde se olha. */
   vista(): { alvo: THREE.Vector3; l: number; a: number; de: THREE.Vector3 };
+  /** Velocidade das perninhas quando ela corre sem sair do lugar. */
+  perninhas?: number;
   /** Dedo na tela. */
   dedo?(tipo: 'desce' | 'anda' | 'sobe', d: Dedo): void;
   acaba?(): void;
