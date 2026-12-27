@@ -3,15 +3,20 @@ export type Comodo = 'cozinha' | 'banho' | 'quarto';
 export const COMODOS: Comodo[] = ['cozinha', 'banho', 'quarto'];
 /** Quantos cantos cada cômodo tem para sujar. Cheio, chega a visita (o ratinho ou as bactérias). */
 export const CANTOS: Record<Comodo, number> = { cozinha: 6, banho: 6, quarto: 7 };
-export interface EstadoCuida { /** Os cantos sujos agora, na ordem em que sujaram. */ sujo: Record<Comodo, number[]>; /** Quantas vezes ela já ajudou o ratinho e lavou as bactérias. */ rato: number; germes: number; /** Vezes que um cômodo ficou brilhando. */ brilhou: number }
-export const cuidaNova = (): EstadoCuida => ({ sujo: { cozinha: [], banho: [], quarto: [] }, rato: 0, germes: 0, brilhou: 0 });
+/** Quem pode aparecer num cômodo cheio de sujeira. */
+export type Visitante = 'rato' | 'formigas' | 'germes' | 'espelho' | 'poeira';
+export const QUEM_VEM: Record<Comodo, Visitante[]> = { cozinha: ['rato', 'formigas'], banho: ['germes', 'espelho'], quarto: ['poeira'] };
+export interface EstadoCuida { /** Os cantos sujos agora, na ordem em que sujaram. */ sujo: Record<Comodo, number[]>; /** Quem está de visita em cada cômodo cheio, e quantas vezes cada um já veio brincar. */ visita: Partial<Record<Comodo, Visitante>>; vezes: Partial<Record<Visitante, number>>; /** Vezes que um cômodo ficou brilhando. */ brilhou: number }
+export const cuidaNova = (): EstadoCuida => ({ sujo: { cozinha: [], banho: [], quarto: [] }, visita: {}, vezes: {}, brilhou: 0 });
 /** Antes deste nível a casa se cuida sozinha: a criança ainda está aprendendo o básico. */
 export const NIVEL_CUIDA = 2;
 const conta = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) ? Math.min(9999, Math.max(0, Math.floor(v))) : 0);
 export function lerCuida(v: unknown): EstadoCuida {
   const s = (v && typeof v === 'object' ? v : {}) as Partial<EstadoCuida>, u = (s.sujo && typeof s.sujo === 'object' ? s.sujo : {}) as Partial<Record<Comodo, unknown>>, r = cuidaNova();
   for (const c of COMODOS) if (Array.isArray(u[c])) r.sujo[c] = [...new Set(u[c] as unknown[])].filter((n): n is number => Number.isInteger(n) && (n as number) >= 0 && (n as number) < CANTOS[c]);
-  r.rato = conta(s.rato); r.germes = conta(s.germes); r.brilhou = conta(s.brilhou);
+  const g = (q: unknown) => (q && typeof q === 'object' ? q : {}) as Record<string, unknown>, vi = g(s.visita), vz = g(s.vezes);
+  for (const c of COMODOS) { const q = vi[c] as Visitante; if (QUEM_VEM[c].includes(q)) r.visita[c] = q; for (const x of QUEM_VEM[c]) if (conta(vz[x])) r.vezes[x] = conta(vz[x]); }
+  r.brilhou = conta(s.brilhou);
   return r;
 }
 /** O que aconteceu e quanto sujou: [cômodo, cantos]. */
@@ -51,14 +56,6 @@ export function sorteiaCoisas(idade: 0 | 1 | 2, sorte: () => number = Math.rando
   while (l.length < coisas) { const c = pode[Math.floor(sorte() * pode.length) % pode.length]; if (c !== l[l.length - 1] || pode.length < 2) l.push(c); }
   for (let i = l.length - 1; i > 0; i--) { const j = Math.floor(sorte() * (i + 1)) % (i + 1); [l[i], l[j]] = [l[j], l[i]]; }
   return l;
-}
-/** O caminho dos queijos: a conta que a criança segue, na ordem, e os números que só confundem. */
-export function caminho(idade: 0 | 1 | 2, sorte: () => number = Math.random): { passo: number; certos: number[]; outros: number[] } {
-  if (!idade) return { passo: 1, certos: [1, 2, 3, 4, 5], outros: [] };
-  const passo = idade === 1 ? [2, 5, 10][Math.floor(sorte() * 3) % 3] : [3, 4, 6, 7][Math.floor(sorte() * 4) % 4], n = idade === 1 ? 5 : 6;
-  const certos = Array.from({ length: n }, (_, i) => passo * (i + 1)), outros: number[] = [];
-  for (let k = 0; outros.length < (idade === 1 ? 2 : 3) && k < 99; k++) { const x = 1 + Math.floor(sorte() * passo * n); if (x % passo && !outros.includes(x)) outros.push(x); }
-  return { passo, certos, outros };
 }
 
 /* ---------- o mundo das bactérias ---------- */

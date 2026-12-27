@@ -9,7 +9,7 @@ import { bolha, fundoGermes, germe, type Germe } from './pecas';
 
 const DO = [523, 587, 659, 698, 784, 880, 988, 1047], CANTIGA = [784, 659, 659, 587, 659, 784, 784, 880, 880, 1047, 880, 880, 784, 784];
 interface Vivo { g: Germe; x: number; vy: number; fase: number; presa: THREE.Object3D | null; sobe: number; pisca: number }
-const MAO = { y: 0.335, z: 0.33 };
+const PELE = -0.04, MAO = { y: PELE + 0.36, z: 0.31 };
 const BASE = 0.12, TAM = 0.4, TETO = 4.05, CHAO = 1.15;
 export class JogoGermes {
   agora: '' | 'nada' | 'esfrega' = '';
@@ -20,12 +20,14 @@ export class JogoGermes {
   private tiros: THREE.Object3D[] = [];
   private x = 0; private alvo = 0; private solta = 0; private falou = -9; private nota = 0; private mexeu = 0; private antes = 0;
   private topo: HTMLElement;
+  /** Na hora de lavar as mãos ela desce da bolha e pisa no chão. */
+  private maosJa = false; private pisa = 0;
   private casca = bolha(0.86);
   /** A espuma que cresce entre as patinhas. */
   private espuma: { o: THREE.Object3D; tam: number }[] = [];
   constructor(readonly p: Palco, readonly idade: 0 | 1 | 2, foto: string) {
     this.c = new Cena(p, { jeito: 'vez' } as Briga);
-    p.tela.insertAdjacentHTML('beforeend', `<div class="nc-topo"><img src="${foto}" alt=""><span class="nc-barra"><i></i></span></div>`);
+    p.tela.insertAdjacentHTML('afterbegin', `<div class="nc-topo"><img src="${foto}" alt=""><span class="nc-barra"><i></i></span></div>`);
     this.topo = p.tela.querySelector('.nc-topo')!;
   }
   private barra(k: number): void { this.topo.querySelector<HTMLElement>('i')!.style.width = `${Math.min(1, k) * 100}%`; }
@@ -61,7 +63,7 @@ export class JogoGermes {
       }
       await this.maos();
       return this.erros;
-    } finally { p.cenario.g.visible = true; const a = p.atores.get('capi'); if (a) { a.livre = false; a.c.jeito = null; } }
+    } finally { const a = p.atores.get('capi'); if (a) { a.livre = false; a.c.jeito = null; } }
   }
   private nasce(): void {
     const o = this.ondas[this.onda], n = o.sujas + o.boas, tipos = Array.from({ length: n }, (_, i) => i < o.boas);
@@ -75,7 +77,7 @@ export class JogoGermes {
     const { p, c } = this, a = p.a('capi').c;
     // ela boia dentro da bolha, atrás do dedo
     const antes = this.x; this.x += (this.alvo - this.x) * Math.min(1, dt * 8);
-    const y = BASE + Math.sin(p.t * 1.8) * 0.035;
+    this.pisa = Math.min(1, this.pisa + (this.maosJa ? dt * 1.6 : 0)); const macio = this.pisa * this.pisa * (3 - 2 * this.pisa), y = (BASE + Math.sin(p.t * 1.8) * 0.035) * (1 - macio) + PELE * macio;
     a.raiz.position.set(this.x, y, 0); a.raiz.rotation.z += (-(this.x - antes) / Math.max(dt, 0.001) * 0.1 - a.raiz.rotation.z) * Math.min(1, dt * 8);
     this.casca.position.set(this.x, y + 0.44, 0.02); this.casca.scale.setScalar(0.64 * (1 + Math.sin(p.t * 2.3) * 0.015));
     if (this.agora === 'nada') {
@@ -116,7 +118,7 @@ export class JogoGermes {
   private async maos(): Promise<void> {
     const { p, c } = this, a = p.a('capi').c;
     for (const b of this.tiros.slice()) this.tiraTiro(b);
-    this.alvo = 0; p.camera(0, 0.56, 0, 1.12, 1.75, 0.9, 0.05);
+    this.alvo = 0; this.maosJa = true; p.camera(0, 0.42, 0, 1.12, 1.75, 0.9, 0.05);
     void c.some(this.casca, 0.3).catch(() => 0); c.som.fx('pop3', 0.3);
     await p.espera(0.7);
     // as duas patinhas na frente, uma esfregando a outra

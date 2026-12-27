@@ -15,6 +15,7 @@ import { ave, AVES, passaro, type Ave, type Voador } from './aves';
 import { ALTO_COMEDOURO, CANTEIROS, cesta, COMEDOURO, comedouro, ELA_Z, estrelaPulo, galinha, GALINHEIRO, graos, lona, LONA, mato, molhado, ninho, ovo, PULA, regador, type Galinha } from './pecas';
 import { ABRE, planta, PLANTAS, relogioHorta, type Cultura } from './dados';
 import { borboleta, lagarta, mudas } from './plantas';
+import { saco } from '../variar';
 
 const v3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const macio = (x: number) => { const k = Math.min(1, Math.max(0, x)); return k * k * (3 - 2 * k); };
@@ -260,7 +261,7 @@ export class Horta {
     const { m } = this, { horta } = m.e, noite = !!m.tempo()?.noite, flor = horta.c.some((c) => (c.p === 'girassol' && c.f === 3) || ((c.p === 'morango' || c.p === 'melancia') && c.f === 2));
     const l = AVES.filter((a) => !!a.noite === noite && m.nivel() >= VISITA[a.id] && (!a.flor || flor)), novas = l.filter((a) => !horta.aves.includes(a.id));
     const de = novas.length && Math.random() < 0.6 ? novas : l.length ? l : AVES.slice(0, 1);
-    return de[Math.floor(Math.random() * de.length)];
+    return AVES.find((a) => a.id === saco('aves', AVES.map((x) => x.id), (x) => de.some((a) => a.id === x)))!;
   }
   private vem(a = this.sorteiaAve()): void {
     const v = passaro(a); v.g.position.set(3.4, 4.2, -1.5); this.m.sala.add(v.g);

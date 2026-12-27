@@ -155,6 +155,7 @@ export class Palco {
 
   constructor(readonly m: Mesa) {
     this.grupo.add(this.cenario.g);
+    this.cenario.g.visible = true; // um joguinho com cenário próprio pode ter escondido
     this.cenario.trilha.visible = false;
     m.cena.add(this.grupo);
     this.tela.className = 'on';

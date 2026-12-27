@@ -1,6 +1,7 @@
 /** As emoções dela: medo, raiva, tristeza, alegria e calma. Ela sente, a criança escolhe como ajudar, e o sentimento passa. */
 import * as THREE from 'three';
 import { suave, type Mexe, type Palco } from './mexe';
+import { novidade } from './variar';
 
 export type Emocao = 'alegria' | 'calma' | 'medo' | 'tristeza' | 'raiva';
 type Ajuda = 'abraco' | 'luz' | 'orar' | 'respirar' | 'cantar' | 'conversar' | 'dividir' | 'dancar';
@@ -29,7 +30,6 @@ export class Emocoes {
   sombra = 0;
   private alvo = 0;
   private falta = 170 + Math.random() * 60;
-  private ultima: Emocao | null = null;
   private ajudando = false;
   private vapor = 0;
 
@@ -39,7 +39,7 @@ export class Emocoes {
     this.sombra += (this.alvo - this.sombra) * (1 - Math.exp(-dt * 4));
     if (!this.agora) {
       if (this.w.livre()) this.falta -= dt;
-      if (this.falta < 0 && this.w.livre()) void this.sente(this.sorteia());
+      if (this.falta < 0 && this.w.livre()) { const q = novidade(['medo', 'raiva', 'tristeza', 'alegria'] as const); if (q) void this.sente(q); else this.falta = 240; }
       return;
     }
     // raiva solta vaporzinho pelas orelhas
@@ -48,10 +48,6 @@ export class Emocoes {
       const s = this.p.capi.tamanho;
       for (const l of [1, -1]) this.p.solta('espuma', this.p.capi.raiz.position.clone().add(V(0.42 * l, 1.95, 0.1).multiplyScalar(s)), 0.055 * s, V(0.7 * l, 0.75, 0), 0.7, -0.4);
     }
-  }
-  private sorteia(): Emocao {
-    const l = (['medo', 'raiva', 'tristeza', 'alegria'] as Emocao[]).filter((x) => x !== this.ultima);
-    return l[Math.floor(Math.random() * l.length)];
   }
 
   /** Trocou de cômodo ou abriu outra coisa: volta ao normal. */
@@ -67,7 +63,7 @@ export class Emocoes {
 
   async sente(qual: Emocao): Promise<void> {
     if (this.m.ocupado || this.agora) return;
-    this.agora = this.ultima = qual;
+    this.agora = qual;
     this.m.ocupado = true;
     const { capi, som } = this.p;
     document.body.classList.add('sentindo');
