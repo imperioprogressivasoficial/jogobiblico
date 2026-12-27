@@ -1,5 +1,7 @@
 // quem mora na cidade e os mundos. uso: povo.cjs parte   (moradores [lados], toca, ajuda, horas, peso [bairro], leve, mundo [arca|espaco|mar|neve], painel, memoria)
 const {chromium}=require('playwright');const [,,parte='moradores',qual='']=process.argv;const URL=`http://localhost:${process.env.PORTA||4330}/`;let ruim=0;
+/** Bairros que ficam antes do Shopping na rua. */
+const ANTES_DO_SHOPPING=1;
 const FALAS=require('../src/falas.json').povo;
 (async()=>{const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});const cx=await b.newContext({viewport:{width:428,height:780},bypassCSP:true});const p=await cx.newPage();p.setDefaultTimeout(80000);
 p.on('console',m=>['error','warning'].includes(m.type())&&!/GPU stall|ReadPixels/.test(m.text())&&(ruim++,console.log(parte,m.type(),m.text().slice(0,400))));p.on('pageerror',e=>{ruim++;console.log(parte,'ERRO',e.message)});p.on('response',r=>{if(r.status()>399){ruim++;console.log(parte,'faltou',r.url().split('/').pop())}});
@@ -8,7 +10,7 @@ const seca=()=>p.waitForFunction(()=>!document.querySelector('#cortina'));const 
 const abre=async(q='',salvo={})=>{await p.addInitScript(s=>{if(localStorage.getItem('capivara.perfis'))return;localStorage.setItem('capivara.perfis','[{"id":"a","jogador":"Ana"}]');localStorage.setItem('capivara.v1.a',JSON.stringify({aprendeu:true,nome:'Pipoca',xp:400,quando:Date.now(),moedas:100,fome:80,sede:80,banho:85,sono:80,alegria:60,...s}))},salvo);await entra(q)};
 const entra=async q=>{await p.goto(URL+'?teste&festa=nenhuma'+q);await p.waitForFunction(()=>document.body.classList.contains('pronto'));await p.evaluate(()=>__capi.desenha(false));await clica('#b-jogar-ja');await clica('[data-p]')};
 const anda=async s=>{await p.evaluate(async s=>{for(let i=0;i<s*30;i++){__capi.passo(1/30);if(i%5===0)await 0}},s);await seca()};const vai=l=>p.evaluate(l=>{__capi.vai(l);for(let i=0;i<8;i++)__capi.passo(1/30)},l);
-const bairro=k=>p.evaluate(async k=>{const c=__capi;for(let v=0;v<6;v++){const at=c.rua().bairro;if(at===k)break;document.querySelector('.rumo.'+(k>at?'dir':'esq')).click();for(let i=0;i<220;i++){c.passo(1/30);await 0;if(!c.rua().andando)break}}for(let i=0;i<10;i++)c.passo(1/30)},k);
+const bairro=k=>p.evaluate(async k=>{const c=__capi;for(let v=0;v<6;v++){const at=c.rua().bairro;if(at===k)break;document.querySelector('.rumo.'+(k>at?'dir':'esq')).click();for(let i=0;i<220;i++){c.passo(1/30);await 0;if(!c.rua().andando)break}}for(let i=0;i<10;i++)c.passo(1/30)},k+ANTES_DO_SHOPPING);
 const gente=()=>p.evaluate(()=>{const c=__capi;c.cena.updateMatrixWorld();return c.povo().gente.filter(g=>g.visivel).map(g=>{const v=g.raiz.getWorldPosition(g.raiz.position.clone());v.y+=g.raiz.scale.y;const w=v.clone().project(c.cam);return{id:g.id,x:(w.x+1)/2*innerWidth,y:(1-w.y)/2*innerHeight,lx:+v.x.toFixed(2),lz:+v.z.toFixed(2)}})});
 const toque=async(x,y)=>{await p.mouse.move(x,y);await p.mouse.down();await p.mouse.up();await p.waitForTimeout(200);await p.evaluate(()=>__capi.passo(1/30))};const balao=()=>p.locator('#fala').textContent();
 const N=['Shopping','Centro','Parque','Praia'];
