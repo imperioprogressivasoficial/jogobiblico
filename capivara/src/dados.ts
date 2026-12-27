@@ -152,6 +152,10 @@ export interface Estado {
   meta: string;
   /** Uma por missão cumprida; nunca diminui. */
   estrelas: number;
+  /** Lugares da cidade que ficam abertos para sempre, mesmo antes do nível (quem já jogava antes das travas; estrada.ts). */
+  livres: string[];
+  /** Novidades da estrada da vida que já foram mostradas. */
+  estrada: number;
   /** Qual régua de níveis este salvo usa (a 2 é a da jornada longa). */
   regua: number;
   recorde: number;
@@ -328,7 +332,9 @@ export const fase = (xp: number) => (nivel(xp) >= FASES[2].nivel ? 2 : nivel(xp)
 export const MEDIDAS: Medida[] = ['fome', 'sede', 'banho', 'alegria', 'sono'];
 
 const feNova = (): Estado['fe'] => ({ ouviu: [], frutos: [], novos: [], dias: {}, sentidos: 0, cestas: 0, gratos: 0 });
-const novo = (): Estado => ({ horta: hortaNova(), barraca: barracaNova(), negocio: negocioNovo(), saude: lerSaude(null), anjo: 0, versos: 0, acertos: 0, diario: {}, fe: feNova(), surpresas: [], piratas: { fase: 0, dia: '', pago: false }, premios: { baus: 0, dias: 0, dia: '', roda: '' }, nome: '', sexo: 'menina', cor: '', aprendeu: false, habitos: rotinaNova(), moedas: 30, xp: 0, regua: 2, estrelas: 0, meta: '', mama: 0, rel: { d: 0, t: 0, foi: false, viu: [] }, fome: 45, sede: 55, banho: 40, alegria: 60, sono: 70, peso: 0, tem: [], repete: { id: '', n: 0 }, sentiu: {}, escolhas: {}, maquiagem: { folha: '', batom: '' }, usa: { cabeca: '', rosto: '', pescoco: '', corpo: '', maos: '', pes: '', costas: '' }, criadas: [], jogos: {}, orou: '', casa: casaPadrao(), brinquedos: [], garagem: [], veiculo: '', oficina: oficinaNova(), despensa: {}, ajudou: [], vistas: [], mascote: lerCanil(null), hoje: { dia: '', feitos: [] }, recorde: 0, idade: -1, foto: '', escola: {}, aulas: {}, uso: {}, quando: Date.now() });
+/** O que já existia antes das travas: continua aberto para quem já jogava. */
+const ANTIGOS = ['atelie', 'roupas', 'academia', 'praia', 'shopping'];
+const novo = (): Estado => ({ livres: [], estrada: 0, horta: hortaNova(), barraca: barracaNova(), negocio: negocioNovo(), saude: lerSaude(null), anjo: 0, versos: 0, acertos: 0, diario: {}, fe: feNova(), surpresas: [], piratas: { fase: 0, dia: '', pago: false }, premios: { baus: 0, dias: 0, dia: '', roda: '' }, nome: '', sexo: 'menina', cor: '', aprendeu: false, habitos: rotinaNova(), moedas: 30, xp: 0, regua: 2, estrelas: 0, meta: '', mama: 0, rel: { d: 0, t: 0, foi: false, viu: [] }, fome: 45, sede: 55, banho: 40, alegria: 60, sono: 70, peso: 0, tem: [], repete: { id: '', n: 0 }, sentiu: {}, escolhas: {}, maquiagem: { folha: '', batom: '' }, usa: { cabeca: '', rosto: '', pescoco: '', corpo: '', maos: '', pes: '', costas: '' }, criadas: [], jogos: {}, orou: '', casa: casaPadrao(), brinquedos: [], garagem: [], veiculo: '', oficina: oficinaNova(), despensa: {}, ajudou: [], vistas: [], mascote: lerCanil(null), hoje: { dia: '', feitos: [] }, recorde: 0, idade: -1, foto: '', escola: {}, aulas: {}, uso: {}, quando: Date.now() });
 
 const COPIA = 'capivara.copia';
 /** O que está guardado; se o arquivo estragou, a cópia de quando ela entrou da última vez. */
@@ -353,7 +359,7 @@ function lerCasa(v: unknown): Casa {
 }
 export function ler(): Estado {
   try {
-    const s = arruma(novo(), salvo());
+    const cru = salvo(), s = arruma(novo(), cru);
     const e = { ...novo(), ...s, ...lerEsperto(s) };
     e.nome = nomeLimpo(e.nome, 12);
     if (e.sexo !== 'menino') e.sexo = 'menina';
@@ -383,6 +389,7 @@ export function ler(): Estado {
     const f = objeto(e.fe);
     e.fe = { ouviu: textos(f.ouviu), frutos: textos(f.frutos), novos: textos(f.novos), dias: soTextos(f.dias), sentidos: conta(f.sentidos), cestas: conta(f.cestas), gratos: conta(f.gratos) };
     e.surpresas = textos(e.surpresas);
+    e.livres = cru && !('livres' in (cru as object)) ? [...ANTIGOS] : textos(e.livres); e.estrada = conta(e.estrada);
     e.saude = lerSaude(e.saude); e.horta = lerHorta(e.horta); e.barraca = lerBarraca(e.barraca); e.negocio = lerNegocio(e.negocio);
     const pi = objeto(e.piratas);
     e.piratas = { fase: Math.min(7, conta(pi.fase)), dia: texto(pi.dia), pago: pi.pago === true };

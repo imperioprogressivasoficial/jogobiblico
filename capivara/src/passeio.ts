@@ -18,18 +18,20 @@ import type { Momentos } from './escola/momentos';
 import { veiculoDe } from './oficina/enfeita';
 import { buzinaDe, toca } from './oficina/itens';
 import { Oficina, type Bancada } from './oficina/oficina';
+import { cartaoTranca, trancado } from './estrada';
 import { BAIRROS, CENTRO, PREDIOS, bairroDe, type Predio, type Veiculo } from './vila';
 
 export interface Mesa extends Pick<Bancada, 'sol' | 'tela' | 'olha' | 'faisca' | 'retrata'> {
   e: Estado; som: Som; capi: Capivara; cena: THREE.Scene; cam: THREE.PerspectiveCamera; amigos: Capivara[]; fotos: Record<string, string>;
   fala(id: string, quem?: never | string, semBalao?: boolean): Promise<number>;
   premio(xp: number, moedas?: number, motivo?: string): void; alegra(q: number): void; /** Conversa antes de gastar quase tudo: devolve se parou para conversar. */ poupa(segue: () => void): boolean; /** Capacete ou cinto antes de sair: devolve se parou para pôr. */ protege(depois?: () => void): boolean; coracoes(n: number): void; aviso(t: string): void;
+  /** Prédios que abrem direto uma cena, sem virar um lugar. */ entra(p: 'cinema' | 'hospital'): void; missoes(): void; tranca(p: Predio, sim: boolean): void;
   vai(l: Lugar): void; passa(troca: () => unknown, l: Lugar): void; onde(): Lugar; bandeja(): void; pinta(): void; salva(): void; fechaJanela(): void; enquadra(): void; /** Abriu uma pergunta: a turma sobe para cima do cartão. */ estuda(): void; /** O cartão da aula descansa: a câmera mostra a turma inteira. */ respira(): void; momentos: Momentos; soCasa(sim: boolean): void; cidade: THREE.Object3D; /** O painel da casinha, por fora e por dentro. */ arruma(fim: (dentro: boolean) => void): void; ora(): void; /** Terminou uma aula na hora da escola? */ formou(moedas: number, foto: string): boolean; abreLoja(parte?: undefined, naCortina?: boolean): void; criaRoupa(): void; minhasRoupas(): void;
   /** A prateleira de histórias da igreja, e o que vem depois de uma das quatro antigas. */ historias(): void; contou(quem: string): void; /** A barraquinha dela. */ vende(): void;
 }
 const $ = <T extends HTMLElement>(q: string) => document.querySelector<T>(q)!;
 const mistura = <T>(l: readonly T[]) => l.map((v) => [Math.random(), v] as const).sort((a, b) => a[0] - b[0]).map((x) => x[1]);
-export const NOME_PREDIO: Record<Predio, string> = { casa: 'Casa', igreja: 'Igreja', escola: 'Escola', mercado: 'Mercado', parque: 'Parquinho', academia: 'Academia', atelie: 'Ateliê', roupas: 'Loja de Roupas', praia: 'Praia', shopping: 'Shopping' };
+export const NOME_PREDIO: Record<Predio, string> = { casa: 'Casa', igreja: 'Igreja', escola: 'Escola', mercado: 'Mercado', parque: 'Parquinho', academia: 'Academia', atelie: 'Ateliê', roupas: 'Loja de Roupas', praia: 'Praia', shopping: 'Shopping', cinema: 'Cinema', hospital: 'Hospital', carros: 'Carros' };
 
 /** "Jesus me ama" (William Bradbury, 1862), nos seis sininhos: dó ré mi sol lá dó. */
 const SINOS = [523.25, 587.33, 659.25, 783.99, 880, 1046.5];
@@ -108,6 +110,28 @@ export function passeio(m: Mesa) {
       b.setAttribute('aria-label', `Ir para: ${vem.nome}`);
     }
     for (const p of Object.keys(PREDIOS) as Predio[]) $(`#placas [data-predio=${p}]`).hidden = bairroDe(p) !== bairro;
+    travas();
+  }
+  /** Cadeado na placa e na porta do que ainda não abriu. */
+  function travas(): void {
+    for (const p of Object.keys(PREDIOS) as Predio[]) {
+      const n = trancado(e, p), b = $(`#placas [data-predio=${p}]`);
+      b.classList.toggle('preso', !!n);
+      b.setAttribute('aria-label', n ? `${NOME_PREDIO[p]}, abre no nível ${n}` : NOME_PREDIO[p]);
+      m.tranca(p, !!n);
+    }
+  }
+  /** Tocou num lugar fechado: ela conta que ainda falta crescer, e o cartão mostra quanto. */
+  let vezTranca = 0;
+  function fechado(p: Predio): void {
+    som.nao();
+    capi.agir('coca');
+    const j = $('#janela');
+    j.className = 'on';
+    j.innerHTML = cartaoTranca(e, m.fotos, p);
+    j.querySelector<HTMLElement>('.fechar')!.onclick = () => { som.toque(); m.fechaJanela(); };
+    $('#b-missoes').onclick = () => { som.toque(); m.fechaJanela(); m.missoes(); };
+    void m.fala(`tranca${(vezTranca++ % 3) + 1}`, undefined, true);
   }
   /** Vai pela rua até o bairro do lado; `depois` é o prédio aonde ela quer chegar. */
   function viaja(k: number, depois?: Predio): void {
@@ -148,6 +172,7 @@ export function passeio(m: Mesa) {
   }
   function segue(p: Predio): void {
     if (rota || editando) return;
+    if (trancado(e, p)) { fechado(p); return; }
     if (m.protege(() => segue(p))) return;
     if (bairroDe(p) !== bairro) { viaja(bairroDe(p), p); return; }
     som.toque();
@@ -189,6 +214,8 @@ export function passeio(m: Mesa) {
         if (q.viagem !== undefined) { parou(q.viagem, q.destino); return mexe; }
         rota = null; som.chega(q.destino!);
         if (q.destino === 'roupas') { m.passa(() => { chega(); m.abreLoja(undefined, true); }, 'shopping'); return mexe; }
+        if (q.destino === 'carros') { m.passa(() => { chega(); lojaDeCarros(); }, 'shopping'); return mexe; }
+        if (q.destino === 'cinema' || q.destino === 'hospital') { capi.raiz.position.copy(PARADA); capi.raiz.rotation.set(0, 0.35, 0); monta(); rumos(); $('#placas').className = 'on'; m.bandeja(); m.entra(q.destino); return mexe; }
         const l = q.destino === 'casa' ? 'cozinha' : q.destino!; m.passa(() => m.vai(l), l); return mexe;
       }
     }
@@ -422,5 +449,5 @@ export function passeio(m: Mesa) {
   $('#placas .rumo.esq').onclick = () => viaja(bairro - 1);
   $('#placas .rumo.dir').onclick = () => viaja(bairro + 1);
   document.querySelectorAll<HTMLElement>('#placas [data-predio]').forEach((b) => { b.onclick = () => segue(b.dataset.predio as Predio); });
-  return { oficina, buzina, abreAula, materias: comIdade(materias), aulaDoDia: (dia: number, certos?: number) => comIdade(() => void doDia(dia, certos))(), anda, placas, chega, botoes, segue, ganhou, conta, /** Arrastou a rua para o lado. */ vira: (d: number) => viaja(bairro + d), get longe() { return longe; }, /** Corpos por segundo: quem anda é a cidade, então o passo não sai da posição dela. */ get ritmo() { return ritmo; }, get bairro() { return bairro; }, some(sim: boolean) { if (carro) carro.obj.visible = !sim; }, get editando() { return editando; }, get andando() { return rota !== null; }, amigosDe: AMIGOS };
+  return { oficina, buzina, abreAula, materias: comIdade(materias), aulaDoDia: (dia: number, certos?: number) => comIdade(() => void doDia(dia, certos))(), anda, placas, chega, botoes, segue, travas, ganhou, conta, /** Arrastou a rua para o lado. */ vira: (d: number) => viaja(bairro + d), get longe() { return longe; }, /** Corpos por segundo: quem anda é a cidade, então o passo não sai da posição dela. */ get ritmo() { return ritmo; }, get bairro() { return bairro; }, some(sim: boolean) { if (carro) carro.obj.visible = !sim; }, get editando() { return editando; }, get andando() { return rota !== null; }, amigosDe: AMIGOS };
 }

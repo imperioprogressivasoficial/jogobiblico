@@ -13,7 +13,8 @@ export interface Morador {
   /** O que leva na mão enquanto trabalha (`sempre`: não larga nunca). */ mao?: Peca[]; sempre?: boolean;
   manha: Turno; tarde: Turno; noite: Turno; ajuda?: Ajuda;
 }
-const [SHOP, CENTRO, PARQUE, PRAIA] = [0, 1, 2, 3];
+/** A posição de cada um em `BAIRROS` (vila.ts); a Avenida é a primeira. */
+const [SHOP, CENTRO, PARQUE, PRAIA] = [1, 2, 3, 4];
 /** Do mais importante de cada bairro para o que some primeiro no celular simples. */
 export const GENTE: Morador[] = [
   { id: 'rubi', nome: 'Rubi', bairro: SHOP, raca: 'raposa', tam: 0.4, roupa: { jeito: 2, cor: 0xc9a5d8, barra: 0xfff1dc }, veste: [C.fitaMetrica(), C.flor(0xf2a2b6)], mao: [C.vassoura()],

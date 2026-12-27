@@ -164,18 +164,23 @@ export class Palco {
   }
 
   /* ---------- dedo ---------- */
+  /** No cinema e na TV ninguém mexe na história: ela passa sozinha (teatro.ts, `sozinha`). */
+  soVe = false;
   private toca(ev: PointerEvent, fase: 0 | 1 | 2): void {
+    if (this.soVe || (fase === 0 && (ev.target as HTMLElement).closest('button'))) return;
+    this.mexe(ev.clientX, ev.clientY, fase);
+  }
+  mexe(x: number, y: number, fase: 0 | 1 | 2): void {
     const d = this.dedo;
-    if (fase === 0 && (ev.target as HTMLElement).closest('button')) return;
     this.parado = 0;
     if (this.ensinando && (fase === 0 || d.baixo)) { this.ensinando = false; this.mao(null); }
-    [d.dx, d.dy] = [ev.clientX - d.x, ev.clientY - d.y];
-    [d.x, d.y] = [ev.clientX, ev.clientY];
+    [d.dx, d.dy] = [x - d.x, y - d.y];
+    [d.x, d.y] = [x, y];
     this.rc.setFromCamera(new THREE.Vector2((d.x / this.m.medida.l) * 2 - 1, 1 - (d.y / this.m.medida.a) * 2), this.m.cam);
     d.raio.copy(this.rc.ray);
     if (fase === 0) {
       [d.baixo, d.dx, d.dy] = [true, 0, 0];
-      if (this.falando && this.t - this.falando.desde > 0.5) { this.falando.ate = 0; this.m.som.toque(); }
+      if (this.falando && !this.soVe && this.t - this.falando.desde > 0.5) { this.falando.ate = 0; this.m.som.toque(); }
       this.aoPegar?.(d);
     } else if (fase === 1) this.aoMover?.(d);
     else if (d.baixo) { d.baixo = false; this.aoSoltar?.(d); }

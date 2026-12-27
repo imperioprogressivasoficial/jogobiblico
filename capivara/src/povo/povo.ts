@@ -6,7 +6,7 @@ import { Obra, solta3D } from '../festas/obra';
 import type { Ato, Pose } from '../movimento';
 import type { Som } from '../som';
 import { nasce, some } from '../surge';
-import { BAIRROS } from '../vila';
+import { BAIRROS, CENTRO } from '../vila';
 import { Bicho, buscaPovo, pelagemDaRua } from './bicho';
 import { PERDIDAS, POSE, canteiroIgreja, pedido } from './coisas';
 import { GENTE, hora, type Faz, type Hora, type Morador, type Turno } from './gente';
@@ -128,7 +128,7 @@ export class Povo {
   constructor(private m: MesaPovo) {
     this.grupo.name = 'povo';
     m.cidade.add(this.grupo);
-    const o = new Obra(); o.em(BAIRROS[1].x - 0.98, 0, -2.68, () => canteiroIgreja(o), 0.25, 1.1); this.grupo.add(o.fecha());
+    const o = new Obra(); o.em(BAIRROS[CENTRO].x - 0.98, 0, -2.68, () => canteiroIgreja(o), 0.25, 1.1); this.grupo.add(o.fecha());
     void buscaPovo().then(() => { this.pronto = true; }).catch(() => { /* sem sinal: a cidade fica como era */ });
   }
   /** Menos gente e menos pelo no celular simples. */

@@ -36,6 +36,7 @@ export class Teatro {
   private mostra = false;
   private mudouCeu = 0;
   gesto: Gesto | null = null;
+  private faz_ = { g: null as Gesto | null, t: 0 };
   readonly bichinhos: Bichinho[] = [];
   private pecas: THREE.Object3D[] = [];
   /** O que precisa voltar ao lugar, mesmo se a criança sair no meio. */
@@ -53,7 +54,7 @@ export class Teatro {
       medeHalo(p.m.medida.a * Math.min(2, devicePixelRatio));
       for (const f of this.lacos) if (f(dt) === true) this.lacos.delete(f);
       for (const b of this.bichinhos) this.passeia(b, dt);
-      this.guia(dt);
+      if (p.soVe) this.sozinha(dt); else this.guia(dt);
     };
   }
   get som() { return this.p.m.som; }
@@ -121,7 +122,7 @@ export class Teatro {
   pia(e: Pet, vol = 1): void { const [s, v, t] = PIO[e]; this.som.fx(s, v * vol, t + sorte(0.08)); }
 
   /* ---------- o gesto da criança ---------- */
-  pede(g: Gesto | null, texto?: string): void { this.gesto = g; this.parado = 1.9; this.some(); if (texto !== undefined) this.p.dica(texto); }
+  pede(g: Gesto | null, texto?: string): void { this.gesto = g; this.parado = 1.9; this.some(); if (texto !== undefined && !this.p.soVe) this.p.dica(texto); }
   private some(): void { if (this.mostra) this.p.mao(null); this.mostra = false; }
   private guia(dt: number): void {
     if (!this.gesto || this.p.dedo.baixo) return;
@@ -132,6 +133,20 @@ export class Teatro {
       this.p.mao(de(), para?.());
       if (tipo === 'gira') document.querySelector('#palco .maozinha')!.className = 'maozinha fe-gira';
     } else if (this.parado > 7) { this.parado = 2.7; if (this.gesto.para || this.gesto.tipo === 'toca') { this.mostra = false; } }
+  }
+  /** Sessão de cinema: um dedo de mentira faz cada gesto, com calma, e a história anda. */
+  private sozinha(dt: number): void {
+    const g = this.gesto, f = this.faz_, d = this.p.dedo;
+    if (g !== f.g) { if (d.baixo) this.p.mexe(d.x, d.y, 2); f.g = g; f.t = 0; return; }
+    if (!g) return;
+    f.t += dt;
+    const t = f.t - 0.45;
+    if (t < 0) return;
+    if (!d.baixo) { if (t > 6) { f.t = 0; return; } if (t < dt * 1.5) { const a = this.p.naTela(g.de()); this.p.mexe(a.x, a.y, 0); } return; }
+    if (g.tipo === 'toca') { if (t > 0.12) this.p.mexe(d.x, d.y, 2); }
+    else if (g.tipo === 'segura') { if (t > 6) this.p.mexe(d.x, d.y, 2); }
+    else if (g.tipo === 'gira') { const a = this.p.naTela(g.de()); this.p.mexe(a.x + Math.cos(t * 11) * 60, a.y + Math.sin(t * 11) * 60, 1); if (t > 5) this.p.mexe(d.x, d.y, 2); }
+    else { const z = this.p.naTela(g.para!()), k = Math.min(1, dt * 5 + 0.02); this.p.mexe(d.x + (z.x - d.x) * k, d.y + (z.y - d.y) * k, 1); if (t > 1.6 && d.baixo) this.p.mexe(d.x, d.y, 2); }
   }
   private mexeu(): void { this.parado = 0; this.some(); }
   private solta(): void { this.p.aoPegar = this.p.aoMover = this.p.aoSoltar = null; this.gesto = null; this.some(); }
