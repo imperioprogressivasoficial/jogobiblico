@@ -11,8 +11,9 @@ export const especial = (n: number): boolean => n % 5 === 0;
 /** Moedas da missão deste nível. Cresce com ela; as de dez em dez valem o dobro. `testes/rotina.cjs dinheiro` conta com isto. */
 export function vale(n: number): number {
   if (n >= NIVEL_MAX) return 10000;
-  const q = (60 + 30 * n) * (n % 10 === 0 ? 2 : especial(n) ? 1.5 : 1);
-  return Math.round(q / 50) * 50 || 50;
+  // os primeiros níveis passam depressa: ali o prêmio começa menor, senão a moto chegava na primeira semana
+  const q = Math.min(60 + 30 * n, 40 + 8 * n + 3 * n * n) * (n % 10 === 0 ? 2 : especial(n) ? 1.5 : 1), passo = q < 200 ? 10 : 50;
+  return Math.round(q / passo) * passo;
 }
 export const experiencia = (n: number): number => 10 + n * 2;
 export const total = (g: Grande): number => g.etapas.length;

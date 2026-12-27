@@ -1,4 +1,4 @@
-// as missões grandes: node testes/missoes.cjs lista | mapa <nível,…> | cena <nível,…> [segundos,…] | fim <nível,…> [segundos,…] | cenas <de-até> | fluxo <nível> | telas | salvo ; IDADE=0..2 TELA=360x640 FOTOS=pasta FORCA=0
+// as missões grandes: node testes/missoes.cjs lista | mapa <nível,…> | cena <nível,…> [segundos,…] | fim <nível,…> [segundos,…] | cenas <de-até ou nível,nível> | fluxo <nível> | telas | salvo ; IDADE=0..2 TELA=360x640 FOTOS=pasta FORCA=0
 const { chromium } = require('playwright'); const fs = require('fs');
 (async () => {
   const [, , parte = 'lista', a = '1', c4 = ''] = process.argv, FOTOS = process.env.FOTOS || '/tmp/missoes', idade = +(process.env.IDADE || 0); let ruim = 0; fs.mkdirSync(FOTOS, { recursive: true });
@@ -24,7 +24,7 @@ const { chromium } = require('playwright'); const fs = require('fs');
   const cena = async (n, qual, segs = [], nome = '') => {
     await p.evaluate(([n, q]) => { document.querySelector('#janela').className = ''; __capi.grandes()[q](n); }, [n, qual]); await p.waitForTimeout(60); await seca();
     let t = 0; const fim = () => p.evaluate((q) => q === 'comeca' ? !!__capi.grandes().agora : !!document.querySelector('.gr-premio'), qual);
-    for (; t < 60; t += 0.5) { if (segs.length && t >= segs[0]) { segs.shift(); await foto(`${nome}_${t}`); } if (await fim()) break; await anda(0.5); await p.waitForTimeout(12); }
+    for (; t < 60; t += 0.5) { if (segs.length && t >= segs[0]) { segs.shift(); await foto(`${nome}_${t}`); } if (await fim()) break; if (await p.evaluate(() => !!document.querySelector('#cortina'))) { await p.waitForTimeout(80); t -= 0.499; continue; } await anda(0.5); await p.waitForTimeout(12); }
     return { t, fim: await fim() };
   };
   const sai = async (qual) => { if (qual === 'comeca') { await seca(); await p.evaluate(() => { __capi.grandes().volta(); }); } else { await clica('#b-oba'); await p.waitForTimeout(80); await seca(); await p.evaluate(() => { __capi.grandes().volta(); }); } await p.waitForTimeout(40); await seca(); await p.evaluate(() => { document.querySelector('#janela').className = ''; }); await anda(0.1); };
@@ -45,7 +45,7 @@ const { chromium } = require('playwright'); const fs = require('fs');
   if (parte === 'salvo') ok('missão estragada no save se conserta', await p.evaluate(() => JSON.stringify(__capi.e.grandes)) === '{"1":9,"2":1}', await p.evaluate(() => JSON.stringify(__capi.e.grandes)));
   if (parte === 'mapa') for (const n of ns) { await p.evaluate((n) => __capi.grandes().abre(n), n); await p.waitForTimeout(1100); await foto(`mapa_${n}`); await cabe(`mapa ${n}: tudo cabe e dá para tocar`, '.gr-mapa button:not(:disabled)', 36); await cabe(`mapa ${n}: o prêmio aparece`, '.gr-coisa strong', 20); }
   if (parte === 'cena' || parte === 'fim') for (const n of ns) { const q = parte === 'cena' ? 'comeca' : 'termina', r = await cena(n, q, (c4 || (parte === 'cena' ? '1,3,5,8,11,14' : '1.5,4,7,9,11')).split(',').map(Number), `${parte}_${n}`); ok(`${parte} ${n}`, r.fim, `${r.t}s`); if (parte === 'fim') { await p.waitForTimeout(700); await foto(`fim_${n}_cartao`); await cabe('o cartão do prêmio cabe', '#b-oba', 44); } await sai(q); }
-  if (parte === 'cenas') { const [de, ate] = a.split('-').map(Number); for (let n = de; n <= (ate || de); n++) for (const q of ['comeca', 'termina']) { const r = await cena(n, q); if (!r.fim || r.t > 32) ok(`cena ${q} ${n}`, false, `${r.t}s`); await sai(q); } ok(`cenas ${a}`, true); }
+  if (parte === 'cenas') { const [de, ate] = a.split('-').map(Number), quais = a.includes('-') ? Array.from({ length: ate - de + 1 }, (_, i) => de + i) : ns; for (const n of quais) for (const q of ['comeca', 'termina']) { const r = await cena(n, q); if (!r.fim || r.t > 32) ok(`cena ${q} ${n}`, false, `${r.t}s`); await sai(q); } ok(`cenas ${a}`, true); }
   if (parte === 'fluxo') for (const n of ns) {
     const g = G[n - 1], antes = await p.evaluate(() => ({ m: __capi.e.moedas, xp: __capi.e.xp }));
     await p.evaluate((n) => __capi.grandes().abre(n), n); await p.waitForTimeout(500); await clica('#b-etapa'); await p.waitForTimeout(60); await seca();

@@ -8,7 +8,7 @@
 
 .gr-mapa { width: min(100%, 430px); padding: 14px 14px 16px !important; }
 .gr-topo { display: grid; grid-template-columns: 58px 1fr; align-items: center; gap: 10px; margin: 0 46px 10px 0; text-align: left; }
-.gr-pe { display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; gap: 9px; } .gr-pe .acao { width: 100%; margin: 0; }
+.gr-pe { display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; gap: 9px; } .gr-pe .acao { width: 100%; margin: 0; padding-inline: 6px; white-space: nowrap; }
 .gr-topo > img { width: 58px; height: 58px; border: var(--traco); border-radius: 50%; background: #d6ecf5; object-fit: cover; }
 .gr-topo small { display: block; font: 400 15px/1 'Lilita One'; color: #a0632c; } .gr-topo h2 { margin: 3px 0 0; font-size: 21px; line-height: 1.05; text-align: left; }
 .gr-seta { position: relative; width: 44px; height: 50px; padding: 0; border: var(--traco); border-radius: 13px; background: #ffd23f; box-shadow: 0 3px 0 #0003; }
