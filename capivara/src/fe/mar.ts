@@ -487,7 +487,7 @@ export const moises: Conto = {
     }
     p.dica('');
     // os filhotes vão por último, atrás do amigo
-    for (const [i, b] of pets.entries()) { void t.vaiAte(b, 0, 0.09, -0.8, Math.PI, 1.8).then(() => t.vaiAte(b, 0, 0.11, -3.6, Math.PI, 2)).then(() => t.vaiAte(b, i ? 0.46 : -0.46, 0.12, -3.5, 0, 1.8)).catch(() => 0); await p.espera(0.6); }
+    for (const [i, b] of pets.entries()) { void t.vaiAte(b, 0, 0.09, -0.8, Math.PI, 1.8).then(() => t.vaiAte(b, 0, 0.11, -3.6, Math.PI, 2)).then(() => t.vaiAte(b, i ? 0.62 : -0.62, areia(0.62, -4.05), -4.05, 0, 1.8)).catch(() => 0); await p.espera(0.6); }
     void t.leva(1, (k) => { vara.position.y = 0.62 - k * 0.55; }).catch(() => 0);
     await p.anda('tartaruga', 0, 0.0, Math.PI, 1.8);
     vara.visible = false;
