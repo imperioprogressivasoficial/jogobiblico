@@ -29,6 +29,11 @@ const COR: Record<string, number> = { capi: 0xf08a3c, ovelha: 0xe88fb4, coelho: 
 const LUGAR = [4.6, 2.3, -1.4, -3.8];
 const LARGADA: [number, number][] = [[1.75, -0.98], [1.75, 0.98], [0.1, -1.5], [0.1, 1.5]];
 const TURBO = 1.9, SETA = 1.05, CARGAS = 3;
+/** Em dupla as duas largam lado a lado, e correm com três amigos. */
+const DUPLA = 0.52, LARGADA2: [number, number][] = [[1.75, -0.98], [1.75, 0.98], [-1.75, 0]];
+/** Recados da corrida em dupla: estou pronta, largou, onde está cada carro, cruzei a chegada, a ordem do pódio. */
+const [PRONTA, LARGOU, ANDOU, CHEGUEI, PODIO] = [10, 11, 12, 13, 14];
+const cem = (v: number) => Math.round(v * 100) / 100;
 
 type Tipo = 'laranja' | 'raio' | 'poca' | 'seta';
 interface Coisa { tipo: Tipo; s: number; x: number; pegou: number }
@@ -42,6 +47,10 @@ interface Corredor {
   /** Onde sai o foguinho do turbo: para o lado, altura e para trás. */
   cano: THREE.Vector3;
   lugar: number; onda: number; pensa: number; festeja: number;
+  /** Tempo de corrida ao cruzar a chegada. */
+  tempo: number;
+  /** O que o outro celular contou deste carro. */
+  longe: { s: number; x: number; v: number; em: number } | null;
 }
 
 export const kart: Jogo = { id: 'kart', abre: 2, nome: 'Corrida dos Amigos', foco: 45, icone: 'v_corrida', cria: (p) => new Kart(p) };
@@ -134,7 +143,7 @@ const RAIO_SVG = '<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M58 6 1
 const mz = new THREE.Matrix4(), ob = new THREE.Object3D(), pt = v3();
 
 export class Kart implements Partida {
-  estado: 'chega' | 'conta' | 'corre' | 'passou' | 'podio' = 'chega';
+  estado: 'chega' | 'pronta' | 'conta' | 'corre' | 'passou' | 'podio' = 'chega';
   readonly fim: number;
   readonly pista: Pista;
   readonly coisas: Coisa[] = [];
@@ -176,6 +185,15 @@ export class Kart implements Partida {
   private primeiraCarga = true;
   private tchau = false;
   private ensinou = false;
+  /** A amiga do outro celular, se a corrida é para duas. */
+  readonly amiga: Corredor | null = null;
+  private relogio = 0;
+  private avisa = 0;
+  private prontaDela = false;
+  private largou = false;
+  private ordem: number[] | null = null;
+  private pediu = false;
+  private abre = 0;
   private meia = 2;
   private readonly olho = { alvo: v3(), l: 4, a: 6, de: v3(0, 0.3, 1) };
   private readonly tecla = (e: KeyboardEvent) => {
@@ -203,16 +221,21 @@ export class Kart implements Partida {
       const b = new THREE.Box3().setFromObject(carro.obj), cano = this.moldes.includes(carro.obj) ? v3(0.17, 0.34, -0.78) : v3(Math.min(0.2, b.max.x * 0.5), carro.raioRoda * 0.9, b.min.z + 0.06);
       carro.obj.scale.setScalar(escala); p.grupo.add(carro.obj);
       if (economia.leve) carro.obj.traverse((q) => { q.castShadow = false; }); // a manchinha embaixo já faz a sombra
-      const tam = id === 'capi' ? DELA : 0.42;
+      const tam = id === 'capi' || id === 'amiga' ? DELA : 0.42;
       c.raiz.scale.setScalar(tam);
       c.assento.set(0, (carro.assento * escala) / tam, (carro.atras * escala) / tam);
       const lv = new Leveza(c); lv.sombra(false); this.leves.set(id, lv);
-      return { id, c, carro, escala, tam, s, x, v: 0, alvo: x, vira: 0, tranco: 0, turbo: 0, seta: 0, escorrega: 0, salto: 0, chegou: 0, de: s, cano, lugar, onda: acaso(0, 6), pensa: acaso(0.4, 1.2), festeja: acaso(4, 9) };
+      return { id, c, carro, escala, tam, s, x, v: 0, alvo: x, vira: 0, tranco: 0, turbo: 0, seta: 0, escorrega: 0, salto: 0, chegou: 0, de: s, cano, lugar, onda: acaso(0, 6), pensa: acaso(0.4, 1.2), festeja: acaso(4, 9), tempo: 0, longe: null };
     };
     const meu = (id: string) => { const v = carrinho(COR[id]); this.moldes.push(v.obj); return v; };
-    this.eu = monta('capi', m.capi, veiculoDela(m.e), CARRO, 0, 0, 0); // o dela, com a decoração que ela escolheu
+    this.eu = monta('capi', m.capi, veiculoDela(m.e), CARRO, 0, p.par ? (p.par.manda ? -DUPLA : DUPLA) : 0, 0); // o dela, com a decoração que ela escolheu
     this.turma.push(this.eu);
-    AMIGOS.forEach((_, i) => { const id = AMIGOS[(i + fase) % 4], c = m.turma.get(id); if (c) { const [s, x] = LARGADA[i]; this.turma.push(monta(id, c, meu(id), 1, s, x, LUGAR[i] * this.regra.abre)); c.jeito = null; } });
+    if (p.par) {
+      const v = carrinho(p.par.cor); this.moldes.push(v.obj);
+      this.turma.push((this.amiga = monta('amiga', p.par.amiga, v, 1, 0, -this.eu.x, 0.4)));
+      p.par.ouve = (q, s) => this.ouve(q, s);
+    }
+    AMIGOS.forEach((_, i) => { const id = AMIGOS[(i + fase) % 4], c = m.turma.get(id); if (c && (!p.par || i < 3)) { const [s, x] = (p.par ? LARGADA2 : LARGADA)[i]; this.turma.push(monta(id, c, meu(id), 1, s, x, LUGAR[i] * this.regra.abre)); c.jeito = null; } });
 
     // o que há na pista
     const laranja = new Obra().cor(0xf5962e, 0.42).bola(0.19, 0, 0, 0, 1, 0.96, 1, 0, 0, 0, 20).cor(0x5a8f3a, 0.6).bola(0.075, 0.065, 0.185, 0, 1.15, 0.22, 0.6, 0, 0.3, 0.35, 10).cor(0x6b4a2c, 0.8).tubo(0.012, 0.016, 0.05, 0, 0.17, 0, 0, 0, 0, 6).fecha();
@@ -246,7 +269,7 @@ export class Kart implements Partida {
     this.painel.id = 'kart';
     this.painel.innerHTML = '<b class="posto"><i>3</i><sup>o</sup></b><div class="trilha"><u></u></div>';
     const trilha = this.painel.querySelector('.trilha')!;
-    for (const c of [...this.turma].reverse()) { const i = new Image(); i.src = `./amigos/${c.id}.webp`; i.alt = ''; i.dataset.q = c.id; i.style.setProperty('--c', `#${COR[c.id].toString(16).padStart(6, '0')}`); trilha.append(i); this.caras.set(c.id, i); }
+    for (const c of [...this.turma].reverse()) { const i = new Image(); i.src = c === this.amiga ? this.p.par!.foto : `./amigos/${c.id}.webp`; i.alt = ''; i.dataset.q = c.id; i.style.setProperty('--c', `#${(c === this.amiga ? this.p.par!.cor : COR[c.id]).toString(16).padStart(6, '0')}`); trilha.append(i); this.caras.set(c.id, i); }
     this.botao.id = 'turbo'; this.botao.className = 'fora vazio'; this.botao.setAttribute('aria-label', 'Turbo');
     this.botao.innerHTML = `${RAIO_SVG}<span>${'<i></i>'.repeat(CARGAS)}</span>`;
     this.botao.onpointerdown = (e) => { e.preventDefault(); this.solta(); };
@@ -336,15 +359,16 @@ export class Kart implements Partida {
       // eles aparecem de frente e a câmera dá a volta até ficar atrás dela
       const antes = this.abriu; this.abriu = Math.min(1, this.abriu + dt / 2.1);
       if (antes < 1) p.m.enquadra();
-      if (this.abriu >= 1) { this.estado = 'conta'; this.t = 0; }
+      if (this.abriu >= 1) { this.estado = p.par ? 'pronta' : 'conta'; this.t = 0; }
     }
+    if (this.estado === 'pronta') this.combina(dt);
     if (this.estado === 'conta') {
       const n = 3 - Math.floor(this.t / 0.85);
       if (n !== this.contou && n >= 0) { this.contou = n; this.conta(n); if (!n) this.larga(); }
     }
     if (this.estado === 'corre' || this.estado === 'passou') this.corre(dt);
     this.poe(dt);
-    if (this.estado === 'passou' && this.t > 2.1) { this.veu.classList.add('on'); if (this.t > 2.55) this.sobe(); }
+    if (this.estado === 'passou' && this.t > 2.1 && this.chegaram(dt)) { this.veu.classList.add('on'); if ((this.abre += dt) > 0.45) this.sobe(); }
 
     if ((this.desenhou += dt) > 0.1) { this.desenhou = 0; this.mostra(); }
     if (p.primeira && !this.ensinou && this.estado === 'corre' && eu.s < 26) { this.pista.poe(ob, 0.2, eu.x, 0.3); p.mao(ob.position, pt.copy(ob.position).setX(ob.position.x + (eu.x > 0.1 ? -0.9 : 0.9))); } else p.mao(null);
@@ -365,19 +389,100 @@ export class Kart implements Partida {
     for (const c of this.turma) if (c !== this.eu) c.v = 0;
   }
 
+  /* ---------- corrida em dupla ---------- */
+  /** As duas prontas: quem chamou dá a largada. Se a outra demora ou ficou sem sinal, a corrida começa do mesmo jeito. */
+  private combina(dt: number): void {
+    const par = this.p.par!;
+    if (this.t > 0.7) par.aviso('Esperando seu amigo');
+    if ((this.avisa -= dt) <= 0) { this.avisa = 0.4; par.diz(PRONTA); }
+    const vai = par.manda ? this.prontaDela || !par.aqui() || this.t > 12 : this.largou || !par.aqui() || this.t > 16;
+    if (!vai) return;
+    if (par.manda && !this.pediu) {
+      // o recado leva um tempinho para chegar: a contagem daqui espera esse tempo, e as duas ouvem o "Já!" juntas
+      this.pediu = true; par.diz(LARGOU); par.aviso('');
+      this.estado = 'conta'; this.t = -Math.min(0.5, par.aqui() ? par.atraso() : 0);
+      return;
+    }
+    par.aviso('');
+    this.estado = 'conta'; this.t = 0;
+  }
+  private ouve(q: number, s: number[]): void {
+    const { amiga, p } = this;
+    if (!amiga) return;
+    if (q === PRONTA) { this.prontaDela = true; if (p.par!.manda && this.pediu) p.par!.diz(LARGOU); }
+    else if (q === LARGOU) this.largou = true;
+    else if (q === ANDOU && s.length >= 4) {
+      const em = performance.now() / 1000;
+      if (s[0] > 1) this.largou = true; // ela já está correndo: não espera mais
+      amiga.longe = { s: s[0], x: s[1], v: s[2], em };
+      amiga.turbo = Math.max(amiga.turbo, s[3] * 0.35);
+      if (!p.par!.manda) this.turma.slice(2).forEach((c, i) => {
+        const a = s[4 + i * 2], x = s[5 + i * 2], antes = c.longe;
+        if (a === undefined || x === undefined) return;
+        c.longe = { s: a, x, v: antes && em > antes.em ? clamp((a - antes.s) / Math.max(0.05, em - antes.em), 0, 16) * 0.5 + antes.v * 0.5 : this.regra.v, em };
+      });
+    } else if (q === CHEGUEI && s.length) { if (!amiga.tempo) amiga.tempo = Math.max(1, s[0]); }
+    else if (q === PODIO && s.length === this.turma.length) this.ordem = s;
+  }
+  private conta1(dt: number): void {
+    const { eu } = this, par = this.p.par!;
+    if ((this.avisa -= dt) > 0) return;
+    this.avisa = 0.11;
+    const bichos = par.manda ? this.turma.slice(2).flatMap((c) => [cem(c.s), cem(c.x)]) : [];
+    par.diz(ANDOU, cem(eu.s), cem(eu.x), cem(eu.v), eu.turbo > 0 || eu.seta > 0 ? 1 : 0, ...bichos);
+    if (eu.tempo) par.diz(CHEGUEI, cem(eu.tempo));
+  }
+  /** Um carro que quem manda é o outro celular: anda liso entre um recado e outro. */
+  private segue(c: Corredor, dt: number): void {
+    const l = c.longe!, idade = Math.min(0.9, performance.now() / 1000 - l.em + this.p.par!.atraso());
+    const alvo = l.s + l.v * idade;
+    c.v += (l.v - c.v) * puxa(dt, 8);
+    c.s += c.v * dt;
+    c.s = Math.abs(alvo - c.s) > 9 ? alvo : c.s + (alvo - c.s) * puxa(dt, 4);
+    c.alvo = clamp(l.x, -BEIRA, BEIRA);
+    this.guia(c, dt, 7);
+    if ((c.festeja -= dt) < 0) { c.festeja = acaso(6, 13); c.c.acenar(); }
+  }
+  /** Já pode subir ao pódio? Quem chegou antes espera a amiga, e as duas veem a mesma ordem. */
+  private chegaram(dt: number): boolean {
+    const par = this.p.par, { amiga, eu } = this;
+    if (!par || !amiga || this.abre) return true;
+    if (this.ordem && !par.manda) { this.arruma(this.ordem); return true; }
+    if (!amiga.tempo && par.aqui() && this.t < 20) { par.aviso('Esperando seu amigo chegar'); return false; }
+    if (!par.manda && par.aqui() && this.t < 24) return false;
+    par.aviso('');
+    if (!par.manda) return true;
+    const nota = (c: Corredor) => c.tempo || 1e5 - c.s;
+    const certa = [...this.turma].sort((a, b) => nota(a) - nota(b)).map((c) => this.turma.indexOf(c));
+    par.diz(PODIO, ...certa);
+    certa.forEach((q, i) => { this.turma[q].chegou = i + 1; });
+    this.posto = eu.chegou;
+    return true;
+  }
+  /** A ordem vem com os números de quem chamou: lá, 0 é ela e 1 sou eu. */
+  private arruma(ordem: number[]): void {
+    this.p.par!.aviso('');
+    ordem.forEach((q, i) => { const c = this.turma[q === 0 ? 1 : q === 1 ? 0 : q]; if (c) c.chegou = i + 1; });
+    this.posto = this.eu.chegou;
+  }
+
   private corre(dt: number): void {
-    const { p, eu, regra, fim } = this;
+    const { p, eu, regra, fim, amiga } = this, junto = !!amiga && p.par!.aqui();
+    this.relogio += dt;
     // ela
     for (const c of this.turma) { c.turbo = Math.max(0, c.turbo - dt); c.seta = Math.max(0, c.seta - dt); c.escorrega = Math.max(0, c.escorrega - dt * 1.2); c.salto = Math.max(0, c.salto - dt * 2.4); c.tranco = Math.max(0, c.tranco - dt * 2.2); }
     let quer = regra.v * (1 + (eu.turbo > 0 ? 0.55 : eu.seta > 0 ? 0.42 : 0)) * (1 - 0.42 * eu.escorrega);
-    if (this.estado === 'passou') quer = regra.v * Math.max(0.12, 1 - this.t * 0.5);
+    // em dupla, quem ficou para trás corre um tiquinho mais: as duas brincam perto uma da outra
+    if (junto) quer *= 1 + clamp((amiga.s - eu.s - 1) * 0.012, 0, 0.1);
+    if (this.estado === 'passou') quer = regra.v * Math.max(eu.s > fim + 6 ? 0 : 0.12, 1 - this.t * 0.5);
     eu.v += (quer - eu.v) * puxa(dt, quer > eu.v ? 2.6 : 1.9);
     eu.s += eu.v * dt;
     this.guia(eu, dt, 7.5);
     // quem dá o passo: puxa um pouquinho quando ela escapa e espera quando ela fica
-    const falta = eu.s - this.passoDaTurma, k = clamp(falta * (falta > 0 ? regra.puxa : 0.055), -0.42, 0.36);
+    const falta = (junto ? (eu.s + amiga.s) / 2 : eu.s) - this.passoDaTurma, k = clamp(falta * (falta > 0 ? regra.puxa : 0.055), -0.42, 0.36);
     if (this.estado === 'corre') this.passoDaTurma += regra.v * regra.ritmo * (1 + k) * suave(0, 0.9, this.t) * dt; else this.passoDaTurma += regra.v * regra.ritmo * dt;
-    this.amigos(dt);
+    this.amigos(dt, junto);
+    if (junto) this.conta1(dt);
     this.encosta(dt);
     this.pega();
     // colocação, sem ficar piscando quando dois vão lado a lado
@@ -386,7 +491,7 @@ export class Kart implements Partida {
       this.troca = n === this.posto ? 0 : this.troca + dt;
       if (this.troca > 0.22) { if (n < this.posto) p.m.som.faz('estrelinha', 0.5); this.posto = n; this.troca = 0; }
     }
-    for (const c of this.turma) if (!c.chegou && c.s >= fim) { c.chegou = 1 + this.turma.filter((q) => q.chegou).length; if (c === eu) this.passou(); }
+    for (const c of this.turma) if (!c.chegou && c.s >= fim) { c.chegou = 1 + this.turma.filter((q) => q.chegou).length; if (c !== amiga || !junto) c.tempo = this.relogio; if (c === eu) this.passou(); }
     // o raio está guardado e a criança não usou: o botão chama
     if (this.cargas && this.estado === 'corre') { this.espera += dt; if (this.espera > 1.6) this.botao.classList.add('chama'); }
   }
@@ -398,10 +503,11 @@ export class Kart implements Partida {
     c.vira += (clamp(-lado * 0.11, -0.36, 0.36) - c.vira) * puxa(dt, 9);
   }
   /** Os amigos correm num elástico: cada um tem o seu lugar em volta de quem dá o passo, com ultrapassagens no caminho. */
-  private amigos(dt: number): void {
+  private amigos(dt: number, junto = false): void {
     const { eu, fim, regra } = this, u = clamp(eu.s / fim, 0, 1);
     for (const c of this.turma) {
       if (c === eu) continue;
+      if (junto && c.longe && (c === this.amiga || !this.p.par!.manda)) { this.segue(c, dt); continue; }
       const onda = 2.3 * Math.sin(this.t * 0.6 + c.onda) * (1 - suave(0.7, 0.92, u)), entra = suave(0.4, 6, this.t);
       const alvo = this.passoDaTurma + lerp(c.de, c.lugar + onda, entra);
       let quer = c.chegou ? regra.v * Math.max(0.1, 1 - (c.s - fim) * 0.16) : clamp(regra.v * regra.ritmo * suave(0, 0.8, this.t) + (alvo - c.s) * 0.75, 0, regra.v * 1.5);
@@ -440,7 +546,7 @@ export class Kart implements Partida {
       b.x = clamp(ax + l * (Math.abs(dx) + forca), -BEIRA, BEIRA); a.x = ax;
       if (a !== eu) continue;
       b.alvo = clamp(b.x + l * 0.5, -BEIRA, BEIRA); b.pensa = 0.8;
-      if (junto > 0.12 && !this.bateu && this.estado === 'corre') { this.bateu = 1.1; this.empurroes++; a.tranco = b.tranco = 1; p.m.som.faz('toing', 0.55); if (this.empurroes % 3 === 1) p.m.som.amigo(b.id, 0.45); }
+      if (junto > 0.12 && !this.bateu && this.estado === 'corre') { this.bateu = 1.1; this.empurroes++; a.tranco = b.tranco = 1; p.m.som.faz('toing', 0.55); if (this.empurroes % 3 === 1) { if (b === this.amiga) p.m.som.cuic(); else p.m.som.amigo(b.id, 0.45); } }
     }
   }
   private pega(): void {

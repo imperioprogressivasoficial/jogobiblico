@@ -1,7 +1,7 @@
 /** Energia: o que a academia mostra no lugar de peso. Treinar deixa o corpo leve, dá um pouco de fome, sede e soninho. */
 import { faixa, type Estado } from '../dados';
 
-const TREINOS = ['academia_esteira', 'academia_bici', 'academia_peso'];
+const TREINOS = ['academia_esteira', 'academia_bici', 'academia_peso', 'academia_corda'];
 /** De 0 a 100. Sobe a cada treino do dia e conforme o corpo volta ao ponto. */
 export function energia(e: Estado): number {
   const hoje = e.hoje.dia === new Date().toLocaleDateString('pt-BR') ? TREINOS.filter((x) => e.hoje.feitos.includes(x)).length : 0;

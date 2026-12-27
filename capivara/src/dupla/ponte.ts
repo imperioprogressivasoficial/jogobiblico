@@ -19,6 +19,8 @@ const ESPELHO: Partial<Record<NomeBrinquedo, (s: number[]) => number[]>> = {
 
 export class Ponte {
   brinquedo: Base | null = null;
+  /** O outro celular está longe: este cuida do brinquedo sozinho, e a amiga embala como os bichos do parquinho. */
+  so = false;
   private saindo = false;
   private falta = 0;
   /** Depois do próprio impulso, espera a resposta de quem manda antes de acertar: senão o brinquedo daria um passo para trás. */
@@ -30,6 +32,7 @@ export class Ponte {
     this.brinquedo = b;
     this.saindo = false;
     this.falta = this.confia = 0;
+    b.dupla = true; // o tamanho do brinquedo é a média das duas
     // no balanço quem chamou senta primeiro, nos dois celulares
     if (b.id === 'balanco') (b as Balanco).primeiro = this.con.lado ? 1 : 0;
     await b.senta(minha, amiga);
@@ -46,7 +49,7 @@ export class Ponte {
     const b = this.brinquedo as Balanco | null;
     if (b?.id !== 'balanco' || !b.ativo || this.saindo) return;
     this.con.manda({ t: 'troca' });
-    if (this.con.lado === 0) void b.troca();
+    if (this.con.lado === 0 || this.so) void b.troca();
   }
   recebe(m: Entre): void {
     const b = this.brinquedo;
@@ -63,6 +66,7 @@ export class Ponte {
   passo(dt: number): void {
     const b = this.brinquedo;
     if (!b) return;
+    b.dupla = !this.so;
     b.passo(dt);
     this.confia -= dt;
     if (this.con.lado !== 0 || this.saindo || (this.falta -= dt) > 0) return;

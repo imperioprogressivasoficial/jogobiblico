@@ -24,9 +24,10 @@ const NOS = 44;
 const LADOS = 8;
 
 /** A corda: um tubo macio, listrado, que acompanha as mãos e a barriga da volta. */
-class Corda {
+export class Corda {
   readonly malha: THREE.Mesh;
-  private readonly pts = Array.from({ length: NOS + 1 }, () => v3());
+  /** O caminho do fio, da mão esquerda à direita: depois de mexer nele, `veste`. */
+  readonly pts = Array.from({ length: NOS + 1 }, () => v3());
   private readonly pos: THREE.BufferAttribute;
   private readonly nor: THREE.BufferAttribute;
   constructor(private readonly r = 0.043) {
@@ -65,6 +66,11 @@ class Corda {
       // embaixo a barriga encosta no chão e desliza; parada, ela só pende
       p.y += Math.max(chao, Math.sin(g) * r);
     }
+    this.veste();
+  }
+  /** O tubo em volta do caminho. */
+  veste(): void {
+    const { pts } = this;
     const [t, n, q, o] = [v3(), v3(), v3(), v3()];
     for (let i = 0; i <= NOS; i++) {
       t.subVectors(pts[Math.min(NOS, i + 1)], pts[Math.max(0, i - 1)]).normalize();

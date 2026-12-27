@@ -3,9 +3,11 @@ import type { Capivara } from '../capivara';
 import type { Roupa } from '../catalogo';
 import type { Estado, Parte } from '../dados';
 import type { BRINQUEDOS, Parque } from '../parque/parque';
+import type { Par } from '../jogos/nucleo';
 import type { Som } from '../som';
 import type { Dupla } from './dupla';
 import { NO_APP, SERVIDOR } from './endereco';
+import { esquece, guarda, guardada, leConvite } from './volta';
 
 /** Endereço em uso. Com `?teste&dupla=ws://localhost:PORTA` vale um servidor desta máquina ou deste Wi-Fi. */
 function endereco(): string {
@@ -28,7 +30,7 @@ export interface Mundo {
   /** Ponto do gramado embaixo do dedo. */ chao(ev: PointerEvent): THREE.Vector3 | null;
   /** Onde um ponto da cena aparece na tela. */ naTela(p: THREE.Vector3): [number, number];
   /** Foto dela na pose de agora. */ retrato(tom: number, alto: number, longe: number): string;
-  cortina(troca: () => unknown, onde: 'quintal' | 'parque'): void;
+  cortina(troca: () => unknown, onde: 'quintal' | 'parque' | 'jogo'): void;
   /** Muda de lugar, como se a criança tivesse tocado no menu. */ vai(onde: 'quintal' | 'parque'): void;
   /** O parquinho de verdade, e o nome, o botão e a festa de cada brinquedo. */ parque(): Parque | null; brinquedos: typeof BRINQUEDOS;
   faz(seg: number): Promise<void>;
@@ -45,13 +47,30 @@ export interface Mundo {
   veste(c: Capivara, usa: Partial<Record<Parte, string>>): void;
   /** Tudo o que existe na loja. */ roupas(): readonly Roupa[]; /** Uma roupa pelo nome, também as que a criança criou. */ acha(id: string): Roupa | undefined;
   cores(): string[];
+  /** Um coraçãozinho sobe dela (na hora de torcer). */ coracao(): void;
+  /** Foto de uma capibara de fora, para o placar. */ rosto(c: Capivara, tom: number): string;
+  /** Vai para o quintal (com a passagem, se estiver em outro lugar) e espera chegar. */ casa(): Promise<void>;
+  /** A chave da sala, guardada no aparelho para voltar se a página recarregar. */
+  memoria: { guarda(k: string, lado: number): void; esquece(): void };
+  /** Os joguinhos do quintal, para jogar em dupla. */
+  jogos: {
+    todos(): { id: string; nome: string; foto: string; icone: string; aberto: boolean; abre: number }[];
+    entra(id: string, nivel: number, fase: number, par: Par): boolean;
+    sai(): void;
+    pontos(): number;
+  };
 }
 
 /** A ponta leve que fica no jogo: só o botão. O resto é baixado no primeiro toque, e a conexão só abre depois de escolher "Chamar" ou "Entrar". */
-export function ligaDupla(m: Mundo) {
+export function ligaDupla(m: Omit<Mundo, 'memoria'>) {
   const onde = endereco();
   let d: Dupla | null = null;
   let vindo = false;
+  // o convite do link vale uma vez: sai do endereço para não entrar de novo ao recarregar
+  const url = new URL(location.href);
+  let convite = leConvite(url.searchParams.get('amigo'));
+  if (url.searchParams.has('amigo')) { url.searchParams.delete('amigo'); history.replaceState(null, '', url.href); }
+  const busca = async (): Promise<Dupla> => (d ??= new (await import('./dupla')).Dupla({ ...m, memoria: { guarda, esquece } }, onde));
   return {
     /** As duas estão juntas, no quintal ou no parquinho. */
     get ativa(): boolean { return !!d?.juntas; },
@@ -68,11 +87,20 @@ export function ligaDupla(m: Mundo) {
         m.som.toque();
         m.descansada(async () => {
           vindo = true;
-          try { d ??= new (await import('./dupla')).Dupla(m, onde); d.menu(); } catch { m.aviso('Sem internet agora. Vamos brincar aqui!'); }
+          try { (await busca()).menu(); } catch { m.aviso('Sem internet agora. Vamos brincar aqui!'); }
           vindo = false;
         });
       };
       b.append(x);
+    },
+    /** O jogo acabou de abrir: volta para a brincadeira que a página cortou, ou entra pelo link que o amigo mandou. */
+    async chegou(): Promise<void> {
+      if (!onde || d?.juntas) return;
+      const g = guardada(), c = convite;
+      convite = null;
+      if (!g && !c) return;
+      esquece();
+      try { const x = await busca(); if (g) x.volta_(g); else x.convidada(c!); } catch { /* sem internet: o jogo segue normal */ }
     },
     passo(dt: number): void { d?.passo(dt); },
     /** Depois da pose normal dela: é quando o brinquedo do parquinho a põe sentada. */

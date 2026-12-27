@@ -1,3 +1,4 @@
+import { saco } from './variar';
 import * as THREE from 'three';
 import { CaixaRedonda as RoundedBoxGeometry } from './leve/caixa';
 import type { Capivara } from './capivara';
@@ -399,7 +400,7 @@ export class Mexe {
       this.p.som.brilho();
       this.solta('brilho', ate, 9, 0.04, 0.6, 1.1);
       this.p.premia('leu');
-      void this.p.fala(['livro1', 'livro2', 'livro3'][Math.floor(Math.random() * 3)]);
+      void this.p.fala(saco('livro', ['livro1', 'livro2', 'livro3']));
       await this.faz(3.6, (_, t) => { l.position.y = ate.y + Math.sin(t * 2) * 0.03; });
       await this.faz(0.7, (k) => vai(1 - suave(k), 1 - suave(k * 2)));
       l.visible = false;

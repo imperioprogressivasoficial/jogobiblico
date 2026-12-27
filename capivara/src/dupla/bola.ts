@@ -13,6 +13,8 @@ const FOLGA = 0.42;
 /** Jogar a laranja de uma para a outra. Quem recebe é quem diz se pegou: assim a demora da internet nunca derruba a laranja. */
 export class Bola {
   viva = false;
+  /** O outro celular está longe: a amiga joga sozinha até ele voltar. */
+  so = false;
   n = 0;
   fase: Fase = 'minha';
   private t = 0;
@@ -106,6 +108,10 @@ export class Bola {
     const { o } = this;
     if (!this.viva || !o) return;
     this.t += dt;
+    if (this.so) {
+      if (this.fase === 'indo' && this.t >= this.dur && this.resposta < 0) { this.n++; this.resposta = PEGOU; }
+      else if (this.fase === 'dela' && this.t > 1.1) { this.amiga.pular(); this.m.som.fx('sopro', 0.4, 1.4); this.voa('vindo'); }
+    }
     const [minha, amiga] = [this.mao(this.minha, this.para.clone()), this.mao(this.amiga, this.para)];
     // quem espera abre os braços; quem segura fica com eles um pouco para a frente
     const pose = (pega: Fase, tem: Fase) => (this.fase === pega ? 0.7 : this.fase === tem || (this.fase === 'chao' && this.depois === tem) ? 0.35 : 0);

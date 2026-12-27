@@ -15,11 +15,11 @@ const PADRAO = {
   origens: ['https://srv1969277.hstgr.cloud', 'https://appassets.androidplatform.net'],
   /** Atrás de um proxy: usa o endereço que o proxy anotou por último em X-Forwarded-For. */
   proxy: false,
-  /** Sem o segundo celular, a sala vence. */ espera: 5 * MIN,
-  /** Sem sinal de um celular, a sala acaba. */ sumido: MIN,
+  /** Sem o segundo celular, a sala vence. Dá tempo de mandar o convite por outro aplicativo. */ espera: 10 * MIN,
+  /** Sem sinal de um celular, a sala acaba. Uma ligação, a tela que apagou ou a página que recarregou cabem aqui. */ sumido: 5 * MIN,
   salas: 300, conexoes: 800, porEndereco: 24,
   /** Códigos errados e salas novas por endereço, a cada 10 minutos. */ erros: 12, chamadas: 30,
-  /** Recados por segundo e folga. */ ritmo: 15, folga: 40,
+  /** Recados por segundo e folga. */ ritmo: 25, folga: 70,
 };
 
 export function liga(opcoes = {}) {

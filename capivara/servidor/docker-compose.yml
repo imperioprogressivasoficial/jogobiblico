@@ -22,7 +22,7 @@ services:
       - -c
       - |
         U=https://srv1969277.hstgr.cloud/david-runner/capibara-servidor
-        until wget -qO dupla.mjs $$U/dupla.mjs && wget -qO regras.mjs $$U/regras.mjs && printf '%s\n' 'ce52f65b31f675806353bf0d627148161dbfeda3dafcc116a57cde4244234a35  dupla.mjs' '27e486aa69a0167722a406c41ad640981144f491848490f4673c5b6acc6a5612  regras.mjs' | sha256sum -c; do echo 'esperando o programa certo'; sleep 10; done
+        until wget -qO dupla.mjs $$U/dupla.mjs && wget -qO regras.mjs $$U/regras.mjs && printf '%s\n' '1eb8d2495845d53a14a45ca59cf449beeec76975e69eecfd53c9814ebb046ad5  dupla.mjs' '7b8ff4cbc4815c4618747a157a487a70d8f90afa4ba95c3085043c05764883ac  regras.mjs' | sha256sum -c; do echo 'esperando o programa certo'; sleep 10; done
         exec node dupla.mjs
     labels:
       - traefik.enable=true

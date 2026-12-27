@@ -1,6 +1,6 @@
 /** O dia da capibara na tela: o relógio que chama, o convite para a escola, o caminho até lá e a volta. As horas moram em relogio.ts. */
 import './relogio.css';
-import { Arrumar, type Quarto } from './arrumar';
+import { Arrumar, faltaNoite, type Quarto } from './arrumar';
 import type { Lugar } from './cenarios';
 import type { Estado, Parte } from './dados';
 import type { Rumo } from './ganhar';
@@ -15,7 +15,7 @@ export interface Agenda {
   /** Nada na frente, nem fala: pode chamar a criança. */ livre(): boolean; /** Nada na frente. */ calma(): boolean;
   /** Já passou da aulinha e está dentro do jogo. */ valendo(): boolean;
   /** Os convites aparecem sozinhos? (nos testes, só quando pedem) */ sozinho: boolean;
-  convite(c: Convite, sim: () => void): void; ganhos(): void; leva(r: Rumo): void; cortina(f: () => void, l: Lugar): void; vai(l: Lugar): void; dorme(): void;
+  convite(c: Convite, sim: () => void): void; ganhos(): void; leva(r: Rumo): void; cortina(f: () => void, l: Lugar): void; vai(l: Lugar): void; dorme(): void; /** Vai para a cama sem mais perguntas. */ deita(tudo: boolean): void;
   premio(xp: number, motivo: string): number; veste(): void; vestiu(): void; bandeja(): void; salva(): void;
   /** Começa a aula de hoje. */ aula(curta: boolean): void; cartao(titulo: string, moedas: number, foto: string, casa: () => void): void;
 }
@@ -52,7 +52,7 @@ function mostrador(toca: () => void): { mostra(e: Estado): void; soa(sim: boolea
 
 export function ligaDia(m: Agenda) {
   const { e } = m, relogio = mostrador(toca);
-  const arruma = new Arrumar({ ...m, premio: (xp, motivo) => void m.premio(xp, motivo), pronta: (tudo) => m.cortina(() => { arrumada = tudo; veio = true; m.vai('escola'); }, 'escola') } as Quarto);
+  const arruma = new Arrumar({ ...m, premio: (xp, motivo) => void m.premio(xp, motivo), pronta: (tudo, modo) => { if (modo === 'noite') m.deita(tudo); else m.cortina(() => { arrumada = tudo; veio = true; m.vai('escola'); }, 'escola'); } } as Quarto);
   /** Chegou com tudo pronto: ganha o bônus. `veio`: pelo caminho do relógio, e aí a aula começa sozinha. */
   let arrumada = false, veio = false;
   /** Está na escola no horário: falta a aula. */
@@ -62,6 +62,7 @@ export function ligaDia(m: Agenda) {
     rel.chamou(e, q);
     m.convite(CONVITES[q], () => {
       if (q === 'escola') arruma.comeca();
+      else if (q === 'dormir' && faltaNoite(e, m.bebe()).length) arruma.comeca('noite');
       else if (q === 'dormir') m.leva({ lugar: 'quarto', toca: '#b-dormir', ja: true });
       else { e.rel.foi = true; m.leva({ lugar: q === 'igreja' ? 'igreja' : rel.semana(e) && e.rel.d % 2 ? 'praia' : 'parque' }); }
       m.salva();

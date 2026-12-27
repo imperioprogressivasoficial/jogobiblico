@@ -94,6 +94,16 @@ export function pesinho(o: Obra, cor: number = T.coral): void {
   espelha((l) => o.cor(cor, 0.55).geo(new THREE.CapsuleGeometry(0.085, 0.05, 5, 18).rotateZ(Math.PI / 2), new THREE.Matrix4().makeScale(1, 1.35, 1.35).setPosition(0.2 * l, 0, 0)).cor(T.creme, 0.6).bola(0.05, 0.305 * l, 0, 0, 0.4, 1, 1, 0, 0, 0, 12));
 }
 
+/** Cabo de madeira da corda de pular. */
+export function cabo(o: Obra, x: number, y: number, z: number, rz = 0): void {
+  o.em(x, y, z, () => { o.cor(T.coral, 0.5).barra([0, -0.13, 0], [0, 0.1, 0], 0.05, 0.043, 14).cor(T.creme, 0.6).bola(0.052, 0, -0.14, 0).aro(0.045, 0.014, 0, 0.09, 0, Math.PI / 2); }, 0, 1, 0, rz);
+}
+/** A corda guardada: em voltas no chão, com os dois cabos por cima. */
+export function enrolada(o: Obra): void {
+  for (let i = 0; i < 4; i++) o.cor(i % 2 ? 0xe2574c : 0xf6e3bd, 0.8).aro(0.3 - (i % 2) * 0.045, 0.034, 0.012 * i, 0.04 + i * 0.05, 0, Math.PI / 2, 0, 0, Math.PI * 2, 40);
+  o.em(0, 0.24, 0, () => { cabo(o, -0.1, 0, 0.12, 1.25); cabo(o, 0.12, 0.05, 0.02, -1.2); });
+}
+
 /* ---------- em volta ---------- */
 /** Filtro de barro, com banquinho e copinhos. */
 export function filtro(o: Obra, x: number, z: number, ry = 0): void {
@@ -210,6 +220,7 @@ export function retratosAcademia(): [string, THREE.Object3D, number][] {
     ['esteira', faz((o) => { esteiraPe(o); esteiraLona(o); }), 0.75],
     ['bici', faz(bici), 1.05],
     ['peso', faz((o) => o.em(0, 0, 0, () => pesinho(o, T.coral), 0.35, 1, 0, 0.35)), 0.2],
+    ['corda', faz((o) => enrolada(o)), 0.35],
     ['sino', faz((o) => o.cor(0xf0c04a, 0.25).torno([[0.01, 0.62], [0.2, 0.58], [0.34, 0.36], [0.4, 0.05], [0.5, -0.12], [0.48, -0.16], [0.36, -0.1], [0.01, -0.08]], 0, 0, 0, 34).bola(0.12, 0, -0.2, 0).cor(T.coral, 0.5).aro(0.11, 0.04, 0, 0.7, 0)), 0.2],
     ['energia', faz((o) => o.cor(0xffc531, 0.45, 'liso', 0.12).forma(raio(), 0.2, 0, 0, 0, 0, 0, -0.12, 1, 0.05)), 0.3],
   ];

@@ -100,7 +100,7 @@ export function fe(m: MesaFe) {
     const q = c.pergunta;
     const j = $('#janela');
     j.className = 'on';
-    j.innerHTML = `<div class="cartao fe-pergunta"><img class="fe-quem" src="./amigos/${q.quem === 'ovelha2' ? 'ovelha' : q.quem}.webp" alt=""><p>${(FALAS[q.quem] as Record<string, string>)[q.fala]}</p>${opcoes(q.opcoes)}</div>`;
+    j.innerHTML = `<div class="cartao fe-pergunta"><img class="fe-quem" src="./amigos/${q.quem === 'ovelha2' ? 'ovelha' : q.quem}.webp" alt=""><p>${(FALAS as Record<string, Record<string, string>>)[q.quem][q.fala]}</p>${opcoes(q.opcoes)}</div>`;
     void m.fala(q.fala, q.quem, true);
     responde(j, () => premio(c));
   }

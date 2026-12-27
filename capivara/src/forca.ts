@@ -11,15 +11,19 @@ export const PERFIS: Record<Forca, Perfil> = {
   1: { nitidez: 1.5, sombra: 768, cada: 1, ela: 8, amigos: 5 },
   2: { nitidez: 2, sombra: 1024, cada: 1, ela: 15, amigos: 10 },
 };
-const CHAVE = 'capivara.forca';
+const CHAVE = 'capivara.forca2';
 const TRES_DIAS = 3 * 864e5;
+/** iPhone e iPad têm placa boa: se um dia ficaram lentos, foi calor ou bateria. No outro dia já começam bonitos de novo. */
+const MACA = /iPhone|iPad|Macintosh/.test(navigator.userAgent);
+/** Nitidez no maior aperto: na tela do iPhone, menos que isto fica quadriculado. */
+export const PISO = MACA ? 1 : 0.75;
 /** O que este aparelho já mostrou que aguenta. aperto: o desenho mais leve de todos. vezes: quantas vezes já precisou descer. */
 interface Lido { f: Forca; quando: number; aperto?: number; vezes?: number }
 function lido(): Lido | null {
   try { const g = JSON.parse(localStorage.getItem(CHAVE) ?? 'null') as Lido | null; return g && [0, 1, 2].includes(g.f) && g.quando > 0 ? g : null; } catch { return null; }
 }
 /** Cada descida dobra a espera até tentar subir de novo: 3, 6, 12, 24 e 48 dias. */
-const vencido = (g: Lido): boolean => Date.now() - g.quando > TRES_DIAS * 2 ** Math.min(4, Math.max(0, (g.vezes ?? 0) - 1));
+const vencido = (g: Lido): boolean => Date.now() - g.quando > (MACA ? 6 * 36e5 : TRES_DIAS * 2 ** Math.min(4, Math.max(0, (g.vezes ?? 0) - 1)));
 export const apertoLembrado = (): number => { const g = lido(); return g && g.f === 0 && !vencido(g) ? Math.min(2, Math.max(0, g.aperto ?? 0)) : 0; };
 
 /** Primeiro palpite, pela placa de vídeo, memória e núcleos. Depois o jogo mede de verdade (ver `afere` no main). */
@@ -32,7 +36,8 @@ export function palpite(gl: WebGL2RenderingContext): Forca {
   // já passou um tempo desde que ele desceu: tenta um degrau acima, não a escada inteira
   return g ? Math.min(g.f + 1, peloAparelho(gl)) as Forca : peloAparelho(gl);
 }
-function peloAparelho(gl: WebGL2RenderingContext): Forca {
+/** Até onde este aparelho deveria chegar, pela placa. */
+export function peloAparelho(gl: WebGL2RenderingContext): Forca {
   const dica = gl.getExtension('WEBGL_debug_renderer_info');
   const placa = String(gl.getParameter(dica ? dica.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
   const memoria = (navigator as Navigator & { deviceMemory?: number }).deviceMemory ?? 8;

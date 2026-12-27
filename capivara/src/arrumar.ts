@@ -1,5 +1,5 @@
 /**
- * Arrumar para a escola: uma faixa com poucos passos no lugar das medidas, um de cada vez. Os cuidados são os que já existem
+ * Arrumar para a escola (e, de noite, para dormir: banho, dentes e oração): uma faixa com poucos passos no lugar das medidas, um de cada vez. Os cuidados são os que já existem
  * (banho, dentes, comida); a farda e a mochila são daqui e vestem por cima da roupa dela, que volta sozinha depois.
  * Tudo pode ser pulado: tocar noutro passo vai direto nele, a escolinha no fim da faixa leva do jeito que ela estiver.
  */
@@ -9,23 +9,33 @@ import { doDia } from './jornada';
 import type { Rumo } from './ganhar';
 import { I } from './icones';
 import type { Lugar } from './cenarios';
+import { parte } from './relogio';
 import type { Som } from './som';
 
-type Id = 'banho' | 'dentes' | 'cafe' | 'farda' | 'mochila';
+type Id = 'banho' | 'dentes' | 'cafe' | 'farda' | 'mochila' | 'orar';
+export type Modo = 'escola' | 'noite';
 interface Passo { id: Id; nome: string; foto: string; fala: string; rumo: Rumo }
 export interface Quarto {
   e: Estado; som: Som; bebe(): boolean; fala(id: string): unknown; onde(): Lugar;
   /** Leva ao lugar e mostra o que tocar. */ leva(r: Rumo): void; cortina(f: () => void, l: Lugar): void;
   /** Está sem nada na frente e sem falar: pode seguir. */ livre(): boolean; /** Sem nada na frente: o toque da criança vale mesmo no meio de uma fala. */ calma(): boolean;
   premio(xp: number, motivo: string): void; veste(): void; vestiu(): void; bandeja(): void;
-  /** Todos os passos feitos, ou foi do jeito que estava. */ pronta(tudo: boolean): void;
+  /** Todos os passos feitos, ou foi do jeito que estava. */ pronta(tudo: boolean, modo: Modo): void;
 }
 const arte = (id: string) => `./arte/i/${id}.webp`;
 /** Ninguém tocou em nada por este tempo (segundos): a faixa vai embora sozinha. */
 const ESQUECEU = 150;
 
+export const visto = (e: Estado, k: string) => !!doDia(e).viu?.includes(k);
+const marca = (e: Estado, k: string) => { const v = (doDia(e).viu ??= []); if (!v.includes(k)) v.push(k); };
+/** Orou neste dia dela? De noite só conta a oração da noite. */
+export const orouHoje = (e: Estado): boolean => visto(e, `orou_${e.rel.d}${parte(e) === 'noite' ? 'n' : ''}`);
+/** O que falta antes de dormir. Bebê não escova sozinho. */
+export const faltaNoite = (e: Estado, bebe: boolean): Id[] => (['banho', 'dentes', 'orar'] as const).filter((id) => !(id === 'dentes' && bebe) && !visto(e, `${id === 'orar' ? 'orou' : id}_${e.rel.d}n`));
+
 export class Arrumar {
   ativa = false;
+  modo: Modo = 'escola';
   /** O que ela já está vestindo da escola. */
   farda = false;
   mochila = false;
@@ -46,8 +56,15 @@ export class Arrumar {
     return { ...usa, ...(this.farda ? { corpo: this.roupa, pescoco: undefined, costas: undefined } : {}), ...(this.mochila ? { costas: 'mochila_escola' } : {}) };
   }
 
-  comeca(): void {
-    if (this.ativa) return;
+  private daNoite(): Passo[] {
+    const P: Partial<Record<Id, Passo>> = {
+      banho: { id: 'banho', nome: 'Banho', foto: arte('banho'), fala: 'no_banho', rumo: { lugar: 'banho', toca: '[data-ferramenta=esponja]' } },
+      dentes: { id: 'dentes', nome: 'Dentes', foto: arte('escova'), fala: 'ar_dentes', rumo: { lugar: 'banho', toca: '#b-escovar', ja: true } },
+      orar: { id: 'orar', nome: 'Orar', foto: arte('orar'), fala: 'no_orar', rumo: { lugar: 'quarto', toca: '#b-orar' } },
+    };
+    return faltaNoite(this.m.e, this.m.bebe()).map((id) => P[id]!);
+  }
+  private daManha(): Passo[] {
     const { e } = this.m, bebe = this.m.bebe(), l: Passo[] = [];
     if (e.banho < 70) l.push({ id: 'banho', nome: 'Banho', foto: arte('banho'), fala: 'ar_banho', rumo: { lugar: 'banho', toca: '[data-ferramenta=esponja]' } });
     // bebê não escova sozinho: o caminho dele é mais curto
@@ -56,6 +73,12 @@ export class Arrumar {
     else if (e.fome <= 88) l.push({ id: 'cafe', nome: 'Café', foto: arte('fome'), fala: 'ar_cafe', rumo: { lugar: 'cozinha', toca: `[data-comida=${e.moedas < 6 ? 'alface' : 'banana'}]` } });
     l.push({ id: 'farda', nome: 'Farda', foto: this.retrato('farda'), fala: 'ar_farda', rumo: { lugar: 'quarto', toca: '#b-farda' } });
     l.push({ id: 'mochila', nome: 'Mochila', foto: this.retrato('mochila'), fala: 'ar_mochila', rumo: { lugar: 'quarto', toca: '#b-mochila' } });
+    return l;
+  }
+  comeca(modo: Modo = 'escola'): void {
+    if (this.ativa) return;
+    this.modo = modo;
+    const l = modo === 'noite' ? this.daNoite() : this.daManha();
     this.passos = l.map((x) => ({ ...x, feito: false }));
     this.ativa = true;
     this.parada = this.espera = 0;
@@ -79,12 +102,13 @@ export class Arrumar {
   private get atual() { return this.passos.find((x) => !x.feito); }
 
   private monta(): void {
-    this.faixa.innerHTML = `${this.passos.map((x) => `<button data-passo="${x.id}" aria-label="${x.nome}"><img src="${x.foto}" alt=""><i>${I.certo}</i></button>`).join('')}<button id="b-ir-escola" aria-label="Ir para a escola"><img src="./fotos/d_escola.webp" alt=""></button><button id="b-arruma-sai" aria-label="Deixar para depois">${I.fechar}</button>`;
+    this.faixa.innerHTML = `${this.passos.map((x) => `<button data-passo="${x.id}" aria-label="${x.nome}"><img src="${x.foto}" alt=""><i>${I.certo}</i></button>`).join('')}<button id="b-ir-escola" aria-label="${this.modo === 'noite' ? 'Ir dormir' : 'Ir para a escola'}"><img src="${this.fim}" alt=""></button><button id="b-arruma-sai" aria-label="Deixar para depois">${I.fechar}</button>`;
     this.faixa.querySelectorAll<HTMLElement>('[data-passo]').forEach((b) => { b.onclick = () => { this.m.som.toque(); const x = this.passos.find((q) => q.id === b.dataset.passo)!; if (!x.feito) this.mostra(x); }; });
     this.faixa.querySelector<HTMLElement>('#b-ir-escola')!.onclick = () => { this.m.som.toque(); this.vaiEscola(); };
     this.faixa.querySelector<HTMLElement>('#b-arruma-sai')!.onclick = () => { this.m.som.toque(); this.sai(); };
     this.pinta();
   }
+  private get fim(): string { return this.modo === 'noite' ? arte('sono') : './fotos/d_escola.webp'; }
   private pinta(): void {
     const a = this.atual;
     for (const x of this.passos) { const b = this.faixa.querySelector(`[data-passo=${x.id}]`)!; b.classList.toggle('foi', x.feito); b.classList.toggle('vez', x === a); }
@@ -107,31 +131,32 @@ export class Arrumar {
     if (!this.ativa || !this.m.calma()) return;
     const tudo = !this.atual;
     this.sai(false);
-    this.m.pronta(tudo);
+    this.m.pronta(tudo, this.modo);
   }
   /** Aconteceu alguma coisa no jogo: era o passo de agora? */
   viu(q: string): void {
-    if (q === 'escovou') { const v = (doDia(this.m.e).viu ??= []); const d = `dentes_${this.m.e.rel.d}`; if (!v.includes(d)) v.push(d); }
+    const { e } = this.m, k = ({ escovou: 'dentes', limpou: 'banho', orou: 'orou' } as Record<string, string>)[q];
+    if (k) { marca(e, `${k}_${e.rel.d}`); if (parte(e) === 'noite') marca(e, `${k}_${e.rel.d}n`); }
     if (!this.ativa) return;
     this.parada = 0;
-    const id = ({ limpou: 'banho', escovou: 'dentes', comeu: 'cafe', mamou: 'cafe', farda: 'farda', mochila: 'mochila' } as Record<string, Id>)[q], x = this.passos.find((p) => p.id === id);
+    const id = ({ limpou: 'banho', escovou: 'dentes', comeu: 'cafe', mamou: 'cafe', farda: 'farda', mochila: 'mochila', orou: 'orar' } as Record<string, Id>)[q], x = this.passos.find((p) => p.id === id);
     if (!x || x.feito) return;
     x.feito = true;
     this.m.som.sino(1318);
     this.m.premio(1, 'passo');
     this.pinta();
-    if (!this.atual) { void this.m.fala('ar_pronta'); this.segue(2.6); } else this.segue(q === 'comeu' || q === 'mamou' ? 2.4 : 1.4);
+    if (!this.atual) { void this.m.fala(this.modo === 'noite' ? 'no_pronta' : 'ar_pronta'); this.segue(2.6); } else this.segue(q === 'comeu' || q === 'mamou' ? 2.4 : 1.4);
   }
   /** No quarto, na hora de se vestir, a fila de baixo mostra só o que falta pôr; com tudo pronto, o botão da escola. */
   botoes(l: Lugar): boolean {
     if (!this.ativa || l !== 'quarto') return false;
-    const b = document.querySelector<HTMLElement>('#bandeja')!, vestir = (['farda', 'mochila'] as const).filter((id) => !this[id]);
+    const noite = this.modo === 'noite', b = document.querySelector<HTMLElement>('#bandeja')!, vestir = noite ? [] : (['farda', 'mochila'] as const).filter((id) => !this[id]);
     const quer = vestir.length ? vestir.map((id) => `b-${id}`) : this.atual ? [] : ['b-ja-vou'];
     if (!quer.length) return false;
     // os botões certos já estão na tela: ficam quietos (refazer a fila fazia tudo sumir e cair de novo, e o toque se perdia)
     if ([...b.children].map((x) => x.id).join() === quer.join()) return true;
     if (!vestir.length) {
-      b.innerHTML = '<button class="acao verde" id="b-ja-vou"><img src="./fotos/d_escola.webp" alt=""><span>Escola</span></button>';
+      b.innerHTML = `<button class="acao verde" id="b-ja-vou"><img src="${this.fim}" alt=""><span>${noite ? 'Dormir' : 'Escola'}</span></button>`;
       b.querySelector<HTMLElement>('#b-ja-vou')!.onclick = () => { this.m.som.toque(); this.vaiEscola(); };
       return true;
     }

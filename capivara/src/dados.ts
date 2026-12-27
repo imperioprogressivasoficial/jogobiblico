@@ -1,3 +1,4 @@
+import { MAIS_VERSICULOS } from './versiculos';
 import { arruma, entre, palavras, lerEscolhas } from './guarda';
 import { nomeLimpo } from './texto';
 import { lerEsperto, type Materia, type Saber } from './esperto';
@@ -73,6 +74,18 @@ export const VERSICULOS = [
   ['Em tudo dai graças.', '1 Tessalonicenses 5:18'],
   ['Nós o amamos a ele porque ele nos amou primeiro.', '1 João 4:19'],
 ];
+const TODOS_VERSICULOS = [...VERSICULOS, ...MAIS_VERSICULOS];
+export const totalVersos = TODOS_VERSICULOS.length;
+/** O texto de um versículo da lista, pela referência. */
+export const versiculo = (ref: string): string[] => TODOS_VERSICULOS.find((v) => v[1] === ref) ?? VERSICULOS[0];
+/** Um versículo novo a cada oração: passa pela lista inteira antes de repetir, pulando de livro em livro. */
+export function proximoVerso(e: Estado): string[] {
+  const n = TODOS_VERSICULOS.length;
+  const comeco = [...e.nome].reduce((s, c) => s + c.charCodeAt(0), 0); // cada capibara começa num lugar da lista
+  return TODOS_VERSICULOS[(comeco + e.versos++ * SALTO) % n];
+}
+/** Primo, maior que qualquer divisor da lista: dando saltos dele, todos os versículos passam uma vez. */
+const SALTO = 157;
 
 /** Quanto cada bebida mata a sede. */
 export const SEDE: Record<string, number> = { agua: 45, suco: 32 };
@@ -109,6 +122,8 @@ export interface Estado {
   despensa: Record<string, number>;
   /** Histórias dos bichos que ela já resolveu. */
   ajudou: string[];
+  /** Os últimos problemas dos amigos que apareceram, para não repetir. */
+  vistas: string[];
   /** Os filhotinhos de estimação. */
   mascote: Canil;
   /** A última comida e quantas vezes seguidas: repetida demais, enjoa. */
@@ -125,6 +140,10 @@ export interface Estado {
   rel: { d: number; t: number; foi: boolean; viu: string[] };
   /** A mamadeira do bebê: 0 nunca mamou, 1 está mamando, 2 já cresceu e se despediu dela. */
   mama: number;
+  /** Quantos anjinhos já vieram chamar para orar: o próximo é sempre outro (anjos.ts). */
+  anjo: number;
+  /** Quantos versículos já recebeu (o próximo é sempre novo). */
+  versos: number;
   /** O que ela está juntando moeda para comprar (ganhar.ts). */
   meta: string;
   /** Uma por missão cumprida; nunca diminui. */
@@ -295,7 +314,7 @@ export const fase = (xp: number) => (nivel(xp) >= FASES[2].nivel ? 2 : nivel(xp)
 export const MEDIDAS: Medida[] = ['fome', 'sede', 'banho', 'alegria', 'sono'];
 
 const feNova = (): Estado['fe'] => ({ ouviu: [], frutos: [], novos: [], dias: {}, sentidos: 0, cestas: 0, gratos: 0 });
-const novo = (): Estado => ({ acertos: 0, diario: {}, fe: feNova(), surpresas: [], premios: { baus: 0, dias: 0, dia: '', roda: '' }, nome: '', sexo: 'menina', cor: '', aprendeu: false, habitos: rotinaNova(), moedas: 30, xp: 0, regua: 2, estrelas: 0, meta: '', mama: 0, rel: { d: 0, t: 0, foi: false, viu: [] }, fome: 45, sede: 55, banho: 40, alegria: 60, sono: 70, peso: 0, tem: [], repete: { id: '', n: 0 }, sentiu: {}, escolhas: {}, maquiagem: { folha: '', batom: '' }, usa: { cabeca: '', rosto: '', pescoco: '', corpo: '', maos: '', pes: '', costas: '' }, criadas: [], jogos: {}, orou: '', casa: casaPadrao(), brinquedos: [], garagem: [], veiculo: '', oficina: oficinaNova(), despensa: {}, ajudou: [], mascote: lerCanil(null), hoje: { dia: '', feitos: [] }, recorde: 0, idade: -1, foto: '', escola: {}, aulas: {}, uso: {}, quando: Date.now() });
+const novo = (): Estado => ({ anjo: 0, versos: 0, acertos: 0, diario: {}, fe: feNova(), surpresas: [], premios: { baus: 0, dias: 0, dia: '', roda: '' }, nome: '', sexo: 'menina', cor: '', aprendeu: false, habitos: rotinaNova(), moedas: 30, xp: 0, regua: 2, estrelas: 0, meta: '', mama: 0, rel: { d: 0, t: 0, foi: false, viu: [] }, fome: 45, sede: 55, banho: 40, alegria: 60, sono: 70, peso: 0, tem: [], repete: { id: '', n: 0 }, sentiu: {}, escolhas: {}, maquiagem: { folha: '', batom: '' }, usa: { cabeca: '', rosto: '', pescoco: '', corpo: '', maos: '', pes: '', costas: '' }, criadas: [], jogos: {}, orou: '', casa: casaPadrao(), brinquedos: [], garagem: [], veiculo: '', oficina: oficinaNova(), despensa: {}, ajudou: [], vistas: [], mascote: lerCanil(null), hoje: { dia: '', feitos: [] }, recorde: 0, idade: -1, foto: '', escola: {}, aulas: {}, uso: {}, quando: Date.now() });
 
 const COPIA = 'capivara.copia';
 /** O que está guardado; se o arquivo estragou, a cópia de quando ela entrou da última vez. */
@@ -330,7 +349,7 @@ export function ler(): Estado {
     for (const [k, max] of [['moedas', 1e6], ['xp', 3e6], ['estrelas', 1e6], ['recorde', 1e6]] as const) e[k] = Math.floor(entre(e[k], 0, max));
     e.quando = entre(e.quando, 0, Date.now());
     if (s.regua !== 2) { e.xp = paraRegua2(e.xp); e.regua = 2; }
-    e.tem = palavras(e.tem); e.garagem = palavras(e.garagem).filter((x) => VEICULOS.some((v) => v.id === x)); e.ajudou = palavras(e.ajudou); e.brinquedos = palavras(e.brinquedos);
+    e.tem = palavras(e.tem); e.garagem = palavras(e.garagem).filter((x) => VEICULOS.some((v) => v.id === x)); e.ajudou = palavras(e.ajudou); e.vistas = palavras(e.vistas).slice(-40); e.brinquedos = palavras(e.brinquedos);
     if (!e.garagem.includes(e.veiculo)) e.veiculo = '';
     e.oficina = lerOficina(e.oficina, VEICULOS);
     e.usa = { ...novo().usa, ...soTextos(e.usa) }; // quem jogava antes ganha as partes novas
@@ -345,7 +364,7 @@ export function ler(): Estado {
     e.repete = { id: texto(r.id), n: conta(r.n) };
     e.maquiagem = { folha: texto(m.folha), batom: texto(m.batom) };
     e.sentiu = contas(e.sentiu);
-    e.acertos = conta(e.acertos); e.diario = lerDiario(e.diario);
+    e.acertos = conta(e.acertos); e.anjo = conta(e.anjo); e.versos = conta(e.versos); e.diario = lerDiario(e.diario);
     e.hoje = { dia: texto(h.dia), feitos: textos(h.feitos), xp: conta(h.xp), jogos: conta(h.jogos), viu: textos(h.viu), dicas: contas(h.dicas), vezes: contas(h.vezes), ganho: contas(h.ganho), ...(ms.length === 3 ? { missoes: ms } : {}) };
     const f = objeto(e.fe);
     e.fe = { ouviu: textos(f.ouviu), frutos: textos(f.frutos), novos: textos(f.novos), dias: soTextos(f.dias), sentidos: conta(f.sentidos), cestas: conta(f.cestas), gratos: conta(f.gratos) };

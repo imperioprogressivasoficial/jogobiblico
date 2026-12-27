@@ -114,7 +114,7 @@ const { chromium } = require('playwright');
   const mira = (q) => p.evaluate((q) => { const k = __capi; let x, y; if (Array.isArray(q)) { k.cam.updateMatrixWorld(); const v = k.capi.raiz.position.clone().set(...q).project(k.cam); x = (v.x + 1) / 2 * innerWidth; y = (1 - v.y) / 2 * innerHeight; } else { x = q.x * innerWidth; y = q.y; } return { x, y, livre: x > 4 && x < innerWidth - 4 && y > 0 && document.elementFromPoint(x, y) === k.rend.domElement }; }, q);
   const toca = async (q) => {
     let r = await mira(await q());
-    for (const lado of [0.02, 0.98, 0.98]) { if (r.livre) break; await p.mouse.move(180, 128); await p.mouse.down(); await p.mouse.move(360 * lado, 128, { steps: 5 }); await p.mouse.up(); await anda(1.2); r = await mira(await q()); }
+    for (const lado of [0.02, 0.98, 0.3, 0.98]) { if (r.livre) break; await p.mouse.move(180, 128); await p.mouse.down(); await p.mouse.move(360 * lado, 128, { steps: 5 }); await p.mouse.up(); await anda(1.2); r = await mira(await q()); }
     if (r.livre) await p.mouse.click(r.x, r.y);
     return (r.livre ? '' : 'FORA ') + (r.x | 0) + ',' + (r.y | 0);
   };
@@ -123,7 +123,7 @@ const { chromium } = require('playwright');
     const m0 = (await est()).moedas; let onde = '';
     for (const q of pontos) { onde += ' ' + await toca(async () => typeof q === 'string' ? p.evaluate((n) => { const v = __capi.surpresas().onde(n); return v && [v.x, v.y, v.z]; }, q) : q); await anda(0.35); }
     let e; for (let i = 0; i < espera * 2; i++) { await anda(0.5); await p.waitForTimeout(20); e = await est(); if (e.surpresas.includes(id)) break; }
-    ok(id, e.surpresas.includes(id) && e.moedas - m0 === 5 && !onde.includes('FORA'), `${e.moedas - m0} moedas, dedo em${onde}`);
+    ok(id, e.surpresas.includes(id) && e.moedas - m0 >= 1 && e.moedas - m0 <= 3 && !onde.includes('FORA'), `${e.moedas - m0} moedas, dedo em${onde}`);
     await anda(1.2);
   };
   const LUGAR = {
@@ -137,7 +137,7 @@ const { chromium } = require('playwright');
     ok('botão em casa', await p.locator('#b-surpresas').isVisible()); await cl('#b-surpresas'); ok('dezoito figurinhas', await p.locator('.sp-grade [data-s]').count() === 18);
     ok('figuras carregam', await p.evaluate(async () => { const l = [...document.querySelectorAll('.sp-grade img')]; await Promise.all(l.map((i) => i.decode().catch(() => 0))); return l.every((i) => i.naturalWidth > 0); }));
     await cl('[data-s="lua"]'); ok('a sombra dá a dica', (await p.locator('.sp-dica').textContent()).includes('quintal'), await p.locator('.sp-dica').textContent()); await cl('#janela .fechar'); await p.waitForTimeout(300);
-    const m0 = (await est()).moedas; await p.evaluate(() => { __capi.surpresas().achou('lua', __capi.capi.raiz.position.clone()); __capi.surpresas().achou('lua', __capi.capi.raiz.position.clone()); }); ok('paga uma vez só', (await est()).moedas === m0 + 5);
+    const m0 = (await est()).moedas; await p.evaluate(() => { __capi.surpresas().achou('lua', __capi.capi.raiz.position.clone()); __capi.surpresas().achou('lua', __capi.capi.raiz.position.clone()); }); ok('paga uma vez só', (await est()).moedas === m0 + 3);
     // passar por todos os lugares sem tocar em nada não dispara nem junta peça na memória
     await p.evaluate(async () => { for (const l of ['cozinha', 'banho', 'quarto', 'quintal', 'vila', 'igreja', 'mercado', 'parque', 'academia', 'atelie', 'praia']) { __capi.vai(l); for (let i = 0; i < 45; i++) { __capi.passo(1 / 30); await 0; } } }); ok('nada dispara sozinho', (await est()).surpresas.length === 1, (await est()).surpresas.join());
   }

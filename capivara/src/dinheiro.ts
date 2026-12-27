@@ -16,9 +16,9 @@ export const GRUPOS: { id: Grupo; nome: string }[] = [{ id: 'cuidar', nome: 'Cui
 
 /** Quanto vale a primeira vez do dia. `historia_noe` e `historia_davi` valem o mesmo que `historia`, e cada uma tem a sua primeira vez. */
 export const VALE: Record<string, [Grupo, number]> = {
-  limpou: ['cuidar', 5], escovou: ['cuidar', 2], dormiu: ['cuidar', 3], mamou: ['cuidar', 3], pet: ['cuidar', 6], emocao: ['cuidar', 2], maquiou: ['cuidar', 2], casa: ['cuidar', 5],
+  limpou: ['cuidar', 5], escovou: ['cuidar', 2], dormiu: ['cuidar', 3], mamou: ['cuidar', 3], pet: ['cuidar', 6], emocao: ['cuidar', 2], maquiou: ['cuidar', 2], casa: ['cuidar', 5], noite: ['cuidar', 4], maos: ['cuidar', 1],
   passo: ['escola', 1], pronta: ['escola', 4], escola: ['escola', 6], aula: ['escola', 5], leu: ['escola', 2], atelie: ['escola', 6],
-  amigo: ['ajudar', 5], amigonovo: ['ajudar', 12], povo: ['ajudar', 5], mercado: ['ajudar', 6], conselho: ['ajudar', 1], dupla: ['ajudar', 5],
+  amigo: ['ajudar', 5], amigonovo: ['ajudar', 12], briga: ['ajudar', 8], povo: ['ajudar', 5], mercado: ['ajudar', 6], conselho: ['ajudar', 1], dupla: ['ajudar', 5],
   jogo: ['brincar', 5], brinquedo: ['brincar', 3], parque: ['brincar', 5], praia: ['brincar', 5], academia: ['brincar', 5], sorvete: ['brincar', 4], surpresa: ['brincar', 3],
   orou: ['fe', 6], historia: ['fe', 5], musica: ['fe', 6], gratidao: ['fe', 3], oracao: ['fe', 3], versos: ['fe', 5], colheita: ['fe', 5],
 };

@@ -49,6 +49,18 @@ const $ = <T extends HTMLElement>(q: string) => document.querySelector<T>(q)!;
 const NIVEIS = [{ nome: 'Fácil', de: 'ovelha' }, { nome: 'Médio', de: 'coelho' }, { nome: 'Difícil', de: 'leao' }] as const;
 const v3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 
+/** O amigo do outro celular, quando o joguinho é para duas (src/dupla). Só passam números. */
+export interface Par {
+  /** Quem chamou o amigo: manda nos bichos e na ordem de chegada. */ readonly manda: boolean;
+  readonly amiga: Capivara; /** Foto dela, para o caminho e o placar. */ readonly foto: string; readonly cor: number;
+  /** O outro celular está respondendo? Se não, o jogo cuida da amiga até ele voltar. */ aqui(): boolean;
+  /** Quanto um recado demora para chegar, em segundos. */ atraso(): number;
+  diz(q: number, ...s: number[]): void;
+  /** O joguinho põe aqui quem escuta. */ ouve: ((q: number, s: number[]) => void) | null;
+  /** Mostra (ou tira) um recado curto no alto da tela. */ aviso(t: string): void;
+  fim(estrelas: number, pontos: number): void;
+  sai(): void;
+}
 /** O que cada joguinho usa para falar com a tela. */
 export class Palco {
   readonly grupo = new THREE.Group();
@@ -58,7 +70,7 @@ export class Palco {
   acabou = false;
   /** Quanto tempo já passou. */
   t = 0;
-  constructor(readonly m: Mesa, readonly nivel: Nivel, readonly fase: number, readonly primeira: boolean, private readonly termina: (estrelas: number) => void) {}
+  constructor(readonly m: Mesa, readonly nivel: Nivel, readonly fase: number, readonly primeira: boolean, private readonly termina: (estrelas: number) => void, readonly par: Par | null = null) {}
   /** Lugar de um ponto do mundo na tela. */
   tela(p: THREE.Vector3): [number, number] { const q = p.clone().project(this.m.cam); return [((q.x + 1) / 2) * this.m.medida.l, ((1 - q.y) / 2) * this.m.medida.a]; }
   /** Soma pontos, com o número subindo de onde aconteceu. */
@@ -156,7 +168,7 @@ export function joguinhos(m: Mesa, lista: Jogo[]) {
     som.toque();
     m.cortina(() => { desmonta(); monta(x, n, fase); });
   }
-  function monta(x: Jogo, n: Nivel, fase: number): void {
+  function monta(x: Jogo, n: Nivel, fase: number, par: Par | null = null): void {
     m.fechaJanela();
     const f = ficha(x.id);
     atual = x;
@@ -172,7 +184,7 @@ export function joguinhos(m: Mesa, lista: Jogo[]) {
     luz.p.copy(m.sol.position); luz.a.copy(m.sol.target.position);
     const s = m.sol.shadow.camera;
     luz.c = { left: s.left, right: s.right, top: s.top, bottom: s.bottom, far: s.far };
-    const p = (palco = new Palco(m, n, fase, !f.viu, (q) => acabou(q)));
+    const p = (palco = new Palco(m, n, fase, !f.viu, (q) => (par ? acabaramJuntas(q) : acabou(q)), par));
     m.cena.add(p.grupo);
     document.body.classList.add('jogando');
     $('#meta img').setAttribute('src', icone(x));
@@ -225,11 +237,26 @@ export function joguinhos(m: Mesa, lista: Jogo[]) {
   function sai(): void {
     if (!palco) return;
     som.toque();
+    if (palco.par) { palco.par.sai(); return; }
     const x = atual!;
     const k = Math.min(1, palco.t / 40);
     m.cortina(() => { desmonta(); gasta(k); m.salva(); fases(x); });
   }
 
+  /** Fim de uma partida em dupla: o prêmio cai, e quem mostra o placar das duas é a dupla. A jornada das fases fica para quando ela joga sozinha. */
+  function acabaramJuntas(quantas: number): void {
+    const [x, p] = [atual!, palco!];
+    const f = ficha(x.id);
+    f.r[p.nivel] = Math.max(f.r[p.nivel] ?? 0, p.pontos);
+    f.viu = true;
+    viu(e, 'jogou');
+    m.jogou?.(x.id, quantas);
+    gasta(1);
+    const moedas = paga(e, `jogo_${x.id}`, 2 + quantas + p.nivel);
+    m.premio(Math.round(1 + quantas * 2 + p.nivel * 1.5), moedas, `jogo_${x.id}`);
+    m.salva();
+    p.par!.fim(quantas, p.pontos);
+  }
   function acabou(quantas: number): void {
     const [x, p] = [atual!, palco!];
     const f = ficha(x.id);
@@ -312,5 +339,8 @@ export function joguinhos(m: Mesa, lista: Jogo[]) {
     /** Só para testes e fotos: entra direto numa fase. */
     direto: (id: string, n: Nivel = 0, fase = 0) => { desmonta(); monta(lista.find((x) => x.id === id)!, n, fase); return palco; },
     palco: () => palco, partida: () => partida, desmonta,
+    /** Para a dupla: os joguinhos de hoje, e entrar numa partida com o amigo. */
+    todos: () => lista.filter((x) => !x.natal || epocaDeNatal()).map((x) => ({ id: x.id, nome: x.nome, foto: foto(x), icone: icone(x), aberto: aberto(x), abre: x.abre })),
+    juntas: (id: string, n: Nivel, fase: number, par: Par): boolean => { const x = lista.find((q) => q.id === id); if (!x) return false; desmonta(); monta(x, n, fase, par); return true; },
   };
 }

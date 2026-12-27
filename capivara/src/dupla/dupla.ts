@@ -1,10 +1,13 @@
 import type { Capivara } from '../capivara';
 import type { Parte } from '../dados';
+import type { Par } from '../jogos/nucleo';
 import { CODIGO, NAO, cifra, type Entre, type Ficha } from '../../servidor/regras.mjs';
 import { CERCAS, Passeia } from './anda';
 import { Bola } from './bola';
 import { Conexao } from './conexao';
 import css from './dupla.css?inline';
+import { CASA, FASES, FIM, JOGOS_DUPLA, JUNTAS, PONTOS, TORCE, TelaAcesa, conviteDe, igual, type Onde } from './jogos';
+import type { Guardada } from './volta';
 import type { Mundo } from './ligar';
 import { NOMES, Ponte } from './ponte';
 
@@ -21,6 +24,11 @@ const GESTOS: [string, number, number, number, number][] = [
   ['Oi', 0xffe0a3, 0.55, 1.15, 4.9], ['Dança', 0xffc9d6, 1.15, 1.05, 5.2], ['Pulo', 0xc3e6f7, 0.36, 1.35, 6], ['Coração', 0xffd4d4, 0.45, 1.25, 4.3], ['Palmas', 0xd9ecb4, 0.95, 1.1, 4.8], ['Gira', 0xdccff5, 0.3, 1.05, 5.2],
 ];
 const SEM_REDE = 'Sem internet agora. Vamos brincar aqui!';
+/** Uma piscada da internet menor que isto ninguém percebe; depois, a amiga brinca sozinha até o outro celular voltar. */
+const PISCADA = 2.4;
+/** Cor do carrinho e da plaquinha da amiga. */
+const COR_DELA = 0xa77bd6;
+const NIVEIS: [string, string][] = [['Fácil', 'ovelha'], ['Médio', 'coelho'], ['Difícil', 'leao']];
 const LONGE = 0.92;
 /** Lugares da dupla: `l` 0 e 1. No parquinho cada criança vê a sua à esquerda, do lado em que ela sobe nos brinquedos. */
 const LUGARES = ['quintal', 'parque'] as const;
@@ -33,9 +41,23 @@ export class Dupla {
   bola: Bola | null = null;
   readonly con: Conexao;
   readonly ponte: Ponte;
-  /** Onde as duas estão e em que brinquedo (-1 = nenhum), e onde deveriam estar. Quem chamou decide; o outro pede. */
-  tem = { l: 0, b: -1 };
-  private quer = { l: 0, b: -1 };
+  /** Onde as duas estão, em que brinquedo ou joguinho (-1 = nenhum), e onde deveriam estar. Quem chamou decide; o outro pede. */
+  tem: Onde = { ...CASA };
+  private quer: Onde = { ...CASA };
+  /** Pedido que ainda não teve resposta de quem chamou: se o recado se perdeu, repete. */
+  private pedido: { o: Onde; t: number; n: number } | null = null;
+  /** Número da última partida: igual nos dois celulares. */
+  private rodada = 0;
+  private novaEm = 0;
+  private placar = { eu: { p: 0, e: 0, fim: false }, dela: { p: 0, e: 0, fim: false }, t: 0, manda: 0, aberto: false };
+  private par: Par | null = null;
+  private recadoJogo = '';
+  private rosto = '';
+  /** O outro celular foi embora de vez, mas a partida daqui continua até o fim. */
+  private sozinha = false;
+  private vidinha = 3;
+  private salvo = 0;
+  private readonly acesa = new TelaAcesa();
   private mudando = false;
   private viajando = false;
   /** Quantas vezes já foram no brinquedo, igual nos dois celulares. */
@@ -71,6 +93,8 @@ export class Dupla {
   /** Medidas das plaquinhas, para não perguntar à tela a cada quadro. */
   private mede = { x: 0, l: 1, meia: [0, 0] };
   private readonly apelido = Math.floor(Math.random() * APELIDOS.length);
+  /** O que a bola e os brinquedos usam para falar com o outro celular. */
+  private readonly fio: { readonly lado: number; readonly rtt: number; manda(m: Entre): void };
 
   constructor(private readonly m: Mundo, onde: string) {
     const s = document.createElement('style');
@@ -81,12 +105,14 @@ export class Dupla {
       junto: () => void this.junta(),
       nao: (q) => this.negou(q),
       recado: (r) => { if (r.t === 'ficha') this.recebeFicha(r); else if (this.estado === 'juntas') this.recebe(r); else if (this.fila.length < 40) this.fila.push(r); },
-      amigo: (aqui) => { this.amigoAqui = aqui; if (aqui) this.acerta(); },
-      rede: (ok) => { this.redeOk = ok; if (ok) { this.amigoAqui = true; this.acerta(); } },
+      amigo: (aqui) => { this.amigoAqui = aqui; if (aqui) { this.pausado = false; this.acerta(true); } },
+      rede: (ok) => { this.redeOk = ok; if (ok) { this.amigoAqui = true; this.acerta(false); } },
       fim: (q) => this.acabou(q),
     });
-    this.ponte = new Ponte(this.con, (seg) => m.faz(seg));
-    document.addEventListener('visibilitychange', () => { if (this.juntas) { this.con.manda({ t: 'pausa', v: document.hidden ? 1 : 0 }); if (!document.hidden) this.situa(); } });
+    const con = this.con;
+    this.fio = { get lado() { return con.lado; }, get rtt() { return con.rtt; }, manda: (x) => this.diz(x) };
+    this.ponte = new Ponte(this.fio, (seg) => m.faz(seg));
+    document.addEventListener('visibilitychange', () => { if (this.juntas) { this.con.manda({ t: 'pausa', v: document.hidden ? 1 : 0 }); if (!document.hidden) this.acerta(false); } });
     m.tela.addEventListener('pointerdown', (ev) => this.dedo(ev, 'desce'));
     m.tela.addEventListener('pointermove', (ev) => this.dedo(ev, 'move'));
     for (const n of ['pointerup', 'pointercancel']) m.tela.addEventListener(n, (ev) => this.dedo(ev as PointerEvent, 'sobe'));
@@ -116,7 +142,9 @@ export class Dupla {
   private chama(): void {
     this.estado = 'esperando';
     this.acena = 0.9;
+    this.acesa.liga(true);
     const j = this.cartao('inicio', `<h2>Chame seu amigo!</h2><p class="menor">Ele toca em <b>Entrar</b> e aperta estes desenhos:</p><div class="codigo">${'<b></b>'.repeat(CODIGO)}</div>
+      <button class="acao verde" id="d-convite" hidden><span>Mandar convite</span></button>
       <p class="menor">Esperando<span class="espera"><i></i><i></i><i></i></span></p><button class="texto" id="b-chega">Cancelar</button>`, null);
     // com este nome o botão voltar do Android também cancela
     j.querySelector<HTMLElement>('#b-chega')!.onclick = () => { this.m.som.toque(); this.desiste(); };
@@ -126,11 +154,53 @@ export class Dupla {
   }
   private mostraCodigo(c: number[]): void {
     this.janela.querySelectorAll('.codigo b').forEach((b, i) => { setTimeout(() => { b.innerHTML = this.desenho(c[i]); this.m.som.bolha(); }, i * 160); });
+    const b = this.janela.querySelector<HTMLElement>('#d-convite');
+    if (!b || !(navigator.share || navigator.clipboard)) return;
+    b.hidden = false;
+    b.onclick = () => { this.m.som.toque(); void this.convida(c); };
+    this.m.enquadra(0.8);
   }
+  /** Manda o link pela folha de compartilhar do aparelho: o amigo toca e já entra, sem apertar os desenhos. */
+  private async convida(c: number[]): Promise<void> {
+    const url = `${location.origin}${location.pathname}?amigo=${conviteDe(c)}`;
+    try {
+      if (navigator.share) await navigator.share({ title: 'Capibara', text: 'Vem brincar comigo no Capibara!', url });
+      else { await navigator.clipboard.writeText(url); this.m.aviso('Convite copiado!'); }
+    } catch { /* fechou sem mandar */ }
+  }
+  /** Chegou pelo link do amigo. */
+  convidada(c: number[]): void {
+    const j = this.cartao('', `<h2>Seu amigo chamou!</h2><div class="codigo">${c.map((d) => `<b>${this.desenho(d)}</b>`).join('')}</div><button class="acao verde" id="d-ok"><span>Brincar juntos</span></button>`, () => this.larga());
+    this.outra ??= this.m.nova().catch((e) => { this.outra = null; throw e; });
+    this.outra.catch(() => 0);
+    j.querySelector<HTMLElement>('#d-ok')!.onclick = async () => {
+      this.m.som.toque();
+      j.querySelector('.cartao')!.classList.add('indo');
+      if (!(await this.noQuintal())) return;
+      this.estado = 'chegando';
+      this.con.comeca({ t: 'entra', c });
+    };
+  }
+  /** A página recarregou no meio da brincadeira: volta para a mesma sala. */
+  volta_(g: Guardada): void {
+    const j = this.cartao('', '<h2>Voltar a brincar?</h2><p>Seu amigo está esperando você!</p><button class="acao verde" id="d-ok"><span>Voltar</span></button>', () => this.larga());
+    this.outra ??= this.m.nova().catch((e) => { this.outra = null; throw e; });
+    this.outra.catch(() => 0);
+    j.querySelector<HTMLElement>('#d-ok')!.onclick = async () => {
+      this.m.som.toque();
+      j.querySelector('.cartao')!.classList.add('indo');
+      if (!(await this.noQuintal())) return;
+      this.estado = 'chegando';
+      this.con.retoma(g.k, g.lado);
+    };
+  }
+  private larga(): void { this.vez++; this.con.tchau(); this.estado = 'fora'; this.fecha(); }
+  private async noQuintal(): Promise<boolean> { const vez = ++this.vez; await this.m.casa(); return vez === this.vez; }
   private desiste(): void {
     this.vez++;
     this.con.tchau();
     this.estado = 'fora';
+    this.acesa.liga(false);
     this.fecha();
     this.m.enquadra(0.8);
   }
@@ -159,6 +229,7 @@ export class Dupla {
   private negou(q: number): void {
     const { m } = this;
     m.som.nao();
+    this.acesa.liga(false);
     if (this.estado === 'esperando') {
       this.estado = 'fora';
       m.enquadra(0.8);
@@ -167,6 +238,7 @@ export class Dupla {
       return;
     }
     this.estado = 'fora';
+    if (q === NAO.venceu) { this.recado('Seu amigo já saiu', 'Quer chamar de novo?', 'Chamar', () => this.chama()); return; }
     if (q === NAO.codigo) { this.entra('Não achei. Olhe de novo os desenhos!'); this.janela.querySelector('.codigo')?.classList.add('errou'); return; }
     this.recado('Vamos com calma', 'Espere um pouquinho e tente de novo.', 'Está bem');
   }
@@ -208,6 +280,7 @@ export class Dupla {
     c.pelagem((this.pelos = m.pelos()));
     if (this.hud) { this.nomes[1].textContent = this.nome(); this.mede.meia[0] = 0; }
     await c.pintar(m.cores().find((x) => cifra(x) === f?.cor) ?? '').catch(() => 0);
+    if (this.hud && this.tem.j < 0 && this.amiga?.c === c) { this.rosto = m.rosto(c, 0xe6d8f7); this.hud.querySelector<HTMLImageElement>('.rival img')!.src = this.rosto; }
   }
   private nome(): string { return `${this.ficha?.sexo === 1 ? 'Amigo' : 'Amiga'} ${APELIDOS[this.ficha?.a ?? 0]}`; }
   private async junta(): Promise<void> {
@@ -218,6 +291,9 @@ export class Dupla {
     this.redeOk = this.amigoAqui = true;
     this.pausado = false;
     this.fila = [];
+    this.sozinha = false;
+    this.acesa.liga(true);
+    this.m.memoria.guarda(this.con.chave, this.con.lado);
     this.con.manda(this.minhaFicha());
     m.som.festa();
     this.janela.querySelector('.cartao')?.classList.add('parado');
@@ -238,10 +314,13 @@ export class Dupla {
     m.ocupa(true);
     this.retratos();
     const eu = this.con.lado ? 1 : -1;
-    this.tem = { l: 0, b: -1 };
-    this.quer = { l: 0, b: -1 };
+    this.tem = { ...CASA };
+    this.quer = { ...CASA };
+    this.pedido = null;
+    this.rodada = 0;
     this.mudando = false;
-    this.conta = this.pulso = 0;
+    this.conta = 0;
+    this.pulso = 3; // quem voltou de uma página recarregada ouve primeiro onde o amigo está
     this.minha = new Passeia(m.capi);
     this.amiga = new Passeia(c);
     this.minha.poe(eu * LONGE, 0.2, -eu * 0.3);
@@ -250,8 +329,9 @@ export class Dupla {
     c.raiz.visible = true;
     c.raiz.scale.setScalar(1);
     m.cena.add(c.raiz);
+    this.rosto = m.rosto(c, 0xe6d8f7);
     this.falta = this.saindo = 0;
-    this.bola = new Bola(m, m.capi, c, this.con, () => this.pintaBola(), (n) => this.contou(n));
+    this.bola = new Bola(m, m.capi, c, this.fio, () => this.pintaBola(), (n) => this.contou(n));
     this.monta2d();
     m.enquadra();
     for (const r of this.fila.splice(0)) this.recebe(r);
@@ -276,11 +356,12 @@ export class Dupla {
     const { m } = this;
     const h = (this.hud = document.createElement('div'));
     h.id = 'dupla';
-    h.innerHTML = `<div class="placar"><img src="${m.fotos.laranja}" alt=""><b>0</b></div><b class="placa eu">Eu</b><b class="placa dela"></b><b class="rede"></b><button class="passeio"></button><button class="redondo sai" aria-label="Parar de jogar em dupla">${m.fechar}</button><div class="painel"></div>`;
+    h.innerHTML = `<div class="placar"><img src="${m.fotos.laranja}" alt=""><b>0</b></div><b class="placa eu">Eu</b><b class="placa dela"></b><b class="rede"></b><button class="passeio"></button><button class="passeio jogar"><img src="./jogos/jogar.webp" alt="" draggable="false"><span>Jogos</span></button><div class="rival"><img src="${this.rosto}" alt=""><b>0</b></div><button class="redondo sai" aria-label="Parar de jogar em dupla">${m.fechar}</button><div class="painel"></div>`;
     this.nomes = [...h.querySelectorAll<HTMLElement>('.placa')];
     this.nomes[1].textContent = this.nome();
     h.querySelector<HTMLElement>('.sai')!.onclick = () => { m.som.toque(); this.pergunta(); };
     h.querySelector<HTMLElement>('.passeio')!.onclick = () => { m.som.toque(); this.leva(this.tem.l ? 0 : 1); };
+    h.querySelector<HTMLElement>('.jogar')!.onclick = () => { m.som.toque(); this.escolhe(); };
     document.querySelector('#ui')!.append(h);
     this.painelAlto = 0;
     this.placaPasseio();
@@ -302,19 +383,19 @@ export class Dupla {
       const botao = ([n]: (typeof GESTOS)[number], i: number) => `<button class="item" data-g="${i}"><img src="${this.fotos[i]}" alt="" draggable="false">${i === CORACAO ? `<i><img src="${m.arte('m_coracao')}" alt=""></i>` : ''}<span>${n}</span></button>`;
       const brinquedos = () => NOMES.map((id, i) => `<button class="item fruta parque" data-b="${i}"><img src="${m.fotos[`q_${id}`]}" alt="" draggable="false"><span>${m.brinquedos[id].nome}</span></button>`).join('');
       p.innerHTML = this.tem.l ? brinquedos() + GESTOS.map(botao).slice(0, 4).join('') : GESTOS.map(botao).join('')
-        + `<button class="item fruta jogo" id="d-fruta"><img src="${m.fotos.maca}" alt="" draggable="false"><span>Presente</span></button><button class="item fruta jogo" id="d-bola"><img src="${m.fotos.laranja}" alt="" draggable="false"><span>Jogar</span></button>`;
+        + `<button class="item fruta jogo" id="d-fruta"><img src="${m.fotos.maca}" alt="" draggable="false"><span>Presente</span></button><button class="item fruta jogo" id="d-bola"><img src="${m.fotos.laranja}" alt="" draggable="false"><span>Laranja</span></button>`;
       p.querySelectorAll<HTMLElement>('[data-g]').forEach((b) => { b.onclick = () => this.gesto(Number(b.dataset.g), b); });
       p.querySelectorAll<HTMLElement>('[data-b]').forEach((b) => { b.onclick = () => { m.som.toque(); this.leva(1, Number(b.dataset.b)); }; });
       if (!this.tem.l) {
         p.querySelector<HTMLElement>('#d-fruta')!.onclick = () => { m.som.toque(); this.painel('frutas'); };
-        p.querySelector<HTMLElement>('#d-bola')!.onclick = () => { if (this.dorme) return; m.som.toque(); this.bola?.comeca(); };
+        p.querySelector<HTMLElement>('#d-bola')!.onclick = () => { m.som.toque(); this.bola?.comeca(); };
       }
       this.painelAlto = p.offsetHeight;
       hud.parentElement!.style.setProperty('--painel', `${this.painelAlto}px`);
       document.body.style.setProperty('--painel', `${this.painelAlto}px`);
     } else if (modo === 'frutas') {
       p.innerHTML = FRUTAS.map(([id, n], i) => `<button class="item fruta" data-f="${i}"><img src="${m.fotos[id]}" alt="" draggable="false"><span>${n}</span></button>`).join('') + '<button class="texto" id="d-volta">Voltar</button>';
-      p.querySelectorAll<HTMLElement>('[data-f]').forEach((b) => { b.onclick = () => { this.painel('gestos'); if (this.dorme) return; const f = Number(b.dataset.f); this.con.manda({ t: 'fruta', f }); this.joga(f, false); m.capi.pular(); m.som.pulo(); }; });
+      p.querySelectorAll<HTMLElement>('[data-f]').forEach((b) => { b.onclick = () => { this.painel('gestos'); const f = Number(b.dataset.f); this.diz({ t: 'fruta', f }); this.joga(f, false); m.capi.pular(); m.som.pulo(); }; });
       p.querySelector<HTMLElement>('#d-volta')!.onclick = () => { m.som.toque(); this.painel('gestos'); };
     } else if (modo === 'brinquedo') {
       const id = NOMES[this.tem.b];
@@ -325,12 +406,12 @@ export class Dupla {
       g.onpointerdown = (ev) => { ev.preventDefault(); this.empurra(); };
       g.onclick = (ev) => { if (!ev.detail) this.empurra(); };
       p.querySelector<HTMLElement>('#d-desce')!.onclick = () => { m.som.toque(); this.leva(1); };
-      p.querySelector<HTMLElement>('#d-troca')?.addEventListener('click', () => { if (this.dorme) return; m.som.toque(); this.ponte.troca(); });
+      p.querySelector<HTMLElement>('#d-troca')?.addEventListener('click', () => { m.som.toque(); this.ponte.troca(); });
       this.hora = -1;
       this.pintaConta();
     } else {
       p.innerHTML = `<button class="acao bola"><img src="${m.fotos.laranja}" alt=""><span></span></button><button class="texto" id="d-para">Parar</button>`;
-      p.querySelector<HTMLElement>('.bola')!.onpointerdown = () => { if (!this.dorme) this.bola?.toca(); };
+      p.querySelector<HTMLElement>('.bola')!.onpointerdown = () => this.bola?.toca();
       p.querySelector<HTMLElement>('#d-para')!.onclick = () => { m.som.toque(); this.bola?.para_(); };
     }
   }
@@ -401,9 +482,11 @@ export class Dupla {
     if (agora - this.gestoEm < 320 || !this.juntas || !this.amiga) return;
     this.gestoEm = agora;
     if (b) { b.classList.remove('foi'); void b.offsetWidth; b.classList.add('foi'); }
-    this.con.manda({ t: 'gesto', g });
+    this.diz({ t: 'gesto', g });
     this.faz(g, true);
     this.m.alegra(1);
+    // sozinha, a amiga responde fazendo igual
+    if (this.dorme) setTimeout(() => { if (this.dorme && this.estado === 'juntas' && this.tem.b < 0 && this.tem.j < 0) this.faz(g, false); }, 900);
   }
   /** A fruta voa de uma para a outra. */
   private joga(f: number, paraMim: boolean): void {
@@ -451,39 +534,69 @@ export class Dupla {
     const a = this.amiga;
     if (!a) return;
     if (r.t === 'anda') a.vai(this.tem.l ? -r.x : r.x, r.z);
-    else if (r.t === 'brinca') this.decide(r.l, r.b);
+    else if (r.t === 'brinca') this.chegouOnde({ ...CASA, l: r.l, b: r.b });
+    else if (r.t === 'jogo') this.chegouOnde({ l: 0, b: -1, j: r.j, n: r.n, f: r.f, v: r.v });
+    else if (r.t === 'dado') { if (this.tem.j >= 0 && r.v === this.tem.v) this.dado(r.q, r.s); }
     else if (r.t === 'conta') { if (this.con.lado && r.n !== this.conta) this.contouBrinquedo(r.n); }
-    else if (r.t === 'pausa') this.pausado = r.v === 1;
+    else if (r.t === 'pausa') { const antes = this.dorme; this.pausado = r.v === 1; if (!this.pausado && antes) this.acerta(true); }
+    else if (this.tem.j >= 0) return; // no joguinho não tem gesto nem presente
     else if (this.ponte.brinquedo) this.ponte.recebe(r); // no brinquedo não tem gesto nem presente
     else if (r.t === 'gesto') this.faz(r.g, false);
     else if (r.t === 'fruta') { a.c.pular(); this.m.som.pulo(); this.joga(r.f, true); }
     else if (r.t === 'bola' && !this.tem.l) this.bola?.recebe(r.q, r.n);
   }
+  /** Manda um recado, se o outro celular está ouvindo. */
+  private diz(m: Entre): void { if (!this.dorme) this.con.manda(m); }
   private lugar(): void { if (this.minha) this.con.manda({ t: 'anda', ...this.minha.alvo }); }
-  /** A conexão voltou: conta de novo onde estou, e quem chamou acerta a brincadeira. */
-  private acerta(): void {
+  /** Acertam a brincadeira depois de uma falha. `fiquei`: quem voltou foi o amigo, e vale onde eu estou; se quem voltou fui eu, espero ele contar. */
+  private acerta(fiquei: boolean): void {
     if (!this.con.junto) return;
     this.con.manda(this.minhaFicha());
     if (this.estado !== 'juntas') return;
-    this.pausado = false;
-    this.situa();
+    if (this.tem.b < 0 && this.tem.j < 0 && !this.mudando) this.lugar();
+    if (!fiquei) { this.pulso = Math.max(this.pulso, 1.6); if (this.bola?.viva) this.bola.refaz(); return; }
+    this.con.manda(this.recadoDe(this.quer));
+    if (this.con.lado === 0 && this.quer.b >= 0) this.con.manda({ t: 'conta', n: this.conta });
     this.bola?.refaz();
+    if (this.tem.j >= 0) { const { eu } = this.placar; this.con.manda({ t: 'dado', q: eu.fim ? FIM : PONTOS, v: this.tem.v, s: eu.fim ? [eu.p, eu.e] : [eu.p] }); }
   }
+  private recadoDe(o: Onde): Entre { return o.j >= 0 ? { t: 'jogo', j: o.j, n: o.n, f: o.f, v: o.v } : { t: 'brinca', l: o.l, b: o.b }; }
   /** Conta ao outro celular onde estou; quem chamou conta também onde as duas estão. */
   private situa(): void {
-    if (this.tem.b < 0 && !this.mudando) this.lugar();
-    if (this.con.lado === 0) { this.con.manda({ t: 'brinca', ...this.quer }); if (this.quer.b >= 0) this.con.manda({ t: 'conta', n: this.conta }); }
+    if (this.tem.b < 0 && this.tem.j < 0 && !this.mudando) this.lugar();
+    if (this.con.lado === 0) { this.con.manda(this.recadoDe(this.quer)); if (this.quer.b >= 0) this.con.manda({ t: 'conta', n: this.conta }); }
   }
 
   /* ---------- passear juntas: quintal, parquinho e brinquedos ---------- */
-  /** Esta criança quer ir para um lugar ou brinquedo. Sem sinal do amigo, vai sozinha; quando ele voltar, vale o de quem chamou. */
-  leva(l: number, b = -1): void {
+  /** Esta criança quer ir para um lugar ou brinquedo. Sem sinal do amigo, vai sozinha; quando ele voltar, vale onde ela está. */
+  leva(l: number, b = -1): void { this.quero({ ...CASA, l: b < 0 ? l : 1, b }); }
+  private quero(o: Onde): void {
     if (this.estado !== 'juntas') return;
-    if (this.con.lado && !this.dorme) this.con.manda({ t: 'brinca', l, b }); else this.decide(l, b);
+    if (this.con.lado && !this.dorme) { this.pedido = { o, t: 0, n: 0 }; this.con.manda(this.recadoDe(o)); } else this.decide(o);
   }
-  private decide(l: number, b: number): void {
-    this.quer = { l: b < 0 ? l : 1, b };
-    if (!this.con.lado) this.con.manda({ t: 'brinca', ...this.quer });
+  /** Chegou do outro celular um lugar: de quem entrou é um pedido, de quem chamou é a decisão. */
+  private chegouOnde(o: Onde): void {
+    if (o.j >= JOGOS_DUPLA.length) return;
+    if (this.con.lado) {
+      const { pedido } = this;
+      if (pedido && (o.j === pedido.o.j && (o.j >= 0 || (o.l === pedido.o.l && o.b === pedido.o.b)))) this.pedido = null;
+      // pedi e a resposta ainda é a de antes: espera a certa chegar
+      this.vaiPara(o);
+      return;
+    }
+    if (o.j >= 0 && !o.v && this.quer.j === o.j && performance.now() - this.novaEm < 4000) { this.con.manda(this.recadoDe(this.quer)); return; } // o mesmo pedido, repetido
+    this.decide(o);
+  }
+  private decide(o: Onde): void {
+    if (o.j >= 0 && !o.v) { o = { ...o, v: (Math.max(this.rodada, this.quer.v) % 9999) + 1 }; this.novaEm = performance.now(); }
+    this.pedido = null;
+    this.vaiPara(o);
+    if (!this.con.lado) this.con.manda(this.recadoDe(this.quer));
+  }
+  private vaiPara(o: Onde): void {
+    if (igual(o, this.quer)) return;
+    if (o.j >= 0) this.rodada = Math.max(this.rodada, o.v);
+    this.quer = o.j >= 0 ? o : { ...CASA, l: o.b < 0 ? o.l : 1, b: o.b };
     void this.muda();
   }
   /** Vai de onde estão até onde deveriam estar, uma coisa de cada vez, mesmo que mudem de ideia no caminho. */
@@ -491,18 +604,23 @@ export class Dupla {
     if (this.mudando) return;
     this.mudando = true;
     const vez = this.vez;
-    while (this.tem.l !== this.quer.l || this.tem.b !== this.quer.b) {
-      const [de, { l, b }] = [this.tem, this.quer];
+    while (!igual(this.tem, this.quer)) {
+      const [de, q] = [this.tem, { ...this.quer }];
+      const { l, b } = q;
       this.bola?.para_(false);
-      if (de.b >= 0 && l && b < 0) await this.ponte.sai(); // desce com calma
+      this.fecha();
+      if (de.j < 0 && q.j < 0 && de.b >= 0 && l && b < 0) await this.ponte.sai(); // desce com calma
       if (vez !== this.vez) return;
       // a gangorra fica ali na frente da calçadinha: vão a pé
-      if (de.l && l && Math.max(de.b, b) === 0 && Math.min(de.b, b) < 0) this.chega(l, b, false);
-      else await new Promise<void>((pronto) => { this.m.cortina(() => { if (vez === this.vez) this.chega(l, b, true); pronto(); }, LUGARES[l]); });
+      if (de.j < 0 && q.j < 0 && de.l && l && Math.max(de.b, b) === 0 && Math.min(de.b, b) < 0) this.chega(l, b, false);
+      else await new Promise<void>((pronto) => { this.m.cortina(() => {
+        if (vez === this.vez) { this.saiJogo(); if (q.j >= 0) this.entraJogo(q); else this.chega(l, b, true); }
+        pronto();
+      }, q.j >= 0 ? 'jogo' : LUGARES[l]); });
       if (vez !== this.vez) return;
     }
     this.mudando = false;
-    if (this.tem.b < 0) this.lugar();
+    if (this.tem.b < 0 && this.tem.j < 0) this.lugar();
   }
   /** `salta`: atrás da passagem, já aparecem no lugar. */
   private chega(l: number, b: number, salta: boolean): void {
@@ -511,10 +629,10 @@ export class Dupla {
     if (!minha || !amiga || !parque) return;
     this.ponte.larga();
     const outro = l !== this.tem.l;
-    this.tem = { l, b };
+    this.tem = { ...CASA, l, b };
     if (outro) {
       parque.convidado(l ? amiga.c : null);
-      parque.contou = l && !this.con.lado ? () => this.contouBrinquedo(this.conta + 1) : null;
+      parque.contou = l ? () => { if (!this.con.lado || this.dorme) this.contouBrinquedo(this.conta + 1); } : null;
       this.viajando = true;
       m.vai(LUGARES[l]);
       this.viajando = false;
@@ -569,6 +687,154 @@ export class Dupla {
     c.querySelectorAll('img').forEach((x, i) => x.classList.toggle('tem', i < cheias));
   }
 
+  /* ---------- joguinhos em dupla ---------- */
+  /** A janela de escolher o joguinho, e depois a dificuldade. */
+  private escolhe(): void {
+    const { m } = this;
+    const l = m.jogos.todos().filter((x) => JOGOS_DUPLA.includes(x.id)).sort((a, b) => JOGOS_DUPLA.indexOf(a.id) - JOGOS_DUPLA.indexOf(b.id));
+    const j = this.cartao('brincar', `<h2>Jogar juntos</h2><div class="jogos">${l.map((x) => `<button data-jogo="${x.id}" ${x.aberto ? '' : 'class="preso"'}><img src="${x.foto}" alt=""><strong>${x.nome}</strong>${x.aberto ? '' : `<span><img src="${m.arte('nivel')}" alt="">Nível ${x.abre}</span>`}</button>`).join('')}</div>`, () => { this.fecha(); if (this.placar.aberto) this.mostraPlacar(); });
+    j.querySelectorAll<HTMLElement>('[data-jogo]').forEach((b) => { b.onclick = () => {
+      const x = l.find((q) => q.id === b.dataset.jogo)!;
+      if (!x.aberto) { m.som.nao(); m.aviso(`Abre no nível ${x.abre}!`); return; }
+      m.som.toque();
+      this.nivel(x);
+    }; });
+  }
+  private nivel(x: { id: string; nome: string; foto: string }): void {
+    const { m } = this;
+    const j = this.cartao('brincar', `<h2>${x.nome}</h2><div class="capa"><img src="${x.foto}" alt=""></div><div class="niveis juntas">${NIVEIS.map(([n, bicho], i) => `<button data-n="${i}" class="n${i} ativo"><img src="./amigos/${bicho}.webp" alt=""><strong>${n}</strong></button>`).join('')}</div>`, () => this.escolhe());
+    j.querySelectorAll<HTMLElement>('[data-n]').forEach((b) => { b.onclick = () => { m.som.toque(); this.joguinho(x.id, Number(b.dataset.n), Math.floor(Math.random() * FASES)); }; });
+  }
+  /** Chama as duas para um joguinho. */
+  joguinho(id: string, n: number, f: number): void {
+    const j = JOGOS_DUPLA.indexOf(id);
+    if (j < 0) return;
+    this.fecha();
+    this.quero({ l: 0, b: -1, j, n, f, v: 0 });
+  }
+  private entraJogo(q: Onde): void {
+    const { m, amiga } = this;
+    if (!amiga) return;
+    if (this.tem.l || this.tem.b >= 0) this.chega(0, -1, true);
+    const id = JOGOS_DUPLA[q.j];
+    this.painel('gestos');
+    amiga.c.raiz.visible = false;
+    const { con } = this;
+    this.par = {
+      manda: con.lado === 0, amiga: amiga.c, foto: this.rosto, cor: COR_DELA, aqui: () => !this.dorme, atraso: () => Math.min(0.6, con.rtt / 2000),
+      diz: (a, ...s) => this.diz({ t: 'dado', q: a, v: q.v, s }), ouve: null, aviso: (x) => { if (this.recadoJogo !== x) { this.recadoJogo = x; this.faixa(); } },
+      fim: (e, p) => this.acabei(e, p), sai: () => { if (this.sozinha) this.vaiEmbora(); else this.leva(0); },
+    };
+    this.placar = { eu: { p: 0, e: 0, fim: false }, dela: { p: 0, e: 0, fim: false }, t: 0, manda: 0, aberto: false };
+    this.recadoJogo = '';
+    this.tem = { ...q, l: 0, b: -1 };
+    this.hud?.classList.add('em-jogo');
+    this.hud?.classList.toggle('corre', id === JUNTAS);
+    if (!m.jogos.entra(id, q.n, q.f, this.par)) { this.saiJogo(); this.quer = { ...CASA }; return; }
+    this.pintaRival();
+    this.faixa();
+  }
+  /** Desmonta o joguinho e devolve as duas ao quintal (atrás da passagem). */
+  private saiJogo(): void {
+    if (this.tem.j < 0) return;
+    const { m, amiga, minha } = this;
+    this.tem = { ...CASA };
+    this.par = null;
+    this.placar.aberto = false;
+    this.recadoJogo = '';
+    this.hud?.classList.remove('em-jogo', 'corre');
+    this.fecha();
+    m.jogos.sai();
+    m.ocupa(true);
+    const eu = this.con.lado ? 1 : -1;
+    if (minha) { minha.cerca = CERCAS[0]; minha.poe(eu * LONGE, 0.2, -eu * 0.3); }
+    if (amiga) {
+      const { c } = amiga;
+      c.jeito = null;
+      c.assento.set(0, 0, 0);
+      c.abrirBoca(0);
+      c.raiz.scale.setScalar(1);
+      c.raiz.visible = true;
+      c.humor = 'feliz';
+      c.pelagem((this.pelos = m.pelos()));
+      amiga.cerca = CERCAS[0];
+      amiga.poe(-eu * LONGE, 0.2, eu * 0.3);
+    }
+    this.faixa();
+    m.enquadra();
+  }
+  /** Pontos e fim da partida, contados pelo outro celular. */
+  private dado(q: number, s: number[]): void {
+    const { dela, aberto } = this.placar;
+    if (q >= 10) { this.par?.ouve?.(q, s); return; }
+    if (q === TORCE) { this.torcida(); return; }
+    const antes = dela.p;
+    dela.p = Math.max(0, Math.round(s[0] ?? 0));
+    if (q === FIM) { dela.fim = true; dela.e = Math.max(1, Math.min(3, Math.round(s[1] ?? 1))); }
+    if (dela.p !== antes) this.pintaRival();
+    if (aberto) this.mostraPlacar();
+  }
+  private pintaRival(): void {
+    const b = this.hud?.querySelector<HTMLElement>('.rival b');
+    if (!b) return;
+    b.textContent = String(this.placar.dela.p);
+    b.classList.remove('subiu'); void b.offsetWidth; b.classList.add('subiu');
+  }
+  /** O amigo, que já terminou, mandou um coração. */
+  private torcida(): void {
+    const r = this.hud?.querySelector<HTMLElement>('.rival');
+    if (!r) return;
+    this.m.som.brilho();
+    for (let i = 0; i < 4; i++) { const c = new Image(); c.src = this.m.arte('m_coracao'); c.className = 'torce'; c.style.setProperty('--i', String(i)); r.append(c); setTimeout(() => c.remove(), 1700); }
+  }
+  /** Terminei a minha partida. */
+  private acabei(e: number, p: number): void {
+    const { eu } = this.placar;
+    Object.assign(eu, { p, e, fim: true });
+    this.placar.t = 0;
+    this.diz({ t: 'dado', q: FIM, v: this.tem.v, s: [p, e] });
+    this.mostraPlacar();
+    this.m.fala('fim');
+  }
+  private mostraPlacar(): void {
+    const { m, placar } = this, { eu, dela } = placar;
+    if (this.tem.j < 0) return;
+    const novo = !placar.aberto;
+    placar.aberto = true;
+    const espera = !dela.fim && !this.dorme && placar.t < 50;
+    const linha = (q: typeof eu, foto: string, nome: string) => `<div class="linha"><img src="${foto}" alt=""><strong>${nome}</strong><span>${q.fim ? Array.from({ length: 3 }, (_, i) => `<img src="${m.arte('m_estrela')}" class="${i < q.e ? '' : 'falta'}" alt="">`).join('') : ''}</span><b>${q.p}</b></div>`;
+    const linhas = [linha(eu, this.fotos[0], 'Eu')];
+    if (!this.sozinha || dela.fim) linhas.push(linha(dela, this.rosto, this.nome()));
+    const titulo = espera || linhas.length < 2 || !dela.fim ? 'Muito bem!' : eu.p === dela.p ? 'Vocês empataram!' : `Juntos: ${eu.p + dela.p} pontos!`;
+    const j = this.cartao(`brincar resultado${novo ? '' : ' parado'}`, `<h2>${titulo}</h2>${linhas.join('')}${espera
+      ? '<p class="menor">Seu amigo ainda está jogando</p><button class="acao" id="d-torce"><span>Torcer</span></button>'
+      : this.sozinha ? '<button class="acao verde" id="d-casa"><span>Continuar</span></button>'
+        : `<button class="acao verde" id="d-denovo"><span>De novo</span></button><div class="passos"><button class="acao" id="d-outro"><span>Outro jogo</span></button><button class="acao" id="d-casa"><span>Quintal</span></button></div>`}`, null);
+    const liga = (id: string, f: () => void) => { const b = j.querySelector<HTMLElement>(id); if (b) b.onclick = () => { m.som.toque(); f(); }; };
+    liga('#d-torce', () => { this.diz({ t: 'dado', q: TORCE, v: this.tem.v, s: [] }); m.coracao(); });
+    liga('#d-denovo', () => this.joguinho(JOGOS_DUPLA[this.tem.j], this.tem.n, (this.tem.f + 1) % FASES));
+    liga('#d-outro', () => this.escolhe());
+    liga('#d-casa', () => { this.fecha(); if (this.sozinha) this.vaiEmbora(); else this.leva(0); });
+  }
+  /** O amigo foi embora de vez no meio da partida: acabou a daqui, volta ao quintal normal. */
+  private vaiEmbora(): void { const vez = ++this.vez; this.m.cortina(() => { if (vez === this.vez) this.desmonta(true); }, 'quintal'); }
+  /** O aviso no alto: a rede, o amigo longe ou um recado do joguinho. */
+  private faixa(): void {
+    const x = this.hud?.querySelector<HTMLElement>('.rede');
+    if (!x) return;
+    const t = this.sozinha ? '' : this.dorme ? (this.redeOk ? 'Seu amigo já volta. Continue!' : 'Internet voltando. Continue!') : this.recadoJogo;
+    if (x.textContent !== t) x.textContent = t;
+    x.classList.toggle('on', !!t);
+  }
+  private passoJogo(dt: number): void {
+    const { placar: p, m } = this;
+    p.t += dt;
+    if (!p.eu.fim) {
+      const agora = m.jogos.pontos();
+      if ((p.manda -= dt) <= 0 && agora !== p.eu.p) { p.manda = 0.5; p.eu.p = agora; this.diz({ t: 'dado', q: PONTOS, v: this.tem.v, s: [agora] }); }
+    } else if (p.aberto && !p.dela.fim && this.janela.querySelector('#d-torce') && (this.dorme || p.t > 50)) this.mostraPlacar();
+  }
+
   /* ---------- fim ---------- */
   private pergunta(): void {
     const j = this.cartao('', '<h2>Quer parar?</h2><button class="acao verde" id="d-fica"><span>Continuar</span></button><button class="texto" id="d-vai">Parar de jogar em dupla</button>', () => this.fecha());
@@ -582,25 +848,37 @@ export class Dupla {
   }
   private acabou(q: 'saiu' | 'rede'): void {
     const texto = q === 'saiu' ? 'Seu amigo saiu' : SEM_REDE;
+    this.m.memoria.esquece();
+    this.acesa.liga(false);
+    // no meio de um joguinho a partida daqui continua até o fim
+    if (this.estado === 'juntas' && this.tem.j >= 0) {
+      this.sozinha = true;
+      this.m.aviso(texto);
+      this.faixa();
+      if (this.placar.aberto) this.mostraPlacar();
+      return;
+    }
     if (this.estado === 'juntas') { void this.despede(texto); return; }
     const antes = this.estado;
     this.vez++;
     this.estado = 'fora';
     this.ficha = null;
     this.m.enquadra(0.8);
-    if (antes !== 'fora') this.recado(q === 'saiu' ? 'Seu amigo saiu' : 'Sem internet agora', 'Vamos brincar aqui!', 'Vamos!');
+    if (antes !== 'fora') { if (q === 'saiu') this.recado('Seu amigo saiu', 'Quer chamar de novo?', 'Chamar', () => this.chama()); else this.recado('Sem internet agora', 'Vamos brincar aqui!', 'Vamos!'); }
   }
   /** A amiga acena, vai embora andando, e o quintal volta ao normal. */
   private async despede(texto: string): Promise<void> {
     const { m, amiga } = this;
     if (this.estado === 'tchau' || !amiga) return;
     this.estado = 'tchau';
+    this.m.memoria.esquece();
+    this.acesa.liga(false);
     this.mudando = false;
     const vez = ++this.vez;
     this.bola?.para_(false);
     this.fecha();
-    for (const q of ['.painel', '.sai', '.passeio']) this.hud?.querySelector(q)?.remove();
-    this.hud?.classList.remove('soneca', 'montadas');
+    for (const q of ['.painel', '.sai', '.passeio', '.jogar', '.rede']) this.hud?.querySelector(q)?.remove();
+    this.hud?.classList.remove('longe', 'montadas');
     if (texto) m.aviso(texto);
     if (this.ponte.brinquedo) {
       await this.ponte.sai();
@@ -628,6 +906,7 @@ export class Dupla {
   /** Botão voltar do aparelho. */
   volta(): void {
     if (this.estado !== 'juntas') this.sai('');
+    else if (this.tem.j >= 0) this.par?.sai();
     else if (this.tem.b >= 0) this.leva(1);
     else if (this.tem.l) this.leva(0);
     else this.pergunta();
@@ -636,6 +915,11 @@ export class Dupla {
   private desmonta(fica: boolean): void {
     const { m } = this;
     this.vez++;
+    this.m.memoria.esquece();
+    this.acesa.liga(false);
+    this.saiJogo();
+    this.sozinha = false;
+    this.pedido = null;
     this.bola?.para_(false);
     this.ponte.larga();
     this.mudando = false;
@@ -652,7 +936,7 @@ export class Dupla {
     m.capi.orar(0);
     m.capi.abrirBoca(0);
     m.ocupa(false);
-    this.tem = { l: 0, b: -1 };
+    this.tem = { ...CASA };
     if (parque && fica) m.vai('parque');
     if (this.completou) m.premia();
     this.completou = false;
@@ -660,13 +944,13 @@ export class Dupla {
 
   /* ---------- dedo ---------- */
   private dedo(ev: PointerEvent, q: 'desce' | 'move' | 'sobe'): void {
-    if (!this.juntas) return;
+    if (!this.juntas || this.tem.j >= 0) return;
     ev.stopPropagation(); // o quintal normal não recebe este toque
     if (q === 'sobe') { this.arrasta = false; return; }
     if (q === 'desce') this.m.som.destravar();
     if (this.estado !== 'juntas' || !this.minha || !this.amiga) return;
     if (this.ponte.brinquedo) { if (q === 'desce') this.empurra(); return; }
-    if (this.bola?.viva) { if (q === 'desce' && !this.dorme) this.bola.toca(); return; }
+    if (this.bola?.viva) { if (q === 'desce') this.bola.toca(); return; }
     if (q === 'desce') {
       if (this.encosta(this.amiga.c, ev)) { this.gesto(CORACAO); return; }
       if (this.encosta(this.m.capi, ev)) { this.gesto(PULO); return; }
@@ -694,7 +978,7 @@ export class Dupla {
 
   /* ---------- cada quadro ---------- */
   /** O outro celular está longe (sem sinal ou com a tela apagada). */
-  get dorme(): boolean { return this.falta > 0.9; }
+  get dorme(): boolean { return this.sozinha || this.falta > PISCADA; }
   passo(dt: number): void {
     const { m, minha, amiga } = this;
     if (this.estado === 'esperando') {
@@ -708,6 +992,16 @@ export class Dupla {
     const antes = this.dorme;
     this.falta = aqui || this.saindo ? 0 : this.falta + dt;
     if (this.dorme !== antes || (this.dorme && this.hud?.dataset.r !== String(this.redeOk))) this.cochila();
+    if ((this.salvo -= dt) <= 0) { this.salvo = 5; if (this.con.chave && !this.sozinha && this.estado === 'juntas') this.m.memoria.guarda(this.con.chave, this.con.lado); }
+    if (this.pedido && (this.pedido.t += dt) > 1.3) {
+      // o pedido não teve resposta: repete; se o amigo está longe, vai sozinha
+      const { o, n } = this.pedido;
+      if (this.dorme || n > 4) this.decide(o); else { this.pedido = { o, t: 0, n: n + 1 }; this.con.manda(this.recadoDe(o)); }
+    }
+    if (!this.con.lado && (this.pulso -= dt) <= 0) { this.pulso = 2; if (this.estado === 'juntas') this.situa(); }
+    this.ponte.so = this.dorme;
+    if (this.bola) this.bola.so = this.dorme;
+    if (this.tem.j >= 0) { this.passoJogo(dt); return; }
     if (this.pelos !== m.pelos()) c.pelagem((this.pelos = m.pelos()));
     m.capi.humor = 'feliz';
     const lado = Math.sign(c.raiz.position.x - m.capi.raiz.position.x) || 1;
@@ -715,16 +1009,15 @@ export class Dupla {
       this.saindo += dt;
       if (this.saindo > 1.5) amiga.vai(lado * 3.6, 0.5, undefined, false);
     }
-    // de tempos em tempos quem chamou repete onde as duas estão: se um recado se perder, acerta sozinho
-    if (!this.con.lado && (this.pulso -= dt) <= 0) { this.pulso = 2; if (this.estado === 'juntas') this.situa(); }
+    if (this.dorme && !this.saindo) this.passeiaSo(dt, amiga);
     if (this.ponte.brinquedo) m.anda(this.ponte.brinquedo.gente[0]?.anda ?? 0); else {
       const bola = this.bola?.viva ? 0.62 : 0.3;
       Passeia.desvia(minha, amiga, dt);
       m.anda(minha.passo(dt, lado * bola));
       const q = amiga.passo(dt, -lado * bola);
-      if (!this.dorme) c.olhar.set(-lado * 0.45 + Math.sin(performance.now() / 2100) * 0.2, 0.08);
+      c.olhar.set(-lado * 0.45 + Math.sin(performance.now() / 2100) * 0.2, 0.08);
       m.capi.olhar.set(lado * 0.45 + Math.sin(performance.now() / 2500) * 0.2, 0.08);
-      if (this.bola?.viva && !this.dorme) this.bola.passo(dt);
+      if (this.bola?.viva) this.bola.passo(dt);
       c.atualizar(dt, q);
     }
     this.voa(dt);
@@ -742,16 +1035,21 @@ export class Dupla {
     const h = Math.round(b.hora() * 10) / 10;
     if (h !== this.hora) { this.hora = h; this.hud?.querySelector<HTMLElement>('#b-impulso')?.style.setProperty('--h', String(h)); }
   }
+  /** O amigo sumiu ou voltou: a amiga dele continua brincando aqui, e a faixa conta o que houve. */
   private cochila(): void {
     const { hud, amiga } = this;
     if (!hud || !amiga) return;
-    hud.classList.toggle('soneca', this.dorme);
     hud.dataset.r = String(this.redeOk);
-    this.nomes[1].classList.toggle('zzz', this.dorme);
-    this.mede.meia[0] = 0;
-    hud.querySelector('.rede')!.textContent = this.redeOk ? 'Seu amigo já volta' : 'Voltando...';
-    amiga.c.humor = this.dorme ? 'dormindo' : 'feliz';
-    if (!this.dorme) { amiga.c.acenar(); this.m.som.cuic(); }
+    hud.classList.toggle('longe', this.dorme);
+    this.faixa();
+    if (!this.dorme && !this.sozinha && this.tem.j < 0) { amiga.c.acenar(); this.m.som.cuic(); }
+  }
+  /** Enquanto o outro celular está longe: ela passeia pertinho, acena e dança. */
+  private passeiaSo(dt: number, a: Passeia): void {
+    if (this.ponte.brinquedo || this.mudando || this.bola?.viva || (this.vidinha -= dt) > 0) return;
+    this.vidinha = 3.5 + Math.random() * 4;
+    if (Math.random() < 0.55) { const { cerca } = a; a.vai((Math.random() * 2 - 1) * cerca.x, cerca.tras + Math.random() * (cerca.frente - cerca.tras), this.minha ?? undefined); }
+    else if (!a.c.ocupada) this.faz([0, 1, PULO, 5][Math.floor(Math.random() * 4)], false);
   }
   private placas(): void {
     const { hud, m } = this;

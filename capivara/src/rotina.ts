@@ -20,6 +20,8 @@ export class Rotina {
   private espumas: THREE.Mesh[] = [];
   private coberta = coberta();
   private deitada = false;
+  /** Sentada na cama, sem a coberta (acordou no meio da noite). */
+  private sentada = false;
   private acabou: (() => void) | null = null;
 
   constructor(private m: Mexe, private p: Palco, quarto: THREE.Group) {
@@ -31,7 +33,7 @@ export class Rotina {
   larga(): void {
     this.escovando = this.erguendo = false;
     this.acabou = this.depois = null;
-    this.deitada = false;
+    this.deitada = this.sentada = false;
     this.escova.removeFromParent();
     this.espumas.forEach((e) => e.removeFromParent());
     this.espumas = [];
@@ -93,7 +95,6 @@ export class Rotina {
     this.deitada = true;
     const { capi, som } = this.p;
     const r = capi.raiz;
-    const s = capi.tamanho;
     r.rotation.order = 'YXZ';
     this.p.olha(V(0.3, 5.0, 4.7), V(1.46, 0.95, -1.25), 1.4);
     capi.agir('boceja');
@@ -108,6 +109,22 @@ export class Rotina {
     await this.m.faz(0.75, (k) => { const q = suave(k); r.position.lerpVectors(beira, cama, q); r.position.y = cama.y * suave(k * 1.3) + Math.sin(k * Math.PI) * 0.5; r.rotation.y = 1.15 * (1 - q); capi.assento.y = q > 0.6 ? 0.01 : 0; });
     som.fx('mole1', 0.35, 0.7);
     await this.m.faz(0.3, (k) => { r.position.y = cama.y - Math.sin(k * Math.PI) * 0.07; });
+    await this.estica();
+    this.m.ocupado = false;
+    aoDormir();
+  }
+  /** Estava sentada na cama e volta a dormir. */
+  async recosta(aoDormir: () => void): Promise<void> {
+    if (!this.sentada) return;
+    this.sentada = false;
+    this.m.ocupado = true;
+    this.p.olha(V(0.3, 5.0, 4.7), V(1.46, 0.95, -1.25), 1.4);
+    await this.estica();
+    this.m.ocupado = false;
+    aoDormir();
+  }
+  private async estica(): Promise<void> {
+    const { capi, som } = this.p, r = capi.raiz, s = capi.tamanho, cama = V(1.66, 0.88, r.position.z);
     // deita de costas, com a cabeça no travesseiro
     const [y1, z1] = [0.88 + 0.36 * s, -0.55 - (1 - s) * 0.95];
     await this.m.faz(1.0, (k) => { const q = suave(k); r.rotation.x = -DEITA * embalo(k); r.position.y = THREE.MathUtils.lerp(cama.y, y1, q); r.position.z = THREE.MathUtils.lerp(cama.z, z1, q); });
@@ -116,8 +133,6 @@ export class Rotina {
     this.cobre(0);
     som.fx('folha1', 0.3, 0.6);
     await this.m.faz(0.95, (k) => this.cobre(suave(k)));
-    this.m.ocupado = false;
-    aoDormir();
   }
   private get altura(): number { return 0.4 + 0.74 * this.p.capi.tamanho; }
   private cobre(q: number): void {
@@ -132,19 +147,30 @@ export class Rotina {
     if (this.deitada && this.coberta.visible && !this.m.ocupado) this.coberta.scale.y = this.altura * (1 + Math.sin(t * 2.1) * 0.025);
   }
   get naCama(): boolean { return this.deitada; }
+  /** Tira a coberta e senta na cama. Fica ocupada até alguém levantar ou recostar. */
+  async senta(): Promise<void> {
+    if (!this.deitada || this.sentada) return;
+    this.m.ocupado = true;
+    const { capi } = this.p, r = capi.raiz;
+    await this.m.faz(0.6, (k) => this.cobre(1 - suave(k)));
+    this.coberta.visible = false;
+    const de = r.position.clone();
+    capi.assento.y = 0.01;
+    await this.m.faz(0.75, (k) => { const q = suave(k); r.rotation.x = -DEITA * (1 - embalo(k)); r.position.set(1.66, THREE.MathUtils.lerp(de.y, 0.88, q), THREE.MathUtils.lerp(de.z, 0.1, q)); });
+    this.sentada = true;
+  }
   /** Acorda, espreguiça sentada na cama e pula para o chão. */
   async levanta(): Promise<void> {
     if (!this.deitada || this.m.ocupado) return;
     this.m.ocupado = true;
     const { capi, som } = this.p;
     const r = capi.raiz;
-    await this.m.faz(0.6, (k) => this.cobre(1 - suave(k)));
-    this.coberta.visible = false;
-    const de = r.position.clone();
-    capi.assento.y = 0.01;
-    await this.m.faz(0.75, (k) => { const q = suave(k); r.rotation.x = -DEITA * (1 - embalo(k)); r.position.set(1.66, THREE.MathUtils.lerp(de.y, 0.88, q), THREE.MathUtils.lerp(de.z, 0.1, q)); });
-    capi.agir('espreguica');
-    await this.m.faz(1.5);
+    if (!this.sentada) {
+      await this.senta();
+      capi.agir('espreguica');
+      await this.m.faz(1.5);
+    }
+    this.sentada = false;
     capi.assento.y = 0;
     this.p.enquadra(1.1);
     som.pulo();

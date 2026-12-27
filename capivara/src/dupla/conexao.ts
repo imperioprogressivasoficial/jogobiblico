@@ -9,8 +9,11 @@ export interface Ouvinte {
   /** Este celular ficou sem sinal, ou voltou. */ rede(ok: boolean): void;
   /** Acabou de vez. */ fim(motivo: 'saiu' | 'rede'): void;
 }
-/** O servidor guarda o lugar por 60 s; depois disso não adianta insistir. */
-const DESISTE = 55_000;
+/** O servidor guarda o lugar por 5 minutos; depois disso não adianta insistir. */
+export const DESISTE = 290_000;
+/** No primeiro contato, a internet do celular às vezes demora a acordar: tenta estas vezes antes de dizer que não tem. */
+const TENTA = 5;
+const PASSO = 2500;
 
 /** Fala com o servidor da dupla: abre, bate o ponto, e se a rede piscar volta sozinha para a mesma sala. */
 export class Conexao {
@@ -28,6 +31,7 @@ export class Conexao {
   private vezes = 0;
   private relogio = 0;
   private ponto = 0;
+  private bateu = 0;
   private chegou: number[] = [];
 
   constructor(private readonly url: string, private readonly o: Ouvinte) {
@@ -40,7 +44,19 @@ export class Conexao {
   comeca(p: Pede): void {
     this.solta();
     Object.assign(this, { viva: true, primeiro: p, k: '', junto: false, sumiu: 0, vezes: 0 });
-    this.ponto = window.setInterval(() => this.bate(), 2500);
+    this.liga();
+  }
+  /** A página recarregou no meio da brincadeira: volta para o mesmo lugar da mesma sala. */
+  retoma(k: string, lado: number): void {
+    this.solta();
+    Object.assign(this, { viva: true, k, lado, junto: false, sumiu: Date.now() - DESISTE + 15_000, vezes: 0 });
+    this.liga();
+  }
+  /** A chave do lugar, para voltar se a página recarregar. */
+  get chave(): string { return this.junto ? this.k : ''; }
+  private liga(): void {
+    this.bateu = Date.now();
+    this.ponto = window.setInterval(() => this.bate(), PASSO);
     this.abre();
   }
   manda(m: Entre): void {
@@ -72,15 +88,22 @@ export class Conexao {
     if (ws !== this.ws || !this.viva) return;
     this.ws = null;
     ws.close();
-    if (!this.k) { this.acaba('rede'); return; }
+    if (!this.k) {
+      if (this.vezes >= TENTA || !navigator.onLine) { this.acaba('rede'); return; }
+      this.relogio = window.setTimeout(() => this.abre(), 400 + 500 * this.vezes++);
+      return;
+    }
     if (!this.sumiu) { this.sumiu = Date.now(); this.o.rede(false); }
     if (Date.now() - this.sumiu > DESISTE) { this.acaba('rede'); return; }
     this.relogio = window.setTimeout(() => this.abre(), [250, 700, 1500, 2500][this.vezes++] ?? 3000);
   }
   /** Bate o ponto. Oito segundos sem ouvir nada é rede caída, mesmo que o aparelho não avise. */
   private bate(): void {
+    // o próprio jogo ficou parado (montando um lugar, tela apagada): as respostas ainda estão na fila, a rede não caiu
+    const agora = Date.now(), parado = agora - this.bateu > PASSO * 2;
+    this.bateu = agora;
     if (!this.ws) return;
-    if (Date.now() - this.ouviu > 8000) { this.caiu(this.ws); return; }
+    if (parado) this.ouviu = agora; else if (agora - this.ouviu > 8000) { this.caiu(this.ws); return; }
     this.envia({ t: 'sinal', n: Math.round(performance.now()) });
   }
   /** A tela acendeu de novo: vê na hora se a conexão ainda vale. */
@@ -88,9 +111,10 @@ export class Conexao {
     if (!this.viva) return;
     if (!this.ws) { this.abre(); return; }
     const [ws, antes] = [this.ws, Date.now()];
-    this.ouviu = antes;
+    this.bateu = 0;
     this.bate();
-    setTimeout(() => { if (ws === this.ws && this.ouviu <= antes) this.caiu(ws); }, 1800);
+    this.ouviu = antes;
+    setTimeout(() => { if (ws === this.ws && this.ouviu <= antes) this.caiu(ws); }, 2200);
   }
   private acaba(motivo: 'saiu' | 'rede'): void { if (!this.viva) return; this.solta(); this.o.fim(motivo); }
 

@@ -1,4 +1,6 @@
 /** As janelinhas da fé: gratidão do dia, orações de cada hora e o joguinho de completar o versículo. */
+import { versiculo } from '../dados';
+import { saco, varia } from '../variar';
 import { I } from '../icones';
 import FALAS from '../falas.json';
 import { $ } from '../palco';
@@ -6,13 +8,13 @@ import type { MesaFe } from './fe';
 
 const mistura = <T>(l: readonly T[]) => l.map((v) => [Math.random(), v] as const).sort((a, b) => a[0] - b[0]).map((x) => x[1]);
 const GRATO: [string, string][] = [['abraco', 'Família'], ['vila', 'Casa'], ['dividir', 'Amigos'], ['fome', 'Comida'], ['agua', 'Água'], ['m_gatinho', 'Bichinhos'], ['quintal', 'Natureza'], ['quarto', 'Caminha'], ['cantar', 'Música'], ['m_estrela', 'Estrelas'], ['m_flor', 'Flores'], ['m_coracao', 'Jesus me ama']];
-/** Uma oração para cada hora, com um versículo que combina (Almeida, 1911). `hora`: quando ela aparece como a de agora. */
-export const ORACOES: { id: string; nome: string; foto: string; fala: string; verso: [string, string]; hora?: [number, number][] }[] = [
-  { id: 'acordar', nome: 'Acordei', foto: './fe/sol.webp', fala: 'fe_or1', verso: ['Este é o dia que fez o Senhor.', 'Salmos 118:24'], hora: [[5, 11]] },
-  { id: 'comer', nome: 'Vou comer', foto: './arte/i/cozinha.webp', fala: 'fe_or2', verso: ['Louvai ao Senhor, porque ele é bom.', 'Salmos 136:1'], hora: [[11, 14], [17, 19]] },
-  { id: 'dormir', nome: 'Vou dormir', foto: './arte/i/sono.webp', fala: 'oracaozinha', verso: ['Em paz também me deitarei e dormirei.', 'Salmos 4:8'], hora: [[19, 24], [0, 5]] },
-  { id: 'medo', nome: 'Estou com medo', foto: './arte/i/abraco.webp', fala: 'fe_or3', verso: ['Em qualquer tempo que eu temer, me confiarei de ti.', 'Salmos 56:3'] },
-  { id: 'triste', nome: 'Estou triste', foto: './arte/i/conversar.webp', fala: 'fe_or4', verso: ['Eis que eu estou convosco todos os dias.', 'Mateus 28:20'] },
+/** Uma oração para cada hora, com um versículo que combina. `hora`: quando ela aparece como a de agora. */
+export const ORACOES: { id: string; nome: string; foto: string; fala: string; /** Os versículos que combinam: sai um diferente a cada vez. */ versos: string; hora?: [number, number][] }[] = [
+  { id: 'acordar', nome: 'Acordei', foto: './fe/sol.webp', fala: 'fe_or1', versos: 'Salmos 118:24|Lamentações 3:23|Salmos 5:3|Salmos 143:8|Salmos 113:3|Salmos 100:2|Salmos 145:2|Salmos 3:5', hora: [[5, 11]] },
+  { id: 'comer', nome: 'Vou comer', foto: './arte/i/cozinha.webp', fala: 'fe_or2', versos: 'Salmos 136:1|Mateus 6:11|Salmos 145:16|1 Coríntios 10:31|João 6:35|Efésios 5:20|1 Crônicas 16:34|Salmos 34:8', hora: [[11, 14], [17, 19]] },
+  { id: 'dormir', nome: 'Vou dormir', foto: './arte/i/sono.webp', fala: 'oracaozinha', versos: 'Salmos 4:8|Provérbios 3:24|Salmos 121:3|Salmos 91:1|Êxodo 33:14|Salmos 63:7|João 14:27|Salmos 116:7', hora: [[19, 24], [0, 5]] },
+  { id: 'medo', nome: 'Estou com medo', foto: './arte/i/abraco.webp', fala: 'fe_or3', versos: 'Salmos 56:3|Isaías 41:10|Josué 1:9|Salmos 27:1|Deuteronômio 31:8|Mateus 14:27|Salmos 34:4|Salmos 46:1|Salmos 23:4' },
+  { id: 'triste', nome: 'Estou triste', foto: './arte/i/conversar.webp', fala: 'fe_or4', versos: 'Mateus 28:20|Salmos 34:18|Apocalipse 21:4|Isaías 66:13|1 Pedro 5:7|Mateus 11:28|Filipenses 4:13|Mateus 5:4' },
 ];
 /** Versículo com uma palavra faltando: a primeira opção é a certa. */
 export const VERSOS: [antes: string, depois: string, ref: string, opcoes: [string, string, string]][] = [
@@ -29,6 +31,29 @@ export const VERSOS: [antes: string, depois: string, ref: string, opcoes: [strin
   ['O meu', 'tenho posto na nuvem.', 'Gênesis 9:13', ['arco', 'gorro', 'garfo']],
   ['Zaqueu,', 'depressa.', 'Lucas 19:5', ['desce', 'dorme', 'nada']],
   ['Em tudo dai', '.', '1 Tessalonicenses 5:18', ['graças', 'pulos', 'pipocas']],
+  ['O Senhor é a minha', 'e a minha salvação.', 'Salmos 27:1', ['luz', 'bota', 'cama']],
+  ['Guarda-me como a menina dos teus', '.', 'Salmos 17:8', ['olhos', 'bolsos', 'sapatos']],
+  ['Eu sou o pão da', '.', 'João 6:35', ['vida', 'padaria', 'festa']],
+  ['Eu sou a luz do', '.', 'João 8:12', ['mundo', 'abajur', 'fogão']],
+  ['Eu sou o bom', '.', 'João 10:11', ['pastor', 'pirata', 'palhaço']],
+  ['O amor é paciente e é', '.', '1 Coríntios 13:4', ['bondoso', 'gelado', 'quadrado']],
+  ['Deus ama quem dá com', '.', '2 Coríntios 9:7', ['alegria', 'preguiça', 'soluço']],
+  ['Não tenham', '.', 'Mateus 14:27', ['medo', 'meia', 'nariz']],
+  ['Peçam, e lhes será', '.', 'Mateus 7:7', ['dado', 'molhado', 'pintado']],
+  ['A tua palavra é lâmpada para os meus', ', e luz para o meu caminho.', 'Salmos 119:105', ['pés', 'dentes', 'bolos']],
+  ['Ele conta o número das', '.', 'Salmos 147:4', ['estrelas', 'pipocas', 'meias']],
+  ['Observem as', 'do céu.', 'Mateus 6:26', ['aves', 'panelas', 'cadeiras']],
+  ['Cria em mim um', 'puro, ó Deus.', 'Salmos 51:10', ['coração', 'pudim', 'chinelo']],
+  ['Filhos, obedeçam a seus', 'no Senhor.', 'Efésios 6:1', ['pais', 'bonés', 'patos']],
+  ['Cantem ao Senhor um', 'novo!', 'Salmos 96:1', ['cântico', 'tênis', 'carro']],
+  ['No princípio, Deus criou os céus e a', '.', 'Gênesis 1:1', ['terra', 'bicicleta', 'pizza']],
+  ['Quando eu tiver medo, colocarei a minha', 'em ti.', 'Salmos 56:3', ['confiança', 'mochila', 'colher']],
+  ['Palavras agradáveis são como um favo de', '.', 'Provérbios 16:24', ['mel', 'areia', 'sal']],
+  ['O fruto do Espírito é', ', alegria, paz.', 'Gálatas 5:22', ['amor', 'grito', 'sono']],
+  ['Vejam como é bom e como é agradável que os', 'vivam juntos em união!', 'Salmos 133:1', ['irmãos', 'pratos', 'sapatos']],
+  ['A alegria do Senhor é a', 'de vocês.', 'Neemias 8:10', ['força', 'meia', 'tampa']],
+  ['Alegrem-se', '.', '1 Tessalonicenses 5:16', ['sempre', 'nunca', 'amanhã']],
+  ['Orem sem', '.', '1 Tessalonicenses 5:17', ['cessar', 'gritar', 'nadar']],
 ];
 
 export function janelas(m: MesaFe) {
@@ -91,15 +116,16 @@ export function janelas(m: MesaFe) {
     j.querySelectorAll<HTMLElement>('[data-o]').forEach((b) => { b.onclick = () => { som.toque(); reza(ORACOES.find((o) => o.id === b.dataset.o)!); }; });
   }
   function reza(o: (typeof ORACOES)[number]): void {
-    const t = (e.sexo === 'menino' && (FALAS.capim as Record<string, string>)[o.fala]) || (FALAS.capi as Record<string, string>)[o.fala];
-    const j = cartao(`<h2>${o.nome}</h2><p class="fe-reza">${t}</p><blockquote>${o.verso[0]}</blockquote><cite>${o.verso[1]}</cite><button class="acao ouro" id="b-amem"><span>Amém</span></button>`, 'fe-janela versiculo');
+    const f = varia(o.fala), t = (e.sexo === 'menino' && (FALAS.capim as Record<string, string>)[f]) || (FALAS.capi as Record<string, string>)[f];
+    const [v, ref] = versiculo(saco(`v_${o.id}`, o.versos.split('|')));
+    const j = cartao(`<h2>${o.nome}</h2><p class="fe-reza">${t}</p><blockquote>${v}</blockquote><cite>${ref}</cite><button class="acao ouro" id="b-amem"><span>Amém</span></button>`, 'fe-janela versiculo');
     capi.orar(6);
-    void m.fala(o.fala, 'capi', true);
+    void m.fala(f, 'capi', true);
     j.querySelector<HTMLElement>('#b-amem')!.onclick = () => { som.faz('amem'); m.fechaJanela(); capi.orar(0); m.coracoes(5); m.ganhou('oracao', 4, 3); };
   }
 
   /* ---------- completar o versículo ---------- */
-  function versos(n = 0, fila = mistura(VERSOS).slice(0, 3)): void {
+  function versos(n = 0, fila = [0, 1, 2].map(() => VERSOS[+saco('completa', VERSOS.map((_, i) => `${i}`))])): void {
     const [antes, depois, ref, opcoes] = fila[n];
     const cola = /^[;,.]/.test(depois) ? '' : ' ';
     const j = cartao(`<div class="bolinhas">${fila.map((_, k) => `<i class="${k < n ? 'foi' : ''}"></i>`).join('')}</div><blockquote>${antes} <u>${'&nbsp;'.repeat(9)}</u>${cola}${depois}</blockquote><cite>${ref}</cite><div class="fe-palavras">${mistura(opcoes).map((o) => `<button data-p="${o}">${o}</button>`).join('')}</div>`, 'fe-janela fe-verso');

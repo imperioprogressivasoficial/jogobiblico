@@ -28,6 +28,10 @@ export const ENTRE = {
   pausa: { v: int(0, 1) },
   /** Passeio: lugar (0 quintal, 1 parquinho) e brinquedo (-1 = nenhum). Quem entrou pede, quem chamou decide. */
   brinca: { l: int(0, 1), b: int(-1, 3) },
+  /** Joguinho para duas: qual (lista em src/dupla/jogos.ts), dificuldade, fase e o número da rodada. */
+  jogo: { j: int(0, 31), n: int(0, 2), f: int(0, 11), v: int(0, 9999) },
+  /** Dentro do joguinho: o assunto, a rodada e poucos números (pontos, carro, largada, chegada). Jogo novo não precisa mudar o servidor. */
+  dado: { q: int(0, 31), v: int(0, 9999), s: lista(num(-1e6, 1e6), 0, 16) },
   /** No brinquedo: um impulso, trocar quem empurra, quantas vezes já foram, e como ele está. */
   impulso: {}, troca: {}, conta: { n: int(0, 9999) },
   estado: { b: int(0, 3), s: lista(num(-1e4, 1e4), 1, 12) },

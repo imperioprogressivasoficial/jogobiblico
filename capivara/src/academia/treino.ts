@@ -7,7 +7,7 @@ import { curva, type Mundo, type Vista } from '../parque/base';
 import { Mola, Passageiro, suave } from '../parque/pose';
 import { BICI, ESTEIRA, biciPedal, biciPedivela, biciQuadro, biciRoda, esteiraLona, esteiraPe, pesinho } from './pecas';
 
-export type NomeTreino = 'esteira' | 'bici' | 'peso';
+export type NomeTreino = 'esteira' | 'bici' | 'peso' | 'corda';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const mix = (a: number, b: number, k: number) => a + (b - a) * k;
 const VOLTA = Math.PI * 2;

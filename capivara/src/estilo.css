@@ -91,6 +91,8 @@ nav .chama::after { content: '!'; position: absolute; z-index: 1; top: -32px; ri
 
 #noite { position: fixed; inset: 0; opacity: 0; background: radial-gradient(circle at 50% 48%, #1a1c5a33, #10103fbb); z-index: -1; }
 b.soneca { position: fixed; top: 46%; translate: -28vw 0; z-index: 3; color: #fff; -webkit-text-stroke: 5px var(--tinta); paint-order: stroke fill; font: 400 38px 'Lilita One'; animation: zz 2.2s linear forwards; pointer-events: none; }
+/* dormindo: a energia enche, bem grande */
+.energia.descanso { top: auto; bottom: calc(env(safe-area-inset-bottom) + 240px); width: min(84vw, 340px); padding-block: 7px; animation: none; } .descanso i { height: 18px; border-radius: 10px; } .descanso u { transition: width .25s linear; } .descanso img { width: 52px; height: 52px; left: -13px; } .descanso.cheia { animation: cheia .45s cubic-bezier(.3,1.6,.5,1) 2; } @keyframes cheia { 50% { scale: 1.08 } }
 #noite b { position: absolute; top: 33%; color: #fff; font: 400 40px 'Lilita One'; animation: zz 2.6s linear forwards; }
 @keyframes zz { from { opacity: 0; scale: .5 } 25% { opacity: 1 } to { opacity: 0; translate: 34px -110px; scale: 1.3 } }
 #placar { display: none; position: absolute; inset: calc(env(safe-area-inset-top) + 12px) 14px auto; align-items: center; justify-content: space-between; }
@@ -267,6 +269,11 @@ body:has(#janela.on.inicio) footer { visibility: hidden; }
 
 /* escovando os dentes: some a bandeja e aparece a barrinha de limpeza */
 #dentes { position: absolute; left: 50%; translate: -50% 0; bottom: calc(env(safe-area-inset-bottom) + 26px); display: none; gap: 12px; justify-items: center; width: min(320px, 84vw); } .escovando #dentes { display: grid; } .escovando footer { visibility: hidden; }
+/* o anjinho veio chamar para orar */
+.com-anjo :is(#lado, #b-relogio, #b-surpresas, #chama) { visibility: hidden; }
+/* lavando as mãos */
+#maos { position: absolute; left: 50%; translate: -50% 0; bottom: calc(env(safe-area-inset-bottom) + 30px); display: none; gap: 9px; justify-items: center; width: min(300px, 78vw); pointer-events: none; } .lavando #maos { display: grid; } .lavando :is(footer, #lado, #b-surpresas, #chama) { visibility: hidden; }
+#maos b { padding: 6px 18px 7px; border: var(--traco); border-radius: 16px; background: var(--creme); font: 400 20px/1.1 'Lilita One'; color: var(--tinta); } #maos span { display: block; width: 100%; height: 22px; background: #fff; border: var(--traco); border-radius: 12px; overflow: hidden; } #maos i { display: block; height: 100%; width: 0; background: #59c8ec; border-radius: 8px; transition: width .15s; }
 #dentes > span { display: block; width: 100%; height: 22px; background: #fff; border: var(--traco); border-radius: 12px; overflow: hidden; } #dentes > span i { display: block; height: 100%; width: 0; background: #59c8ec; border-radius: 8px; transition: width .15s; }
 
 /* surpresa que sai do presente */
@@ -313,3 +320,16 @@ body:has(#janela.on.inicio) footer { visibility: hidden; }
 /* dormindo em tela baixa: o balão desce para o cobertor e o rostinho fica livre */
 @media (max-height: 700px) { .dormindo #fala { top: 47%; transform-origin: 50% -20%; } .dormindo #fala::after { bottom: auto; top: -10px; border-width: 3px 0 0 3px; } }
 #b-jogar .capinha { padding: 0 !important; object-fit: cover; }
+
+/* ela brinca com quem está do outro lado da tela (vidro.ts) */
+#vidro { position: fixed; inset: 0; width: 100%; height: 100%; touch-action: none; animation: embaca .9s ease-out both; transition: opacity .4s; }
+#vidro.sai { opacity: 0; pointer-events: none; }
+@keyframes embaca { from { opacity: 0; transform: scale(.72); } }
+.no-vidro :is(#lado, #b-relogio, #b-surpresas, #bandeja, #b-antes, #b-depois) { opacity: 0; pointer-events: none; transition: opacity .25s; }
+#toca-aqui { position: fixed; width: 132px; height: 132px; margin: -66px 0 0 -66px; border: 0; border-radius: 50%; background: radial-gradient(closest-side, #fff0 58%, #fffc 62% 70%, #fff0 74%); animation: chamaMao 1s ease-in-out infinite alternate; }
+@keyframes chamaMao { from { transform: scale(.86); } to { transform: scale(1.08); } }
+#achou { position: fixed; border: 0; background: none; }
+#fiz-junto { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 128px); translate: -50% 0; padding: 13px 26px; border: var(--traco); border-radius: 24px; background: #ffd23f; color: var(--tinta); font: 22px 'Lilita One', sans-serif; animation: chamaMao 1s ease-in-out infinite alternate; }
+nav button.caiu { transform: translateY(14px) rotate(24deg); transition: transform .5s cubic-bezier(.3, 1.9, .6, 1); }
+nav button.caiu.volta { transform: none; }
+@media (prefers-reduced-motion: reduce) { #vidro, #toca-aqui, #fiz-junto { animation: none; } }

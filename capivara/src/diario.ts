@@ -3,12 +3,12 @@ import type { Estado } from './dados';
 import { diaDe } from './esperto';
 
 /** `aulas`, `certas` e `todas` contam; os hábitos são 1 quando aconteceram no dia. */
-export type Nota = 'aulas' | 'certas' | 'todas' | 'orou' | 'escovou' | 'banho' | 'agua' | 'dormiu' | 'ajudou';
+export type Nota = 'aulas' | 'certas' | 'todas' | 'orou' | 'escovou' | 'banho' | 'agua' | 'dormiu' | 'ajudou' | 'maos';
 export type Diario = Record<string, Partial<Record<Nota, number>>>;
-const NOTAS: Nota[] = ['aulas', 'certas', 'todas', 'orou', 'escovou', 'banho', 'agua', 'dormiu', 'ajudou'];
+const NOTAS: Nota[] = ['aulas', 'certas', 'todas', 'orou', 'escovou', 'banho', 'agua', 'dormiu', 'ajudou', 'maos'];
 /** Cada hábito e o acontecimento do dia que conta para ele. */
-const HABITO: [Nota, RegExp][] = [['orou', /^orou$/], ['escovou', /^escovou$/], ['banho', /^limpou$/], ['agua', /^bebeu$/], ['dormiu', /^dormiu$/], ['ajudou', /^ajuda_/]];
-export const HABITOS: [Nota, string][] = [['orou', 'Orou'], ['escovou', 'Escovou os dentes'], ['banho', 'Tomou banho'], ['agua', 'Bebeu água'], ['ajudou', 'Ajudou um amigo']];
+const HABITO: [Nota, RegExp][] = [['orou', /^orou$/], ['escovou', /^escovou$/], ['banho', /^limpou$/], ['agua', /^bebeu$/], ['dormiu', /^dormiu$/], ['ajudou', /^ajuda_/], ['maos', /^lavou_maos$/]];
+export const HABITOS: [Nota, string][] = [['orou', 'Orou'], ['escovou', 'Escovou os dentes'], ['banho', 'Tomou banho'], ['maos', 'Lavou as mãos'], ['agua', 'Bebeu água'], ['ajudou', 'Ajudou um amigo']];
 const DIAS = 35;
 
 const pagina = (e: Estado) => {

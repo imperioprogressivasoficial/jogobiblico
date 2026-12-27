@@ -13,6 +13,7 @@ import './academia.css';
 import { energia, treina } from './energia';
 import type { Praca } from './lugar';
 import { TRECHO } from './pecas';
+import { Cordinha } from './cordinha';
 import { Bicicleta, Esteira, Pesinho, type NomeTreino, type Treino } from './treino';
 
 export interface Mesa {
@@ -36,9 +37,9 @@ export interface Mesa {
 }
 const $ = <T extends HTMLElement>(q: string) => document.querySelector<T>(q)!;
 const TAN = Math.tan((17 * Math.PI) / 180);
-const TREINOS: Record<NomeTreino, { nome: string; toque: string }> = { esteira: { nome: 'Correr', toque: 'Corre!' }, bici: { nome: 'Pedalar', toque: 'Pedala!' }, peso: { nome: 'Pesinho', toque: 'Levanta!' } };
+const TREINOS: Record<NomeTreino, { nome: string; toque: string }> = { esteira: { nome: 'Correr', toque: 'Corre!' }, bici: { nome: 'Pedalar', toque: 'Pedala!' }, peso: { nome: 'Pesinho', toque: 'Levanta!' }, corda: { nome: 'Corda', toque: 'Pula!' } };
 /** Onde cada aparelho mora [x, z, giro]; a bicicleta sai para passear. */
-const ONDE: Record<NomeTreino, [number, number, number]> = { esteira: [-1.52, -0.5, 0.62], bici: [1.62, -0.42, -0.7], peso: [0, 1.1, 0] };
+const ONDE: Record<NomeTreino, [number, number, number]> = { esteira: [-1.52, -0.5, 0.62], bici: [1.62, -0.42, -0.7], peso: [0, 1.1, 0], corda: [0, 1.0, 0] };
 const CASA: [number, number, number] = [0, 1.75, 0];
 const FESTA = 10;
 
@@ -57,7 +58,7 @@ export class Academia {
 
   constructor(private m: Mesa) {
     const mundo: Mundo = { som: m.som, cam: m.cam, faz: m.faz, conta: () => this.conta() };
-    this.treino = { esteira: new Esteira(mundo), bici: new Bicicleta(mundo), peso: new Pesinho(mundo) };
+    this.treino = { esteira: new Esteira(mundo), bici: new Bicicleta(mundo), peso: new Pesinho(mundo), corda: new Cordinha(mundo) };
     for (const t of Object.values(this.treino)) m.cenario.grupo.add(t.grupo);
     this.meus = new Set(m.cenario.grupo.children);
     this.guarda();
@@ -187,7 +188,7 @@ export class Academia {
         t.grupo.rotation.y = 0;
         t.grupo.localToWorld(capi.raiz.position.set(-1.9, 0, -0.9));
         capi.raiz.rotation.set(0, 0.9, 0);
-      } else if (id === 'peso') for (const x of ['esteira', 'bici'] as const) this.treino[x].grupo.visible = true;
+      } else for (const x of ['peso', 'corda'] as const) this.treino[x].grupo.visible = x === id || (x === 'corda' ? id !== 'peso' : id !== 'corda');
       this.m.bandeja();
       this.luz(t.vista().alvo.clone().setY(0.8), 1.15);
       this.m.enquadra(id === 'bici' ? 0 : 1);
@@ -212,7 +213,8 @@ export class Academia {
     capi.peso = e.peso;
     this.m.alegra(1);
     const k = this.n % FESTA;
-    if (t.id === 'peso') void this.m.fala(`num${k || FESTA}`);
+    const conta = t.id === 'peso' || t.id === 'corda';
+    if (conta) void this.m.fala(`num${k || FESTA}`);
     if (k) som.fx('bolha', 0.2, 1 + k * 0.06);
     else {
       treina(e, 2);
@@ -222,7 +224,7 @@ export class Academia {
       this.m.coracoes(6);
       // moedas só no primeiro treino do dia de cada aparelho
       if (this.m.umaVez(`academia_${t.id}`)) this.m.premio(6, 5); else this.m.premio(2);
-      if (t.id !== 'peso') void this.m.fala(this.n % 20 ? 'academia_dez' : 'academia_corpo');
+      if (!conta) void this.m.fala(this.n % 20 ? 'academia_dez' : 'academia_corpo');
       this.m.salva();
     }
     this.m.pinta();

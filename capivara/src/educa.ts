@@ -10,6 +10,7 @@ export interface Papo { fala: string; porque: string; foto: string; certo: strin
 interface Conselho { fala: string; porque: string; certo: string; /** Figura do conselho. */ foto: string; /** Quem prefere seguir assim mesmo. Sem ele, só o jeito certo (segurança). */ outro?: string; /** Quantas vezes por dia. */ vezes: number; /** Para o resumo dos pais. */ nome: string; /** Já tem a sua própria resposta. */ calada?: boolean }
 export const CONSELHOS = {
   dentes: { fala: 'ed_dentes', porque: 'Assim a cárie não chega perto.', certo: 'Escovar os dentes', foto: 'escova', outro: 'Só deitar', vezes: 2, nome: 'Escovar os dentes antes de dormir', calada: true },
+  noite: { fala: 'ed_noite', porque: 'Assim o soninho é bem melhor.', certo: 'Vamos!', foto: 'sono', outro: 'Só deitar', vezes: 2, nome: 'Banho, dentes e oração antes de dormir', calada: true },
   doce: { fala: 'ed_doce', porque: 'Muito doce faz a barriga doer.', certo: 'Escolher uma fruta', foto: 'fome', outro: 'Só mais este', vezes: 3, nome: 'Trocar o doce por fruta' },
   cheia: { fala: 'ed_cheia', porque: 'Comer além da fome dói a barriga.', certo: 'Vamos brincar', foto: 'quintal', outro: 'Dar mais um pouco', vezes: 2, nome: 'Parar de comer sem fome' },
   suja: { fala: 'ed_suja', porque: 'Sujeira na comida deixa a gente doente.', certo: 'Tomar banho', foto: 'm_limpa', outro: 'Comer assim', vezes: 2, nome: 'Se limpar antes de comer' },

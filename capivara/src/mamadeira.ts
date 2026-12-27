@@ -175,6 +175,12 @@ export class Mamadeira {
   private naBoca = 0;
   private lado = 0;
   private sozinha = 0;
+  /** Segundos que a garrafa ainda balança por causa do celular sacudido. */
+  private sacode = 0;
+  private sensor = false;
+  /** O aparelho sente o movimento (chegou medida de verdade). */
+  private sente = false;
+  private peso = [0, 0, 0];
   private falou = new Set<string>();
   private ui = document.createElement('div');
 
@@ -219,7 +225,7 @@ export class Mamadeira {
     g.traverse((o) => { if (o instanceof THREE.Mesh && o.material !== vidro && o.material !== branco) o.castShadow = true; });
     m.cena.add(g);
     this.levas = [];
-    this.leite = this.sacudiu = this.mamando = this.naBoca = this.sozinha = this.t = 0;
+    this.leite = this.sacudiu = this.mamando = this.naBoca = this.sozinha = this.sacode = this.t = 0;
     this.dedo = null;
     this.animando = false;
     this.m.capi.jeito = (p) => {
@@ -264,7 +270,8 @@ export class Mamadeira {
     this.ui.querySelector('b')!.textContent = DIZ[q][1];
     this.barra(0);
     // a voz explica na primeira vez da visita; depois a mãozinha e o texto bastam
-    if (!this.falou.has(q)) { this.falou.add(q); void this.m.fala(DIZ[q][0]); }
+    if (q === 'balanca' && this.sente) this.convida();
+    else if (!this.falou.has(q)) { this.falou.add(q); void this.m.fala(DIZ[q][0]); }
     this.mao('');
     setTimeout(() => { if (this.ativa && this.etapa === q && !this.dedo) this.aponta(); }, 700);
   }
@@ -311,7 +318,31 @@ export class Mamadeira {
     this.chacoalha(Math.abs(dx));
     if (Math.sign(dx) !== this.lado && Math.abs(dx) > 0.01) { this.lado = Math.sign(dx); this.m.som.faz('garrafa', 1.6); }
   }
-  private solta(): void { this.dedo = null; }
+  private solta(): void { this.dedo = null; if (this.etapa === 'tampa') this.ligaSensor(); }
+  /** Sacudir o celular também mistura o leite. No iPhone a permissão só pode ser pedida dentro de um toque; sem ela, o dedo resolve. */
+  private ligaSensor(): void {
+    const D = window.DeviceMotionEvent as unknown as { requestPermission?: () => Promise<string> } | undefined;
+    if (this.sensor || !D) return;
+    this.sensor = true;
+    const ouve = () => addEventListener('devicemotion', this.treme);
+    if (!D.requestPermission) ouve();
+    else D.requestPermission().then((r) => { if (r === 'granted') { ouve(); dispatchEvent(new Event('sensor-livre')); } }, () => { this.sensor = false; });
+  }
+  private treme = (ev: DeviceMotionEvent): void => {
+    if (!this.ativa) return;
+    const a = ev.acceleration, g = ev.accelerationIncludingGravity;
+    let f = 0;
+    if (a && a.x !== null) f = Math.hypot(a.x, a.y ?? 0, a.z ?? 0);
+    else if (g && g.x !== null) { const v = [g.x, g.y ?? 0, g.z ?? 0]; f = Math.hypot(...v.map((x, i) => x - this.peso[i])); this.peso = this.peso.map((p, i) => p + (v[i] - p) * 0.12); } else return;
+    if (!this.sente) { this.sente = true; if (this.etapa === 'balanca') this.convida(); return; }
+    if (f < 6.5 || this.etapa !== 'balanca' || this.animando) return;
+    if (this.sacode <= 0) this.m.som.faz('garrafa', 1.6);
+    this.sacode = 0.28;
+    this.quieta = 0;
+    this.mao('');
+  };
+  /** Quem tem sensor é convidado a sacudir. */
+  private convida(): void { this.ui.querySelector('b')!.textContent = 'Sacuda o celular'; if (!this.falou.has('sacode')) { this.falou.add('sacode'); void this.m.fala('leite_sacode'); } }
   private pulinho(o: THREE.Object3D): void {
     const y = this.mesa.y + 0.05;
     void this.leva(0.35, (k) => { o.position.y = y + Math.sin(k * Math.PI) * 0.09; }).then(() => this.aponta());
@@ -398,15 +429,16 @@ export class Mamadeira {
     l.scale.y = Math.max(0.001, CHEIO * this.leite);
     if (!this.animando && (this.etapa === 'balanca' || this.etapa === 'segura')) this.segue(dt, k);
     this.naBoca += ((this.mamando > 0 ? 1 : 0) - this.naBoca) * k(7);
-    if ((this.quieta += dt) > 6 && !this.dedo && !this.animando) { this.quieta = -4; this.aponta(); void m.fala(DIZ[this.etapa as 'leite']?.[0] ?? 'mm_segura'); }
+    if ((this.quieta += dt) > 6 && !this.dedo && !this.animando) { this.quieta = -4; this.aponta(); void m.fala(this.etapa === 'balanca' && this.sente ? 'leite_sacode' : DIZ[this.etapa as 'leite']?.[0] ?? 'mm_segura'); }
   }
   private segue(dt: number, k: (q: number) => number): void {
     const { m, vidro: v } = this;
     if (this.sozinha > 0) this.sozinha -= dt;
+    if (this.sacode > 0) this.sacode -= dt;
     const boca = this.boca(), casa = this.repouso.add(v3(0, 0.12, 0));
     if (this.etapa === 'balanca') {
       const antes = v.position.x;
-      const so = this.sozinha > 0 ? Math.sin(this.sozinha * 28) * 0.16 : 0;
+      const so = this.sozinha > 0 ? Math.sin(this.sozinha * 28) * 0.16 : this.sacode > 0 ? Math.sin(this.t * 27) * 0.17 : 0;
       if (so) this.chacoalha(dt * 1.9);
       if (this.etapa !== 'balanca') return;
       const alvo = this.dedo ? v3(THREE.MathUtils.clamp(this.dedo.x, -0.4, 0.4) + so, THREE.MathUtils.clamp(this.dedo.y - 0.2, this.repouso.y + 0.08, this.repouso.y + 0.42), casa.z) : casa.add(v3(so, 0, 0));
