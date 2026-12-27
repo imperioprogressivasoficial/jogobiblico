@@ -12,7 +12,7 @@ export interface Loja {
   /** O que está pronto e vai para o balcão. */ tem: Produto[]; estoque: Partial<Record<Produto, number>>; /** Um freguês foi atendido: levou estas coisas e deixou estas moedas. */ levou(itens: [Produto, number][], moedas: number): void; foto(p: Produto): string; arte(n: string): string; moeda: string; /** Só para os testes: 'sem', 'carteira' ou 'nada'. */ caso?: string;
 }
 export interface Resultado { vendas: number; atendidos: number; deu: number; erros: number; /** Acabou tudo do balcão. */ zerou: boolean }
-const LADO = 1.04, SAIDA = 2.7;
+const LADO = 1.04, SAIDA = 2.7, FILA_Z = 0.24;
 const um = <T>(l: readonly T[]) => l[Math.floor(Math.random() * l.length)];
 
 export class Venda {
@@ -183,11 +183,11 @@ export class Venda {
   private perdida: THREE.Object3D | null = null;
   private async atende(v: Voz, i: number, caso: string): Promise<void> {
     const { p, c, l } = this, tam = deCasa(v) ? undefined : ['bia', 'teo', 'luli'].includes(v) ? 0.58 : 0.68;
-    const a = (this.freg = await p.entra(v, SAIDA, 0.62, -1.5, tam));
+    const a = (this.freg = await p.entra(v, SAIDA, FILA_Z, -1.5, tam));
     if (l.dar) a.c.humor = 'triste';
     this.pacote.scale.setScalar(1); this.pacote.position.copy(SACO); this.pacote.visible = true;
     if (i) c.brota(this.pacote, 0.3);
-    await p.anda(v, LADO, 0.62, -0.55, 1.9);
+    await p.anda(v, LADO, FILA_Z, -0.55, 1.9);
     p.a('capi').c.acenar();
     this.ped = pedido(this.tem, l.idade, l.t, i, this.resta);
     const tinha = this.r.vendas;
@@ -227,7 +227,7 @@ export class Venda {
     this.pacote.visible = false;
     this.r.atendidos++; l.levou(ped.itens, this.r.vendas - tinha);
     this.topo.querySelectorAll('.vd-fila i')[i]?.classList.add('foi');
-    const foi = p.anda(v, SAIDA, 0.62, 1.4, 1.9);
+    const foi = p.anda(v, SAIDA, FILA_Z, 1.4, 1.9);
     if (caso === 'carteira' && !l.dar) await this.devolveCarteira(v, foi); else await foi;
     a.c.raiz.visible = false;
     this.ped = null;
@@ -257,12 +257,12 @@ export class Venda {
     this.agora = 'carteira'; p.parado = 2;
     await p.ate(() => this.agora === '');
     p.mao(null); p.m.som.cuic();
-    await p.anda(v, LADO, 0.62, -0.4, 2.3);
+    await p.anda(v, LADO, FILA_Z, -0.4, 2.3);
     await c.leva(o, p.a(v).c.raiz.position.clone().add(v3(-0.15, 0.6, 0.4)), 0.5, 0.5, 1);
     c.tira(o); this.perdida = null;
     p.alegres(v); p.coracoes(p.a(v), 6); p.faz('comemora', v);
     await p.diz('capi', 'vd_devolve');
-    await p.anda(v, SAIDA, 0.62, 1.4, 1.9);
+    await p.anda(v, SAIDA, FILA_Z, 1.4, 1.9);
   }
 
   async conta_(): Promise<Resultado> {

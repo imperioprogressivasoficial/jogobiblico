@@ -47,7 +47,7 @@ export const davi: Conto = {
     G.c.topo.add(chapeu);
     t.desfaz.push(() => chapeu.removeFromParent());
     t.cada(() => { if (chapeu.parent !== G.c.topo) return true; });
-    const esc = t.poe(faz(escudo), 1.62, 0.55, -0.72, -0.35, 0.92);
+    const esc = t.poe(faz(escudo), 1.7, 0.55, -1.42, -0.35, 0.92);
     esc.visible = false;
     p.camera(0, 1.5, -0.4, 3.4, 5, 0.9, 0.14);
     void p.anda('coelho', -0.85, 0.35, 1.15, 1.4).catch(() => 0);

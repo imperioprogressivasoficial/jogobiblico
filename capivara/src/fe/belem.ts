@@ -19,7 +19,7 @@ export const belem: Conto = {
     nuvens.forEach((o) => { o.visible = false; });
     t.desfaz.push(() => nuvens.forEach((o) => { o.visible = true; }));
     t.poe(faz((o) => estrelinhas(o)));
-    const casa = t.poe(faz((o) => presepio(o, 0)), 0, 0, -1.35, 0, 1.18);
+    const casa = t.poe(faz((o) => presepio(o, 0, false)), 0, 0, -1.35, 0, 1.18);
     p.camera(0, 1.35, -0.3, 3.5, 5, 0, 0.14);
     await p.entra('jumento', -1.28, -0.35, 0.55);
     const longe: [Voz, number, number, number][] = [['ovelha', 1.38, 0.35, -0.4], ['ovelha2', -1.15, 1.2, 0.35], ['coelho', 0.98, 1.3, -0.3]];

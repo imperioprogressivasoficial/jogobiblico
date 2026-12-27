@@ -26,8 +26,8 @@ export const noe: Conto = {
     t.poe(agua.o, 0, -0.4, 0);
     t.cada(() => { const y = agua.altura(0, -2) * boia; barca.position.y = 0.02 * boia + y * 1.4; barca.rotation.z = Math.sin(p.t * 0.9) * 0.035 * boia; });
     p.camera(0, 1.25, -0.1, 3.6, 4.9, 0, 0.24);
-    await p.entra('ovelha', -1.25, 0.1, 0.45);
-    await p.entra('ovelha2', -2.6, -0.3, 0.6);
+    await p.entra('ovelha', -1.3, 0.2, 0.45);
+    await p.entra('ovelha2', -2.6, -0.95, 0.6);
     p.a('ovelha2').c.raiz.visible = false;
     await p.espera(0.5);
     await p.diz('ovelha', 'fe_no1');
@@ -57,10 +57,10 @@ export const noe: Conto = {
         for (const x of [b, chama]) p.m.solta('coracao', x.f.cabeca(), 0.06, v3(sorte(0.3), 0.8, 0), 1.1);
         await p.espera(0.55);
         espera();
-        // sobem juntos e aparecem lá em cima
+        // sobem um atrás do outro, encolhendo com a distância para caber na porta, e aparecem lá em cima
         p.dica('');
-        await Promise.all([b, chama].map(async (x, l) => { await t.vaiAte(x, l ? 0.12 : -0.12, 0.05, -0.62, Math.PI, 1.5); await t.vaiAte(x, l ? 0.12 : -0.12, 0.3, -1.3, Math.PI, 1.3); x.f.raiz.visible = false; }));
-        [b, chama].forEach((x, l) => { const r = x.f.raiz; barca.add(r); r.visible = true; r.rotation.y = x.giro = 0; r.position.set([-1.16, 0.72, -0.55, 1.18][n] + l * 0.32 - 0.1, ARCA.conves + (n === 0 || n === 3 ? 0.06 : 0), 0.42); void t.brota(r, 0.36, 0.4).catch(() => 0); noConves.push(x); });
+        await Promise.all([b, chama].map(async (x, l) => { if (l) await p.espera(0.4); const s = x.f.raiz.scale.x; await t.vaiAte(x, 0, 0.07, -0.55, Math.PI, 1.5); void t.leva(0.6, (k) => { x.f.raiz.scale.setScalar(s * (1 - 0.34 * k)); }).catch(() => 0); await t.vaiAte(x, 0, 0.31, -1.34, Math.PI, 1.3); x.f.raiz.visible = false; }));
+        [b, chama].forEach((x, l) => { const r = x.f.raiz; barca.add(r); r.visible = true; r.rotation.y = x.giro = 0; r.position.set([-1.36, 0.42, -0.7, 1.08][n] + l * 0.33, ARCA.conves + (n === 0 || n === 3 ? 0.06 : 0), 0.42); void t.brota(r, 0.34, 0.4).catch(() => 0); noConves.push(x); });
         som.pulo();
         break;
       }
@@ -68,12 +68,17 @@ export const noe: Conto = {
 
     /* as ovelhinhas também, e a porta fecha */
     p.a('ovelha2').c.raiz.visible = true;
-    await p.anda('ovelha2', -0.62, -0.3, 0.3, 2.4);
+    await p.anda('ovelha2', -0.5, -0.5, 0.3, 2.4);
     p.faz('comemora', 'ovelha', 'ovelha2');
     await p.espera(1);
-    void p.anda('ovelha', -0.1, -0.7, Math.PI, 1.6).catch(() => 0);
-    await p.anda('ovelha2', 0.2, -0.75, Math.PI, 1.6);
-    for (const v of ['ovelha', 'ovelha2'] as const) p.a(v).c.raiz.visible = false;
+    // entra uma, depois a outra, por cima da rampa
+    const naRampa = t.cada(() => { for (const v of ['ovelha', 'ovelha2'] as const) { const r = p.a(v).c.raiz.position; r.y = Math.abs(r.x) < 0.3 ? Math.max(0, -0.1 - 0.31 * r.z) : 0; } });
+    await p.anda('ovelha2', 0, 0, Math.PI, 1.8);
+    await p.anda('ovelha2', 0, -1.15, Math.PI, 1.8);
+    p.a('ovelha2').c.raiz.visible = false;
+    await p.anda('ovelha', 0, 0, Math.PI, 2.2);
+    await p.anda('ovelha', 0, -1.15, Math.PI, 2);
+    p.a('ovelha').c.raiz.visible = false; naRampa();
     som.fx('cesta', 0.6, 0.7);
     await t.leva(1, (k) => { porta.rotation.x = 0.3 - k * 1.86; });
     som.fx('toc', 0.7, 0.7);

@@ -47,7 +47,7 @@ async function pilota(t: Teatro, m: Piloto): Promise<void> {
       if (!s.visible) continue;
       s.rotation.y += dt * 2.6;
       if (sobe) s.position.y -= dt * 2.5; else s.position.x -= dt * 1.75;
-      if (s.position.distanceTo(nave.position.clone().add(v3(0, sobe ? 0.5 : 0.15, 0))) < 0.78) { s.visible = false; pegou++; some = 0; conta(); som.sino([523, 587, 659, 784, 880][pegou % 5]); p.brilhos(s.position.clone(), 7); }
+      if (s.position.distanceTo(nave.position.clone().add(v3(0, sobe ? THREE.MathUtils.clamp(s.position.y - nave.position.y, 0.5, 2) : 0.15, 0))) < 0.78) { s.visible = false; pegou++; some = 0; conta(); som.sino([523, 587, 659, 784, 880][pegou % 5]); p.brilhos(s.position.clone(), 7); }
       else if (sobe ? s.position.y < casa.y - 3 : s.position.x < -2.9) s.visible = false;
     }
   });
@@ -222,6 +222,8 @@ export async function lua(t: Teatro): Promise<void> {
   // na Lua
   const pedras: THREE.Group[] = [];
   let mastro!: THREE.Group, pano!: THREE.Group, monte!: THREE.Group;
+  /** A Lua é redonda: a altura do chão em cada ponto. */
+  const solo = (x: number, z: number) => Math.sqrt(26 * 26 - (x / 1.2) ** 2 - (z + 4) ** 2) - 26;
   await pisca(t, () => {
     espaco.tira(); f.fogo.visible = false; som.continuo('turbo', false);
     void t.ceu(0x151b3c, 0.01, 2.5, 0xfff6e6, 0.5);
@@ -229,15 +231,15 @@ export async function lua(t: Teatro): Promise<void> {
     const g = t.poe(terra(), 1.7, 5.3, -12, 0.4, 1.35); t.cada((dt) => { g.rotation.y += dt * 0.1; });
     t.poe(faz((o) => {
       o.cor(0xcfcbd6, 1, 'pedra').bola(26, 0, -26, -4, 1.2, 1, 1, 0, 0, 0, 60);
-      for (const [x, z, r] of [[-2.2, -1.8, 0.62], [2.5, -3.4, 0.9], [-0.6, -5.4, 0.8], [1.7, 0.9, 0.34], [-3.3, -4.6, 0.7], [-1.9, 1.3, 0.28]]) { const y = Math.sqrt(26 * 26 - (x / 1.2) ** 2 - (z + 4) ** 2) - 26; o.cor(0xb9b4c4, 1, 'pedra').tubo(r, r, 0.03, x, y, z, 0, 0, 0, 30).cor(0xdedae4, 1, 'pedra').aro(r, r * 0.13, x, y + 0.03, z, Math.PI / 2, 0, 0, Math.PI * 2, 34, 1, 1, 0.55); }
+      for (const [x, z, r] of [[-2.2, -1.8, 0.62], [2.5, -3.4, 0.9], [-0.6, -5.4, 0.8], [1.7, 0.9, 0.34], [-3.3, -4.6, 0.7], [-1.9, 1.3, 0.28]]) { const y = solo(x, z); o.cor(0xb9b4c4, 1, 'pedra').tubo(r, r, 0.03, x, y, z, 0, 0, 0, 30).cor(0xdedae4, 1, 'pedra').aro(r, r * 0.13, x, y + 0.03, z, Math.PI / 2, 0, 0, Math.PI * 2, 34, 1, 1, 0.55); }
       for (const [x, z, r] of [[-5, -9, 1.9], [4.6, -10, 2.4], [0, -13, 2.2]]) o.cor(0xb7b2c2, 1, 'pedra').bola(r, x, -0.7, z, 1.5, 0.8, 1, 0, 0, 0, 22);
     }));
     nave.position.set(1.55, -0.1, -3.2); nave.rotation.set(0, -0.3, 0); nave.scale.setScalar(0.85);
-    p.grupo.add(c.c.raiz); c.c.raiz.position.set(-0.1, 0, 0.3); c.c.raiz.rotation.set(0, 0, 0); c.c.raiz.scale.setScalar(0.66); c.tam = 0.66; c.giro = 0; cap.visible = true;
-    for (const [i, [x, z]] of [[-1.35, 0.55], [1.2, 0.2], [-0.95, -1.7], [0.75, -1.5]].entries()) pedras.push(t.poe(faz((o) => o.cor([0x9fc4e0, 0xe0c08f, 0xc3a7d8, 0x9fd0b4][i], 0.35, 'liso', 0.16).geo(new THREE.IcosahedronGeometry(0.17, 0), new THREE.Matrix4().makeTranslation(0, 0.14, 0)).geo(new THREE.IcosahedronGeometry(0.1, 0), new THREE.Matrix4().makeTranslation(0.16, 0.08, 0.07))), x, -0.02, z, i));
-    monte = t.poe(faz((o) => o.cor(0xdedae4, 1, 'pedra').bola(0.34, 0, 0, 0, 1, 0.42, 1, 0, 0, 0, 20).cor(0x8f8a9c, 1).bola(0.07, 0, 0.14, 0, 1, 0.3, 1)), -0.95, -0.02, -0.5); monte.visible = false;
-    mastro = t.poe(faz((o) => o.cor(0xe9edf0, 0.35).tubo(0.022, 0.026, 1.35, 0, 0, 0, 0, 0, 0, 12).cor(0xe0ac3f, 0.35).bola(0.05, 0, 1.38, 0)), 1.0, 0, 0.75); pano = faz((o) => { const s = new THREE.Shape(); s.moveTo(0, 0); s.quadraticCurveTo(0.2, 0.07, 0.38, 0); s.quadraticCurveTo(0.56, -0.07, 0.74, 0); s.lineTo(0.74, 0.46); s.quadraticCurveTo(0.56, 0.39, 0.38, 0.46); s.quadraticCurveTo(0.2, 0.53, 0, 0.46); s.closePath(); o.cor(0xe0604c, 0.9, 'pano', 0.12).forma(s, 0.02, 0, 0, 0, 0, 0, 0, 1, 0.006).cor(0xfff4dc, 0.9, 'pano', 0.15).forma(coracao(), 0.02, 0.37, 0.22, 0.032, 0, 0, 0, 0.2, 0.006).forma(coracao(), 0.02, 0.37, 0.22, -0.012, 0, Math.PI, 0, 0.2, 0.006); }); pano.position.set(0.02, 0.86, 0); mastro.add(pano); mastro.visible = false;
-    p.camera(0, 1.8, -0.9, 3.9, 5.5, 0, 0.12);
+    p.grupo.add(c.c.raiz); c.c.raiz.position.set(-0.1, solo(-0.1, 0.3) - 0.02, 0.3); c.c.raiz.rotation.set(0, 0, 0); c.c.raiz.scale.setScalar(0.66); c.tam = 0.66; c.giro = 0; cap.visible = true;
+    for (const [i, [x, z]] of [[-1.35, 0.55], [1.2, 0.2], [-0.95, -1.7], [0.75, -1.5]].entries()) pedras.push(t.poe(faz((o) => o.cor([0x9fc4e0, 0xe0c08f, 0xc3a7d8, 0x9fd0b4][i], 0.35, 'liso', 0.16).geo(new THREE.IcosahedronGeometry(0.17, 0), new THREE.Matrix4().makeTranslation(0, 0.14, 0)).geo(new THREE.IcosahedronGeometry(0.1, 0), new THREE.Matrix4().makeTranslation(0.16, 0.08, 0.07))), x, solo(x, z) - 0.04, z, i));
+    monte = t.poe(faz((o) => o.cor(0xdedae4, 1, 'pedra').bola(0.34, 0, 0, 0, 1, 0.42, 1, 0, 0, 0, 20).cor(0x8f8a9c, 1).bola(0.07, 0, 0.14, 0, 1, 0.3, 1)), -0.95, solo(-0.95, -0.5) - 0.02, -0.5); monte.visible = false;
+    mastro = t.poe(faz((o) => o.cor(0xe9edf0, 0.35).tubo(0.022, 0.026, 1.35, 0, 0, 0, 0, 0, 0, 12).cor(0xe0ac3f, 0.35).bola(0.05, 0, 1.38, 0)), 1.0, solo(1, 0.75) - 0.03, 0.75); pano = faz((o) => { const s = new THREE.Shape(); s.moveTo(0, 0); s.quadraticCurveTo(0.2, 0.07, 0.38, 0); s.quadraticCurveTo(0.56, -0.07, 0.74, 0); s.lineTo(0.74, 0.46); s.quadraticCurveTo(0.56, 0.39, 0.38, 0.46); s.quadraticCurveTo(0.2, 0.53, 0, 0.46); s.closePath(); o.cor(0xe0604c, 0.9, 'pano', 0.12).forma(s, 0.02, 0, 0, 0, 0, 0, 0, 1, 0.006).cor(0xfff4dc, 0.9, 'pano', 0.15).forma(coracao(), 0.02, 0.37, 0.22, 0.032, 0, 0, 0, 0.2, 0.006).forma(coracao(), 0.02, 0.37, 0.22, -0.012, 0, Math.PI, 0, 0.2, 0.006); }); pano.position.set(0.02, 0.86, 0); mastro.add(pano); mastro.visible = false;
+    p.camera(0, 1.6, -0.9, 3.9, 5.5, 0, 0.12);
   }, azul, 0.3, 0.6);
   som.fx('pouso', 0.35, 0.7);
   p.faz('comemora', 'capi');
@@ -247,16 +249,16 @@ export async function lua(t: Teatro): Promise<void> {
   while (livres.length) {
     const i = await t.toca(() => livres.map((g) => ({ p: g.position.clone().add(v3(0, 0.15, 0)), r: 0.55 })), 0, 'Toque nas pedrinhas da Lua'), g = livres.splice(i, 1)[0];
     // pulo de Lua: bem alto e bem devagar
-    const r = c.c.raiz, de = r.position.clone(), ate = v3(g.position.x, 0, g.position.z + 0.12);
+    const r = c.c.raiz, de = r.position.clone(), ate = v3(g.position.x, solo(g.position.x, g.position.z + 0.12) - 0.02, g.position.z + 0.12), chao = g.position.y;
     c.giro = Math.atan2(ate.x - de.x, ate.z - de.z + 0.6) * 0.7; som.fx('boing', 0.22, 0.6);
-    await t.leva(1.35, (k) => { const u = k; r.position.lerpVectors(de, ate, u).y = Math.sin(u * Math.PI) * 1.25; });
-    c.giro = 0; r.position.y = 0; p.poeira(r.position.clone(), 6, FUMO); som.fx('mole1', 0.25);
+    await t.leva(1.35, (k) => { const u = k; r.position.lerpVectors(de, ate, u).y += Math.sin(u * Math.PI) * 1.25; });
+    c.giro = 0; r.position.copy(ate); p.poeira(r.position.clone(), 6, FUMO); som.fx('mole1', 0.25);
     som.faz('certo'); p.brilhos(g.position.clone().add(v3(0, 0.3, 0)), 8);
     if (livres.length === 3) void p.diz('capi', 'lua_pedra', false).catch(() => 0);
-    await t.leva(0.35, (k) => { g.position.y = k * 0.8; g.scale.setScalar(Math.max(0.001, 1 - k)); }); g.visible = false;
+    await t.leva(0.35, (k) => { g.position.y = chao + k * 0.8; g.scale.setScalar(Math.max(0.001, 1 - k)); }); g.visible = false;
   }
   p.dica('');
-  const de = c.c.raiz.position.clone(); await t.leva(1.1, (k) => { c.c.raiz.position.lerpVectors(de, v3(0.05, 0, -0.1), k).y = Math.sin(k * Math.PI) * 0.9; });
+  const de = c.c.raiz.position.clone(); await t.leva(1.1, (k) => { c.c.raiz.position.lerpVectors(de, v3(0.05, solo(0.05, -0.1) - 0.02, -0.1), k).y += Math.sin(k * Math.PI) * 0.9; });
   monte.visible = mastro.visible = true; void t.brota(monte, 1, 0.4).catch(() => 0); await t.brota(mastro, 1, 0.4);
   t.cada(() => { pano.rotation.y = Math.sin(tempo.value * 2) * 0.12; });
   void p.diz('capi', 'lua_bandeira', false).catch(() => 0);

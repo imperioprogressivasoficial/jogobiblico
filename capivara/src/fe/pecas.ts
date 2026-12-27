@@ -262,8 +262,8 @@ export function figueira(o: Obra): void {
 /** Cajado de pastor. */
 export function cajado(o: Obra): void { o.cor(0x8a5a34, 0.9, 'madeira').barra([0, 0, 0], [0, 1.5, 0], 0.045, 0.038).fio([[0, 1.48, 0], [0.01, 1.66, 0], [0.13, 1.76, 0], [0.24, 1.66, 0], [0.22, 1.54, 0]], 0.036, 24); }
 /** Parede de água, com peixinhos: uma onda alta e parada, de crista virada para o caminho. `l`: para que lado ela cresce. */
-export function muroAgua(o: Obra, l: number): void {
-  const F = 8.6, meio = 1.7 - F / 2, s = new THREE.Shape();
+export function muroAgua(o: Obra, l: number, F = 8.6): void {
+  const meio = 1.7 - F / 2, s = new THREE.Shape();
   s.moveTo(l * 0.02, 0);
   s.bezierCurveTo(l * 0.36, 0.35, l * 0.52, 1.02, l * 0.2, 1.3);
   s.bezierCurveTo(l * 0.08, 1.42, l * -0.12, 1.36, l * -0.2, 1.16);
@@ -273,8 +273,8 @@ export function muroAgua(o: Obra, l: number): void {
   o.cor(0x55abd2, 0.2, 'liso', 0.14).varia(0.03).forma(s, F, 0, 0, meio, 0, 0, 0, 1, 0.03, 16);
   // na frente, as linhas que toda onda de desenho tem; por dentro, riscos de luz ao longo da água
   for (const [k, c] of [[0.2, 0x8fd0e8], [0.42, 0x3f93bd], [0.64, 0x8fd0e8]]) o.cor(c, 0.25, 'liso', 0.16).fio([[l * (0.24 + k), 0.06, 1.74], [l * (0.56 + k * 0.5), 0.75, 1.75], [l * (0.46 + k * 0.34), 1.3 + k * 0.12, 1.75], [l * (0.16 + k * 0.3), 1.5 + k * 0.18, 1.74]], 0.022, 18);
-  for (let i = 0; i < 12; i++) { const h = 0.2 + (i % 4) * 0.27 + o.s(-0.05, 0.05), x = 0.05 + Math.sin(Math.min(1, h / 1.2) * 2.3) * 0.3, z = 1.2 - Math.floor(i / 4) * 2.7 + o.s(-0.4, 0.4); o.cor(o.um([0xa9ddf0, 0x8fd0e8, 0xc9ecf7]), 0.2, 'liso', 0.25).fio([[l * x, h, z], [l * (x + 0.01), h + 0.05, z - 0.6], [l * x, h, z - 1.3]], 0.018, 10); }
+  for (let i = 0; i < 12; i++) { const h = 0.2 + (i % 4) * 0.27 + o.s(-0.05, 0.05), x = 0.05 + Math.sin(Math.min(1, h / 1.2) * 2.3) * 0.3, z = 1.2 - Math.floor(i / 4) * Math.min(2.7, (F - 1.7) / 2) + o.s(-0.4, 0.4); o.cor(o.um([0xa9ddf0, 0x8fd0e8, 0xc9ecf7]), 0.2, 'liso', 0.25).fio([[l * x, h, z], [l * (x + 0.01), h + 0.05, z - 0.6], [l * x, h, z - 1.3]], 0.018, 10); }
   for (let i = 0; i < 44; i++) { const z = 1.72 - (i / 43) * F; o.cor(o.um([0xffffff, 0xf2fafc]), 0.7, 'liso', 0.22).bola(0.12 + o.s(0, 0.05), l * (-0.17 + o.s(-0.03, 0.04)), 1.2 + o.s(-0.05, 0.05), z, 1, 0.9, 1.15, 0, 0, 0, 12).bola(0.11 + o.s(0, 0.04), l * (0.02 + o.s(-0.06, 0.06)), 1.66 + o.s(-0.04, 0.05), z, 1.35, 0.75, 1.15, 0, 0, 0, 12); }
-  for (let i = 0; i < 26; i++) o.cor(0xffffff, 0.8, 'liso', 0.15).bola(0.09, l * 0.02, 0.02, 1.7 - i * 0.34, 1.2, 0.4, 1.7, 0, 0, 0, 10);
-  for (let i = 0; i < 6; i++) o.em(l * 0.3, 0.42 + (i % 3) * 0.22, 0.9 - i * 1.0, () => { o.cor([0xf0a24a, 0xe88a78, 0xf2cf5a][i % 3], 0.4, 'liso', 0.15).bola(0.12, 0, 0, 0, 0.6, 0.75, 1.25, 0, 0, 0, 14).bola(0.07, 0, 0, -0.17, 0.3, 1.1, 0.8, 0, 0, 0, 10).cor(0x20140f, 0.2).bola(0.02, l * -0.065, 0.025, 0.08, 1, 1, 1, 0, 0, 0, 8); });
+  for (let i = 0; i < F / 0.34; i++) o.cor(0xffffff, 0.8, 'liso', 0.15).bola(0.09, l * 0.02, 0.02, 1.7 - i * 0.34, 1.2, 0.4, 1.7, 0, 0, 0, 10);
+  for (let i = 0; i < Math.min(6, F - 1); i++) o.em(l * 0.3, 0.42 + (i % 3) * 0.22, 0.9 - i * 1.0, () => { o.cor([0xf0a24a, 0xe88a78, 0xf2cf5a][i % 3], 0.4, 'liso', 0.15).bola(0.12, 0, 0, 0, 0.6, 0.75, 1.25, 0, 0, 0, 14).bola(0.07, 0, 0, -0.17, 0.3, 1.1, 0.8, 0, 0, 0, 10).cor(0x20140f, 0.2).bola(0.02, l * -0.065, 0.025, 0.08, 1, 1, 1, 0, 0, 0, 8); });
 }
