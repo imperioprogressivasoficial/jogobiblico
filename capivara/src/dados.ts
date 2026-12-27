@@ -13,6 +13,7 @@ import { hortaNova, lerHorta, type EstadoHorta } from './horta/dados';
 import { barracaNova, lerBarraca, type EstadoBarraca } from './barraca/dados';
 import { lerNegocio, negocioNovo, type EstadoNegocio } from './negocio/dados';
 import { lerDiario, passaALimpo, type Diario } from './diario';
+import { lembra, lerContos, lerLacos, lerViveu, type Laco } from './povo/memoria';
 import { lerOficina, oficinaNova, type Oficina } from './oficina/itens';
 
 export const COMIDAS = [
@@ -158,6 +159,12 @@ export interface Estado {
   passaporte: string[];
   /** Quantos carinhos cada bicho solto já ganhou: eles se lembram dela. */
   carinhos: Record<string, number>;
+  /** A amizade com cada morador da cidade e o que ele lembra dela (povo/memoria.ts). */
+  lacos: Record<string, Laco>;
+  /** O último dia em que cada coisa aconteceu: é disso que os moradores puxam assunto. */
+  viveu: Record<string, string>;
+  /** Quantos capítulos das histórias dos moradores já contaram hoje. */
+  contos: { dia: string; n: number };
   /** Novidades da estrada da vida que já foram mostradas. */
   estrada: number;
   /** Qual régua de níveis este salvo usa (a 2 é a da jornada longa). */
@@ -338,7 +345,7 @@ export const MEDIDAS: Medida[] = ['fome', 'sede', 'banho', 'alegria', 'sono'];
 const feNova = (): Estado['fe'] => ({ ouviu: [], frutos: [], novos: [], dias: {}, sentidos: 0, cestas: 0, gratos: 0 });
 /** O que já existia antes das travas: continua aberto para quem já jogava. */
 const ANTIGOS = ['atelie', 'roupas', 'academia', 'praia', 'shopping'];
-const novo = (): Estado => ({ livres: [], passaporte: [], carinhos: {}, estrada: 0, horta: hortaNova(), barraca: barracaNova(), negocio: negocioNovo(), saude: lerSaude(null), anjo: 0, versos: 0, acertos: 0, diario: {}, fe: feNova(), surpresas: [], piratas: { fase: 0, dia: '', pago: false }, premios: { baus: 0, dias: 0, dia: '', roda: '' }, nome: '', sexo: 'menina', cor: '', aprendeu: false, habitos: rotinaNova(), moedas: 30, xp: 0, regua: 2, estrelas: 0, meta: '', mama: 0, rel: { d: 0, t: 0, foi: false, viu: [] }, fome: 45, sede: 55, banho: 40, alegria: 60, sono: 70, peso: 0, tem: [], repete: { id: '', n: 0 }, sentiu: {}, escolhas: {}, maquiagem: { folha: '', batom: '' }, usa: { cabeca: '', rosto: '', pescoco: '', corpo: '', maos: '', pes: '', costas: '' }, criadas: [], jogos: {}, orou: '', casa: casaPadrao(), brinquedos: [], garagem: [], veiculo: '', oficina: oficinaNova(), despensa: {}, ajudou: [], vistas: [], mascote: lerCanil(null), hoje: { dia: '', feitos: [] }, recorde: 0, idade: -1, foto: '', escola: {}, aulas: {}, uso: {}, quando: Date.now() });
+const novo = (): Estado => ({ livres: [], passaporte: [], carinhos: {}, lacos: {}, viveu: {}, contos: { dia: '', n: 0 }, estrada: 0, horta: hortaNova(), barraca: barracaNova(), negocio: negocioNovo(), saude: lerSaude(null), anjo: 0, versos: 0, acertos: 0, diario: {}, fe: feNova(), surpresas: [], piratas: { fase: 0, dia: '', pago: false }, premios: { baus: 0, dias: 0, dia: '', roda: '' }, nome: '', sexo: 'menina', cor: '', aprendeu: false, habitos: rotinaNova(), moedas: 30, xp: 0, regua: 2, estrelas: 0, meta: '', mama: 0, rel: { d: 0, t: 0, foi: false, viu: [] }, fome: 45, sede: 55, banho: 40, alegria: 60, sono: 70, peso: 0, tem: [], repete: { id: '', n: 0 }, sentiu: {}, escolhas: {}, maquiagem: { folha: '', batom: '' }, usa: { cabeca: '', rosto: '', pescoco: '', corpo: '', maos: '', pes: '', costas: '' }, criadas: [], jogos: {}, orou: '', casa: casaPadrao(), brinquedos: [], garagem: [], veiculo: '', oficina: oficinaNova(), despensa: {}, ajudou: [], vistas: [], mascote: lerCanil(null), hoje: { dia: '', feitos: [] }, recorde: 0, idade: -1, foto: '', escola: {}, aulas: {}, uso: {}, quando: Date.now() });
 
 const COPIA = 'capivara.copia';
 /** O que está guardado; se o arquivo estragou, a cópia de quando ela entrou da última vez. */
@@ -394,6 +401,7 @@ export function ler(): Estado {
     e.fe = { ouviu: textos(f.ouviu), frutos: textos(f.frutos), novos: textos(f.novos), dias: soTextos(f.dias), sentidos: conta(f.sentidos), cestas: conta(f.cestas), gratos: conta(f.gratos) };
     e.surpresas = textos(e.surpresas);
     e.livres = cru && !('livres' in (cru as object)) ? [...ANTIGOS] : textos(e.livres); e.estrada = conta(e.estrada); e.passaporte = textos(e.passaporte);
+    e.lacos = lerLacos(e.lacos); e.viveu = lerViveu(e.viveu); e.contos = lerContos(e.contos);
     e.carinhos = Object.fromEntries(Object.entries(e.carinhos && typeof e.carinhos === 'object' ? e.carinhos : {}).filter(([k, v]) => /^[a-z]{2,12}$/.test(k) && Number.isFinite(v)).slice(0, 40).map(([k, v]) => [k, conta(v)]));
     e.saude = lerSaude(e.saude); e.horta = lerHorta(e.horta); e.barraca = lerBarraca(e.barraca); e.negocio = lerNegocio(e.negocio);
     const pi = objeto(e.piratas);
@@ -421,7 +429,7 @@ export function passou(e: Estado): void {
 
 export function gravar(e: Estado): void {
   if (!atual) return;
-  passaALimpo(e);
+  passaALimpo(e); lembra(e);
   e.quando = Date.now();
   try {
     localStorage.setItem(chave(), JSON.stringify(e));

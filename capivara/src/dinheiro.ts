@@ -18,7 +18,7 @@ export const GRUPOS: { id: Grupo; nome: string }[] = [{ id: 'cuidar', nome: 'Cui
 export const VALE: Record<string, [Grupo, number]> = {
   limpou: ['cuidar', 5], escovou: ['cuidar', 2], dormiu: ['cuidar', 3], mamou: ['cuidar', 3], pet: ['cuidar', 6], emocao: ['cuidar', 2], maquiou: ['cuidar', 2], horta: ['cuidar', 6], casa: ['cuidar', 5], noite: ['cuidar', 4], maos: ['cuidar', 1],
   passo: ['escola', 1], pronta: ['escola', 4], escola: ['escola', 6], aula: ['escola', 5], leu: ['escola', 2], atelie: ['escola', 6],
-  amigo: ['ajudar', 5], amigonovo: ['ajudar', 12], briga: ['ajudar', 8], povo: ['ajudar', 5], mercado: ['ajudar', 6], venda: ['escola', 12], conselho: ['ajudar', 1], dupla: ['ajudar', 5], hospital: ['ajudar', 8],
+  amigo: ['ajudar', 5], amigonovo: ['ajudar', 12], briga: ['ajudar', 8], povo: ['ajudar', 5], conto: ['ajudar', 6], mercado: ['ajudar', 6], venda: ['escola', 12], conselho: ['ajudar', 1], dupla: ['ajudar', 5], hospital: ['ajudar', 8],
   jogo: ['brincar', 5], brinquedo: ['brincar', 3], parque: ['brincar', 5], praia: ['brincar', 5], academia: ['brincar', 5], sorvete: ['brincar', 4], pula: ['brincar', 5], surpresa: ['brincar', 3], cinema: ['brincar', 0], viagem: ['brincar', 0], lua: ['brincar', 0],
   orou: ['fe', 6], historia: ['fe', 5], musica: ['fe', 6], gratidao: ['fe', 3], oracao: ['fe', 3], versos: ['fe', 5], colheita: ['fe', 5],
 };

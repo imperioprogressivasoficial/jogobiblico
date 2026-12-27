@@ -1,6 +1,8 @@
 /** Roupas, chapéus e objetos dos moradores, feitos na oficina de enfeites. Medidas do corpo esculpido: a cabeça tem o alto em 1,9 e o rosto virado para +z. */
 import type { Pose } from '../movimento';
 import type { Obra } from '../festas/obra';
+import * as THREE from 'three';
+import { coracao, estrela } from '../festas/obra';
 import { OSSO, type Peca } from './bicho';
 
 const { cabeca, peito, maoE, maoD } = OSSO;
@@ -71,6 +73,16 @@ export const PERDIDAS: Record<string, (o: O, i?: number) => void> = {
   botao: (o, i = 0) => o.em(0, 0.11, 0, () => { o.cor([0xe58a9a, 0x7fbfb2, 0xf0c25e, 0x9a86cf][i % 4], 0.35).tubo(0.105, 0.105, 0.03, 0, -0.015, 0, 0, 0, 0, 22).aro(0.095, 0.018, 0, 0.015, 0, Math.PI / 2, 0, 0, 6.283, 22).cor(0x6b4a3c, 0.9); for (const [x, z] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) o.tubo(0.014, 0.014, 0.008, x * 0.03, 0.013, z * 0.03, 0, 0, 0, 8); }, 0, 1, 1.0),
   concha: (o, i = 0) => o.em(0, 0.02, 0, () => { const c = [0xf6c6bd, 0xfbe5cf, 0xe9b6cf, 0xf3d5a4][i % 4]; for (let k = 0; k < 7; k++) { const a = (k - 3) * 0.3; o.cor(c, 0.45).varia(0.05).capsula(0.024, 0.13, Math.sin(a) * 0.075, 0.1 + Math.cos(a) * 0.035, 0, 0, 0, -a, 1, 1, 0.8); } o.cor(c, 0.45).bola(0.045, 0, 0.03, 0, 1.3, 0.7, 0.7, 0, 0, 0, 10); }, 0.2, 1, -0.45),
   muda: (o, i = 0) => { o.cor(0xc9744f, 0.85).torno([[0.001, 0], [0.06, 0], [0.085, 0.1], [0.095, 0.1], [0.095, 0.125], [0.07, 0.125], [0.001, 0.115]], 0, 0, 0, 16).cor(0x5f9a4c, 0.85).barra([0, 0.11, 0], [0, 0.22, 0], 0.01, 0.008, 6); for (const l of [1, -1]) o.bola(0.045, 0.045 * l, 0.17, 0, 1.2, 0.3, 0.6, 0, 0, 0.5 * l, 8); const c = [0xf2a2b6, 0xf7e08c, 0xfff4f0, 0xb9a3e0][i % 4]; for (let k = 0; k < 5; k++) { const a = k * 1.257; o.cor(c, 0.75).bola(0.032, Math.cos(a) * 0.036, 0.25 + Math.sin(a) * 0.036, 0, 1, 1, 0.6, 0, 0, 0, 8); } o.cor(0xf0b83c, 0.75).bola(0.024, 0, 0.25, 0.014, 1, 1, 0.6, 0, 0, 0, 8); },
+};
+/** O que se perde nas histórias dos moradores. */
+export const DA_HISTORIA: Record<string, (o: O, i?: number) => void> = {
+  flor: (o, i = 0) => { o.cor(0x7fae5f, 0.8).barra([0, 0, 0], [0.01, 0.13, 0], 0.012, 0.01, 6).bola(0.035, 0.04, 0.05, 0, 1.4, 0.4, 0.8, 0, 0, 0.5, 8).cor([0xf0869a, 0xf6d05e, 0xb79ad8, 0xf2a06a][i % 4], 0.7); for (let k = 0; k < 6; k++) { const a = (k / 6) * 6.283; o.bola(0.045, Math.cos(a) * 0.052, 0.17 + Math.sin(a) * 0.052, 0.01, 1, 1, 0.5, 0, 0, 0, 9); } o.cor(0xfff0c0, 0.7).bola(0.036, 0, 0.17, 0.025, 1, 1, 0.7, 0, 0, 0, 10); },
+  carta: (o, i = 0) => o.em(0, 0.03, 0, () => { o.cor(0xfdf4e2, 0.85).cubo(0.25, 0.165, 0.018, 0, 0, 0, 0, 0, 0, 0.006).cor(0xdcc498, 0.85).barra([-0.12, 0.158, 0.012], [0, 0.075, 0.012], 0.006, 0.006, 5).barra([0.12, 0.158, 0.012], [0, 0.075, 0.012], 0.006, 0.006, 5).cor([0xe0685a, 0x4f86b8, 0x7fae5f, 0xb079c8][i % 4], 0.6).forma(coracao(), 0.008, 0, 0.078, 0.016, 0, 0, 0, 0.028, 0.003); }, 0.2, 1, -0.35),
+  livro: (o, i = 0) => o.em(0, 0.02, 0, () => { const c = [0xe0685a, 0x4f86b8, 0x7fae5f, 0xf0b64a][i % 4]; o.cor(c, 0.65, 'pano').cubo(0.18, 0.23, 0.05, 0, 0, 0, 0, 0, 0, 0.012).cor(0xfdf4e2, 0.9).cubo(0.16, 0.21, 0.052, 0.014, 0.01, 0, 0, 0, 0, 0.004).cor(c, 0.65, 'pano').cubo(0.182, 0.23, 0.012, 0, 0, 0.026, 0, 0, 0, 0.005).cor(0xfff0c0, 0.5).forma(estrela(), 0.006, 0, 0.13, 0.036, 0, 0, 0, 0.042, 0.002); }, 0.25, 1, -0.3),
+  bola: (o) => { const c = [0xe0685a, 0xfdf4e2, 0x4f9bc9, 0xf6d05e, 0xfdf4e2, 0x7fae5f]; c.forEach((k, i) => o.cor(k, 0.4).geo(new THREE.SphereGeometry(0.12, 8, 14, (i / 6) * 6.2832, 1.0473), new THREE.Matrix4().makeRotationZ(0.4).setPosition(0, 0.12, 0))); },
+  milho: (o, i = 0) => o.em(0, 0.045, 0, () => { o.cor(0xf6cf4f, 0.55).capsula(0.05, 0.14, 0, 0.1, 0); for (let k = 0; k < 24; k++) { const a = k * 2.4, y = 0.02 + (k / 24) * 0.17; o.cor(k % 3 ? 0xf9da6b : 0xefbf3c, 0.5).bola(0.017, Math.cos(a) * 0.046, y, Math.sin(a) * 0.046, 1, 1, 1, 0, 0, 0, 6); } o.cor(0x86b75d, 0.8); for (const l of [-1, 1]) o.bola(0.04, 0.045 * l, 0.02, 0.01, 0.6, 2.2, 0.5, 0, 0, -0.35 * l, 10); }, 0, 1, 0, 0.9 - (i % 3) * 0.5),
+  porca: (o, i = 0) => o.em(0, 0.03, 0, () => { const s = new THREE.Shape(), b = new THREE.Path(); for (let k = 0; k <= 6; k++) { const a = (k / 6) * 6.2832; s[k ? 'lineTo' : 'moveTo'](Math.cos(a) * 0.115, Math.sin(a) * 0.115); } b.absarc(0, 0, 0.055, 0, 6.2832, true); s.holes.push(b); o.cor([0xc9d2d8, 0xe5b04a][i % 2], 0.3).forma(s, 0.06, 0, 0.115, 0, 0, 0, 0, 1, 0.01); }, 0.3, 1, -0.25),
+  estrela: (o, i = 0) => o.em(0, 0.13, 0, () => o.cor([0xffd75e, 0xffe48c][i % 2], 0.35, 'liso', 0.45, i / 6).forma(estrela(5, 0.5), 0.05, 0, 0, 0, 0, 0, 0, 0.125, 0.018)),
 };
 /** Balãozinho em cima da cabeça de quem precisa de ajuda, com a coisa dentro. */
 export function pedido(o: O, peca: string): void {
