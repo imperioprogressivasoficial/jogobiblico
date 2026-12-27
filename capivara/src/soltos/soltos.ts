@@ -60,7 +60,7 @@ const sorte = (a: number, b: number) => a + Math.random() * (b - a), vira = (a: 
 
 class Solto {
   readonly raiz = new THREE.Group(); private readonly c: Corpo; private readonly filhos: { c: Corpo; no: number }[] = [];
-  readonly r: Regra; private t = Math.random() * 30; private no = 0; private espera: number; private anda = 0; private fase = 0;
+  readonly r: Regra; private t = Math.random() * 30; private no = 0; private espera: number; private anda = 0; private fase = 0; /** O passo ganha embalo aos poucos. */ private embalo = 0; private gira = 0; private abana = 0; private aberto = 0.25;
   private salto = -1; private de = new THREE.Vector3(); private para = new THREE.Vector3(); private arco = 0; private dura = 0.4;
   /** Fazendo uma graça porque alguém tocou nele. */ graca = -1; private medo = 0; private longe = false; private vem = 0; private farejou = 4 + Math.random() * 6; private bica = 0;
   private deitou = false; private readonly y0: number; readonly tam: number; /** Quanto chão ocupa. */ readonly raio: number; private trilha: THREE.Vector3[] = [];
@@ -88,7 +88,7 @@ class Solto {
     if (some) return;
     const dorme = noite && r.noite === 'dorme' && this.graca < 0 && this.vem <= 0;
     if (!dorme) this.deitou = false; if (c.sono) c.sono.visible = dorme;
-    let quer = 0, ry = raiz.rotation.y, abaixa = 0, rabo = 2.2, bate = 0, y = 0;
+    let quer = 0, ry = raiz.rotation.y, abaixa = 0, rabo = 2.2, bate = 0, y = 0, foi = false;
     const longe = Math.hypot(capi.x - pos.x, capi.z - pos.z);
     if (this.graca >= 0) { this.graca += dt; if (this.graca > 1.7) this.graca = -1; }
     this.vem = Math.max(0, this.vem - dt); this.farejou -= dt;
@@ -134,19 +134,23 @@ class Solto {
           if (Math.random() < dt * 0.25) this.fase += 1.3; ry += Math.sin(t * 0.7) * dt * 0.4;
         }
       } else if (r.jeito === 'anda' || r.jeito === 'lado') {
-        const rumo = chao.rumo(this, pos, a.x, a.z, raio); ry = r.jeito === 'lado' ? 0 : rumo; const v = Math.min(d, r.v * this.tam * dt * (segue || dentro ? 1.7 : 1) * (r.jeito === 'lado' ? Math.max(0, Math.sin(t * 2.2)) * 1.6 : 1));
-        if (r.jeito === 'lado' || Math.abs(vira(raiz.rotation.y, rumo)) < 0.7) { pos.x += Math.sin(rumo) * v; pos.z += Math.cos(rumo) * v; } quer = 1; if (segue) rabo = 11;
+        const rumo = chao.rumo(this, pos, a.x, a.z, raio); ry = r.jeito === 'lado' ? 0 : rumo; const pode = r.jeito === 'lado' || Math.abs(vira(raiz.rotation.y, rumo)) < 0.7; this.embalo += ((pode ? 1 : 0) - this.embalo) * (1 - Math.exp(-dt * 9)); foi = true;
+        const v = Math.min(d, r.v * this.tam * this.embalo * dt * (segue || dentro ? 1.7 : 1) * (r.jeito === 'lado' ? Math.max(0, Math.sin(t * 2.2)) * 1.6 : 1));
+        if (pode) { pos.x += Math.sin(rumo) * v; pos.z += Math.cos(rumo) * v; } quer = 1; if (segue) rabo = 11;
         if (d < 0.08 && !segue) this.espera = sorte(...r.parado);
       } else { const s = Math.min(d, (r.jeito === 'pia' ? 0.16 : 0.34) * Math.max(0.8, this.tam)), rumo = chao.rumo(this, pos, a.x, a.z, raio); this.pulaAte(V.set(pos.x + Math.sin(rumo) * s, 0, pos.z + Math.cos(rumo) * s), s * (this.m.e === 'sapo' ? 0.75 : 0.4), this.m.e === 'sapo' ? 0.42 : 0.24); this.salto = r.jeito === 'pula' && this.m.e === 'sapo' ? -0.9 : -0.35; if (d < 0.4) { this.espera = sorte(...r.parado); } }
     }
     if (this.salto < 0 && this.salto > -1) { this.salto = Math.min(0, this.salto + dt); if (this.salto === 0) this.salto = 0.0001; }
     if (raio) { if (!dorme && this.salto <= 0 && chao.sai(this, pos, raio, dt, r.jeito === 'voa' ? 2.6 : Math.max(0.8, r.v * 2.6))) quer = 1; if (!this.longe && y < 1) chao.aqui(this, pos.x, pos.z, raio); }
+    if (!foi) this.embalo = 0;
     this.pose(dt, { quer, ry, abaixa, rabo, bate, y, dorme });
     this.ninhada(dt);
   }
   private pose(dt: number, o: { quer: number; ry: number; abaixa: number; rabo: number; bate: number; y: number; dorme: boolean }): void {
     const { c, raiz, r } = this, t = this.t, e = this.m.e, g = this.graca, q = 1 - Math.exp(-dt * 9), firme = g >= 0 ? Math.sin(Math.min(1, g / 1.7) * M) : 0;
-    raiz.rotation.y += vira(raiz.rotation.y, o.ry) * (1 - Math.exp(-dt * (r.jeito === 'voa' ? 4 : 7)));
+    // vira com embalo: nada de girar de estalo quando muda de ideia
+    this.gira += (Math.max(-5.5, Math.min(5.5, vira(raiz.rotation.y, o.ry) * (r.jeito === 'voa' ? 4 : 7))) - this.gira) * (1 - Math.exp(-dt * 14));
+    raiz.rotation.y += this.gira * dt;
     this.anda += (o.quer - this.anda) * q; this.fase += dt * (e === 'jabuti' ? 3.2 : e === 'galinha' ? 11 : e === 'tatu' ? 17 : 13) * this.anda;
     const s = Math.sin(this.fase) * 0.62 * this.anda; c.patas.forEach((p, i) => { p.rotation.x = o.dorme ? 1.45 : i % 2 ? -s : s; });
     let y = this.y0 + Math.abs(Math.cos(this.fase)) * 0.018 * this.anda, rx = 0, rz = 0, gy = 0, sx = 1, sy = 1;
@@ -170,7 +174,7 @@ class Solto {
     c.g.position.y = o.y + gy * this.tam;
     c.corpo.position.y = y; c.corpo.rotation.x += (rx - c.corpo.rotation.x) * q; c.corpo.rotation.z += (rz - c.corpo.rotation.z) * q; c.corpo.scale.set(sx, sy, sx);
     if (c.cabeca && !pato) { c.cabeca.rotation.x += ((o.dorme ? 0.7 : o.abaixa) - c.cabeca.rotation.x) * q; c.cabeca.rotation.y = o.dorme ? 0.4 : Math.sin(t * 0.8) * 0.35 * (1 - this.anda); }
-    if (c.rabo) { c.rabo.rotation.y = Math.sin(t * o.rabo) * (o.rabo > 4 ? 0.6 : 0.25); if (e === 'gato') c.rabo.rotation.z = Math.sin(t * 1.4) * 0.25; }
+    if (c.rabo) { this.abana += dt * o.rabo; this.aberto += ((o.rabo > 4 ? 0.6 : 0.25) - this.aberto) * q; c.rabo.rotation.y = Math.sin(this.abana) * this.aberto; if (e === 'gato') c.rabo.rotation.z = Math.sin(t * 1.4) * 0.25; }
     const w = o.bate ? (e === 'beija' ? Math.sin(t * 55) * 0.9 : e === 'borboleta' ? 0.2 + Math.abs(Math.sin(t * 9)) * 1.1 : Math.sin(t * (r.jeito === 'plana' ? 7 : 26)) * o.bate) : 0;
     c.asas.forEach((a, i) => { a.rotation.z = (i ? 1 : -1) * w; });
   }

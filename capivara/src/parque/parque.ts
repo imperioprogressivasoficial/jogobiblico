@@ -88,7 +88,7 @@ export class Parque implements Contrato {
     const outros = this.turma.filter((a) => a !== this.amigo);
     [this.amigo, ...outros].forEach((a, i) => {
       if (!this.antes.has(a)) this.antes.set(a, { p: a.raiz.position.clone(), r: a.raiz.rotation.y, s: a.raiz.scale.x });
-      const [ax, az, ar] = CASA[i + 1];
+      const [cx, az, ar] = CASA[i + 1], ax = cx + Math.sign(cx - x) * 0.2 * Math.max(0, capi.peso); // gordinha, eles abrem a roda
       a.raiz.position.set(ax, 0, az);
       a.raiz.rotation.set(0, ar, 0);
       a.raiz.scale.setScalar(porte * (PORTE[a.especie] ?? 1));

@@ -94,7 +94,7 @@ export class Praia {
     capi.raiz.scale.setScalar(1);
     this.turma.forEach((a, i) => {
       if (!this.antes.has(a)) this.antes.set(a, { p: a.raiz.position.clone(), r: a.raiz.rotation.y, s: a.raiz.scale.x });
-      const [ax, az, ar] = CASA[i + 1];
+      const [cx, az, ar] = CASA[i + 1], ax = cx + Math.sign(cx - x) * 0.2 * Math.max(0, capi.peso); // gordinha, eles abrem a roda
       a.raiz.position.set(ax, areiaEm(ax, az), az);
       a.raiz.rotation.set(0, ar, 0);
       a.raiz.scale.setScalar(porte * (PORTE[a.especie] ?? 1));

@@ -925,6 +925,8 @@ let horta: Horta | null = null;
 let placa: PlacaHorta | null = null;
 let saude: Saude | null = null;
 let entrando = 0;
+/** Entrando, ela passa pela frente dos móveis [quanto vem para a frente, de que distância do lugar dela até qual]: da banca de frutas e dos bancos. */
+const POR_ONDE: Partial<Record<Lugar, [number, number, number]>> = { mercado: [0.78, 0, 1], igreja: [1, 0.2, 1.35] };
 let lado = 1;
 /** Quanto as perninhas mexem na entrada: param junto com o corpo, não antes. */
 const vemAndando = (): number => { const q = Math.max(0, (entrando - 0.16) / 0.84); return Math.min(1, 5 * q * (3.2 - 1.8 * q)); };
@@ -2311,10 +2313,10 @@ function passo(dt: number): void {
       // vem andando de lado, freia e vira de frente
       const q = Math.max(0, (entrando - 0.16) / 0.84);
       const u = q * q * (1.6 - 0.6 * q);
-      capi.raiz.position.x = lado * 2.6 * u;
-      if (lugar === 'mercado') capi.raiz.position.z = 0.78 * THREE.MathUtils.smoothstep(2.6 * u, 0, 0.8); // passa pela frente da banca de frutas
-      if (lugar === 'igreja') capi.raiz.position.z = THREE.MathUtils.smoothstep(2.6 * u, 0.3, 1.25); // e pela frente dos bancos
-      capi.raiz.rotation.y = -lado * 1.46 * THREE.MathUtils.smoothstep(entrando, 0.02, 0.32);
+      const x = 2.6 * u, [z, de, ate] = POR_ONDE[lugar] ?? [0, 0, 1], t = THREE.MathUtils.clamp((x - de) / (ate - de), 0, 1);
+      capi.raiz.position.x = lado * x;
+      capi.raiz.position.z = z * t * t * (3 - 2 * t);
+      capi.raiz.rotation.y = -lado * (1.46 + Math.atan((z * 6 * t * (1 - t)) / (ate - de))) * THREE.MathUtils.smoothstep(entrando, 0.02, 0.32); // o focinho aponta para onde ela vai
       if (!entrando) capi.freia();
     }
   }

@@ -414,7 +414,7 @@ export class Pesinho extends Treino {
       this.grupo.worldToLocal(p.palma(i, A));
       A.x += (0.05 * Math.min(1, p.ergue[i].x) + 0.25 * (1 - p.braco)) * l; // braço curtinho: o peso não encosta na bochecha
       A.z += 0.02;
-      B.set(0.72 * l, 0.17, 0.34);
+      B.set(0.84 * l, 0.17, 0.34);
       h.position.lerpVectors(B, A, q);
       h.rotation.set(0, mix(0.5, 0.12 + 1.6 * (1 - p.braco), q) * l, Math.sin(this.t * 1.7 + i) * 0.03 + 0.1 * l * Math.min(1, Math.max(0, p.ergue[i].x)));
     } else this.solta();
