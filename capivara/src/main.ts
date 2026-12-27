@@ -775,7 +775,7 @@ function bandeja(): void {
       if (c) c.onclick = () => { som.toque(); void fala('mm_cresce'); };
     }
     const cesta = document.querySelector<HTMLElement>('#b-cesta');
-    if (cesta) cesta.onclick = abreCesta;
+    if (cesta) { cesta.onclick = abreCesta; b.scrollLeft = 0; } // a cesta fica no começo: a bandeja volta até ela
     marcaEnjoo();
     setas();
   } else if (lugar === 'banho') {
