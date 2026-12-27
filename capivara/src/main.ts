@@ -16,7 +16,7 @@ import { foto, fechaEstudio, traca, usaCorpo, tira as tiraRoupa } from './foto';
 import { Loja } from './loja';
 import { Atelie } from './atelie';
 import { costura } from './atelie-lugar';
-import { limpaLixeira, AMIGOS, CASAS, COMIDAS, CORES, VEICULOS, MEDIDAS, SEDE, VERSICULOS, NIVEL_MAX, comeco, douradas, entrar, espiar, faltaNivel, gastar, gravar, ler, nivel, novoPerfil, perfis, renomeia, mexeNoSalvo, type Medida, type Parte, FASES, engorda, faixa, fase, passou, rende } from './dados';
+import { limpaLixeira, perfilDeAgora, AMIGOS, CASAS, COMIDAS, CORES, VEICULOS, MEDIDAS, SEDE, VERSICULOS, NIVEL_MAX, comeco, douradas, entrar, espiar, faltaNivel, gastar, gravar, ler, nivel, novoPerfil, perfis, renomeia, mexeNoSalvo, type Medida, type Parte, FASES, engorda, faixa, fase, passou, rende } from './dados';
 import { ajudas } from './ajudas';
 import { fe } from './fe/fe';
 import { surpresas as esconde } from './surpresas/surpresas';
@@ -1262,6 +1262,20 @@ function aceitaNome(): void {
     setTimeout(() => { if (!e.aprendeu) ensina('inicio'); }, 900);
   }), Math.max(3400, (d + 0.4) * 1000)));
 }
+/** Mimo pedido pela família: 5.000 moedas para o Pipoco que já está jogando, uma vez só e por poucos dias. */
+function presentePipoco(): void {
+  const CHAVE = 'capivara.mimo', id = perfilDeAgora();
+  try {
+    const ja = (localStorage.getItem(CHAVE) ?? '').split(',');
+    if (Date.now() > Date.UTC(2027, 0, 3) || e.nome.trim().toLowerCase() !== 'pipoco' || nivel(e.xp) < 4 || nivel(e.xp) > 9 || ja.includes(id)) return;
+    localStorage.setItem(CHAVE, [...ja, id].join(','));
+  } catch { return; }
+  e.moedas += 5000;
+  gravar(e);
+  chovemMoedas(40);
+  aviso('Presente! Você ganhou 5.000 moedas!');
+  pinta();
+}
 function comecaJogo(): void {
   inicio = false;
   cofre.pedeLugar();
@@ -1272,6 +1286,7 @@ function comecaJogo(): void {
   festas?.chega(lugar);
   pinta();
   void chamaAmigos();
+  setTimeout(presentePipoco, 1600);
   if (e.aprendeu) return;
   if (nivel(e.xp) > 1) { e.aprendeu = true; return; }
   e.fome = Math.min(e.fome, 40);

@@ -274,6 +274,7 @@ export function apagarPerfil(id: string): void {
 /** Muda alguma coisa no jogo de uma criança que não está jogando agora. */
 export function mexeNoSalvo(id: string, f: (e: Estado) => void): void { const a = atual; atual = id; const e = ler(); f(e); gravar(e); atual = a; }
 /** Para de gravar: o que está no aparelho acabou de ser trocado. */
+export const perfilDeAgora = (): string => atual;
 export function larga(): void { atual = ''; }
 /** Lê só para mostrar no cartão do perfil. */
 export function espiar(id: string): Estado { const a = atual; atual = id; const e = ler(); atual = a; return e; }
