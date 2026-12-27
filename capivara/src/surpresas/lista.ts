@@ -21,4 +21,5 @@ export const FICHAS: Ficha[] = [
   { id: 'laranjas', nome: 'Pipoca de laranja', lugar: 'mercado', dica: 'As frutas do mercado adoram pular. Conte até três!' },
   { id: 'novelo', nome: 'Novelo levado', lugar: 'atelie', dica: 'No ateliê, um novelo rola... e alguém corre atrás!' },
   { id: 'peixao', nome: 'O peixão de Jonas', lugar: 'praia', dica: 'Bata três vezes no mar. Alguém enorme vai responder!', verso: ['Preparou pois o Senhor um grande peixe.', 'Jonas 1:17'] },
+  { id: 'jonas', nome: 'Jonas salvo do mar', lugar: 'praia', dica: 'Às vezes alguém acena lá no mar da praia, pedindo ajuda. Toque nele!', verso: ['Tu ouviste a minha voz.', 'Jonas 2:2'] },
 ];

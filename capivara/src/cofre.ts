@@ -28,7 +28,7 @@ function banco(): Promise<IDBDatabase> {
     a.onblocked = () => nao(new Error('ocupado'));
   });
 }
-async function noBanco<T>(modo: IDBTransactionMode, f: (s: IDBObjectStore) => IDBRequest<T>): Promise<T> {
+export async function noBanco<T>(modo: IDBTransactionMode, f: (s: IDBObjectStore) => IDBRequest<T>): Promise<T> {
   const b = await banco();
   try {
     return await new Promise<T>((ok, nao) => { const t = b.transaction('cofre', modo), r = f(t.objectStore('cofre')); t.oncomplete = () => ok(r.result); t.onerror = t.onabort = () => nao(t.error); });

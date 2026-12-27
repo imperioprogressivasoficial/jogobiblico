@@ -12,11 +12,12 @@ import { arvore, passaFrutos } from './arvore';
 import { belem } from './belem';
 import { davi } from './davi';
 import { VERSOS, janelas } from './janelas';
+import { DO_MAR } from './mar';
 import { noe } from './noe';
 import { paes } from './paes';
 import { Teatro, filhote, type Conto } from './teatro';
 
-export const CONTOS: Conto[] = [noe, paes, davi, belem];
+export const CONTOS: Conto[] = [noe, paes, davi, belem, ...DO_MAR];
 const CEU = 0x9fd9f2;
 const mistura = <T>(l: readonly T[]) => l.map((v) => [Math.random(), v] as const).sort((a, b) => a[0] - b[0]).map((x) => x[1]);
 /** Perguntas das quatro histórias que já existiam (a primeira é a certa). */
@@ -116,22 +117,23 @@ export function fe(m: MesaFe) {
   }
 
   /* ---------- a prateleira ---------- */
-  function prateleira(): void {
+  /** `mar`: na praia, só as histórias que acontecem no mar. */
+  function prateleira(mar = false): void {
     void m.fala('historia', 'capi');
     const n = nivel(e.xp);
-    const l = [...HISTORIAS.map((h) => ({ id: h.quem as string, nome: h.nome as string, foto: `./amigos/${h.quem}.webp`, nivel: 1, velha: true })), ...CONTOS.map((c) => ({ id: c.id, nome: c.nome, foto: `./fe/${c.id}.webp`, nivel: c.nivel, velha: false }))];
+    const l = [...HISTORIAS.map((h) => ({ id: h.quem as string, nome: h.nome as string, foto: `./amigos/${h.quem}.webp`, nivel: 1, velha: true })), ...CONTOS.map((c) => ({ id: c.id, nome: c.nome, foto: `./fe/${c.id}.webp`, nivel: c.nivel, velha: false }))].filter((h) => !mar || DO_MAR.some((c) => c.id === h.id));
     const j = $('#janela');
     j.className = 'on inicio';
     // as abertas primeiro, as que a jornada ainda vai abrir no fim
     const livro = (h: (typeof l)[number], i: number) => { const fechada = h.nivel > n && !e.fe.ouviu.includes(h.id); return `<button data-h="${i}" class="${h.velha ? 'velha' : ''} ${fechada ? 'fechada' : ''} ${e.fe.ouviu.includes(h.id) ? 'lida' : ''}"><img src="${h.foto}" alt=""><strong>${h.nome}</strong>${fechada ? `<span class="nv">${I.cadeado}Nível ${h.nivel}</span>` : ''}</button>`; };
-    j.innerHTML = `<div class="cartao fe-estante"><button class="redondo fechar" aria-label="Fechar">${I.fechar}</button><h2>Histórias da Bíblia</h2><div class="fe-livros">${l.map((h, i) => [h, i] as const).sort((a, b) => Number(a[0].velha) - Number(b[0].velha) || a[0].nivel - b[0].nivel).map(([h, i]) => livro(h, i)).join('')}</div></div>`;
+    j.innerHTML = `<div class="cartao fe-estante"><button class="redondo fechar" aria-label="Fechar">${I.fechar}</button><h2>${mar ? 'Histórias do mar' : 'Histórias da Bíblia'}</h2><div class="fe-livros${mar ? ' duas' : ''}">${l.map((h, i) => [h, i] as const).sort((a, b) => Number(a[0].velha) - Number(b[0].velha) || a[0].nivel - b[0].nivel).map(([h, i]) => livro(h, i)).join('')}</div></div>`;
     j.querySelector<HTMLElement>('.fechar')!.onclick = () => { som.toque(); som.cala(); m.fechaJanela(); };
     j.querySelectorAll<HTMLElement>('[data-h]').forEach((b) => {
       b.onclick = () => {
         const i = Number(b.dataset.h), h = l[i];
         if (b.classList.contains('fechada')) { som.nao(); m.aviso(`Esta abre no nível ${h.nivel} da jornada!`); return; }
         som.toque();
-        if (h.velha) m.conta(i); else comeca(CONTOS[i - HISTORIAS.length]);
+        if (h.velha) m.conta(i); else comeca(CONTOS.find((c) => c.id === h.id)!);
       };
     });
   }

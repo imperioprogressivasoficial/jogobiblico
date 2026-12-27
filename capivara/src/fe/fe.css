@@ -9,7 +9,7 @@ body:is(.orando, .ajudando, .comecando, .jogando, .dormindo, .na-loja, .no-ateli
 .fe-livros { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px 10px; }
 .fe-livros button { position: relative; display: grid; grid-template-rows: auto 1fr; padding: 0 0 5px; border: var(--traco); border-radius: 6px 12px 12px 6px; background: #fff; overflow: hidden; box-shadow: inset 6px 0 0 #0000001f, 0 4px 0 var(--tinta); }
 .fe-livros button:active { transform: translateY(3px); box-shadow: inset 6px 0 0 #0000001f, 0 1px 0 var(--tinta); }
-.fe-livros img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; border-bottom: 2px solid var(--tinta); } .fe-livros .velha img { background: #ffe3a6; padding: 7px; object-fit: contain; }
+.fe-livros.duas { grid-template-columns: 1fr 1fr; } .fe-livros img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; border-bottom: 2px solid var(--tinta); } .fe-livros .velha img { background: #ffe3a6; padding: 7px; object-fit: contain; }
 .fe-livros strong { display: grid; place-content: center; min-height: 37px; padding: 3px 5px 0 9px; font: 400 15px/1.08 'Lilita One'; }
 .fe-livros .lida::after { content: ''; position: absolute; right: 4px; top: 4px; width: 26px; height: 26px; background: url(/arte/i/m_estrela.webp) center/contain no-repeat; }
 .fe-livros .fechada img { filter: saturate(.25) brightness(.82); } .fe-livros .nv { position: absolute; left: 50%; top: 34%; translate: -50% -50%; display: flex; align-items: center; gap: 4px; white-space: nowrap; padding: 3px 10px; border: 2px solid var(--tinta); border-radius: 10px; background: var(--creme); font: 400 16px 'Lilita One'; }

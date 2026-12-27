@@ -1,8 +1,11 @@
 /**
  * Ajudar os bichos: de vez em quando um amigo chega andando com um problema, e a capibara resolve.
- * Para pôr uma história nova: crie `src/historias/<nome>.ts` com uma `Historia` e acrescente na lista `HISTORIAS_AJUDA`.
+ * Para pôr uma história nova: crie `src/historias/<nome>.ts` com uma `Historia` e acrescente na lista `LONGAS`.
+ * As brigas curtas ficam em `src/brigas/lista.ts`, uma por linha.
  */
 import * as THREE from 'three';
+import { brigar } from './brigas/briga'; // junto do programa: um pedaço à parte carregaria o jogo inteiro outra vez
+import { BRIGAS, textoDe, type Briga } from './brigas/lista';
 import type { Capivara } from './capivara';
 import { paga } from './dinheiro';
 import { corrida } from './historias/corrida';
@@ -10,7 +13,7 @@ import { jumento } from './historias/jumento';
 import { leao } from './historias/leao';
 import { ovelhas } from './historias/ovelhas';
 import { I } from './icones';
-import { $, Palco, Saiu, bicho, v3, type Mesa, type Voz } from './palco';
+import { $, Palco, Saiu, bicho, ondeFala, v3, type Mesa, type Voz } from './palco';
 
 export interface Historia {
   id: string; nome: string;
@@ -21,8 +24,15 @@ export interface Historia {
   /** Versículo do fim e a frase dela que explica. */
   licao: [string, string]; fala: string;
   conta(p: Palco): Promise<void>;
+  /** Só nas brigas curtas. */
+  briga?: Briga;
 }
-export const HISTORIAS_AJUDA: Historia[] = [ovelhas, corrida, leao, jumento];
+const LONGAS: Historia[] = [ovelhas, corrida, leao, jumento];
+export const HISTORIAS_AJUDA: Historia[] = [...LONGAS, ...BRIGAS.map((b): Historia => ({
+  id: b.id, nome: b.nome, quem: b.a, bichos: ['capi', b.a, b.b], fala: `bg_${b.id}`, briga: b,
+  get licao(): [string, string] { return [textoDe(b.verso), b.verso]; },
+  conta: (p) => brigar(p, b),
+}))];
 
 const CEU = 0x9fd9f2;
 /** Segundos de jogo entre uma visita e outra. */
@@ -78,8 +88,9 @@ export function ajudas(m: Mesa) {
     if (e.hoje.dia !== dia) e.hoje = { dia, feitos: [] };
     const denovo = !nova && !e.hoje.feitos.includes(`ajuda_${h.id}`);
     if (!e.hoje.feitos.includes(`ajuda_${h.id}`)) e.hoje.feitos.push(`ajuda_${h.id}`);
-    const moedas = nova ? paga(e, 'amigonovo') : denovo ? paga(e, `ajuda_${h.id}`) : 0;
-    m.premio(nova ? 14 : 3, moedas, 'amigo'); // já é dela, mesmo que feche o jogo neste cartão
+    const moedas = nova ? paga(e, h.briga ? 'briga' : 'amigonovo') : denovo ? paga(e, `ajuda_${h.id}`) : 0;
+    viu(h);
+    m.premio(nova ? (h.briga ? 9 : 14) : 3, moedas, 'amigo'); // já é dela, mesmo que feche o jogo neste cartão
     m.salva();
     som.festa();
     void m.fala(h.fala, 'capi', true);
@@ -94,22 +105,41 @@ export function ajudas(m: Mesa) {
   }
 
   /* ---------- as figurinhas ---------- */
-  const figurinha = (h: Historia, classe = '') => `<i class="figurinha ${classe}"><img src="./amigos/h_${h.id}.webp" alt=""></i>`;
+  const figurinha = (h: Historia, classe = '') => `<i class="figurinha ${classe}"><img src="./amigos/h_${h.id}.webp" loading="lazy" decoding="async" alt=""></i>`;
   function album(): void {
     const j = $('#janela');
     j.className = 'on';
     const n = HISTORIAS_AJUDA.filter((h) => e.ajudou.includes(h.id)).length;
-    j.innerHTML = `<div class="cartao album"><button class="redondo fechar" aria-label="Fechar">${I.fechar}</button><h2>Amigos ajudados</h2><p>${n ? `Você já ajudou ${n} de ${HISTORIAS_AJUDA.length}!` : 'Cada amigo ajudado vira uma figurinha.'}</p><div class="folha">${HISTORIAS_AJUDA.map((h) => {
+    j.innerHTML = `<div class="cartao album"><button class="redondo fechar" aria-label="Fechar">${I.fechar}</button><h2>Amigos ajudados</h2><p>${n ? `Você já ajudou ${n} de ${HISTORIAS_AJUDA.length}!` : 'Cada amigo ajudado vira uma figurinha.'}</p><button class="acao verde" id="b-agora"><span>${n < HISTORIAS_AJUDA.length ? 'Ajudar um amigo agora' : 'Ajudar de novo'}</span></button><div class="folha">${[...HISTORIAS_AJUDA].sort((a, b) => +e.ajudou.includes(b.id) - +e.ajudou.includes(a.id)).map((h) => {
       const tem = e.ajudou.includes(h.id);
       return `<button data-h="${h.id}" class="${tem ? 'tem' : 'falta'}">${figurinha(h)}<strong>${h.nome}</strong><span>${tem ? 'Ver de novo' : 'Ajudar'}</span></button>`;
     }).join('')}</div></div>`;
+    $('#b-agora').onclick = () => comeca(proxima());
     j.querySelector<HTMLElement>('.fechar')!.onclick = () => { som.toque(); m.fechaJanela(); };
     j.querySelectorAll<HTMLElement>('[data-h]').forEach((b) => { b.onclick = () => comeca(HISTORIAS_AJUDA.find((h) => h.id === b.dataset.h)!); });
   }
 
   /* ---------- a visita ---------- */
-  /** Quem vem agora: primeiro as que faltam; depois repete, uma de cada vez. */
-  const proxima = () => HISTORIAS_AJUDA.find((h) => !e.ajudou.includes(h.id)) ?? HISTORIAS_AJUDA[e.ajudou.length ? Math.floor(Math.random() * HISTORIAS_AJUDA.length) : 0];
+  /** Guarda o que apareceu por último, para não repetir. */
+  const viu = (h: Historia): void => { e.vistas = [...e.vistas.filter((x) => x !== h.id), h.id].slice(-40); };
+  /** Quem vem agora: primeiro as que faltam, trocando de bichos e de joguinho; uma história comprida a cada três ou quatro. */
+  function proxima(): Historia {
+    const faltam = HISTORIAS_AJUDA.filter((h) => !e.ajudou.includes(h.id));
+    const lista = faltam.length ? faltam : HISTORIAS_AJUDA;
+    const achou = (id: string) => lista.find((h) => h.id === id);
+    if (!e.vistas.length && !e.ajudou.length) return LONGAS[0];
+    if (e.vistas.length <= 1 && achou('choco') && e.vistas[0] !== 'choco') return achou('choco')!;
+    const antes = e.vistas.slice(-3).map((id) => HISTORIAS_AJUDA.find((h) => h.id === id)!).filter(Boolean);
+    const nota = (h: Historia): number => {
+      let n = Math.random();
+      const i = e.vistas.lastIndexOf(h.id);
+      if (i >= 0) n += 6 + (i / e.vistas.length) * 6; // viu há pouco: só no fim da fila
+      antes.forEach((a, k) => { const perto = k - antes.length + 4; n += a.bichos.filter((b) => b !== 'capi' && h.bichos.includes(b)).length * perto; if (a.briga && h.briga && a.briga.jeito === h.briga.jeito) n += 2 * perto; });
+      if (!h.briga) n += antes.some((a) => !a.briga) ? 9 : -2;
+      return n;
+    };
+    return lista.map((h) => [nota(h), h] as const).sort((a, b) => a[0] - b[0])[0][1];
+  }
   /** Só entra em cômodo onde os amigos não estão, para não ter dois do mesmo. */
   const cabe = () => m.livre() && (m.onde() === 'cozinha' || m.onde() === 'quarto');
   async function chega(h = proxima()): Promise<void> {
@@ -118,6 +148,7 @@ export function ajudas(m: Mesa) {
     if (visita || palco || !cabe()) return;
     const r = c.raiz;
     visita = { h, c, t: 0, vel: 0, fase: 'vem', antes: { p: r.position.clone(), e: r.scale.x, g: r.rotation.clone(), pai: r.parent } };
+    viu(h);
     cena.add(r);
     r.visible = true;
     r.position.set(2.7, 0, 0.55);
@@ -172,7 +203,8 @@ export function ajudas(m: Mesa) {
       c.freia(1);
       som.cuic();
       c.falar(1.6);
-      void m.fala(`pede_${h.id}`, h.quem, true);
+      const [quem, chave] = ondeFala(h.quem, h.briga ? 'bg_pede' : `pede_${h.id}`);
+      void m.fala(chave, quem, true);
     } else if (visita.fase === 'espera') {
       const q = c.topo.getWorldPosition(v3()).add(v3(0, 0.1, 0)).project(m.cam);
       const [l, a] = [m.medida.l, m.medida.a];
@@ -195,6 +227,11 @@ export function ajudas(m: Mesa) {
     visitando, comeca: (id: string) => comeca(HISTORIAS_AJUDA.find((h) => h.id === id)!), chega: (id?: string) => chega(HISTORIAS_AJUDA.find((h) => h.id === id)), album,
     /** Trocou de cômodo: o visitante não atravessa a parede. */
     mudou(): void { if (visita) { embora(true); descanso = Math.min(descanso, 20); } },
+    /** Só para os testes e para fazer as figurinhas. */
+    brigas: () => HISTORIAS_AJUDA.filter((h) => h.briga).map((h) => h.id),
+    quem: (id: string) => { const b = HISTORIAS_AJUDA.find((h) => h.id === id)!.briga!; return [b.a, b.b]; },
+    proxima: () => { const h = proxima(); return { id: h.id, quem: h.bichos.filter((b) => b !== 'capi'), jeito: h.briga?.jeito ?? '' }; },
+    figura: () => palco && m.quadrado(420),
     enquadra(): void { palco?.enquadra(); },
     volta(): void { m.cortina(sai); },
     toca(raio: THREE.Ray): boolean {

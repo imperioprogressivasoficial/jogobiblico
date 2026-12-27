@@ -4,9 +4,19 @@ import type { Roupa } from '../catalogo';
 import type { Vista } from '../parque/base';
 import type { Mesa as MesaParque } from '../parque/parque';
 
-export type NomeJogo = 'castelo' | 'conchas' | 'ondas' | 'surfe' | 'protetor' | 'historia';
+export type NomeJogo = 'castelo' | 'conchas' | 'ondas' | 'surfe' | 'protetor' | 'salva';
 export interface Mesa extends Omit<MesaParque, 'fala'> {
   fala(id: string, quem?: string, semBalao?: boolean): Promise<number>;
+  /** A estante das histórias do mar. */
+  historias(): void;
+  /** A máquina de fotos, na festa do fim. */
+  tiraFoto(): void;
+  /** Já fez isto hoje? Já achou esta surpresa? E a hora de achar. */
+  fezHoje(motivo: string): boolean;
+  conhece(surpresa: string): boolean;
+  achou(surpresa: string, onde: THREE.Vector3): void;
+  /** Moedas de um tesouro: o valor certo, fora da conta das brincadeiras. */
+  tesouro(moedas: number, xp?: number): void;
   /** Mata a sede dela, como o copo de água. */
   sede(q: number): void;
   solta(tipo: 'agua' | 'migalha' | 'brilho' | 'bolha' | 'coracao', p: THREE.Vector3, tam: number, v: THREE.Vector3, vida: number, peso?: number): void;
@@ -44,13 +54,14 @@ export abstract class Jogo {
   abstract comeca(denovo?: boolean): void;
   /** O que ela diz ao começar. */
   abre(): void { void this.m.fala(`praia_${this.id}`); }
-  /** No lugar dos botões, um cartão com o texto (só na história). */
-  cartao(): string { return ''; }
-  segue(): void { /* só na história */ }
+  /** O que ela diz na festa. */
+  festeja(): string { return `praia_${this.id}_fim`; }
   /** Toque no botão (sem ponto) ou na tela. */
   abstract toca(p?: { x: number; y: number }): void;
   /** O dedo passeando na tela. */
   arrasta(_p: { x: number; y: number }): void { /* só no protetor */ }
+  /** Moedas do fim, quando não são as de toda brincadeira. */
+  tesouro(): number { return 0; }
   escolhe(_id: string): void { /* só no castelo */ }
   abstract vista(): Vista;
   /** Quanto a câmera anda junto com ela (null = fica parada). */

@@ -59,3 +59,9 @@
 .filhotes .folha img { width: calc(100% - 4px); max-width: 136px; aspect-ratio: 1; object-fit: cover; border-radius: 13px; } .filhotes .folha strong { min-height: 0; } .filhotes .folha button > span { display: inline-flex; align-items: center; gap: 5px; } .filhotes .folha .tem > span { background: #3b9be8; } .filhotes .folha .caro { opacity: .62; }
 .filhotes .grande { width: 168px; height: 168px; object-fit: cover; display: block; margin: 0 auto 14px; border-radius: 22px; border: var(--traco); } .nomes { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 10px 0 14px; } .nomes button { min-height: 44px; padding: 6px 14px; border: 2px solid var(--tinta); border-radius: 12px; background: #ffe9b8; font: 400 18px 'Lilita One'; } .filhotes .acao svg { width: 26px; height: 26px; } .filhotes .menor { margin: 14px 0 0; }
 @media (max-height: 640px) { #cuida .botoes img { width: 46px; height: 46px; } #cuida .botoes button { font-size: 16px; } .filhotes .grande { width: 92px; height: 92px; margin-bottom: 8px; border-radius: 18px; } .nomes { gap: 6px; margin: 8px 0 10px; } .nomes button { padding: 4px 10px; font-size: 16px; } .filhotes .menor { margin-top: 9px; } .filhotes .folha img { max-width: 92px; } #cuida .topo strong { font-size: 22px; } }
+/* na briga, a resposta que não ajuda fica apagada e a certa acena depois de um tempo */
+.escolhas .gasto { opacity: .42; filter: grayscale(.7); pointer-events: none; transform: scale(.94); }
+.escolhas .acena { animation: acena 1.1s ease-in-out infinite; }
+@keyframes acena { 0%, 100% { transform: none; } 50% { transform: translateY(-7px) scale(1.05); } }
+@media (prefers-reduced-motion: reduce) { .escolhas .acena { animation: none; box-shadow: 0 0 0 5px #ffd45c; } }
+.escolhas img[src*=rostos] { border-radius: 18px; }

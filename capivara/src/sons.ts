@@ -53,6 +53,8 @@ export const SONS = {
   certo: [['kal', 0.45, [7, 12], 0, 0.09], ['gloc', 0.22, [12], 0.09]], errado: [['toc', 0.5, 0.85], ['kal', 0.26, [4, 2], 0.05, 0.13]], giz: [['giz', 0.7]],
   // a dica que aparece, as estrelinhas do fim da aula, subir um degrau, e a idade na entrada
   dica: [['gloc', 0.15, [4, 7], 0.3, 0.12]], estrelinha: [['kal', 0.4, [0]], ['gloc', 0.16, [0], 0.02], ['estrelas', 0.22, 1.1]], avanca: [['kal', 0.45, [0, 4, 7, 12, 16], 0, 0.08], ['estrelas', 0.45, 1, 0.35]], numero: [['pop2', 0.55, 1.1], ['kal', 0.32, [0]]],
+  // a máquina de fotos
+  foto: [['tique', 0.9, 0.9], ['chave', 0.55, 1.5, 0.05], ['estrelas', 0.4, 1.1, 0.16]],
   // o capacete e o cinto: o paninho e o clique da fivela
   afivela: [['pano1', 0.5], ['chave', 0.8, 1.12, 0.24]],
   magia: [['estrelas', 0.5, 1.08], ['caixinha', 0.2, [0, 7, 12], 0, 0.09]], splash: [['agua2', 0.55, 1.1]],

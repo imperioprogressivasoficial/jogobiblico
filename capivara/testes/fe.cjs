@@ -1,4 +1,4 @@
-// mais sobre Deus e as surpresas: fe.cjs noe|paes|davi|belem|prateleira|gratidao|oracoes|versos|arvore|guarda|casa|quintal|cidade|passeio|album  (precisa de `npx vite preview --port 4330`)
+// mais sobre Deus e as surpresas: fe.cjs noe|paes|davi|belem|jonas|tempestade|pesca|moises|prateleira|gratidao|oracoes|versos|arvore|guarda|casa|quintal|cidade|passeio|album  (precisa de `npx vite preview --port 4330`)
 const { chromium } = require('playwright');
 (async () => {
   const parte = process.argv[2], PORTA = process.env.PORTA || 4330;
@@ -52,7 +52,7 @@ const { chromium } = require('playwright');
       return { gestos, demorou: true };
     });
   };
-  if (['noe', 'paes', 'davi', 'belem'].includes(parte)) {
+  if (['noe', 'paes', 'davi', 'belem', 'jonas', 'tempestade', 'pesca', 'moises'].includes(parte)) {
     await p.evaluate(() => __capi.vai('igreja')); await anda(1.8);
     const m0 = (await est()).moedas, geo0 = await p.evaluate(() => __capi.rend.info.memory.geometries);
     const r = await joga(parte);
@@ -73,9 +73,9 @@ const { chromium } = require('playwright');
   }
   if (parte === 'prateleira') {
     await p.evaluate(() => __capi.vai('igreja')); await anda(1.8); await cl('#b-historia');
-    ok('oito histórias', await p.locator('.fe-livros [data-h]').count() === 8);
+    ok('doze histórias', await p.locator('.fe-livros [data-h]').count() === 12);
     ok('capas carregam', await p.evaluate(async () => { const l = [...document.querySelectorAll('.fe-livros img')]; await Promise.all(l.map((i) => i.decode().catch(() => 0))); return l.every((i) => i.naturalWidth > 0); }));
-    ok('no nível 1 abrem as quatro antigas e Noé', await p.locator('.fe-livros .fechada').count() === 3, await p.locator('.fe-livros .fechada').count());
+    ok('no nível 1 abrem as quatro antigas, Noé e Jonas', await p.locator('.fe-livros .fechada').count() === 6, await p.locator('.fe-livros .fechada').count());
     ok('a que já ouviu tem estrela', await p.locator('.fe-livros .lida').count() === 1);
     await cl('.fe-livros .fechada'); ok('a fechada explica e não abre', await p.evaluate(() => !__capi.historia().ativa && !!document.querySelector('.fe-livros')));
     await cl('[data-h="1"]'); for (let i = 0; i < 4; i++) { await cl('#b-segue'); await p.waitForTimeout(120); }
@@ -134,7 +134,7 @@ const { chromium } = require('playwright');
   };
   if (LUGAR[parte]) await LUGAR[parte]();
   if (parte === 'album') {
-    ok('botão em casa', await p.locator('#b-surpresas').isVisible()); await cl('#b-surpresas'); ok('dezoito figurinhas', await p.locator('.sp-grade [data-s]').count() === 18);
+    ok('botão em casa', await p.locator('#b-surpresas').isVisible()); await cl('#b-surpresas'); ok('dezenove figurinhas', await p.locator('.sp-grade [data-s]').count() === 19);
     ok('figuras carregam', await p.evaluate(async () => { const l = [...document.querySelectorAll('.sp-grade img')]; await Promise.all(l.map((i) => i.decode().catch(() => 0))); return l.every((i) => i.naturalWidth > 0); }));
     await cl('[data-s="lua"]'); ok('a sombra dá a dica', (await p.locator('.sp-dica').textContent()).includes('quintal'), await p.locator('.sp-dica').textContent()); await cl('#janela .fechar'); await p.waitForTimeout(300);
     const m0 = (await est()).moedas; await p.evaluate(() => { __capi.surpresas().achou('lua', __capi.capi.raiz.position.clone()); __capi.surpresas().achou('lua', __capi.capi.raiz.position.clone()); }); ok('paga uma vez só', (await est()).moedas === m0 + 3);

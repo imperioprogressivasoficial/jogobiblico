@@ -1,10 +1,10 @@
-// brinca na praia: node testes/praia.cjs chega|castelo|conchas|ondas|surfe|pequena|media|grande|protetor|historia|sai|menu|tela  (TELA=360x640, XP=0 bebê)
+// brinca na praia: node testes/praia.cjs chega|castelo|conchas|ondas|surfe|pequena|media|grande|protetor|historia|bichos|salva|sai|menu|tela  (TELA=360x640, XP=0 bebê)
 const {chromium}=require('playwright');(async()=>{const parte=process.argv[2]||'castelo';let ruim=0;const ok=(n,v,x='')=>{if(!v)ruim++;console.log(parte,v?'ok ':'FALHOU',n,x)};
 const [w,h]=(process.env.TELA||'390x844').split('x').map(Number);
 const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});const p=await b.newPage({bypassCSP:true,viewport:{width:w,height:h}});p.setDefaultTimeout(90000);
 p.on('pageerror',e=>ok('sem erro',false,e.message));p.on('response',r=>r.status()>=400&&!/favicon|\/voz\//.test(r.url())&&ok('arquivo',false,r.url()));
 await p.addInitScript(x=>{if(localStorage.getItem('capivara.perfis'))return;localStorage.setItem('capivara.perfis','[{"id":"a","jogador":"Ana"}]');localStorage.setItem('capivara.v1.a',JSON.stringify({aprendeu:true,nome:'Pipoca',sexo:'menina',cor:'',moedas:100,xp:x,fome:80,sede:30,banho:80,alegria:40,sono:80,tem:[],usa:{cabeca:'',corpo:'',rosto:''},recorde:0,som:true,quando:Date.now()}))},+(process.env.XP||60));
-await p.goto(`http://localhost:${process.env.PORTA||4330}/?teste`);await p.waitForFunction(()=>document.body.classList.contains('pronto'));
+await p.goto(`http://localhost:${process.env.PORTA||4330}/?teste${/bichos|salva/.test(parte)?'&festa=nenhuma':''}`);await p.waitForFunction(()=>document.body.classList.contains('pronto'));
 await p.evaluate(()=>{__capi.desenha(false);window.anda=async(s,f)=>{for(let i=0;i<Math.round(s*30);i++){if(f&&f())return true;__capi.passo(1/30);for(let j=0;j<6;j++)await null}return !f};
  window.aperta=()=>document.querySelector('#b-impulso')?.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,cancelable:true,clientX:innerWidth/2,clientY:innerHeight*.6}));
  window.dedo=(x,y,t='pointerdown')=>document.querySelector('#tela').dispatchEvent(new PointerEvent(t,{bubbles:true,clientX:x,clientY:y}))});
@@ -16,6 +16,8 @@ const comeca=async id=>{await clica(`#bandeja [data-jogo=${id}]`);await p.waitFo
 // antes do mar: protetor e colete (ou boias), e aí a tela troca para o mar
 const mar=async(q='colete')=>{if(!await p.locator('.praia [data-escolha=protetor]').count())return;await clica('.praia [data-escolha=protetor]');await anda(2.6);await clica(`.praia [data-escolha=${q}]`);await anda(1.5);await p.waitForFunction(()=>document.querySelector('.praia [data-escolha=pequena]'));await seca();await anda(.3)};
 const conta=()=>p.evaluate(()=>+(document.querySelector('.praia .estrelinhas b')?.textContent??-1));const fim=()=>p.evaluate(()=>__capi.praia().fim);
+// o castelo começa pela escolha do tipo de castelo
+const modelo=async()=>{const q=`.praia [data-escolha=${process.env.CASTELO||'classico'}]`;if(await p.locator(q).count()){await clica(q);await anda(.6)}};
 const limpa=()=>p.evaluate(()=>{const P=__capi.praia(),c=__capi.capi;return !P.brincando&&!__capi.mexe.ocupado&&!document.body.classList.contains('no-mar')&&Math.abs(c.raiz.position.y)<.02&&Math.abs(c.raiz.rotation.x)<.02&&c.molhado===0});
 // cada brincadeira jogada do jeito de uma criança: aperta, espera, aperta
 const jogo={
@@ -24,8 +26,10 @@ const jogo={
  ondas:()=>p.evaluate(async()=>{const P=__capi.praia();return anda(75,()=>{if(P.fim)return true;if(P.brincando.hora()>.9)aperta();return false})}),
  // toca quando o botão acende e depois segue a setinha que pisca, como uma criança faria
  surfe:async()=>{await mar();return p.evaluate(async()=>{const P=__capi.praia();document.querySelector(`[data-escolha=${window.onda||'pequena'}]`)?.click();return anda(110,()=>{const j=P.brincando;if(P.fim)return true;if((window.q=(window.q||0)+1)%9)return false;if(j.fase==='rema'&&j.hora()>.5)aperta();if(j.fase==='surfa')document.querySelector('.praia .pr-vai')?.click();return false})})},
- protetor:()=>p.evaluate(async()=>{const P=__capi.praia();for(let i=0;i<70&&!P.fim;i++){aperta();await anda(.6)}return P.fim}),
- historia:()=>p.evaluate(async()=>{const P=__capi.praia();for(let i=0;i<4;i++){await anda(1.5);document.querySelector('#b-segue').click()}await anda(.5);return P.fim})};
+ protetor:()=>p.evaluate(async()=>{const P=__capi.praia();for(let i=0;i<70&&!P.fim;i++){aperta();await anda(.6)}return P.fim})};
+// joga a boia quando a setinha fica verde e puxa a corda sem parar
+const salva=()=>p.evaluate(async()=>{const P=__capi.praia();return anda(110,()=>{const j=P.brincando;if(!j||P.fim)return !!P.fim;if((window.sv=(window.sv||0)+1)%6)return false;if(j.estado==='puxa'||j.estado==='mira'&&j.hora()>.75)aperta();return false})});
+const toca=async q=>{const r=await p.evaluate(q=>{const k=__capi,v=k.praia().bichos.onde(q);if(!v)return null;k.cam.updateMatrixWorld();v.project(k.cam);return[(v.x+1)/2*innerWidth,(1-v.y)/2*innerHeight]},q);if(!r)return null;await p.mouse.click(...r);return r};
 
 if(parte==='chega'){await p.evaluate(()=>__capi.vai('vila'));await seca();await anda(.8);ok('a praia existe na cidade',await p.locator('[data-predio=praia]').count()===1);
  for(let n=0;n<2;n++){await clica('#placas .rumo.dir');await anda(5)}
@@ -34,12 +38,12 @@ if(parte==='chega'){await p.evaluate(()=>__capi.vai('vila'));await seca();await 
  ok('cinco brincadeiras e a história',await p.locator('#bandeja [data-jogo]').count()===6,await p.locator('#bandeja [data-jogo]').count());
  ok('os botões do lado não aparecem aqui',await p.evaluate(()=>{const l=document.querySelector('#lado');return !l||getComputedStyle(l).display==='none'}));
  const mexe=await p.evaluate(async()=>{const m=[];for(let i=0;i<14;i++){m.push(__capi.praia().mar.beira(0));await anda(.6)}return Math.max(...m)-Math.min(...m)});ok('a onda vai e volta na areia',mexe>.4,mexe.toFixed(2))}
-if(jogo[parte]&&parte!=='surfe'||parte==='pequena'){const id=parte==='pequena'?'surfe':parte;await entra();const a=await est();ok('começou',await comeca(id)===id);
- if(parte!=='historia')ok('sem tocar nada se perde',await p.evaluate(async()=>{const q=()=>document.querySelector('.praia .estrelinhas b').textContent,n=q();await anda(2);return q()>=n}));
+if(jogo[parte]&&parte!=='surfe'||parte==='pequena'){const id=parte==='pequena'?'surfe':parte;await entra();const a=await est();ok('começou',await comeca(id)===id);if(id==='castelo'){ok('seis castelos para escolher',await p.locator('.praia [data-escolha]').count()===6,await p.locator('.praia [data-escolha]').count());await modelo()}
+ ok('sem tocar nada se perde',await p.evaluate(async()=>{const q=()=>document.querySelector('.praia .estrelinhas b').textContent,n=q();await anda(2);return q()>=n}));
  ok('chegou ao fim',await jogo[id](),await conta());const e=await est();ok('primeira vez do dia: 5 moedas',e.moedas===a.moedas+5,e.moedas-a.moedas);ok('experiência no máximo 6',e.xp>a.xp&&e.xp-a.xp<=6,(e.xp-a.xp).toFixed(2));ok('alegria sobe',e.alegria>a.alegria,(e.alegria-a.alegria).toFixed(1));
  if(parte==='protetor')ok('a água de coco mata a sede',e.sede>a.sede+30,Math.round(e.sede-a.sede));
  ok('mostra De novo e Sair',await p.locator('#b-denovo').count()===1&&await p.locator('#b-desce').count()===1);
- await clica('#b-denovo');await anda(1);ok('de novo começa do zero',!(await fim())&&(parte==='historia'||await conta()===0));ok('terminou outra vez',(await p.evaluate(()=>{window.so=0}),await jogo[id]()));ok('no mesmo dia não dá moeda de novo',(await est()).moedas===e.moedas);
+ await clica('#b-denovo');await anda(1);await modelo();ok('de novo começa do zero',!(await fim())&&await conta()===0);ok('terminou outra vez',(await p.evaluate(()=>{window.so=0}),await jogo[id]()));ok('no mesmo dia não dá moeda de novo',(await est()).moedas===e.moedas);
  await clica('#b-desce');await seca();await anda(1);ok('voltou para a areia',await p.locator('#bandeja [data-jogo]').count()===6&&await limpa())}
 // surfe: o equilíbrio, o dedo para os lados e a queda sem perder nada; media e grande vão até o fim
 if(parte==='surfe'||parte==='media'||parte==='grande'){await entra();await comeca('surfe');const J=f=>p.evaluate(f);
@@ -57,12 +61,31 @@ if(parte==='surfe'||parte==='media'||parte==='grande'){await entra();await comec
 if(parte==='sai'){for(const id of Object.keys(jogo)){await entra();await comeca(id);if(id==='surfe'){await mar();await clica('[data-escolha=pequena]')}await p.evaluate(async()=>{aperta();await anda(.5)});ok(id+': botão voltar sai da brincadeira',await p.evaluate(()=>__voltar()));await seca();await anda(.8);ok(id+': e fica na praia, em pé',await onde()==='praia'&&await limpa()&&await p.locator('#bandeja [data-jogo]').count()===6)}
  ok('voltar de novo vai para a cidade',await p.evaluate(()=>__voltar()));await seca();ok('na cidade',await onde()==='vila')}
 if(parte==='menu'){for(const id of Object.keys(jogo)){await entra();await comeca(id);if(id==='surfe'){await mar('boias');await clica('[data-escolha=media]')}await p.evaluate(async()=>{aperta();await anda(.4)});await p.evaluate(()=>__capi.vai('cozinha'));await seca();await anda(1);ok(id+': sair pelo menu no meio',await onde()==='cozinha'&&await limpa()&&!document_tem(await p.content()))}
- function document_tem(h){return /class="pr-numero"|class="pr-conto"/.test(h)}
+ function document_tem(h){return /class="pr-numero"/.test(h)}
  await entra();ok('de volta, tudo no lugar',await p.locator('#bandeja [data-jogo]').count()===6&&await limpa())}
 if(parte==='tela'){const dentro=async(q,nome)=>{await p.waitForTimeout(700);const r=await p.evaluate(q=>[...document.querySelectorAll(q)].map(x=>{const r=x.getBoundingClientRect();return[r.left,r.top,r.right,r.bottom]}).filter(r=>r[2]>r[0]),q);const fora=r.filter(x=>x[0]<-.5||x[1]<-.5||x[2]>w+.5||x[3]>h+.5);let bate=0;r.forEach((a,i)=>r.slice(i+1).forEach(c=>{if(a[0]<c[2]-2&&c[0]<a[2]-2&&a[1]<c[3]-2&&c[1]<a[3]-2)bate++}));ok(nome,r.length&&!fora.length&&!bate,`${r.length} peças, ${fora.length} fora, ${bate} batendo`);return r};
  // o rosto dela, em pixels, tem de ficar livre dos botões e das estrelinhas
- const rosto=async id=>{const x=await p.evaluate(async()=>{await anda(2.5);__capi.cam.updateMatrixWorld();const c=__capi.capi;c.raiz.updateMatrixWorld(true);const v=c.pontoBoca(c.raiz.position.clone());v.project(__capi.cam);const bx=(v.x+1)/2*innerWidth,by=(1-v.y)/2*innerHeight;return[bx,by,[...document.querySelectorAll('#bandeja button,.praia .estrelinhas,.pr-conto,#fala.on')].filter(q=>{const r=q.getBoundingClientRect();return bx>r.left-14&&bx<r.right+14&&by>r.top-30&&by<r.bottom+14}).length]});ok(id+': rosto livre',x[2]===0,x.map(Math.round).join(' '))};
+ const rosto=async id=>{const x=await p.evaluate(async()=>{await anda(2.5);__capi.cam.updateMatrixWorld();const c=__capi.capi;c.raiz.updateMatrixWorld(true);const v=c.pontoBoca(c.raiz.position.clone());v.project(__capi.cam);const bx=(v.x+1)/2*innerWidth,by=(1-v.y)/2*innerHeight;return[bx,by,[...document.querySelectorAll('#bandeja button,.praia .estrelinhas,#fala.on')].filter(q=>{const r=q.getBoundingClientRect();return bx>r.left-14&&bx<r.right+14&&by>r.top-30&&by<r.bottom+14}).length]});ok(id+': rosto livre',x[2]===0,x.map(Math.round).join(' '))};
  await entra();const r=await dentro('#bandeja [data-jogo]','brincadeiras');ok('dedo de criança acerta',Math.min(...r.flatMap(x=>[x[2]-x[0],x[3]-x[1]]))>=44);await rosto('lugar');
  for(const id of ['castelo','conchas','ondas','surfe','protetor']){await comeca(id);await dentro('#bandeja button',id+': botões');await rosto(id);if(id==='surfe'){await mar();await dentro('#bandeja button','surfe: três ondas');await rosto('surfe deitada');await clica('[data-escolha=grande]');await p.evaluate(async()=>{const j=__capi.praia().brincando;await anda(16,()=>j.hora()>.5);aperta();await anda(.2)});await dentro('#bandeja button','surfe: setas');await rosto('surfe em pé')}await clica('#b-desce');await seca();await anda(.8)}
- await comeca('historia');await dentro('.pr-sai,.pr-conto,nav button','história: cartão e sair')}
+ await p.evaluate(()=>__capi.praia().brinca('salva'));await p.waitForFunction(()=>__capi.praia().brincando);await seca();await dentro('#bandeja button','resgate: botões');await rosto('resgate')}
+if(parte==='historia'){await entra();await clica('#bandeja [data-jogo=historia]');await p.waitForSelector('.fe-livros');await p.waitForTimeout(400);
+ ok('quatro histórias do mar',await p.locator('.fe-livros [data-h]').count()===4,await p.locator('.fe-livros [data-h]').count());
+ const id=await p.evaluate(()=>{const x=[...document.querySelectorAll('.fe-livros [data-h]')].find(x=>!x.disabled&&!x.classList.contains('fechada'));x.click();return x.textContent});await p.waitForFunction(()=>__capi.historia().ativa);await seca();await anda(1);ok('abriu a história',true,id);
+ ok('os bichos somem durante a história',await p.evaluate(()=>!__capi.praia().bichos.grupo.visible||!__capi.cenario?.praia?.grupo.visible));
+ ok('o botão voltar sai',await p.evaluate(()=>__voltar()));await seca();await anda(1);ok('voltou para a praia',await onde()==='praia'&&await p.locator('#bandeja [data-jogo]').count()===6&&await limpa())}
+if(parte==='bichos'){await entra();ok('um da areia e um do mar',await p.evaluate(()=>{const l=__capi.praia().bichos.aqui.map(x=>x.id);return l.length===2&&['siri','gaivota','estrela','tartaruga'].includes(l[0])&&['golfinho','baleia','polvo','cavalo'].includes(l[1])}),await p.evaluate(()=>__capi.praia().bichos.aqui.map(x=>x.id).join()));
+ const vistos=await p.evaluate(()=>{const v=new Set();for(let i=0;i<4;i++){__capi.praia().bichos.chega();for(const a of __capi.praia().bichos.aqui)v.add(a.id)}return v.size});ok('em quatro visitas aparecem quase todos, sem repetir',vistos>=6,vistos);
+ for(const [a,m] of [['siri','golfinho'],['gaivota','baleia'],['estrela','polvo'],['tartaruga','cavalo']]){await p.evaluate(l=>__capi.praia().bichos.chega(l,false),[a,m]);await anda(3.4);
+  for(const q of [m,a]){const antes=await est();const r=await toca(q);await anda(.5);const e=await est();ok(q+': toca, conta a curiosidade e ganha 1 moeda',e.moedas===antes.moedas+1&&e.hoje.feitos.includes('mar_'+q),r.map(Math.round).join()+' '+(e.moedas-antes.moedas));ok(q+': aparece dentro da tela',r[0]>10&&r[0]<w-10&&r[1]>60&&r[1]<h*.62);await anda(3.2)}
+  const antes=await est();await toca(m);await anda(4);ok(m+': no mesmo dia não paga de novo',(await est()).moedas===antes.moedas)}
+ await p.evaluate(async()=>{await anda(20)});ok('vinte segundos parados sem erro',true);await comeca('conchas');ok('na brincadeira os bichos somem',await p.evaluate(()=>!__capi.praia().bichos.grupo.visible))}
+if(parte==='salva'){await entra();await p.evaluate(()=>__capi.praia().bichos.chega(['siri','baleia'],true));const a=await est();await anda(5.2);await p.waitForFunction(()=>/pedindo ajuda/.test(document.querySelector('#fala').textContent),null,{timeout:15000}).catch(()=>0);ok('ela avisa que tem alguém no mar',await p.evaluate(()=>/pedindo ajuda/.test(document.querySelector('#fala').textContent)),await p.evaluate(()=>document.querySelector('#fala').textContent));
+ await toca('jonas');await p.waitForFunction(()=>__capi.praia().brincando);await seca();await anda(.4);ok('tocar nele começa o resgate',await p.evaluate(()=>__capi.praia().brincando.id)==='salva');
+ ok('errar não tira nada',await p.evaluate(async()=>{const j=__capi.praia().brincando;await anda(6,()=>Math.abs(j.j.x)>1.1);aperta();await anda(1.6);return j.estado==='mira'&&j.n===0}));
+ ok('salvou o Jonas',await salva(),await conta());await anda(1);const e=await est();ok('primeira vez: 25 moedas e a figurinha',e.moedas>=a.moedas+25&&e.moedas<=a.moedas+30&&e.surpresas.includes('jonas'),e.moedas-a.moedas);
+ await clica('#b-denovo');await anda(1);ok('de novo, sem moedas no mesmo dia',await salva()&&(await est()).moedas===e.moedas);await clica('#b-desce');await seca();await anda(1);
+ ok('voltou para a areia e o Judá está no lugar',await limpa()&&await p.evaluate(()=>{const c=__capi.turma?.get?.('leao');return !__capi.praia().bichos.temJonas&&(!c||!c.molhado)}));
+ let vezes=0;for(let i=0;i<8;i++)vezes+=await p.evaluate(()=>{__capi.praia().bichos.chega();return +__capi.praia().bichos.temJonas});ok('já salvo hoje: ele não aparece mais',vezes===0);
+ await p.evaluate(()=>__capi.praia().brinca('salva'));await p.waitForFunction(()=>__capi.praia().brincando);await seca();await anda(.6);await p.evaluate(()=>__capi.vai('cozinha'));await seca();await anda(1);ok('sair pelo menu no meio',await onde()==='cozinha'&&await limpa())}
 console.log(parte,ruim?'PROBLEMAS '+ruim:'TUDO OK');await b.close();process.exit(ruim?1:0)})().catch(e=>{console.log(process.argv[2],'QUEBROU',e.message.slice(0,500));process.exit(1)});

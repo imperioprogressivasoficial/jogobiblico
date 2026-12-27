@@ -81,10 +81,11 @@ function pecas(uni: Uni): THREE.MeshStandardMaterial {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0 });
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, uni);
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aM, aC; uniform vec3 uVivo; varying vec2 vM;')
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aM, aC; uniform vec4 uVivo; varying vec2 vM;')
       .replace('#include <begin_vertex>', `#include <begin_vertex>
         vM = aM.xy; { vec3 e = vec3(1.); float k = aM.z;
           if (k > .5) e = k < 1.5 ? vec3(1., max(.02, 1. - uVivo.x), 1.) * step(uVivo.x, .88) : k < 2.5 ? vec3(step(.88, uVivo.x)) : k < 3.5 ? vec3(.75 + uVivo.y * .35, uVivo.y, 1.) * step(.05, uVivo.y) : k < 4.5 ? vec3(1. - step(.3, uVivo.y)) : vec3(uVivo.z);
+          if (k > 3.5 && k < 4.5) { float x = abs(position.x); transformed.y += uVivo.w * (.05 * sin(x / .15 * 3.1416) - x * .12 - x * x * 3. - .006); } // triste ou bravo: a boca vira para baixo
           transformed = aC + (transformed - aC) * e; }`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vM;').replace('#include <roughnessmap_fragment>', 'float roughnessFactor = vM.x;')
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vColor.rgb * vM.y;');
@@ -196,6 +197,8 @@ export class Bicho {
   readonly olhar = new THREE.Vector2();
   feliz = true;
   triste = false;
+  /** Nas brigas: bate o pé de bravo, ou fica preocupado. */
+  careta: '' | 'bravo' | 'aflito' = '';
   dorme = false;
   /** 0 a 1: sentado no chão ou no banco. */
   senta = 0;
@@ -206,22 +209,24 @@ export class Bicho {
   cabeca = 1;
   private ossos: THREE.Bone[] = [];
   private pes = { peE: new THREE.Vector3(), peD: new THREE.Vector3() };
-  private vivo = { value: new THREE.Vector3() };
+  private vivo = { value: new THREE.Vector4() };
   private ar = { value: 0 };
   private mov = new Movimento();
   private f: Fazendo = { olharX: 0, olharY: 0, andando: 0, triste: 0, dorme: 0, feliz: 1, reza: 0, joelho: 0, medo: 0, raiva: 0, carinho: 0, aceno: 0, recusa: 0, fala: 0, mastiga: 0, pede: 0, sentada: 0, ato: null, salto: -1, tam: 1 };
   private ato: { nome: Ato; t: number } | null = null;
   private falando = 0;
   private acenando = 0;
+  private carinho = 0;
   private salto = -1;
   private piscar = 1 + Math.random() * 3;
   private t = Math.random() * 9;
+  private tr: Traco;
   private malha: THREE.SkinnedMesh;
   private extras: THREE.SkinnedMesh;
   private esq: THREE.Skeleton;
 
   constructor(readonly raca: Raca, cor = '', roupa?: Roupinha, coisas: Peca[] = [], tinge = 0xffffff) {
-    const m = molde(raca), tr = m.tr;
+    const m = molde(raca), tr = (this.tr = m.tr);
     this.mov.quem = 'povo';
     this.ossos = PIVOS.map(() => new THREE.Bone());
     this.ossos.forEach((b, i) => { const p = PAIS[i], o = p >= 0 ? m.pivos[p] : [0, 0, 0]; b.position.set(m.pivos[i][0] - o[0], m.pivos[i][1] - o[1], m.pivos[i][2] - o[2]); if (p >= 0) this.ossos[p].add(b); });
@@ -261,6 +266,8 @@ export class Bicho {
   falar(s: number): void { this.falando = s; }
   get fala(): number { return this.falando; }
   acenar(s = 1.9): void { this.acenando = s; }
+  acariciar(): void { this.carinho = 0.9; }
+  /** O corpo sente uma parada brusca. */ freia(q = 1.3): void { this.mov.tranco(q); }
   pular(): void { if (this.salto < 0) this.salto = 0; }
   agir(nome: Ato): void { if (!this.ato) this.ato = { nome, t: 0 }; }
   get agindo(): boolean { return !!this.ato || this.acenando > 0 || this.salto >= 0; }
@@ -268,13 +275,13 @@ export class Bicho {
   /** `andando` 0 a 1 e o ritmo do passo. */
   atualizar(dt: number, andando = 0, ritmo = 1.2): void {
     const f = this.f; this.t += dt;
-    const vai = (c: 'olharX' | 'olharY' | 'andando' | 'triste' | 'dorme' | 'feliz' | 'reza' | 'aceno' | 'fala' | 'sentada', a: number, v: number) => { f[c] += (a - f[c]) * (1 - Math.exp(-dt * v)); };
-    this.falando = Math.max(0, this.falando - dt); this.acenando = Math.max(0, this.acenando - dt);
+    const vai = (c: 'olharX' | 'olharY' | 'andando' | 'triste' | 'dorme' | 'feliz' | 'reza' | 'aceno' | 'fala' | 'sentada' | 'raiva' | 'carinho', a: number, v: number) => { f[c] += (a - f[c]) * (1 - Math.exp(-dt * v)); };
+    this.falando = Math.max(0, this.falando - dt); this.acenando = Math.max(0, this.acenando - dt); this.carinho = Math.max(0, this.carinho - dt);
     if (this.salto >= 0) { this.salto += dt; if (this.salto > SALTO.agacha + SALTO.ar) this.salto = -1; }
-    vai('olharX', this.olhar.x, 5); vai('olharY', this.olhar.y, 5); vai('andando', andando, 9); vai('triste', +this.triste, 3); vai('dorme', +this.dorme, 3); vai('feliz', +(this.feliz && !this.triste && !this.dorme) * 0.35, 3);
+    vai('olharX', this.olhar.x, 5); vai('olharY', this.olhar.y, 5); vai('andando', andando, 9); vai('triste', this.triste ? 1 : this.careta === 'aflito' ? 0.45 : 0, 3); vai('raiva', +(this.careta === 'bravo' && this.falando <= 0), 5); vai('carinho', +(this.carinho > 0.2), 8); vai('dorme', +this.dorme, 3); vai('feliz', +(this.feliz && !this.triste && !this.dorme && !this.careta) * 0.35, 3);
     vai('reza', +this.reza, 5); vai('aceno', +(this.acenando > 0.25), 10); vai('fala', +(this.falando > 0.15), 6);
     f.salto = this.salto;
-    let boca = this.falando > 0 ? 0.18 + 0.5 * Math.abs(Math.sin(this.t * 9.5) * Math.sin(this.t * 5.3 + 1)) : 0, fecha = this.dorme || f.reza > 0.4 || this.salto > 0.3;
+    let boca = this.falando > 0 ? 0.18 + 0.5 * Math.abs(Math.sin(this.t * 9.5) * Math.sin(this.t * 5.3 + 1)) : 0, fecha = this.dorme || f.reza > 0.4 || this.salto > 0.3 || f.carinho > 0.5;
     if (this.ato) {
       this.ato.t += dt; const u = this.ato.t / DURA[this.ato.nome];
       if (u >= 1) this.ato = null;
@@ -291,7 +298,10 @@ export class Bicho {
     this.piscar -= dt; if (this.piscar < -0.12) this.piscar = 1.8 + Math.random() * 3.6;
     const v = this.vivo.value, k = (q: number) => 1 - Math.exp(-dt * q);
     v.x += (+(fecha || this.piscar < 0) - v.x) * k(32); v.y += (boca - v.y) * k(20); v.z = this.solta;
+    v.w = Math.max(this.f.triste, this.f.raiva);
   }
+  /** Onde ficam os olhos, para pôr sobrancelha. */
+  get olho(): { x: number; y: number; z: number; tom: number } { const [x, y] = this.tr.olho; return { x, y, z: frenteDe(this.malha.geometry)(x, y + 0.13), tom: this.tr.tom }; }
   dispose(): void { this.raiz.removeFromParent(); this.extras.geometry.dispose(); (this.extras.material as THREE.Material).dispose(); (this.malha.material as THREE.Material).dispose(); this.esq.dispose(); }
 }
 pelagemDaRua(5);
