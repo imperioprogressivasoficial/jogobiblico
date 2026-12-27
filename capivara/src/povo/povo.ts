@@ -6,9 +6,14 @@ import { Obra, solta3D } from '../festas/obra';
 import type { Ato, Pose } from '../movimento';
 import type { Som } from '../som';
 import { nasce, some } from '../surge';
+import { temVoz } from '../variar';
 import { BAIRROS, CENTRO } from '../vila';
 import { Bicho, buscaPovo, pelagemDaRua } from './bicho';
-import { PERDIDAS, POSE, canteiroIgreja, pedido } from './coisas';
+import type { Estado } from '../dados';
+import { DA_HISTORIA, PERDIDAS, POSE, canteiroIgreja, pedido } from './coisas';
+import { Conto, poeLembranca } from './conto';
+import { LEMBRANCAS, lembranca, recado } from './lembrancas';
+import { ABRE, CAPITULOS, ajudou, amizade, capitulo, escolhe, laco, terminouHa } from './memoria';
 import { GENTE, hora, type Faz, type Hora, type Morador, type Turno } from './gente';
 
 export interface MesaPovo {
@@ -16,9 +21,13 @@ export interface MesaPovo {
   /** Pode mostrar o povo agora? (na rua, sem arrumar a casa) */ ligado(): boolean;
   rua(): { longe: number; bairro: number; andando: boolean; editando: boolean } | null;
   fala(id: string): Promise<number>; premio(xp: number, moedas: number): void; alegra(q: number): void; umaVez(m: string): boolean; jaFez(m: string): boolean;
+  e: Estado; /** O que o morador percebe nela e no tempo. */ agora(): { chuva: boolean; noite: boolean; roupa: string }; falaCapi(id: string): Promise<number>; olha(p: THREE.Vector3, a: THREE.Vector3, seg: number): void; enquadra(seg: number): void;
+  /** A cena é só dos dois: nada mais mexe nela. */ ocupa(sim: boolean): void; /** Desce do carro para conversar. */ apeia(sim: boolean): void; salva(): void; /** Uma amizade mudou: atualiza o botão dos amigos. */ mudou(): void; conto(xp: number, moedas: number, motivo: string): void;
   /** Coração, brilho e afins a partir de um ponto. */ solta(tipo: 'coracao' | 'brilho', p: THREE.Vector3): void;
 }
 const POSES: Partial<Record<Faz, keyof typeof POSE>> = { varre: 'cabo', rastela: 'cabo', rega: 'regador', segura: 'abraca', le: 'abraca' };
+/** O que se perde no terceiro capítulo de cada um: a peça, quantas são e quantas vezes fogem do dedo. */
+const PERDEU: Record<string, [string, number, number?]> = { rubi: ['botao', 6], nuvem: ['flor', 5], nino: ['carta', 6, 1], bambu: ['laranja', 6], calma: ['muda', 4], lili: ['livro', 5], bento: ['carta', 5], tonico: ['muda', 5], leoncio: ['bola', 4, 1], bia: ['flor', 6], teo: ['bola', 1, 3], tuca: ['concha', 6], duda: ['concha', 5], luli: ['concha', 5], zeca: ['milho', 7], flora: ['flor', 6], rui: ['porca', 6], iris: ['estrela', 6], cosmo: ['estrela', 7], vera: ['carta', 6, 1] };
 /** O que ela e o morador fazem juntos. */
 const JUNTOS: Ato[] = ['danca', 'palmas', 'gira', 'comemora'];
 const DESCE = new THREE.Vector3(1.35, 2.2, 1.2);
@@ -32,6 +41,10 @@ export class Vizinho {
   private no = 0; private espera = 0; private anda = 0; private vez = 0;
   /** Segundos que ainda fica virado para a criança. */ atento = 0;
   conversa = 0;
+  /** Direção fixa na conversa de perto. */ encara: number | null = null;
+  /** Veio até a calçada e acena: tem uma coisa para contar. */ chamando = false;
+  private alvo: { x: number; z: number; v: number } | null = null;
+  private sentar = 0;
   /** Quanto o exercício manda nos braços (0 a 1): entra e sai aos poucos quando ele acena ou faz outra coisa. */ private forte = 1;
   constructor(readonly m: Morador, h: Hora) {
     this.turno = m[h];
@@ -65,6 +78,13 @@ export class Vizinho {
     if (faz === 'mostra' && this.pose) p.gira('peito', 0, Math.sin(t * 1.3) * 0.08, Math.sin(t * 1.7) * 0.04);
     if (faz === 'treina') { const s = Math.abs(Math.sin(t * 3.2)) * this.forte; for (const l of [1, -1] as const) { p.braco(l, 1.7 * s, 0.1, 0, true); p.mao(l, 0.2 * s, 0, true); } p.move('qy', s * 0.06 - 0.03 * this.forte, true); }
   }
+  /** Vai andando até o ponto; `indo` diz se ainda não chegou. */
+  vai(x: number, z: number, v: number): void { this.alvo = { x, z, v }; this.atento = 0; }
+  get indo(): boolean { return !!this.alvo; }
+  /** Vem até a calçada da frente, onde a criança vê ele inteiro. */
+  chama(x: number, z: number): void { this.chamando = true; this.b.senta = 0; this.b.reza = false; this.prox = 0.4; this.vai(x, z, 1.25); }
+  /** Volta para o canto dele (quem passeia retoma o passeio de onde está). */
+  volta(senta = 0): void { this.chamando = false; this.sentar = senta; this.atento = 0; if (this.turno.faz === 'passeia') this.alvo = null; else this.vai(this.lar.x, this.lar.z, 1.1); }
   /** Vira para a criança, acena e fala. */
   atende(seg: number): void {
     this.atento = seg + 0.4; this.tchau = Math.min(seg, 1.9); this.b.falar(seg - 0.3);
@@ -81,8 +101,16 @@ export class Vizinho {
     this.forte += (+(!b.agindo && this.quer < 0.5) - this.forte) * (1 - Math.exp(-dt * 7));
     let ry = turno.onde[2], mexe = 0;
     const [x0, z0] = [r.position.x, r.position.z];
-    if (this.atento > 0) ry = this.olhaPara(capi.x * 0.5 + r.position.x * 0.5, 9);
-    else {
+    if (this.alvo) {
+      const { x, z, v } = this.alvo, dx = x - r.position.x, dz = z - r.position.z, d = Math.hypot(dx, dz);
+      if (d < 0.02) { this.alvo = null; if (this.sentar) { b.senta = this.sentar; this.sentar = 0; } }
+      else { ry = Math.atan2(dx, dz); mexe = 1; const falta = Math.abs(Math.atan2(Math.sin(ry - r.rotation.y), Math.cos(ry - r.rotation.y))), q = Math.min(d, v * dt * Math.min(1, this.anda * 1.4 + 0.15) * Math.min(1, d * 3 + 0.25)); if (falta < 1.1) { r.position.x += (dx / d) * q; r.position.z += (dz / d) * q; } }
+    } else if (this.encara !== null) ry = this.encara;
+    else if (this.atento > 0) ry = this.olhaPara(capi.x * 0.5 + r.position.x * 0.5, 9);
+    else if (this.chamando) {
+      ry = this.olhaPara(capi.x * 0.4 + r.position.x * 0.6, 9); b.reza = false;
+      if ((this.prox -= dt) <= 0) { this.prox = 2.6 + Math.random() * 1.6; this.tchau = 1.7; if (!this.pose) b.acenar(); else if (Math.random() < 0.5) b.pular(); }
+    } else {
       if (turno.faz === 'ora') b.reza = true;
       if (turno.faz === 'passeia') {
         const [x, z] = turno.rota![this.no], cx = BAIRROS[this.m.bairro].x + x, dx = cx - r.position.x, dz = z - r.position.z, d = Math.hypot(dx, dz);
@@ -107,7 +135,7 @@ export class Vizinho {
     }
     this.anda += (mexe - this.anda) * (1 - Math.exp(-dt * 7));
     const g = Math.atan2(Math.sin(ry - r.rotation.y), Math.cos(ry - r.rotation.y)); r.rotation.y += g * (1 - Math.exp(-dt * 5));
-    b.olhar.set(this.atento > 0 ? 0 : Math.sin(this.t * 0.37) * 0.5, this.atento > 0 ? 0.55 : 0.05);
+    b.olhar.set(this.encara !== null ? 0 : this.atento > 0 ? 0 : Math.sin(this.t * 0.37) * 0.5, this.atento > 0 ? 0.55 : 0.05);
     b.atualizar(dt, Math.max(this.anda, Math.min(1, Math.abs(g) * 1.2) * THREE.MathUtils.smoothstep(Math.abs(g), 0.15, 0.4)), dt > 0 ? Math.hypot(r.position.x - x0, r.position.z - z0) / dt / this.m.tam : 0);
   }
 }
@@ -122,39 +150,62 @@ export class Povo {
   private quadro = 0;
   private vezes: Record<string, number> = {};
   private falando = 0;
+  /** Quem veio para a frente contar uma história. */ private chamou: Vizinho | null = null;
   private baloes = new Map<string, THREE.Group>();
   private ligado = new WeakMap<THREE.Object3D, boolean>();
-  private busca: { v: Vizinho; itens: { o: THREE.Group; p: THREE.Vector3; t: number }[]; falta: number } | null = null;
+  private busca: { v: Vizinho; itens: { o: THREE.Group; p: THREE.Vector3; t: number; /** Quantas vezes ainda foge do dedo. */ foge?: number; para?: THREE.Vector3 }[]; falta: number; /** Faz parte da história dele. */ conto?: boolean } | null = null;
+  /** O que as histórias já deixaram na rua. */
+  private lembrancas = new Map<string, THREE.Group>();
+  private avisou = false;
+  readonly conto: Conto;
   constructor(private m: MesaPovo) {
     this.grupo.name = 'povo';
     m.cidade.add(this.grupo);
     const o = new Obra(); o.em(BAIRROS[CENTRO].x - 0.98, 0, -2.68, () => canteiroIgreja(o), 0.25, 1.1); this.grupo.add(o.fecha());
+    this.conto = new Conto(m, { diz: (v, q) => this.diz(v, q), cabeca: (v, p) => this.cabeca(v, p), procura: (v) => this.procura(v), guarda: (id) => this.guarda(id) });
     void buscaPovo().then(() => { this.pronto = true; }).catch(() => { /* sem sinal: a cidade fica como era */ });
   }
   /** Menos gente e menos pelo no celular simples. */
   forca(f: 0 | 1 | 2): void { this.quantos = [3, 4, 5][f]; pelagemDaRua([2, 3, 4][f]); this.arruma(); }
   /** O jogo está esperando a criança achar alguma coisa? */
   get ajudando(): boolean { return !!this.busca; }
+  /** Os dois estão conversando de perto? */
+  get proseando(): boolean { return this.conto.ativa; }
   get gente(): { id: string; raiz: THREE.Object3D; visivel: boolean }[] { return [...this.vindo.values()].map((v) => ({ id: v.m.id, raiz: v.b.raiz, visivel: v.b.raiz.visible })); }
 
-  private doBairro(k: number): Morador[] { return GENTE.filter((g) => g.bairro === k).slice(0, this.quantos); }
+  /** Quem está na rua: no celular simples vêm menos, e quem tem história para contar não fica de fora. */
+  private escala: Morador[][] = [];
+  private doBairro(k: number): Morador[] { return (this.escala[k] ??= (() => { const l = GENTE.filter((g) => g.bairro === k), quer = (g: Morador) => +!!capitulo(this.m.e, g.id); return l.map((g, i) => [g, i] as const).sort((a, b) => quer(b[0]) - quer(a[0]) || a[1] - b[1]).slice(0, this.quantos).map(([g]) => g); })()); }
   private arruma(): void {
-    const h = hora();
-    if (h !== this.h) { this.h = h; for (const v of this.vindo.values()) v.b.dispose(); this.vindo.clear(); this.larga(); }
+    const h = hora(); this.escala = [];
+    if (h !== this.h) { this.h = h; this.conto.larga(); for (const v of this.vindo.values()) v.b.dispose(); this.vindo.clear(); this.chamou = null; this.larga(); }
     const sim = new Set(BAIRROS.flatMap((_, k) => this.doBairro(k).map((g) => g.id)));
     for (const [id, v] of this.vindo) if (!sim.has(id)) { v.b.dispose(); this.vindo.delete(id); }
   }
   /** Chegou num lugar (ou num bairro): quem estava conversando se despede. */
-  chega(): void { this.vista = -1; this.arruma(); if (this.busca && !this.m.ligado()) this.larga(); }
+  chega(): void { this.vista = -1; this.conto.larga(); this.arruma(); this.lembra(); if (this.busca && !this.m.ligado()) this.larga(); }
+  /** As lembranças das histórias que já terminaram. */
+  private lembra(): void {
+    const { lacos } = this.m.e;
+    for (const [id, g] of this.lembrancas) if (lacos[id]?.c !== CAPITULOS) { solta3D(g); this.lembrancas.delete(id); }
+    for (const id of Object.keys(LEMBRANCAS)) if (lacos[id]?.c === CAPITULOS && !this.lembrancas.has(id)) this.guarda(id);
+  }
+  private guarda(id: string): THREE.Group {
+    const l = this.m.e.lacos[id], g = lembranca(id, terminouHa(l)), b = GENTE.find((q) => q.id === id)!.bairro;
+    poeLembranca(g, id, b); g.userData.bairro = b; this.grupo.add(g); this.lembrancas.set(id, g);
+    return g;
+  }
   private larga(): void { this.busca?.itens.forEach((i) => solta3D(i.o)); this.busca = null; }
 
   passo(dt: number): void {
     const rua = this.m.rua(), sim = this.pronto && this.m.ligado() && !!rua && !rua.editando;
     this.grupo.visible = sim;
     if (!sim || !rua) return;
-    this.quadro += dt * 60; this.falando -= dt;
+    this.quadro += dt * 60; this.falando -= dt; this.conto.passo(dt);
+    for (const g of this.lembrancas.values()) g.visible = Math.abs(g.position.x - rua.longe) < 5.6;
     // meia largura da rua que cabe na tela, com folga
     const meia = 3.1 + Math.max(0, this.m.cam.aspect - 0.56) * 7, capi = this.m.capi.raiz.position, eu = V.set(capi.x + rua.longe, 0, capi.z);
+    const coisa = this.conto.mostrando;
     let livre = true;
     for (let k = 0; k < BAIRROS.length; k++) {
       const perto = Math.abs(BAIRROS[k].x - rua.longe) < meia + 3.2;
@@ -165,7 +216,9 @@ export class Povo {
         // só sai de cena quem já passou inteiro da beirada da tela
         const a = v.b.raiz.position, fundo = Math.hypot(this.m.cam.position.y - 0.8, this.m.cam.position.z - a.z);
         const vis = perto && Math.abs(a.x - rua.longe - this.m.cam.position.x) < Math.max(meia + 0.4, fundo * Math.tan((this.m.cam.fov * Math.PI) / 360) * this.m.cam.aspect + 1.05);
-        v.b.raiz.visible = vis;
+        // quando a câmera mostra a lembrança de perto, ninguém fica no meio do caminho
+        const c = this.m.cam.position, na = coisa && a.z > coisa.z + 0.05 && a.z < c.z ? (a.z - coisa.z) / (c.z - coisa.z) : -1;
+        v.b.raiz.visible = vis && !(na > 0 && Math.abs(a.x - rua.longe - (coisa!.x + (c.x - coisa!.x) * na)) < 0.58);
         if (vis) v.passo(dt, eu, v.turno.com ? this.vindo.get(v.turno.com) : undefined);
       }
     }
@@ -173,21 +226,41 @@ export class Povo {
       this.vista = rua.bairro;
       if (this.busca && this.busca.v.m.bairro !== this.vista) this.larga();
       // alguém dá oi para quem chegou
-      const l = [...this.vindo.values()].filter((v) => v.m.bairro === this.vista); if (l.length) l[Math.floor(Math.random() * l.length)].atende(1.6);
+      const l = [...this.vindo.values()].filter((v) => v.m.bairro === this.vista), quer = this.chama();
+      // quem tem história para contar, ou o amigo mais antigo, é quem dá oi primeiro
+      if (l.length) (l.find((v) => v === quer) ?? l.sort((a, b) => amizade(this.m.e.lacos[b.m.id]) - amizade(this.m.e.lacos[a.m.id]) + Math.random() - 0.5)[0]).atende(1.6);
+      if (quer && !this.avisou) { this.avisou = true; void this.m.falaCapi('viz_novo'); }
     }
     this.pedidos(rua.andando);
     this.junta(dt);
   }
-  /** O balãozinho de quem está precisando de ajuda hoje. */
+  /** Quem do bairro quer contar a história agora: um de cada vez, começando por quem abre primeiro. */
+  private chama(): Vizinho | null {
+    if (!this.m.e.aprendeu) return null;
+    return [...this.vindo.values()].filter((v) => v.m.bairro === this.vista && capitulo(this.m.e, v.m.id)).sort((a, b) => ABRE[a.m.id] - ABRE[b.m.id])[0] ?? null;
+  }
+  /** O balãozinho de quem quer contar uma coisa ou está precisando de ajuda hoje. */
   private pedidos(andando: boolean): void {
+    const calmo = !this.busca && !andando && !this.conto.ativa, conta = calmo ? this.chama() : null;
+    if (this.conto.ativa) this.chamou = null;
+    else if (calmo && conta !== this.chamou && this.vista >= 0) {
+      const v = this.chamou; if (v && this.vindo.get(v.m.id) === v && v.chamando) v.volta(+(v.turno.faz === 'senta'));
+      this.chamou = conta;
+      // quem tem história sai de trás das placas e vem para perto
+      if (conta) { const k = BAIRROS[conta.m.bairro].x; conta.chama(k + (conta.lar.x < k ? -0.6 : 0.6), 1.7); }
+    }
     for (const v of this.vindo.values()) {
-      if (!v.m.ajuda) continue;
-      let b = this.baloes.get(v.m.id);
-      const quer = !this.busca && !andando && v.b.raiz.visible && v.m.bairro === this.vista && !this.m.jaFez(`povo_${v.m.id}`);
-      if (quer && !b) { const o = new Obra(); pedido(o, v.m.ajuda.peca); b = o.fecha(); b.children[0].castShadow = false; b.scale.setScalar(0.62); this.grupo.add(b); this.baloes.set(v.m.id, b); }
+      const { id, ajuda } = v.m, c = v === conta ? capitulo(this.m.e, id) : 0;
+      const quer = calmo && v.b.raiz.visible && !v.indo && v.m.bairro === this.vista ? (c ? `c${c}` : ajuda && !this.m.jaFez(`povo_${id}`) ? 'p' : '') : '';
+      let b = this.baloes.get(id);
+      if (quer && b?.userData.tipo !== quer) {
+        if (b) solta3D(b);
+        const o = new Obra(); if (c) recado(o, c); else pedido(o, ajuda!.peca);
+        b = o.fecha(); b.userData.tipo = quer; b.children[0].castShadow = false; b.scale.setScalar(c ? 0.8 : 0.62); this.grupo.add(b); this.baloes.set(id, b);
+      }
       if (!b) continue;
-      if (quer !== (this.ligado.get(b) ?? false)) { this.ligado.set(b, quer); if (quer) { b.visible = true; nasce(b); } else some(b, 0.16, () => { b!.visible = false; }); }
-      if (b.visible) { const alto = v.m.raca === 'raposa' || v.m.raca === 'jumento' ? 2.3 : 2.1; b.position.copy(v.b.raiz.position).add(D.set(0.08, alto * v.m.tam + Math.sin(this.quadro * 0.06) * 0.025, 0.05)); b.rotation.x = -0.4; }
+      if (!!quer !== (this.ligado.get(b) ?? false)) { const q = b; this.ligado.set(b, !!quer); if (quer) { b.visible = true; nasce(b); } else some(b, 0.16, () => { q.visible = false; }); }
+      if (b.visible) { const alto = v.m.raca === 'raposa' || v.m.raca === 'jumento' ? 2.3 : 2.1, sobe = c ? 0.045 : 0.025; b.position.copy(v.b.raiz.position).add(D.set(0.08, alto * v.m.tam + Math.sin(this.quadro * 0.06) * sobe, 0.05)); b.rotation.x = -0.4; }
     }
   }
   private junta(dt: number): void {
@@ -195,23 +268,37 @@ export class Povo {
     const { v, itens } = this.busca;
     for (let i = itens.length - 1; i >= 0; i--) {
       const it = itens[i];
+      if (it.para) {
+        // escapou do dedo: rola até o outro canto
+        const d = V.copy(it.para).sub(it.o.position).setY(0), q = d.length();
+        if (q < 0.03) it.para = undefined; else { it.o.position.addScaledVector(d, Math.min(1, (dt * 2.4) / q)); it.o.position.y = 0.03; it.o.rotation.z -= dt * 9 * Math.sign(d.x || 1); continue; }
+      }
       if (it.t < 0) { it.o.position.y = 0.03 + Math.abs(Math.sin(this.quadro * 0.05 + i)) * 0.07; it.o.rotation.y = Math.sin(this.quadro * 0.03 + i) * 0.5; continue; }
       it.t += dt / 0.6; const q = Math.min(1, it.t), a = v.b.raiz.position;
       it.o.position.set(it.p.x + (a.x - it.p.x) * q, 0.1 + Math.sin(q * Math.PI) * 0.9 + q * 0.45, it.p.z + (a.z + 0.2 - it.p.z) * q); it.o.scale.setScalar(1.35 * (1 - q * 0.5));
       if (q >= 1) { solta3D(it.o); itens.splice(i, 1); }
     }
     if (!itens.length && !this.busca.falta) {
+      const { conto } = this.busca;
       this.busca = null;
+      if (conto) {
+        void this.diz(v, 'h3f'); v.b.pular(); this.m.som.festa(); this.m.capi.agir('comemora');
+        for (let i = 0; i < 6; i++) this.m.solta('coracao', this.cabeca(v, new THREE.Vector3()).add(D.set((Math.random() - 0.5) * 0.5, 0.05, 0.1)));
+        this.conto.termina(v, 3); return;
+      }
+      ajudou(this.m.e, v.m.id); this.m.mudou();
       const novo = this.m.umaVez(`povo_${v.m.id}`);
       this.diz(v, 'f'); v.b.pular(); this.m.som.festa(); this.m.alegra(8); this.m.premio(novo ? 6 : 2, novo ? 5 : 0);
       for (let i = 0; i < 5; i++) this.m.solta('coracao', this.cabeca(v, new THREE.Vector3()).add(D.set((Math.random() - 0.5) * 0.5, 0.05, 0.1)));
     }
   }
   private cabeca(v: Vizinho, out: THREE.Vector3): THREE.Vector3 { return out.copy(v.b.raiz.position).setX(v.b.raiz.position.x + this.m.cidade.position.x).setY(1.75 * v.m.tam); }
-  private diz(v: Vizinho, qual: string): void {
+  private diz(v: Vizinho, qual: string): Promise<number> {
     document.querySelector<HTMLElement>('#fala')!.dataset.nome = v.m.nome;
-    v.atende(2.6); this.falando = 1.2;
-    void this.m.fala(`${v.m.id}_${qual}`).then((d) => { if (d > 0) { v.atento = d + 0.3; v.b.falar(d - 0.2); } });
+    const perto = v.encara !== null;
+    if (perto) v.b.falar(2.6); else v.atende(2.6);
+    this.falando = 1.2;
+    return this.m.fala(`${v.m.id}_${qual}`).then((d) => { if (d > 0) { v.atento = d + 0.3; v.b.falar(d - 0.2); } return d; });
   }
   /** Procura no chão pontos à vista, sem botão por cima. */
   private espalha(n: number): [number, number][] {
@@ -230,9 +317,29 @@ export class Povo {
     const itens = this.espalha(quantas).map(([x, z], i) => {
       const o = new Obra(); PERDIDAS[peca](o, i); o.halo(0, 0.12, 0, 0xfff0b8, 0.75, 0, 0.35); const g = o.fecha(), p = new THREE.Vector3(x + rua.longe, 0.03, z); g.position.copy(p); g.scale.setScalar(1.35); this.grupo.add(g); return { o: g, p, t: -1 };
     });
-    if (!itens.length) { this.diz(v, 'a'); return; }
+    if (!itens.length) { void this.diz(v, 'a'); return; }
     this.busca = { v, itens, falta: itens.length };
-    this.diz(v, 'p'); this.m.som.toing();
+    void this.diz(v, 'p'); this.m.som.toing();
+  }
+  /** O que se perdeu na história: mais coisas que no pedido de todo dia, e às vezes fogem do dedo. */
+  private procura(v: Vizinho): boolean {
+    const [peca, quantas, foge] = PERDEU[v.m.id], rua = this.m.rua(); if (!rua) return false;
+    const faz = DA_HISTORIA[peca] ?? PERDIDAS[peca];
+    const itens = this.espalha(quantas).map(([x, z], i) => {
+      const o = new Obra(); faz(o, i); o.halo(0, 0.12, 0, 0xfff0b8, 0.75, 0, 0.35); const g = o.fecha(), p = new THREE.Vector3(x + rua.longe, 0.03, z); g.position.copy(p); g.scale.setScalar(1.35); this.grupo.add(g); nasce(g); return { o: g, p, t: -1, foge };
+    });
+    if (!itens.length) return false;
+    this.busca = { v, itens, falta: itens.length, conto: true }; this.m.som.toing();
+    return true;
+  }
+  /** Quem veio contar uma história passa na frente de tudo: do gatinho no pé dele e da loja atrás. */
+  tocaQuemChama(raio: THREE.Ray): boolean {
+    const q = this.chamou, rua = this.m.rua(); if (!q || this.busca || !this.grupo.visible || !rua || rua.andando || !q.b.raiz.visible) return false;
+    const r = q.b.raiz.position, b = this.baloes.get(q.m.id), x = r.x + this.m.cidade.position.x;
+    if (!raio.intersectsBox(CX.setFromCenterAndSize(V.set(x, 0.95 * q.m.tam, r.z), D.set(0.95, 1.9, 0.9).multiplyScalar(q.m.tam))) && !(b?.visible && raio.intersectsBox(CX.setFromCenterAndSize(V.set(x, b.position.y + 0.19, b.position.z), D.set(0.6, 0.55, 0.3))))) return false;
+    if (this.falando > 0) return true;
+    this.m.som.amigo(['coelho', 'ovelha', 'leao', 'jumento'].includes(q.m.raca) ? q.m.raca as 'coelho' : 'oi', 0.6); this.m.alegra(2);
+    void this.conto.comeca(q, capitulo(this.m.e, q.m.id)); return true;
   }
   /** O dedo tocou em alguém ou em alguma coisa perdida? */
   toca(raio: THREE.Ray): boolean {
@@ -241,22 +348,42 @@ export class Povo {
     const x0 = this.m.cidade.position.x;
     if (this.busca) {
       const it = this.busca.itens.filter((i) => i.t < 0).map((i) => ({ i, d: raio.distanceToPoint(V.copy(i.o.position).setX(i.o.position.x + x0).setY(0.15)) })).filter((q) => q.d < 0.4).sort((a, b) => a.d - b.d)[0]?.i;
+      if (it?.para) return true;
+      if (it?.foge) {
+        const p = this.espalha(3).find(([x, z]) => Math.hypot(x + rua.longe - it.o.position.x, z - it.o.position.z) > 0.9);
+        it.foge--; if (p) { it.para = new THREE.Vector3(p[0] + rua.longe, 0.03, p[1]); this.m.som.fx('boing', 0.5); return true; }
+      }
       if (it) { it.t = 0; it.p.copy(it.o.position); this.busca.falta--; this.m.som.pegou(); this.m.solta('brilho', V.copy(it.p).setX(it.p.x + x0).clone()); return true; }
     }
-    const v = [...this.vindo.values()].filter((q) => { const r = q.b.raiz; return r.visible && q.m.bairro === rua.bairro && raio.intersectsBox(CX.setFromCenterAndSize(V.set(r.position.x + x0, 1.1 * q.m.tam, r.position.z), D.copy(DESCE).multiplyScalar(q.m.tam))); }).sort((a, b) => b.b.raiz.position.z - a.b.raiz.position.z)[0];
-    const pedido = v ? null : [...this.baloes].find(([id, b]) => b.visible && raio.intersectsBox(CX.setFromCenterAndSize(V.copy(b.position).setX(b.position.x + x0).setY(b.position.y + 0.19), D.set(0.5, 0.45, 0.3))) && this.vindo.has(id))?.[0];
-    const quem = v ?? (pedido ? this.vindo.get(pedido) : undefined);
-    if (!quem) return false;
+    // dois juntos: vale o que está mais perto do dedo, e quem quer contar uma história leva vantagem
+    const mira = (q: Vizinho): number => raio.distanceToPoint(V.set(q.b.raiz.position.x + x0, 0.95 * q.m.tam, q.b.raiz.position.z)) - (q.chamando ? 0.3 : 0);
+    const v = [...this.vindo.values()].filter((q) => { const r = q.b.raiz; return r.visible && q.m.bairro === rua.bairro && raio.intersectsBox(CX.setFromCenterAndSize(V.set(r.position.x + x0, 1.1 * q.m.tam, r.position.z), D.copy(DESCE).multiplyScalar(q.m.tam))); }).sort((a, b) => mira(a) - mira(b))[0];
+    // a lembrança do morador, quando o dedo está mais nela do que nele
+    const lemb = [...this.lembrancas].filter(([, g]) => g.visible && Math.abs(g.position.x - rua.longe) < 3.4 && raio.intersectsBox(CX.setFromObject(g))).map(([id, g]) => { CX.setFromObject(g).getCenter(V); return { id, g, d: raio.distanceToPoint(V) }; }).sort((a, b) => a.d - b.d)[0];
+    const nela = !!lemb && (!v || lemb.d < mira(v));
+    const pedido = v || nela ? null : [...this.baloes].find(([id, b]) => b.visible && raio.intersectsBox(CX.setFromCenterAndSize(V.copy(b.position).setX(b.position.x + x0).setY(b.position.y + 0.19), D.set(0.5, 0.45, 0.3))) && this.vindo.has(id))?.[0];
+    const quem = nela ? undefined : v ?? (pedido ? this.vindo.get(pedido) : undefined);
+    if (!quem) {
+      if (!nela) return false;
+      if (this.falando > 0) return true;
+      // a lembrança conta de novo o que aconteceu
+      const { id, g } = lemb!, m = GENTE.find((q) => q.id === id)!;
+      document.querySelector<HTMLElement>('#fala')!.dataset.nome = m.nome; this.falando = 2; void this.m.fala(`${id}_h4b`); this.m.som.fx('estrelas', 0.4);
+      for (let i = 0; i < 4; i++) this.m.solta('brilho', V.copy(g.position).setX(g.position.x + x0).add(D.set((Math.random() - 0.5) * 0.5, 0.2 + Math.random() * 0.5, 0.2)).clone());
+      return true;
+    }
     if (this.falando > 0) return true;
-    const { id, ajuda, raca } = quem.m, n = (this.vezes[id] = (this.vezes[id] ?? -1) + 1);
+    if (quem.indo && !quem.chamando) return true;
+    const { id, ajuda, raca } = quem.m, n = (this.vezes[id] = (this.vezes[id] ?? -1) + 1), { e } = this.m;
     this.m.som.amigo(raca === 'coelho' || raca === 'ovelha' || raca === 'leao' || raca === 'jumento' ? raca : 'oi', 0.6); this.m.alegra(2);
+    if (!this.busca && quem === this.chama()) { void this.conto.comeca(quem, capitulo(e, id)); return true; }
     if (!n) this.m.solta('coracao', this.cabeca(quem, new THREE.Vector3()));
     // na terceira vez os dois brincam juntos; quem está de mão cheia dá pulinhos
     const junto = !this.busca && n % 3 === 2 && !this.m.capi.ocupada, ato = JUNTOS[(n + id.length) % JUNTOS.length];
     if (junto) { this.m.capi.agir(ato); if (quem.livre) setTimeout(() => quem.b.agir(ato), 250); else quem.b.pular(); this.m.alegra(4); } else this.m.capi.acenar();
-    if (this.busca?.v === quem) this.diz(quem, 'p');
-    else if (ajuda && !this.busca && !this.m.jaFez(`povo_${id}`)) this.pede(quem);
-    else this.diz(quem, n % 3 === 0 && this.h === 'noite' ? 'n' : ['oi', 'a', 'b'][n % 3]);
+    if (this.busca?.v === quem) void this.diz(quem, this.busca.conto ? 'h3p' : 'p');
+    else if (ajuda && !this.busca && !this.m.jaFez(`povo_${id}`)) { laco(e, id).n++; this.pede(quem); }
+    else { void this.diz(quem, escolhe(e, id, this.m.agora(), Math.random, (k) => temVoz('povo', `${id}_${k}`))); this.m.salva(); this.m.mudou(); }
     return true;
   }
 }

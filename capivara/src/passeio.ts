@@ -48,7 +48,7 @@ export function passeio(m: Mesa) {
     const de = capi.raiz.position.clone().setX(capi.raiz.position.x + longe), pts = redondo(de, l);
     return { pts, vel: 0, falta: pts.reduce((q, p, i) => q + p.distanceTo(i ? pts[i - 1] : de), 0) };
   };
-  let editando = false;
+  let editando = false, ape = false;
   let ritmo = 0;
   const oficina = new Oficina({ ...m, fala: (id) => m.fala(id) });
   /** Pulinho do veículo quando a buzina toca (de 0 a 1). */
@@ -219,7 +219,7 @@ export function passeio(m: Mesa) {
         const l = q.destino === 'casa' ? 'cozinha' : q.destino!; m.passa(() => m.vai(l), l); return mexe;
       }
     }
-    if (carro) {
+    if (carro && !ape) {
       pulo = Math.min(1, pulo + dt / 0.4);
       const balanco = (rota ? Math.abs(Math.sin(performance.now() / 70)) * 0.02 * Math.min(1, rota.vel) : 0) + Math.sin(pulo * Math.PI) * 0.06; // treme conforme anda
       carro.obj.position.copy(r.position).setY(balanco);
@@ -236,7 +236,7 @@ export function passeio(m: Mesa) {
   function mede(): void {
     if (performance.now() - beiraT < 400) return;
     beiraT = performance.now();
-    beira = [...document.querySelectorAll<HTMLElement>('#lado button, #b-relogio, #b-surpresas, #b-xis, #b-pinca')].filter((b) => b.offsetParent).map((b) => { const r = b.getBoundingClientRect(); return { x0: r.left, x1: r.right, y0: r.top, y1: r.bottom, esq: r.left + r.width / 2 < innerWidth / 2 }; }).filter((r) => r.x1 > r.x0);
+    beira = [...document.querySelectorAll<HTMLElement>('#lado button, #b-relogio, #b-surpresas, #b-xis, #b-amigos, #b-pinca')].filter((b) => b.offsetParent).map((b) => { const r = b.getBoundingClientRect(); return { x0: r.left, x1: r.right, y0: r.top, y1: r.bottom, esq: r.left + r.width / 2 < innerWidth / 2 }; }).filter((r) => r.x1 > r.x0);
   }
   function placas(): void {
     mede();
@@ -459,5 +459,5 @@ export function passeio(m: Mesa) {
   $('#placas .rumo.esq').onclick = () => viaja(bairro - 1);
   $('#placas .rumo.dir').onclick = () => viaja(bairro + 1);
   document.querySelectorAll<HTMLElement>('#placas [data-predio]').forEach((b) => { b.onclick = () => segue(b.dataset.predio as Predio); });
-  return { fechado, lojaDeCarros, oficina, buzina, abreAula, materias: comIdade(materias), aulaDoDia: (dia: number, certos?: number) => comIdade(() => void doDia(dia, certos))(), anda, placas, chega, botoes, segue, travas, ganhou, conta, /** Arrastou a rua para o lado. */ vira: (d: number) => viaja(bairro + d), vai: (k: number) => viaja(k), get longe() { return longe; }, /** Corpos por segundo: quem anda é a cidade, então o passo não sai da posição dela. */ get ritmo() { return ritmo; }, get bairro() { return bairro; }, some(sim: boolean) { if (carro) carro.obj.visible = !sim; }, get editando() { return editando; }, get andando() { return rota !== null; }, amigosDe: AMIGOS };
+  return { fechado, lojaDeCarros, oficina, buzina, abreAula, materias: comIdade(materias), aulaDoDia: (dia: number, certos?: number) => comIdade(() => void doDia(dia, certos))(), anda, placas, chega, botoes, segue, travas, ganhou, conta, /** Arrastou a rua para o lado. */ vira: (d: number) => viaja(bairro + d), vai: (k: number) => viaja(k), /** Desce do carro para conversar, e sobe de volta. */ apeia(sim: boolean) { ape = sim; if (carro) carro.obj.visible = !sim; }, get longe() { return longe; }, /** Corpos por segundo: quem anda é a cidade, então o passo não sai da posição dela. */ get ritmo() { return ritmo; }, get bairro() { return bairro; }, some(sim: boolean) { if (carro) carro.obj.visible = !sim; }, get editando() { return editando; }, get andando() { return rota !== null; }, amigosDe: AMIGOS };
 }

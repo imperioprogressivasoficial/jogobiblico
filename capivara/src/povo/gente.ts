@@ -28,7 +28,7 @@ export const GENTE: Morador[] = [
   { id: 'calma', nome: 'Dona Calma', bairro: CENTRO, raca: 'preguica', tam: 0.42, roupa: { jeito: 3, cor: 0xe3a7ad, barra: 0xfff1dc }, veste: [C.flor(0xf7e08c, -0.3)], mao: C.regador(0x7ab6c9),
     manha: { onde: [-0.62, -2.95, -0.55], faz: 'rega' }, tarde: { onde: [-0.62, -2.95, -0.55], faz: 'rega' }, noite: { onde: [-0.66, -2.95, 0.2], faz: 'ora' } },
   { id: 'lili', nome: 'Professora Lili', bairro: CENTRO, raca: 'coelho', tam: 0.4, tinge: 0xf3d9c6, roupa: { jeito: 1, cor: 0xf0c869, barra: 0xfff1dc }, veste: [C.oculos(0xb0553f), C.gravatinha(0x6fa6a0)], mao: [C.livro(0xc65a4d)],
-    manha: { onde: [0.66, -2.95, -0.1], faz: 'acena' }, tarde: { onde: [0.66, -2.95, -0.1], faz: 'le' }, noite: { onde: [0.66, -2.95, -0.1], faz: 'le' } },
+    manha: { onde: [2.9, 1.5, -0.3], faz: 'acena' }, tarde: { onde: [2.9, 1.5, -0.3], faz: 'le' }, noite: { onde: [2.9, 1.5, -0.3], faz: 'le' } },
   { id: 'bento', nome: 'Vô Bento', bairro: CENTRO, raca: 'capi', cor: 'cinza', tam: 0.41, roupa: { jeito: 3, cor: 0x7f8fb5, barra: 0xf3e3c4 }, veste: [C.boina(0x6d7fa8), C.lencoPescoco(0xd8b27a)], mao: [C.bengala()], sempre: true,
     manha: { onde: [-0.66, 1.55, 0], faz: 'passeia', rota: [[-0.66, 1.55], [-2.9, 1.58]] }, tarde: { onde: [-0.62, 1.55, 0], faz: 'conversa', com: 'bambu' }, noite: { onde: [-0.66, 1.5, 0.2], faz: 'acena' } },
   { id: 'tonico', nome: 'Seu Tonico', bairro: PARQUE, raca: 'jumento', tam: 0.42, tinge: 0xf0cda6, roupa: { jeito: 1, cor: 0xd98a6a, barra: 0xfff1dc }, veste: [C.chapeuPalha(0x7aa36a), C.lencoPescoco(0x7aa36a)], mao: [C.rastelo()],

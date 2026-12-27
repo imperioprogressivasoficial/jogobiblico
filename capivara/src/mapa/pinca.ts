@@ -193,7 +193,8 @@ export class Pinca {
     const alvo = b.alvo.clone().lerp(new THREE.Vector3(this.p.x - longe, 0, this.p.z - 1.4 - m * 4.2), s), inc = this.inclina = lerp(b.inclina, 1.0, smoothstep(m, 0, 0.8));
     cam.near = m > 0 ? Math.max(0.1, d * 0.25) : 0.1; cam.far = m > 0 ? 80 + d * 2.4 : 80;
     const f = this.m.cena.fog as THREE.Fog | null; if (f?.isFog) { f.near = 24 + m * 260 + (d - b.alto / 2 / T); f.far = 60 + m * 700 + (d - b.alto / 2 / T); }
-    this.m.olha(new THREE.Vector3(alvo.x, alvo.y + Math.sin(inc) * d, alvo.z + Math.cos(inc) * d), alvo);
+    // chegando perto a câmera não sai do lugar (é só a lente): se uma conversa pegou a câmera, ela fica com a conversa
+    if (this.u < 0 || this.ultima.u <= 0) this.m.olha(new THREE.Vector3(alvo.x, alvo.y + Math.sin(inc) * d, alvo.z + Math.cos(inc) * d), alvo);
     cam.updateProjectionMatrix(); cam.updateMatrixWorld();
     this.mudou = true;
     if (m > 0.02) { if (!this.m.leve()) this.m.sol(Math.max(2.1, Math.min(6.2, (larga * 1.35) / 3.6)), (this.p.x - longe) * s); }

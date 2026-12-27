@@ -1,3 +1,26 @@
 /* o nome de quem está falando, em cima do balão */
 #fala.povo { padding-top: 13px; }
 #fala.povo::before { content: attr(data-nome); position: absolute; left: 50%; top: -15px; translate: -50% 0; background: #ffd98a; border: var(--traco); border-radius: 14px; padding: 1px 12px; font-size: 15px; line-height: 1.35; white-space: nowrap; }
+/* a conversa de perto: some tudo que não é dos dois */
+.proseando :is(header, footer, #placas, #lado, #chama, #quer-pet, #b-xis, #b-amigos, #b-pinca, #b-relogio, #b-surpresas, #b-tempo, #bandeja) { display: none !important; }
+[data-lugar=vila].proseando #fala { top: calc(env(safe-area-inset-top) + 176px); font-size: 22px; padding: 14px 20px 10px; }
+#prosa { display: none; position: absolute; inset: 0; pointer-events: none; z-index: 3; } #prosa.on { display: block; }
+#prosa .sai { position: absolute; top: calc(env(safe-area-inset-top) + 12px); right: 12px; width: 48px; height: 48px; background: #fff6e6; color: var(--tinta); pointer-events: auto; } #prosa .sai svg { width: 26px; height: 26px; } #prosa.solta .sai { display: none; }
+#prosa .pe { position: absolute; inset: auto 0 0; padding: 0 12px calc(env(safe-area-inset-bottom) + 24px); display: flex; justify-content: center; } #prosa.solta .pe { bottom: 96px; }
+#prosa .escolhas { display: flex; gap: 10px; width: 100%; max-width: 460px; pointer-events: auto; } #prosa .escolhas button { min-height: 124px; font-size: 18px; } #prosa .escolhas img { width: 72px; height: 72px; }
+.laco { display: flex; align-items: center; gap: 14px; padding: 10px 20px 10px 10px; background: var(--creme); border: var(--traco); border-radius: 24px; box-shadow: 0 6px 0 #0003; animation: brota .3s cubic-bezier(.2,1.6,.4,1); }
+.laco > img { width: 76px; height: 76px; border-radius: 50%; border: 2px solid var(--tinta); object-fit: cover; background: #cfe9c2; } .laco > div { display: grid; gap: 3px; } .laco strong { font: 400 22px 'Lilita One'; } .laco small { font-size: 14px; }
+.amor { display: inline-flex; gap: 3px; } .amor i { width: 21px; height: 19px; background: #e2d3bd; clip-path: path('M10.5 18.5C-3 9.5 1-1 7.4 1c1.7.5 2.6 1.7 3.1 2.7C11 2.7 11.9 1.5 13.6 1 20-1 24 9.5 10.5 18.5Z'); } .amor .cheio { background: #ef4d6d; } .amor .agora { animation: bate .5s cubic-bezier(.2,1.8,.4,1) .25s backwards; } @keyframes bate { from { scale: 0; } }
+/* meus amigos */
+#b-amigos { display: none; position: absolute; left: 12px; top: calc(env(safe-area-inset-top) + 254px); width: 50px; height: 50px; background: #fff3d6; } #b-amigos img { width: 38px; height: 38px; object-fit: contain; }
+[data-lugar=vila] #b-amigos { display: grid; place-items: center; } @media (max-height: 640px) { #b-amigos { top: calc(env(safe-area-inset-top) + 236px); } }
+body:is(.orando, .ajudando, .comecando, .aprendendo, .jogando, .dormindo, .na-loja, .no-atelie, .cuidando, .em-dupla, .arrumando, .brincando, .no-xis, .com-anjo) #b-amigos, body:has(#janela.on) #b-amigos { display: none; }
+#b-amigos.novo::after { content: ''; position: absolute; right: -6px; top: -6px; width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--tinta); background: #f0463b; animation: pulsa2 1.1s ease-in-out infinite; }
+.canhoto #b-amigos { left: auto; right: 12px; } @media (min-width: 700px) { #b-amigos { left: calc(300px - 50vw); } .canhoto #b-amigos { right: calc(300px - 50vw); left: auto; } }
+.vizinhos > p { margin: -4px 0 8px; text-align: center; font-size: 15px; }
+.vizinhos ul { list-style: none; margin: 0; padding: 2px 2px 8px; display: grid; gap: 9px; max-height: min(58vh, 560px); overflow-y: auto; -webkit-overflow-scrolling: touch; }
+.vizinhos li button { position: relative; display: flex; align-items: center; gap: 12px; width: 100%; padding: 9px 12px 14px 9px; border: 2.5px solid var(--tinta); border-radius: 18px; background: #fff; text-align: left; color: inherit; overflow: hidden; }
+.vizinhos li img { flex: none; width: 66px; height: 66px; border-radius: 50%; border: 2px solid var(--tinta); object-fit: cover; background: #cfe9c2; } .vizinhos li span { min-width: 0; } .vizinhos li button > span { flex: 1; display: flex; flex-wrap: wrap; align-items: center; gap: 3px 9px; } .vizinhos li button > span > :is(strong, em) { flex: 0 0 100%; }
+.vizinhos li strong { font: 400 19px/1.15 'Lilita One'; } .vizinhos li small { margin: 0; font-size: 13px; opacity: .75; } .vizinhos li em { font-style: normal; font-size: 14px; line-height: 1.2; } .vizinhos li .guarda { color: #a5532f; }
+.vizinhos li .barra { position: absolute; inset: auto 0 0; margin: 0; height: 6px; background: #efe2cc; } .vizinhos li .barra u { display: block; height: 100%; background: #ef4d6d; }
+.vizinhos li.quer button { background: #fff0c4; } .vizinhos li.preso button { background: #f3eadb; } .vizinhos li.preso img { filter: grayscale(1) opacity(.6); } .vizinhos li.preso .amor { display: none; }

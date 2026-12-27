@@ -4,6 +4,7 @@ import '@fontsource/lilita-one/latin-400.css';
 import './estilo.css';
 import './bichos.css';
 import * as THREE from 'three';
+import { abreAmigos, temNovidade } from './povo/amigos';
 import { NOME_TEMPO, agora as ceuDeAgora, pede as pedeTempo } from './estacao';
 import { CaixaRedonda as RoundedBoxGeometry } from './leve/caixa';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
@@ -951,7 +952,7 @@ function vai(l: Lugar): void {
   solDe(l === 'vila' ? 2.1 : l === 'horta' ? 1.45 : 1);
   rua?.chega();
   pinca?.zera();
-  povo?.chega();
+  povo?.chega(); marcaAmigos();
   capi.pelagem(daRua(l));
   atelie.chega(l === 'atelie');
   ajuda?.mudou();
@@ -1836,12 +1837,16 @@ addEventListener('pointermove', (ev) => {
     }
   }
 });
+/** O botão dos amigos, na rua: a bolinha avisa que alguém quer contar uma história. */
+function marcaAmigos(): void { $('#b-amigos').classList.toggle('novo', temNovidade(e)); }
+$('#ui').insertAdjacentHTML('beforeend', '<button class="redondo" id="b-amigos" aria-label="Meus amigos"><img src="./arte/i/m_coracao.webp" alt=""></button>');
+$('#b-amigos').onclick = () => { som.toque(); abreAmigos({ e, toque: () => som.toque(), fecha: fechaJanela, fechar: I.fechar, leva: (k) => { if (rua && rua.bairro !== k) rua.vai(k); } }); };
 function tocaPredio(): void {
   const perto = (Object.keys(PREDIOS) as Predio[]).filter((k) => {
     const z = PREDIOS[k][1], y = PREDIOS[k][2], x = PREDIOS[k][0] - (rua?.longe ?? 0);
     return raio.ray.intersectsBox(new THREE.Box3(new THREE.Vector3(x - 1.2, 0, z - 1), new THREE.Vector3(x + 1.2, y, z + 1)));
   }).sort((a, b) => PREDIOS[b][1] - PREDIOS[a][1])[0];
-  if (festas?.tocaPresente(raio) || rua?.buzina(raio) || surpresas?.toca(raio.ray) || (!povo?.ajudando && soltos?.toca(raio.ray)) || povo?.toca(raio.ray) || soltos?.toca(raio.ray)) return;
+  if (povo?.tocaQuemChama(raio.ray) || festas?.tocaPresente(raio) || rua?.buzina(raio) || surpresas?.toca(raio.ray) || (!povo?.ajudando && soltos?.toca(raio.ray)) || povo?.toca(raio.ray) || soltos?.toca(raio.ray)) return;
   if (perto) rua?.segue(perto); else if (naBarraca(raio.ray, rua?.longe ?? 0)) rua?.segue('praia'); else festas?.toca(raio);
 }
 const palcoEscova = () => { if (lugar === 'banho' && !entrando && !mexe.ocupado) { larga(); semEspuma(); void rotina.escovar(piso('banho')); } };
@@ -1881,9 +1886,10 @@ function solto(ev: PointerEvent): void {
   }
   if (toque && casinha?.aberta && (ev.target as HTMLElement).id === 'tela') { casinha.toca(raio.ray); return; }
   const dx = ev.clientX - inicioToque.x;
-  if (lugar === 'vila' && !toque && !casinha?.aberta && (ev.target as HTMLElement).id === 'tela' && Math.abs(dx) > 50 && Math.abs(dx) > 1.5 * Math.abs(ev.clientY - inicioToque.y)) { rua?.vira(dx < 0 ? 1 : -1); return; }
+  if (lugar === 'vila' && !toque && !povo?.proseando && !casinha?.aberta && (ev.target as HTMLElement).id === 'tela' && Math.abs(dx) > 50 && Math.abs(dx) > 1.5 * Math.abs(ev.clientY - inicioToque.y)) { rua?.vira(dx < 0 ? 1 : -1); return; }
   if (lugar === 'shopping' && !toque && (ev.target as HTMLElement).id === 'tela' && Math.abs(dx) > 50 && Math.abs(dx) > 1.5 * Math.abs(ev.clientY - inicioToque.y)) { compras?.vira(dx < 0 ? 1 : -1); return; }
   if (!toque || jogo || dormindo || (ev.target as HTMLElement).id !== 'tela') return;
+  if (povo?.proseando) { povo.conto.toca(); return; }
   if (lugar === 'vila') { tocaPredio(); return; }
   if (lugar === 'horta' && (horta?.brincando || !encosta()) && horta?.toca(raio.ray)) return;
   if (mexe.ocupado || consulta?.toca()) return;
@@ -2060,6 +2066,7 @@ function enquadra(seg = 0): void {
   if (ajuda?.ativa) { ajuda.enquadra(); return; }
   if (historia?.ativa) { historia.enquadra(); return; }
   if (pet?.cuidando) { pet.enquadra(seg); return; }
+  if (lugar === 'vila' && povo?.proseando) { cam.updateProjectionMatrix(); povo.conto.enquadra(seg); return; }
   if (lugar === 'vila') {
     // vista de cima: a cidade toda, ou só a casa na hora de arrumar
     const perto = rua?.editando;
@@ -2460,6 +2467,7 @@ $('#b-ajustes').onclick = () => {
   if (ajuda?.ativa) { ajuda.volta(); return true; }
   if (historia?.ativa) { historia.volta(); return true; }
   if (pet?.cuidando) { pet.fecha(); return true; }
+  if (povo?.proseando) { povo.conto.sai(); return true; }
   if (mama.ativa) { mama.fecha(); return true; }
   if (geladeira.volta()) return true;
   if (pinca?.aberto || (pinca && pinca.u > 0.05)) { pinca.fecha(); return true; }
@@ -2607,7 +2615,7 @@ async function inicia(): Promise<void> {
   nasce.escola = () => { lili = professora(cenarios.escola.grupo); };
   soltos = new Soltos({
     som, capi, grupo: (l) => cenarios[l].grupo, onde: () => lugar, rua: () => rua, ceu: () => ceuDeAgora(e), fala: (id) => fala(id as never), alegra: (q) => { ganha('alegria', q); }, umaVez, premio: (xp) => { premio(xp); }, carinhos: () => e.carinhos, salva: () => { gravar(e); pinta(); },
-    ligado: () => !inicio && !filme && !jogo && !historia?.ativa && !ajuda?.ativa && !dupla.ativa && !dormindo && !atelie.aberto && !casinha?.aberta && !horta?.brincando, livre: () => folgada() && !brincandoFora(),
+    prosa: () => povo?.conto.deQueLado ?? 0, ligado: () => !inicio && !filme && !jogo && !historia?.ativa && !ajuda?.ativa && !dupla.ativa && !dormindo && !atelie.aberto && !casinha?.aberta && !horta?.brincando, livre: () => folgada() && !brincandoFora(),
     solta: (tipo, p) => solta(tipo, p, 0.045 + Math.random() * 0.03, v3(sorte(0.5), 0.6 + Math.random() * 0.4, 0.1), 1.1),
   });
   soltos.forca(forca);
@@ -2615,6 +2623,9 @@ async function inicia(): Promise<void> {
     som, capi, cam, cidade: cenarios.vila.grupo, ligado: () => lugar === 'vila' && !inicio, rua: () => rua, fala: (id) => fala(id, 'povo'), alegra: (q) => ganha('alegria', q), umaVez,
     premio: (xp, moedas) => { por('povo')(xp, moedas); pinta(); gravar(e); }, jaFez: (id) => e.hoje.dia === new Date().toLocaleDateString('pt-BR') && e.hoje.feitos.includes(id),
     solta: (tipo, p) => solta(tipo, p, 0.045 + Math.random() * 0.03, v3(sorte(0.5), 0.6 + Math.random() * 0.4, 0.1), 1.1),
+    e, falaCapi: (id) => fala(id as never), olha: olhaDe, enquadra, salva: () => gravar(e), mudou: marcaAmigos, conto: (xp, moedas, motivo) => { premio(xp, paga(e, motivo, moedas), motivo); pinta(); },
+    agora: () => { const c = ceuDeAgora(e); return { chuva: c?.tempo === 'chuva', noite: !!c?.noite, roupa: [e.usa.cabeca, e.usa.corpo, e.usa.pescoco, e.usa.costas].join().replace(/[^\w,-]/g, '').slice(0, 120) }; },
+    ocupa: (sim) => { mexe.ocupado = sim; if (sim) { $('#placas').className = ''; } else if (lugar === 'vila' && !rua?.andando) $('#placas').className = 'on'; }, apeia: (sim) => rua?.apeia(sim),
   });
   povo.forca(forca); };
   pinca = new Pinca({

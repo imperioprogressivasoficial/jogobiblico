@@ -11,7 +11,7 @@ import { nasceBicho, type Corpo, type Especie } from './especies';
 
 export interface MesaSoltos {
   som: Som; capi: Capivara; grupo(l: Lugar): THREE.Object3D; onde(): Lugar;
-  /** Pode mostrar os bichos agora? (sem joguinho nem história por cima) */ ligado(): boolean;
+  /** Pode mostrar os bichos agora? (sem joguinho nem história por cima) */ ligado(): boolean; /** De que lado está quem conversa com ela (0: ninguém). */ prosa(): number;
   rua(): { longe: number; bairro: number; andando: boolean; editando: boolean } | null;
   ceu(): { tempo: string; noite: boolean }; livre(): boolean;
   fala(id: string): Promise<number>; alegra(q: number): void; umaVez(m: string): boolean; premio(xp: number): void;
@@ -80,7 +80,7 @@ class Solto {
   chama(seg = 5): void { if (this.r.amigavel) this.vem = seg; }
   private foge(): void { this.longe = true; this.pulaAte(this.raiz.position.clone().add(new THREE.Vector3(sorte(-1, 1) > 0 ? 3.4 : -3.4, 0, -2.5)), 2.6, 1.5); this.espera = sorte(6, 11); }
   private pulaAte(p: THREE.Vector3, arco: number, dura: number): void { this.de.copy(this.raiz.position); this.para.copy(p); this.arco = arco; this.dura = dura; this.salto = 0; }
-  passo(dt: number, capi: THREE.Vector3, noite: boolean, chove: boolean): void {
+  passo(dt: number, capi: THREE.Vector3, noite: boolean, chove: boolean, /** Ela está conversando com alguém deste lado (-1 ou 1): os bichos abrem a roda. */ prosa = 0): void {
     this.t += dt; const { r, c, raiz } = this, t = this.t, pos = raiz.position;
     const some = (noite && r.noite === 'some') || (chove && !r.chuva && r.noite !== 'dorme' && !r.amigavel) || (chove && r.jeito === 'pia');
     for (const o of this.tudo) o.visible = !some;
@@ -113,7 +113,9 @@ class Solto {
       // o passarinho e o esquilo têm receio de quem chega perto demais
       if (r.jeito === 'pia' && longe < 0.75 && (this.medo += dt) > 0.25) { this.medo = 0; this.foge(); return; }
       let a = this.alvo(), chega = 0.05;
-      const segue = r.amigavel && this.graca < 0 && (this.vem > 0 || (this.farejou <= 0 && longe < 2.6));
+      const cx = capi.x + 0.37 * prosa, dentro = !!prosa && Math.abs(pos.x - cx) < 1.4 && pos.z > 2.6;
+      if (dentro) { a = C.set(cx + (pos.x < cx ? -1.7 : 1.7), 0, Math.min(pos.z, 3)); this.espera = 0; } else if (prosa) this.espera = Math.max(this.espera, 0.4);
+      const segue = !prosa && r.amigavel && this.graca < 0 && (this.vem > 0 || (this.farejou <= 0 && longe < 2.6));
       if (segue) { a = C.set(capi.x + (pos.x < capi.x ? -0.62 : 0.62) * Math.max(0.75, this.tam), 0, capi.z + 0.12); chega = 0.12; if (this.vem <= 0) this.vem = 4.5; if (this.farejou <= 0) this.farejou = sorte(14, 26); }
       const dx = a.x - pos.x, dz = a.z - pos.z, d = Math.hypot(dx, dz);
       if (this.graca >= 0) ry = Math.atan2(capi.x * 0.4 - pos.x * 0.4, 1.4);
@@ -129,7 +131,7 @@ class Solto {
           if (Math.random() < dt * 0.25) this.fase += 1.3; ry += Math.sin(t * 0.7) * dt * 0.4;
         }
       } else if (r.jeito === 'anda' || r.jeito === 'lado') {
-        const rumo = Math.atan2(dx, dz); ry = r.jeito === 'lado' ? 0 : rumo; const v = Math.min(d, r.v * this.tam * dt * (segue ? 1.7 : 1) * (r.jeito === 'lado' ? Math.max(0, Math.sin(t * 2.2)) * 1.6 : 1));
+        const rumo = Math.atan2(dx, dz); ry = r.jeito === 'lado' ? 0 : rumo; const v = Math.min(d, r.v * this.tam * dt * (segue || dentro ? 1.7 : 1) * (r.jeito === 'lado' ? Math.max(0, Math.sin(t * 2.2)) * 1.6 : 1));
         if (r.jeito === 'lado' || Math.abs(vira(raiz.rotation.y, rumo)) < 0.7) { pos.x += (dx / d) * v; pos.z += (dz / d) * v; } quer = 1; if (segue) rabo = 11;
         if (d < 0.08 && !segue) this.espera = sorte(...r.parado);
       } else { const s = Math.min(d, (r.jeito === 'pia' ? 0.16 : 0.34) * Math.max(0.8, this.tam)); this.pulaAte(V.copy(pos).add(new THREE.Vector3((dx / d) * s, 0, (dz / d) * s)), s * (this.m.e === 'sapo' ? 0.75 : 0.4), this.m.e === 'sapo' ? 0.42 : 0.24); this.salto = r.jeito === 'pula' && this.m.e === 'sapo' ? -0.9 : -0.35; if (d < 0.4) { this.espera = sorte(...r.parado); } }
@@ -211,7 +213,7 @@ export class Soltos {
     this.falando = Math.max(0, this.falando - dt);
     if (++this.vez % 4 === 0) { const f = this.fila.shift(); if (f) { f(); const s = this.onde.get(k)!.at(-1)!; if (this.amigo(s.m.e)) s.chama(); } }
     const { noite, tempo } = this.m.ceu(), x = l === 'vila' ? this.m.rua()?.longe ?? 0 : 0, c = this.m.capi.raiz.position, perto = new THREE.Vector3(c.x + x, 0, c.z), some = l === 'vila' && !!this.m.rua()?.editando;
-    for (const s of this.onde.get(k)!) { s.passo(Math.min(dt, 0.1), perto, noite, tempo === 'chuva' || tempo === 'neve'); if (some) s.tudo.forEach((o) => { o.visible = false; }); }
+    for (const s of this.onde.get(k)!) { s.passo(Math.min(dt, 0.1), perto, noite, tempo === 'chuva' || tempo === 'neve', this.m.prosa()); if (some) s.tudo.forEach((o) => { o.visible = false; }); }
   }
   /** O dedo tocou num bicho? */
   toca(raio: THREE.Ray): boolean {
