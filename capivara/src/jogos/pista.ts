@@ -45,6 +45,8 @@ export class Rumo {
   gira(d: number): number { let q = 0; for (const { x: a, y: w, z: f } of this.c) q += a * (Math.sin(f + w * d) - Math.sin(f)); return q; }
   alto(d: number): number { let q = 0; for (const { x: a, y: w, z: f } of this.m) q += a * (Math.sin(f + w * d) - Math.sin(f) - d * w * Math.cos(f)); return q; }
   rampa(d: number): number { let q = 0; for (const { x: a, y: w, z: f } of this.m) q += a * w * (Math.cos(f + w * d) - Math.cos(f)); return q; }
+  /** O quanto a pista faz curva neste ponto do caminho: 0 é reta, positivo é para a direita, perto de 1 é a curva mais fechada. */
+  curva(s = this.s): number { let q = 0, f = 0; this.c.forEach(({ x: a, y: w }, i) => { q += a * w * Math.cos(w * s + this.fc[i]); f += a * w; }); return f ? q / f : 0; }
   /** Para onde a pista aponta, e o quanto ela sobe, no mundo de longe. */
   rumo(): number { let q = 0; for (const { x: a, z: f } of this.c) q += a * Math.sin(f); return q; }
   subida(): number { let q = 0; for (const { x: a, y: w, z: f } of this.m) q += a * w * Math.cos(f); return q; }

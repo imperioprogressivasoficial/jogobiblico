@@ -86,7 +86,7 @@ export function missoesGrandes(m: MesaGrandes) {
   function acabou(g: Grande, i: number, estrelas: number): void {
     const meta = precisa(e, g), passou = estrelas >= meta, nova = passou && !paga(e, g) && i === feitas(e, g), fim = nova && i + 1 >= total(g);
     if (nova) { e.grandes[g.nivel] = i + 1; viu(e, `etapa_${g.nivel}_${i}`); }
-    m.salva();
+    m.salva(); marca();
     const j = $('#janela'), falta = total(g) - i - 1;
     j.className = 'on brincar gr';
     j.innerHTML = `<div class="cartao fim gr-fim"><h2>${passou ? (fim ? 'Última etapa feita!' : 'Etapa feita!') : 'Quase!'}</h2><div class="ganhou">${[0, 1, 2].map((k) => `<img src="${m.arte('m_estrela')}" class="${k < estrelas ? '' : 'falta'}" alt="">`).join('')}</div>

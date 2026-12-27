@@ -1,5 +1,6 @@
 /** Configurações do aparelho (valem para todos os jogadores) e a área dos pais. */
 import { nivelDe, type Forca } from './forca';
+import { MODOS, NOMES, pedeInclina, temInclina, type Modo } from './jogos/volante';
 import { seguro } from './texto';
 import { I } from './icones';
 import { passe } from './compra';
@@ -77,7 +78,7 @@ export function telaAjustes(m: Mesa): void {
     clica('#b-temas', m.temas);
     clica('#b-grafico', graficos);
     clica('#b-tela', () => ligas('Tela', TELA));
-    clica('#b-jeito', () => ligas('Jeito de jogar', JEITO, '<div class="lado-a-lado"><button class="acao azul" id="b-filme"><span>Ver a abertura</span></button><button class="acao azul" id="b-ensina"><span>Como se joga</span></button></div>', () => { clica('#b-filme', m.filme); clica('#b-ensina', m.ensina); }));
+    clica('#b-jeito', () => ligas('Jeito de jogar', JEITO, `<div class="graf"><span><strong>Dirigir</strong><em>Nos jogos de carro</em></span><div class="trinca" role="group" aria-label="Dirigir">${MODOS.filter((q) => q !== 'inclina' || temInclina()).map((q) => `<button data-dirige="${q}" aria-pressed="${(opcoes.volante || 'dedo') === q}">${NOMES[q]}</button>`).join('')}</div></div><div class="lado-a-lado"><button class="acao azul" id="b-filme"><span>Ver a abertura</span></button><button class="acao azul" id="b-ensina"><span>Como se joga</span></button></div>`, () => { const pinta = () => j.querySelectorAll<HTMLElement>('[data-dirige]').forEach((b) => b.setAttribute('aria-pressed', String((opcoes.volante || 'dedo') === b.dataset.dirige))); j.querySelectorAll<HTMLElement>('[data-dirige]').forEach((b) => { b.onclick = async () => { som.toque(); const q = b.dataset.dirige as Modo; if (q === 'inclina' && !(await pedeInclina())) { b.setAttribute('disabled', ''); return; } mudaOpcao('volante', q); pinta(); }; }); clica('#b-filme', m.filme); clica('#b-ensina', m.ensina); }));
     clica('#b-contas', () => porta({ som, titulo: 'Para adultos', segue: () => contas(principal), volta: principal }));
     clica('#b-pais', () => porta({ som, titulo: 'Para adultos', segue: pais, volta: principal }));
     if (p) { clica('#b-trocar', m.troca); clica('#b-eu', () => m.jogador(principal)); }
