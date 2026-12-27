@@ -38,7 +38,7 @@ export const GENTE: Morador[] = [
     manha: { onde: [-0.7, 1.55, 0.4], faz: 'mostra' }, tarde: { onde: [-0.7, 1.55, 0.4], faz: 'mostra' }, noite: { onde: [-0.7, 1.55, 0.3], faz: 'mostra' } },
   { id: 'teo', nome: 'Téo', bairro: PARQUE, raca: 'capi', cor: 'chocolate', tam: 0.31, cabeca: 1.15, roupa: { jeito: 1, cor: 0x9ec6e6, barra: 0xfff4e4 }, veste: [C.bone(0x6f9c62, 0xf3d47c)],
     manha: { onde: [-0.6, -0.75, 0.2], faz: 'brinca' }, tarde: { onde: [-0.6, -0.75, 0.2], faz: 'brinca' }, noite: { onde: [-0.6, -0.75, 0.2], faz: 'senta' } },
-  { id: 'tuca', nome: 'Dona Tuca', bairro: PRAIA, raca: 'tartaruga', tam: 0.41, veste: [C.chapeuPalha(0xe8705f)], mao: [C.cocoGelado()],
+  { id: 'tuca', nome: 'Dona Tuca', bairro: PRAIA, raca: 'tartaruga', tam: 0.41, veste: [C.chapeuPalha(0xe8705f, 0.1)], mao: [C.cocoGelado()],
     manha: { onde: [0.76, 1.5, -0.1], faz: 'mostra' }, tarde: { onde: [0.76, 1.5, -0.1], faz: 'mostra' }, noite: { onde: [0.76, 1.5, -0.1], faz: 'acena' } },
   { id: 'duda', nome: 'Duda', bairro: PRAIA, raca: 'raposa', tam: 0.4, tinge: 0xffe3c2, roupa: { jeito: 1, cor: 0xe0685a, barra: 0xfff4e4 }, veste: [C.bone(0xf5d06a, 0xe0685a), C.apito(0xf5d06a)],
     manha: { onde: [-0.66, 1.5, 0], faz: 'passeia', rota: [[-0.66, 1.52], [-2.9, 1.58]] }, tarde: { onde: [-0.7, 1.5, 0.3], faz: 'acena' }, noite: { onde: [-0.7, 1.5, 0.3], faz: 'acena' } },

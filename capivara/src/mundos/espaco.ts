@@ -17,7 +17,7 @@ export function planeta(o: Obra, tipo: number, luz = 0.1): void {
 /** Foguete de pé, 2,4 de altura. */
 export function foguete(o: Obra, bicho = true): void {
   o.cor(LOUCA, 0.5).torno([[0.001, 0.34], [0.3, 0.34], [0.4, 0.62], [0.45, 1.0], [0.42, 1.42], [0.32, 1.78], [0.3, 1.8]], 0, 0, 0, 32).cor(CORAL, 0.5).torno([[0.31, 1.78], [0.26, 1.94], [0.15, 2.16], [0.05, 2.3], [0.001, 2.34]], 0, 0, 0, 32).cor(OURO, 0.4).bola(0.055, 0, 2.36, 0).cor(CORAL, 0.5).torno([[0.41, 0.6], [0.435, 0.6], [0.45, 0.72], [0.425, 0.73]], 0, 0, 0, 32);
-  o.cor(0x8d8fa3, 0.45).torno([[0.2, 0.36], [0.24, 0.22], [0.3, 0.14], [0.27, 0.14], [0.2, 0.22], [0.001, 0.26]], 0, 0, 0, 24);
+  o.cor(0x8d8fa3, 0.45).torno([[0.001, 0.26], [0.2, 0.22], [0.27, 0.14], [0.3, 0.14], [0.24, 0.22], [0.2, 0.36]], 0, 0, 0, 24);
   const asa = new THREE.Shape(); asa.moveTo(0, 0.55); asa.quadraticCurveTo(0.34, 0.4, 0.4, -0.12); asa.quadraticCurveTo(0.18, 0.08, 0, 0.02); asa.closePath();
   for (let i = 0; i < 4; i++) o.em(0, 0.42, 0, () => o.cor(PISCINA, 0.5).forma(asa, 0.05, 0.36, 0, 0, 0, 0, 0, 1, 0.025, 10), Math.PI / 4 + (i * Math.PI) / 2);
   o.cor(OURO, 0.4).aro(0.2, 0.042, 0, 1.24, 0.42, -0.06, 0, 0, 6.283, 30).cor(0x9cc9d6, 0.12, 'liso', 0.12).bola(0.19, 0, 1.24, 0.4, 1, 1, 0.22, 0, 0, 0, 20);

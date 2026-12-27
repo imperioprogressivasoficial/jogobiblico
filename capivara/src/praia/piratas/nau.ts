@@ -136,7 +136,7 @@ export const SEGREDO: [id: string, nome: string, f: (o: Obra) => void][] = [
 ];
 /** Roupa dos piratas: chapéu com o peixinho, tapa-olho e lenço listrado. */
 export const chapeuPirata = (cor: number, fita: number): Peca => naCabeca((o) => o.em(0, 1.74, -0.02, () => {
-  o.cor(cor, 0.9, 'pano').torno([[0.001, 0.36], [0.2, 0.34], [0.34, 0.22], [0.42, 0.04], [0.44, -0.02], [0.4, -0.03]], 0, 0, 0, 26);
+  o.cor(cor, 0.9, 'pano').torno([[0.4, -0.03], [0.44, -0.02], [0.42, 0.04], [0.34, 0.22], [0.2, 0.34], [0.001, 0.36]], 0, 0, 0, 26);
   const a = new THREE.Shape(); a.moveTo(-0.66, 0.02); a.quadraticCurveTo(-0.44, 0.36, 0, 0.44); a.quadraticCurveTo(0.44, 0.36, 0.66, 0.02); a.quadraticCurveTo(0.34, -0.1, 0, -0.08); a.quadraticCurveTo(-0.34, -0.1, -0.66, 0.02);
   o.forma(a, 0.07, 0, 0.02, 0.3, -0.2, 0, 0, 1, 0.035, 14).cor(fita, 0.6).fio([[-0.68, 0.04, 0.35], [-0.42, 0.36, 0.33], [0, 0.46, 0.29], [0.42, 0.36, 0.33], [0.68, 0.04, 0.35]], 0.03, 30);
   o.em(-0.02, 0.17, 0.43, () => marca(o, 0xfff3d6, cor), 0, 0.62, -0.2);

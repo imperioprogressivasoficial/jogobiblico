@@ -92,6 +92,8 @@ export class Horta {
     this.poeGalinhas(); this.poeOvos();
     this.t = 0; this.chamou = 2.2; this.espera = this.graos.visible ? 3 : -1;
   }
+  /** Alguém cuidou da horta por ela: se está na tela, mostra. */
+  refaz(): void { if (this.aqui && !this.rega_) CANTEIROS.forEach((_, i) => this.monta(i, true)); }
   private limpa(): void {
     this.n++;
     for (const v of this.voos.splice(0)) solta3D(v.o);

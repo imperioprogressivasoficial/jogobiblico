@@ -62,7 +62,7 @@ export function guirlanda(o: Obra, x: number, y: number, z: number, r: number, r
 }
 
 function sino(o: Obra, x: number, y: number, z: number, t: number, rz: number): void {
-  o.em(x, y, z, () => o.cor(OURO, 0.24).torno([[0, 0.98], [0.2, 0.95], [0.34, 0.8], [0.42, 0.5], [0.56, 0.16], [0.68, 0.02], [0.66, -0.03], [0.5, 0.06], [0.001, 0.3]]).cor(0xd3932a, 0.3).bola(0.15, 0, -0.03, 0), 0, t, 0, rz);
+  o.em(x, y, z, () => o.cor(OURO, 0.24).torno([[0.001, 0.3], [0.5, 0.06], [0.66, -0.03], [0.68, 0.02], [0.56, 0.16], [0.42, 0.5], [0.34, 0.8], [0.2, 0.95], [0, 0.98]]).cor(0xd3932a, 0.3).bola(0.15, 0, -0.03, 0), 0, t, 0, rz);
 }
 
 /** Boneco de madeira singelo, com manto. */

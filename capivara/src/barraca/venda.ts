@@ -3,15 +3,15 @@ import * as THREE from 'three';
 import type { Briga } from '../brigas/lista';
 import { Cena } from '../brigas/cena';
 import { deCasa, v3, type Ator, type Palco, type Voz } from '../palco';
-import { PRODUTOS, balcao, opcoes, pedido, type Onde, type Pedido, type Produto } from './dados';
+import { PRODUTOS, opcoes, pedido, type Onde, type Pedido, type Produto } from './dados';
 import { BALCAO_Z, MEIO_X, POTE, SACO, bandeja, barraca, carteira, fundo, moeda, pote, produto, saco, tabuleta, vagas } from './pecas';
 
 export type Agora = '' | 'separa' | 'conta' | 'monta' | 'escolhe' | 'carteira';
 export interface Loja {
-  onde: Onde; /** Já vendeu hoje: agora é para dar. */ dar: boolean; idade: 0 | 1 | 2; /** Tamanho da barraca, e o tamanho com que ela sai daqui. */ t: number; depois: number; nome: string; fila: Voz[]; estreia: boolean;
-  /** Tem colhido na horta? Usa um e devolve verdadeiro. */ horta(p: Produto): boolean; foto(p: Produto): string; arte(n: string): string; moeda: string; /** Só para os testes: 'sem', 'carteira' ou 'nada'. */ caso?: string;
+  onde: Onde; /** Já vendeu hoje: agora é para dar. */ dar: boolean; idade: 0 | 1 | 2; /** Tamanho da barraca. */ t: number; /** Com mais tantos fregueses ela cresce? */ cresce(n: number): boolean; nome: string; fila: Voz[]; estreia: boolean;
+  /** O que está pronto e vai para o balcão. */ tem: Produto[]; estoque: Partial<Record<Produto, number>>; /** Um freguês foi atendido: levou estas coisas e deixou estas moedas. */ levou(itens: [Produto, number][], moedas: number): void; foto(p: Produto): string; arte(n: string): string; moeda: string; /** Só para os testes: 'sem', 'carteira' ou 'nada'. */ caso?: string;
 }
-export interface Resultado { vendas: number; custo: number; daHorta: number; lucro: number; atendidos: number; deu: number; erros: number }
+export interface Resultado { vendas: number; atendidos: number; deu: number; erros: number; /** Acabou tudo do balcão. */ zerou: boolean }
 const LADO = 1.04, SAIDA = 2.7;
 const um = <T>(l: readonly T[]) => l[Math.floor(Math.random() * l.length)];
 
@@ -22,9 +22,11 @@ export class Venda {
   falta = new Map<Produto, number>();
   /** Resposta certa da conta aberta, ou o que ainda falta de troco. */
   certo = 0;
-  readonly r: Resultado = { vendas: 0, custo: 0, daHorta: 0, lucro: 0, atendidos: 0, deu: 0, erros: 0 };
+  readonly r: Resultado = { vendas: 0, atendidos: 0, deu: 0, erros: 0, zerou: false };
   private readonly c: Cena;
   private readonly tem: Produto[];
+  /** Quanto ainda há de cada um no balcão. */
+  readonly resta: Partial<Record<Produto, number>>;
   private readonly onde: THREE.Vector3[];
   private bandejas: THREE.Object3D[] = [];
   private treme: number[] = [];
@@ -41,7 +43,7 @@ export class Venda {
   private alto = 0;
   constructor(readonly p: Palco, readonly l: Loja) {
     this.c = new Cena(p, { jeito: 'vez' } as Briga);
-    this.tem = balcao(l.onde, l.t);
+    this.tem = l.tem; this.resta = { ...l.estoque };
     this.onde = vagas(this.tem.length);
     p.tela.insertAdjacentHTML('beforeend', `<div class="vd-topo"><span class="vd-caixa"><img src="${l.moeda}" alt=""><b>0</b></span><span class="vd-fila">${l.fila.map(() => '<i></i>').join('')}</span></div><div class="vd-pedido"></div>`);
     this.topo = p.tela.querySelector('.vd-topo')!;
@@ -94,7 +96,8 @@ export class Venda {
     const { p, c, l } = this, i = this.tem.indexOf(x), f = this.falta.get(x) ?? 0;
     if (this.agora !== 'separa' || i < 0) return;
     if (!f) { this.r.erros++; this.treme[i] = 1; p.m.som.nao(); this.fala('vd_outro'); return; }
-    this.falta.set(x, f - 1);
+    this.falta.set(x, f - 1); this.resta[x] = Math.max(0, (this.resta[x] ?? 0) - 1);
+    if (!this.resta[x]) { this.bandejas[i].visible = false; this.precos[i]?.classList.add('acabou'); }
     const n = this.ped!.itens.reduce((a, [, q]) => a + q, 0) - [...this.falta.values()].reduce((a, q) => a + q, 0), o = c.poe(produto(x), this.onde[i].x, this.onde[i].y + 0.05, this.onde[i].z + 0.05, 0.9);
     p.m.som.fx('pop1', 0.45, 0.9 + n * 0.06);
     if (!p.m.som.conversando()) void p.m.fala(`num${Math.min(10, n)}`, 'capi', true);
@@ -186,7 +189,8 @@ export class Venda {
     if (i) c.brota(this.pacote, 0.3);
     await p.anda(v, LADO, 0.62, -0.55, 1.9);
     p.a('capi').c.acenar();
-    this.ped = pedido(this.tem, l.idade, l.t, i);
+    this.ped = pedido(this.tem, l.idade, l.t, i, this.resta);
+    const tinha = this.r.vendas;
     this.falta = new Map(this.ped.itens);
     await p.diz(v, 'vq', false);
     await p.espera(0.9);
@@ -221,7 +225,7 @@ export class Venda {
     await p.diz(v, 'vo', false);
     await p.espera(1.5);
     this.pacote.visible = false;
-    this.r.atendidos++;
+    this.r.atendidos++; l.levou(ped.itens, this.r.vendas - tinha);
     this.topo.querySelectorAll('.vd-fila i')[i]?.classList.add('foi');
     const foi = p.anda(v, SAIDA, 0.62, 1.4, 1.9);
     if (caso === 'carteira' && !l.dar) await this.devolveCarteira(v, foi); else await foi;
@@ -270,17 +274,10 @@ export class Venda {
     try {
       p.confete(); p.a('capi').c.humor = 'feliz'; p.faz('comemora', 'capi');
       await p.diz('capi', l.dar ? 'vd_doar' : 'vd_abre');
-      if (!l.dar) {
-        const livres = this.tem.filter((x) => l.horta(x));
-        r.daHorta = livres.length; r.custo = this.tem.length - livres.length;
-        for (const x of livres) { this.precos[this.tem.indexOf(x)].classList.add('horta'); p.brilhos(this.onde[this.tem.indexOf(x)].clone().add(v3(0, 0.2, 0.1)), 6); }
-        if (livres.length) await p.diz('capi', 'vd_horta');
-      }
       const qual = 1 + Math.floor(Math.random() * (l.fila.length - 1)), caso = l.caso ?? (Math.random() < 0.7 ? um(['sem', 'carteira']) : 'nada');
-      for (let i = 0; i < l.fila.length; i++) await this.atende(l.fila[i], i, i === qual ? caso : '');
+      for (let i = 0; i < l.fila.length && !r.zerou; i++) { await this.atende(l.fila[i], i, i === qual ? caso : ''); r.zerou = !this.tem.some((x) => (this.resta[x] ?? 0) > 0); }
       this.freg = null;
-      r.lucro = l.dar ? 0 : Math.max(1, r.vendas - r.custo);
-      if (l.depois > l.t) await this.cresce();
+      if (l.cresce(r.atendidos)) await this.cresce();
       else { p.confete(); p.faz('comemora', 'capi'); await p.espera(1.1); }
       return r;
     } finally { p.tela.querySelectorAll('.vd-topo, .vd-pedido, .vd-preco').forEach((x) => x.remove()); c.fecha(); }
@@ -291,7 +288,7 @@ export class Venda {
     p.faz('palmas', 'capi');
     for (let i = 0; i < 3; i++) { p.poeira(v3(MEIO_X + (i - 1) * 0.6, 0.3, 1.0), 9); p.m.som.fx('mole2', 0.4, 0.8 + i * 0.12); await c.anima(0.22, (k) => velha.forEach((o) => { o.scale.y = 1 - 0.1 * Math.sin(k * Math.PI); })); }
     velha.forEach((o) => c.tira(o));
-    this.arma(l.depois);
+    this.arma(l.t + 1);
     for (const o of [this.tenda, this.placa!]) c.brota(o, 0.5);
     p.poeira(v3(MEIO_X, 0.4, 1.1), 16); p.brilhos(v3(MEIO_X, 1.6, 1.2), 20); p.confete(); p.m.som.festa();
     p.faz('comemora', 'capi');

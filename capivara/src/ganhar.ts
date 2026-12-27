@@ -6,7 +6,6 @@ import { passe } from './compra';
 import { VEICULOS, fase, nivel, type Estado, type Parte } from './dados';
 import { BAUS, GRUPOS, VALE, abreBau, bauPronto, familia, fez, gruposFeitos, quanto, type Grupo } from './dinheiro';
 import { I } from './icones';
-import { podeVender } from './barraca/dados';
 import { aberta, programa } from './relogio';
 import type { Lugar } from './cenarios';
 import { PETS } from './mascote';
@@ -37,7 +36,7 @@ const LISTA: Record<Grupo, Atividade[]> = {
     { id: 'letra', nome: 'Aula de letras', foto: 'ABC', lugar: 'escola', toca: '#b-letra', ja: true, uma: true },
     { id: 'hora', nome: 'Ver as horas', foto: 'hora', lugar: 'escola', toca: '#b-hora', ja: true, uma: true, tem: maior },
     { id: 'troco', nome: 'Contar moedas', foto: './arte/moeda.webp', lugar: 'escola', toca: '#b-troco', ja: true, uma: true, tem: maior },
-    { id: 'venda', nome: 'Vender na barraca', foto: '*b_t1', lugar: 'vila', toca: '#b-vender', ja: true, tem: (e) => nivel(e.xp) >= 5, rende: podeVender },
+    { id: 'venda', nome: 'Vender na barraca', foto: '*b_t1', lugar: 'vila', toca: '#b-vender', ja: true, tem: (e) => nivel(e.xp) >= 5, rende: () => true },
     { id: 'atelie', nome: 'Criar uma roupa', foto: '*p_tesoura', lugar: 'atelie', toca: '#b-criar', ja: true, uma: true },
   ],
   ajudar: [

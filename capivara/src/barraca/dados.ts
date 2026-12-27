@@ -4,11 +4,11 @@ import { nivel } from './../dados';
 
 export type Onde = 'escola' | 'parque' | 'praia';
 export type Produto = 'bolinho' | 'suco' | 'brigadeiro' | 'salada' | 'sanduiche' | 'pipoca' | 'milho' | 'maca' | 'churros' | 'limonada' | 'picole' | 'queijo' | 'coco' | 'acaraje' | 'geladinho';
-export interface Ficha { nome: string; varios: string; preco: number; /** Colhido na horta, este ingrediente sai de graça. */ horta?: string[] }
+export interface Ficha { nome: string; varios: string; preco: number }
 export const PRODUTOS: Record<Produto, Ficha> = {
   bolinho: { nome: 'bolinho', varios: 'bolinhos', preco: 1 }, suco: { nome: 'suco', varios: 'sucos', preco: 1 }, brigadeiro: { nome: 'brigadeiro', varios: 'brigadeiros', preco: 1 },
-  salada: { nome: 'salada de frutas', varios: 'saladas de frutas', preco: 2, horta: ['morango', 'melancia'] }, sanduiche: { nome: 'sanduíche', varios: 'sanduíches', preco: 2, horta: ['alface', 'cenoura'] },
-  pipoca: { nome: 'pipoca', varios: 'pipocas', preco: 1 }, milho: { nome: 'milho', varios: 'milhos', preco: 1, horta: ['milho'] }, maca: { nome: 'maçã do amor', varios: 'maçãs do amor', preco: 2 }, churros: { nome: 'churros', varios: 'churros', preco: 2 }, limonada: { nome: 'limonada', varios: 'limonadas', preco: 1 },
+  salada: { nome: 'salada de frutas', varios: 'saladas de frutas', preco: 2 }, sanduiche: { nome: 'sanduíche', varios: 'sanduíches', preco: 2 },
+  pipoca: { nome: 'pipoca', varios: 'pipocas', preco: 1 }, milho: { nome: 'milho', varios: 'milhos', preco: 1 }, maca: { nome: 'maçã do amor', varios: 'maçãs do amor', preco: 2 }, churros: { nome: 'churros', varios: 'churros', preco: 2 }, limonada: { nome: 'limonada', varios: 'limonadas', preco: 1 },
   picole: { nome: 'picolé', varios: 'picolés', preco: 1 }, geladinho: { nome: 'geladinho', varios: 'geladinhos', preco: 1 }, queijo: { nome: 'queijo coalho', varios: 'queijos', preco: 2 }, coco: { nome: 'água de coco', varios: 'águas de coco', preco: 2 }, acaraje: { nome: 'acarajé', varios: 'acarajés', preco: 3 },
 };
 /** Do mais simples ao que só aparece com a barraca grande. */
@@ -36,8 +36,6 @@ export const tamanho = (e: Pick<Estado, 'barraca'>): number => CRESCE.filter((x)
 const dia = () => new Date().toLocaleDateString('pt-BR');
 export function deHoje(e: Pick<Estado, 'barraca'>): Onde[] { if (e.barraca.dia !== dia()) { e.barraca.dia = dia(); e.barraca.hoje = []; } return e.barraca.hoje; }
 export const abertoEm = (e: Pick<Estado, 'xp'>, o: Onde): boolean => nivel(e.xp) >= LUGAR[o].nivel;
-/** Tem lugar aberto onde ela ainda não vendeu hoje? */
-export const podeVender = (e: Pick<Estado, 'xp' | 'barraca'>): boolean => ONDES.some((o) => abertoEm(e, o) && !deHoje(e).includes(o));
 /** O que está no balcão: começa com dois produtos e ganha um a cada tamanho. */
 export const balcao = (o: Onde, t: number): Produto[] => VENDE[o].slice(0, Math.min(5, 2 + t));
 
@@ -45,12 +43,13 @@ export const balcao = (o: Onde, t: number): Produto[] => VENDE[o].slice(0, Math.
 export type Conta = 'exato' | 'total' | 'troco' | 'monta';
 export interface Pedido { itens: [Produto, number][]; total: number; conta: Conta; /** Com quanto o freguês paga. */ pagou: number }
 const sorte = (n: number) => Math.floor(Math.random() * n);
-/** `idade`: 0 (4 a 6 anos), 1 (7 a 9) ou 2 (10 a 12). `vez`: qual freguês da fila, para começar fácil. */
-export function pedido(tem: Produto[], idade: 0 | 1 | 2, t: number, vez: number): Pedido {
+/** `idade`: 0 (4 a 6 anos), 1 (7 a 9) ou 2 (10 a 12). `vez`: qual freguês da fila, para começar fácil. `resta`: o que ainda há no balcão. */
+export function pedido(todos: Produto[], idade: 0 | 1 | 2, t: number, vez: number, resta?: Partial<Record<Produto, number>>): Pedido {
+  const tem = todos.filter((p) => !resta || (resta[p] ?? 0) > 0);
   const max = [Math.min(5, 3 + t), Math.min(9, 5 + t), 9][idade];
   for (let i = 0; ; i++) {
     const tipos = Math.min(tem.length, vez === 0 ? 1 : 1 + sorte(Math.min(3, 1 + (t > 0 || idade > 0 ? 1 : 0) + (idade > 0 && t > 1 ? 1 : 0))));
-    const l = [...tem].sort(() => Math.random() - 0.5).slice(0, tipos), itens = l.map((p): [Produto, number] => [p, 1 + sorte(vez === 0 ? 2 : tipos > 1 ? 2 : 3)]);
+    const l = [...tem].sort(() => Math.random() - 0.5).slice(0, tipos), itens = l.map((p): [Produto, number] => [p, Math.min(resta?.[p] ?? 9, 1 + sorte(vez === 0 ? 2 : tipos > 1 ? 2 : 3))]);
     const total = itens.reduce((a, [p, n]) => a + PRODUTOS[p].preco * n, 0);
     if (total > max && i < 40) continue;
     const c: Conta = idade === 0 ? (t < 1 || vez < 1 ? 'exato' : t > 2 && vez % 2 ? 'troco' : 'total') : idade === 1 ? (vez < 1 ? 'total' : t > 1 && vez % 2 ? 'monta' : vez % 2 || t > 0 ? 'troco' : 'total') : vez < 1 ? 'total' : vez % 2 ? 'monta' : 'troco';

@@ -185,7 +185,7 @@ export const saoJoao: Conjunto = {
 };
 export function chapeuPalha(o: Obra): void {
   o.em(0, -0.1, 0, () => {
-    o.cor(0xe6bb62, 0.95, 'palha').torno([[0.001, 0.3], [0.13, 0.3], [0.235, 0.25], [0.275, 0.12], [0.285, 0.02], [0.44, 0.0], [0.6, 0.05], [0.59, 0.03], [0.43, -0.03], [0.27, -0.02]], 0, 0, 0, 44);
+    o.cor(0xe6bb62, 0.95, 'palha').torno([[0.27, -0.02], [0.43, -0.03], [0.59, 0.03], [0.6, 0.05], [0.44, 0.0], [0.285, 0.02], [0.275, 0.12], [0.235, 0.25], [0.13, 0.3], [0.001, 0.3]], 0, 0, 0, 44);
     for (const r of [0.34, 0.41, 0.48, 0.55]) o.cor(0xd4a448, 0.95, 'palha').aro(r, 0.007, 0, 0.01 + Math.max(0, r - 0.44) * 0.3, 0, Math.PI / 2, 0, 0, Math.PI * 2, 40);
     for (let i = 0; i < 74; i++) { const a = (i / 74) * 6.283 + o.s(-0.03, 0.03), h = o.s(0.05, 0.11); o.cor(o.um([0xf0cc7c, 0xd9ac57, 0xe6bb62]), 1, 'palha').barra([Math.cos(a) * 0.585, 0.045, Math.sin(a) * 0.585], [Math.cos(a + o.s(-0.05, 0.05)) * (0.6 + h), 0.05 + o.s(-0.03, 0.03), Math.sin(a) * (0.6 + h)], 0.0075, 0.004, 3); }
     o.cor(0xd2453a, 0.9, 'pano').tubo(0.28, 0.292, 0.075, 0, 0.022, 0, 0, 0, 0, 40);
@@ -240,7 +240,7 @@ export const pais: Conjunto = {
 export function boina(o: Obra): void {
   o.em(0, -0.09, 0.02, () => {
     const g = new THREE.SphereGeometry(0.4, 40, 20, 0, Math.PI * 2, 0, Math.PI * 0.52), m = new THREE.Matrix4().makeScale(1.02, 0.56, 1.06);
-    o.cor(0x55749c, 0.95, 'pano').geo(g, m).cor(0x3f5a80, 0.95, 'pano').torno([[0.405, 0.03], [0.42, 0], [0.4, -0.045], [0.33, -0.05]], 0, 0, 0, 40);
+    o.cor(0x55749c, 0.95, 'pano').geo(g, m).cor(0x3f5a80, 0.95, 'pano').torno([[0.33, -0.05], [0.4, -0.045], [0.42, 0], [0.405, 0.03]], 0, 0, 0, 40);
     // listras do xadrez correndo pelo pano
     for (const [q, c, e] of [[-0.24, 0xe8d9b8, 0.009], [-0.08, 0xc9713f, 0.012], [0.08, 0xe8d9b8, 0.009], [0.24, 0xc9713f, 0.012]] as const) { const arco = (f: (a: number, b: number) => P3) => o.cor(c, 0.95, 'pano').fio(Array.from({ length: 15 }, (_, i) => { const a = (i / 14) * Math.PI, k = Math.sqrt(0.4 * 0.4 - q * q); return f(Math.cos(a) * k, Math.sin(a) * k); }), e, 28); arco((a, b) => [q * 1.02, b * 0.56 + 0.002, a * 1.06]); arco((a, b) => [a * 1.02, b * 0.56 + 0.002, q * 1.06]); }
     o.cor(0x55749c, 0.9, 'pano').bola(0.04, 0, 0.23, 0, 1, 0.6, 1);
