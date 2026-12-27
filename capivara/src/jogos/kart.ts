@@ -53,7 +53,7 @@ interface Corredor {
   longe: { s: number; x: number; v: number; em: number } | null;
 }
 
-export const kart: Jogo = { id: 'kart', abre: 2, nome: 'Corrida dos Amigos', foco: 45, icone: 'v_corrida', cria: (p) => new Kart(p) };
+export const kart: Jogo = { id: 'kart', tipo: 'agilidade', abre: 2, nome: 'Corrida dos Amigos', foco: 45, icone: 'v_corrida', cria: (p) => new Kart(p) };
 
 /** Só fala o que já existe em falas.json. */
 const diz = (p: Palco, id: string) => p.fala(id);

@@ -79,7 +79,7 @@ function mira() {
   return { u, aro, pontos, solta: () => { for (const o of [aro, pontos]) { o.geometry.dispose(); o.material.dispose(); } } };
 }
 
-export const chamines: Jogo = { id: 'chamines', abre: 1, natal: true, nome: 'Chaminés', foco: 14, icone: 'j_chamines', cria: (p) => new Entrega(p), objeto: figura };
+export const chamines: Jogo = { id: 'chamines', tipo: 'agilidade', abre: 1, natal: true, nome: 'Chaminés', foco: 14, icone: 'j_chamines', cria: (p) => new Entrega(p), objeto: figura };
 /** Um presente de laço, para a barrinha. */
 function figura(): THREE.Object3D {
   const o = new Obra();

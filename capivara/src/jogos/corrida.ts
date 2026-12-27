@@ -33,7 +33,7 @@ type Tipo = 'laranja' | 'estrela' | 'poca' | 'cone';
 interface Coisa { o: THREE.Object3D; tipo: Tipo; s: number; x: number; t: number; pegou: boolean; v: THREE.Vector3; /** Pegada, já encolheu e saiu de cena. */ foi?: boolean }
 interface Sinal { o: THREE.Group; luzes: THREE.Mesh[]; s: number; fase: 'longe' | 'amarelo' | 'vermelho' | 'passa' | 'verde'; t: number; quem: string; freou: boolean; lembrou: boolean }
 
-export const corrida: Jogo = { id: 'corrida', abre: 3, nome: 'Motorista Legal', foco: 45, icone: 'v_corrida', cria: (p) => new Corrida(p) };
+export const corrida: Jogo = { id: 'corrida', tipo: 'agilidade', abre: 3, nome: 'Motorista Legal', foco: 45, icone: 'v_corrida', cria: (p) => new Corrida(p) };
 
 export class Corrida implements Partida {
   /** Quanto da estrada já passou. */

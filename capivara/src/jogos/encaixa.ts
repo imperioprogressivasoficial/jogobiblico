@@ -34,7 +34,7 @@ const lado = (l: Cel[]) => Math.max(...l.map(([x]) => x)) + 1;
 /** Uma caixinha: lugar na grade, lugar que aparece, embalo da queda, amassadinho e voo para o saco. */
 interface Caixa { cor: number; x: number; y: number; px: number; py: number; v: number; amassa: number; voo: number; de: THREE.Vector3 }
 
-export const encaixa: Jogo = { id: 'encaixa', abre: 1, natal: true, nome: 'Presentes do Noel', foco: 30, icone: 'j_encaixa', cria: (p) => new Encaixe(p), objeto: () => { const o = new Obra(); presente(o, 0, 0, 0, 1, 0.8, 1, 0.5, 0xc9474a, 0xf6d27a); return o.fecha(); } };
+export const encaixa: Jogo = { id: 'encaixa', tipo: 'pensar', abre: 1, natal: true, nome: 'Presentes do Noel', foco: 30, icone: 'j_encaixa', cria: (p) => new Encaixe(p), objeto: () => { const o = new Obra(); presente(o, 0, 0, 0, 1, 0.8, 1, 0.5, 0xc9474a, 0xf6d27a); return o.fecha(); } };
 
 /** Geometrias das caixinhas, iguais para todas as partidas. */
 let formas: { caixa: THREE.BufferGeometry; fita: THREE.BufferGeometry } | null = null;

@@ -64,6 +64,8 @@ export function maisComidas(): Promise<void> {
     g.children.slice().forEach((o) => moldes.set(`c_${o.name}`, o));
   })().catch(() => { mais = null; })); // sem sinal: tenta de novo na próxima vez
 }
+/** Esse modelo já chegou? */
+export const temMolde = (nome: string): boolean => moldes.has(nome);
 /** A comida para segurar. Se o pacote ainda não chegou, vai a figura dela: a criança nunca fica esperando. */
 export function comidaNaMao(id: string, figura: string, tam: number): THREE.Object3D {
   if (moldes.has(`c_${id}`)) return modelo(`c_${id}`, tam);

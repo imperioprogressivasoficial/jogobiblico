@@ -111,7 +111,7 @@ function joaninha(): THREE.Group {
 }
 
 export const amarelinha: Jogo = {
-  id: 'amarelinha', abre: 4, nome: 'Amarelinha', foco: 24, icone: 'j_amarelinha', cria: (p) => new Quadro(p),
+  id: 'amarelinha', tipo: 'numeros', abre: 4, nome: 'Amarelinha', foco: 24, icone: 'j_amarelinha', cria: (p) => new Quadro(p),
   objeto: () => { const o = pedra(); o.scale.setScalar(4); return o; },
 };
 

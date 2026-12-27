@@ -88,7 +88,7 @@ export class Corda {
   }
 }
 
-export const corda: Jogo = { id: 'corda', abre: 1, nome: 'Pular corda', foco: 40, icone: 'j_corda', cria: (p) => new Pula(p), objeto: figura };
+export const corda: Jogo = { id: 'corda', tipo: 'agilidade', abre: 1, nome: 'Pular corda', foco: 40, icone: 'j_corda', cria: (p) => new Pula(p), objeto: figura };
 /** A corda enrolada, para a barrinha. */
 function figura(): THREE.Object3D {
   const g = new THREE.Group();

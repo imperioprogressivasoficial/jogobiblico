@@ -1,5 +1,6 @@
 /** O que todos os joguinhos têm em comum: tela de escolher, dificuldade, fases, estrelas, moedas, recorde, mãozinha e câmera. */
 import * as THREE from 'three';
+import { maisComidas } from '../cenarios';
 import { economia } from '../festas/obra';
 import { descarrega } from '../leve/aos-poucos';
 import type { Capivara } from '../capivara';
@@ -42,7 +43,8 @@ export interface Partida {
 }
 export interface Dedo { x: number; y: number; apertado: boolean; raio: THREE.Raycaster }
 /** Um joguinho na lista. Para criar outro: um arquivo em `src/jogos`, uma foto em `public/jogos/<id>.webp` e uma linha em `lista.ts`. */
-export interface Jogo { id: string; nome: string; /** Nível em que ele aparece aberto. */ abre: number; /** Só na época do Natal (até o Dia de Reis) ou quando a criança escolhe o tema de Natal. */ natal?: boolean; /** Altura do rosto na foto (0 a 100), para a capa não cortar. */ foco: number; /** Figura da barrinha: um nome de `fotos`... */ icone: string; /** ...ou um objeto 3D, fotografado com o nome `j_<id>`. */ objeto?(): THREE.Object3D; cria(p: Palco): Partida }
+export type Tipo = 'agilidade' | 'pensar' | 'numeros' | 'letras' | 'faz';
+export interface Jogo { id: string; nome: string; /** Em que aba ele fica. */ tipo?: Tipo; /** Nível em que ele aparece aberto. */ abre: number; /** Só na época do Natal (até o Dia de Reis) ou quando a criança escolhe o tema de Natal. */ natal?: boolean; /** Altura do rosto na foto (0 a 100), para a capa não cortar. */ foco: number; /** Figura da barrinha: um nome de `fotos`... */ icone: string; /** ...ou um objeto 3D, fotografado com o nome `j_<id>`. */ objeto?(): THREE.Object3D; cria(p: Palco): Partida }
 export interface FichaJogo { e: number[][]; r: number[]; n: Nivel; viu: boolean; /** Partidas perfeitas seguidas (ou difíceis demais, em negativo): é o que faz sugerir outra dificuldade. */ s?: number }
 
 const $ = <T extends HTMLElement>(q: string) => document.querySelector<T>(q)!;
@@ -129,18 +131,33 @@ export function joguinhos(m: Mesa, lista: Jogo[]) {
   const foto = (j: Jogo) => `./jogos/${j.id}.webp`;
   const icone = (j: Jogo) => m.fotos[j.icone] ?? j.icone;
 
+  /** As abas da tela de escolher: cada tipo de joguinho, com uma figura que a criança reconhece. */
+  const ABAS: [Tipo, string, string][] = [['agilidade', 'Ação', 'j_baloes'], ['pensar', 'Pensar', 'j_sombras'], ['numeros', 'Números', 'j_sequencia'], ['letras', 'Letras', 'j_abc'], ['faz', 'Criar', 'j_tinta']];
+  let aba: Tipo | null = null;
   /** Tela de escolher o joguinho. */
   function abre(): void {
+    void maisComidas(); // várias comidas dos joguinhos vêm no pacote que chega depois
     const j = $('#janela');
+    const hoje = lista.filter((x) => !x.natal || epocaDeNatal());
+    const abas = ABAS.filter(([t]) => hoje.some((x) => x.tipo === t));
+    if (aba && !abas.some(([t]) => t === aba)) aba = null;
     j.className = 'on brincar';
-    j.innerHTML = `<div class="cartao"><button class="redondo fechar" aria-label="Fechar">${I.fechar}</button><h2>Joguinhos</h2><div class="jogos">${lista.filter((x) => !x.natal || epocaDeNatal()).map((x) => {
-      const f = ficha(x.id);
-      const tem = f.e.flat().reduce((a, b) => a + (b || 0), 0);
-      if (!aberto(x)) return `<button data-jogo="${x.id}" class="preso"><img src="${foto(x)}" alt=""><strong>${x.nome}</strong><span><img src="${m.arte('nivel')}" alt="">Nível ${x.abre}</span></button>`;
-      return `<button data-jogo="${x.id}"><img src="${foto(x)}" alt=""><strong>${x.nome}</strong>${tem ? `<span><img src="${m.arte('m_estrela')}" alt="">${tem}</span>` : ''}</button>`;
-    }).join('')}</div></div>`;
+    j.innerHTML = `<div class="cartao"><button class="redondo fechar" aria-label="Fechar">${I.fechar}</button><h2>Joguinhos</h2><div class="tiposjogo"><button data-aba="" class="${aba ? '' : 'ativa'}"><img src="${m.arte('m_estrela')}" alt=""><b>Todos</b></button>${abas.map(([t, nome, f]) => `<button data-aba="${t}" class="${aba === t ? 'ativa' : ''}"><img src="${m.fotos[f] ?? m.arte('nivel')}" alt=""><b>${nome}</b></button>`).join('')}</div><div class="jogos"></div></div>`;
+    const mostra = (): void => {
+      // os que já dá para jogar vêm na frente; os outros, na ordem em que vão chegar
+      const l = hoje.filter((x) => !aba || x.tipo === aba).sort((a, b) => Number(aberto(b)) - Number(aberto(a)) || (aberto(a) ? 0 : a.abre - b.abre));
+      const q = j.querySelector<HTMLElement>('.jogos')!;
+      q.innerHTML = l.map((x) => {
+        const tem = (e.jogos[x.id]?.e ?? []).flat().reduce((a, b) => a + (b || 0), 0);
+        const img = `<img src="${foto(x)}" alt="" loading="lazy" decoding="async"><strong>${x.nome}</strong>`;
+        if (!aberto(x)) return `<button data-jogo="${x.id}" class="preso">${img}<span><img src="${m.arte('nivel')}" alt="">Nível ${x.abre}</span></button>`;
+        return `<button data-jogo="${x.id}">${img}${tem ? `<span><img src="${m.arte('m_estrela')}" alt="">${tem}</span>` : e.jogos[x.id]?.viu ? '' : '<span class="nv">Novo</span>'}</button>`;
+      }).join('');
+      q.querySelectorAll<HTMLElement>('[data-jogo]').forEach((b) => { b.onclick = () => { const x = lista.find((w) => w.id === b.dataset.jogo)!; if (!aberto(x)) { som.nao(); m.aviso(`Abre no nível ${x.abre}!`); return; } som.toque(); fases(x); }; });
+    };
+    mostra();
     j.querySelector<HTMLElement>('.fechar')!.onclick = () => { som.toque(); m.fechaJanela(); };
-    j.querySelectorAll<HTMLElement>('[data-jogo]').forEach((b) => { b.onclick = () => { const x = lista.find((q) => q.id === b.dataset.jogo)!; if (!aberto(x)) { som.nao(); m.aviso(`Abre no nível ${x.abre}!`); return; } som.toque(); fases(x); }; });
+    j.querySelectorAll<HTMLElement>('[data-aba]').forEach((b) => { b.onclick = () => { aba = (b.dataset.aba || null) as Tipo | null; som.toque(); j.querySelectorAll('.tiposjogo .ativa').forEach((x) => x.classList.remove('ativa')); b.classList.add('ativa'); mostra(); }; });
   }
 
   /** Dificuldade e fases do joguinho escolhido. */
