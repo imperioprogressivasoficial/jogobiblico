@@ -340,9 +340,12 @@ export function joguinhos(m: Mesa, lista: Jogo[]) {
     m.cam.updateProjectionMatrix();
     m.cam.updateMatrixWorld();
   }
+  /** O dedo que está jogando: um segundo dedo num botão (turbo, freio) não solta o primeiro. */
+  let dono = -1;
   const toque = (tipo: 'desce' | 'anda' | 'sobe') => (ev: PointerEvent) => {
     if (!palco || !partida || palco.acabou) return;
     if (tipo === 'desce' && (ev.target as HTMLElement).id !== 'tela') return;
+    if (tipo === 'desce') dono = ev.pointerId; else if (palco.dedo.apertado && ev.pointerId !== dono) return;
     if (tipo === 'sobe' && !palco.dedo.apertado) return;
     const d = palco.dedo;
     [d.x, d.y] = [ev.clientX, ev.clientY];

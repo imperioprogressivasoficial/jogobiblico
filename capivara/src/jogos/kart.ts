@@ -8,6 +8,8 @@ import { Ator, puxa, suave } from './ator';
 import type { Dedo, Jogo, Palco, Partida } from './nucleo';
 import { dados, LUGARES, MEIA, Pista, soltaPlacas } from './pista';
 import { terreiro } from './terreiro';
+import { treme } from '../opcoes';
+import { Volante } from './volante';
 
 const v3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const acaso = (a: number, b: number) => a + Math.random() * (b - a);
@@ -29,10 +31,14 @@ const COR: Record<string, number> = { capi: 0xf08a3c, ovelha: 0xe88fb4, coelho: 
 const LUGAR = [4.6, 2.3, -1.4, -3.8];
 const LARGADA: [number, number][] = [[1.75, -0.98], [1.75, 0.98], [0.1, -1.5], [0.1, 1.5]];
 const TURBO = 1.9, SETA = 1.05, CARGAS = 3;
+/** A partir de que força a curva deixa derrapar, quanto precisa segurar para valer impulso, e quanto tempo atrás de um amigo dá o vácuo. */
+const FECHADA = 0.42, SEGURA = 0.65, VACUO = 0.95;
 /** Em dupla as duas largam lado a lado, e correm com três amigos. */
 const DUPLA = 0.52, LARGADA2: [number, number][] = [[1.75, -0.98], [1.75, 0.98], [-1.75, 0]];
 /** Recados da corrida em dupla: estou pronta, largou, onde está cada carro, cruzei a chegada, a ordem do pódio. */
 const [PRONTA, LARGOU, ANDOU, CHEGUEI, PODIO] = [10, 11, 12, 13, 14];
+/** Nesta visita ela já derrapou? Então não precisa mais explicar. */
+let sabe = false;
 const cem = (v: number) => Math.round(v * 100) / 100;
 
 type Tipo = 'laranja' | 'raio' | 'poca' | 'seta';
@@ -184,7 +190,19 @@ export class Kart implements Partida {
   private espera = 0;
   private primeiraCarga = true;
   private tchau = false;
-  private ensinou = false;
+  readonly vol: Volante;
+  /** Há quanto tempo ela derrapa por dentro da curva, e para que lado. */
+  derrapa = 0;
+  derrapadas = 0;
+  private ladoCurva = 1;
+  private giro = 0;
+  private perdeu = 0;
+  /** Há quanto tempo ela corre no ventinho de um amigo; negativo, espera para valer de novo. */
+  vento = 0;
+  private riscos = 0;
+  private ventou = false;
+  private quisLargar = -9;
+  private largouBem = false;
   /** A amiga do outro celular, se a corrida é para duas. */
   readonly amiga: Corredor | null = null;
   private relogio = 0;
@@ -194,7 +212,6 @@ export class Kart implements Partida {
   private ordem: number[] | null = null;
   private pediu = false;
   private abre = 0;
-  private meia = 2;
   private readonly olho = { alvo: v3(), l: 4, a: 6, de: v3(0, 0.3, 1) };
   private readonly tecla = (e: KeyboardEvent) => {
     if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { this.eu.alvo = clamp(this.eu.alvo + (e.key === 'ArrowLeft' ? -0.76 : 0.76), -BEIRA, BEIRA); e.preventDefault(); }
@@ -255,12 +272,13 @@ export class Kart implements Partida {
     this.portal = this.pista.portal();
     p.grupo.add(this.pista.grupo, this.portal, this.sombras, this.fogo, ...Object.values(this.filas).map((f) => f.i));
     this.tela();
+    this.vol = new Volante(p, BEIRA, 0.76, !!p.par);
 
     document.body.classList.add('com-kart');
     addEventListener('keydown', this.tecla);
     this.poe(0);
     this.liga(true);
-    diz(p, p.primeira ? 'j_kart' : 'j_kart_vamos');
+    if (p.primeira) this.vol.ensina('j_kart'); else diz(p, 'j_kart_vamos');
   }
 
   /* ---------- a tela ---------- */
@@ -298,7 +316,10 @@ export class Kart implements Partida {
     while (s < fim - 13) {
       if (!saco.length) { saco = ['seta', 'poca', 'fila', 'raio', 'onda', 'poca', 'seta', 'raio']; for (let i = saco.length - 1; i > 0; i--) { const k = Math.floor(sorte() * (i + 1)); [saco[i], saco[k]] = [saco[k], saco[i]]; } if (s < 20) saco.push('raio', 'fila'); }
       const q = saco.pop()!, g = clamp(f + (sorte() < 0.5 ? -1 : 1) * (sorte() < 0.35 ? 2 : 1), 0, 4);
-      if (q === 'fila') for (let i = 0; i < 5; i++) junta('laranja', s + i * 1.25, FAIXA[g]);
+      // na curva fechada as laranjas ficam do lado de dentro: é por ali que se derrapa
+      const k = this.pista.rumo.curva(s + 2.5), h = q === 'fila' || q === 'onda' ? (Math.abs(k) > FECHADA ? (k > 0 ? 4 : 0) : g) : g;
+      if (h !== g) for (let i = 0; i < 5; i++) junta('laranja', s + i * 1.25, FAIXA[h] * 0.8);
+      else if (q === 'fila') for (let i = 0; i < 5; i++) junta('laranja', s + i * 1.25, FAIXA[g]);
       else if (q === 'onda') for (let i = 0; i < 6; i++) junta('laranja', s + i * 1.2, lerp(FAIXA[f], FAIXA[g], suave(0, 5, i)));
       else if (q === 'seta') { junta('seta', s + 1, FAIXA[g]); for (let i = 0; i < 3; i++) junta('laranja', s + 4.6 + i * 1.5, FAIXA[g]); }
       else if (q === 'raio') { junta('raio', s + 1, FAIXA[g]); junta('raio', s + 1, FAIXA[g > 2 ? g - 3 : g + 2 > 4 ? g - 2 : g + 2]); }
@@ -308,7 +329,7 @@ export class Kart implements Partida {
         for (let i = 0; i < n; i++) junta('poca', s + 2 + (i % 2) * 0.7, FAIXA[de + i] + (sorte() - 0.5) * 0.1);
         for (let i = 0; i < 3; i++) junta('laranja', s + 0.8 + i * 1.25, FAIXA[livre]);
       }
-      f = g; s += passo * (0.95 + sorte() * 0.2);
+      f = h; s += passo * (0.95 + sorte() * 0.2);
     }
     this.coisas.sort((a, b) => a.s - b.s);
   }
@@ -327,20 +348,33 @@ export class Kart implements Partida {
     q.alvo.set(0, lerp(0.62, prop < 0.8 ? 1.5 : 1.05, a), lerp(-0.5, -1.7, a));
     q.l = lerp(4.3, 4.35 + turbo, a); q.a = lerp(3.6, 5 + turbo, a);
     q.de.set(Math.sin(volta), lerp(0.3, 0.33, a), Math.cos(volta));
-    // quanto da pista cabe de cada lado, na altura do carro dela
-    const t = Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)), d = Math.max(q.a, q.l / prop) / 2 / t, h = Math.hypot(1, 0.33);
-    this.meia = t * prop * (d + (q.alvo.z + (q.alvo.y - 0.3) * 0.33) / h);
     return q;
   }
-  dedo(_: string, d: Dedo): void {
-    if (!d.apertado || this.estado === 'podio' || this.estado === 'passou') return;
-    // o carro fica embaixo do dedo, mesmo com a câmera acompanhando
-    this.eu.alvo = clamp((((d.x / this.p.m.medida.l) * 2 - 1) * this.meia) / (1 - SEGUE), -BEIRA, BEIRA);
-    if (this.estado === 'corre' && this.eu.s > 3) this.ensinou = true;
+  dedo(tipo: string, d: Dedo): void {
+    if (this.estado === 'podio' || this.estado === 'passou' || (tipo === 'anda' && !d.apertado)) return;
+    if (tipo === 'desce') this.arranca();
+    this.eu.alvo = this.vol.dedo(tipo, d, this.eu.alvo, this.eu.x);
+  }
+  /** Tocar bem na hora do "Já!" dá uma arrancada. */
+  private arranca(): void {
+    this.quisLargar = this.t;
+    if (this.estado === 'corre' && this.t < 0.45) this.largaBem();
+  }
+  private largaBem(): void {
+    if (this.largouBem) return;
+    this.largouBem = true; this.eu.turbo = Math.max(this.eu.turbo, 0.95); this.p.m.som.faz('acelera'); treme(25);
+    this.p.letreiro('Largada perfeita!', v3(this.eu.x - this.pista.cam, 1.25, 0), '#ffd23f');
+  }
+  /** Um impulso curtinho: saiu bem da curva ou pegou o vento de um amigo. */
+  private embala(quanto: number, texto: string, vale: number): void {
+    const { eu, p } = this, onde = v3(eu.x - this.pista.cam, 1.15, 0);
+    eu.seta = Math.max(eu.seta, quanto); eu.salto = Math.max(eu.salto, 0.3); p.m.som.fx('vupt', 0.36, 1.25); treme(16);
+    p.ganha(vale); p.letreiro(texto, onde, '#a6ee6a');
   }
   /** Solta o turbo. */
   solta(): void {
     const { eu, p } = this;
+    this.arranca();
     if (this.estado !== 'corre' || !this.cargas || eu.turbo > TURBO - 0.4) return;
     this.carrega(this.cargas - 1);
     eu.turbo = TURBO; this.usou++; this.espera = 0;
@@ -353,7 +387,10 @@ export class Kart implements Partida {
   /* ---------- o jogo ---------- */
   passo(dt: number): number {
     const { p, eu } = this;
+    this.liga(!this.vol.parado && !this.podio && !this.tchau);
+    if (this.vol.parado) { this.poe(0); return 0; }
     this.t += dt;
+    this.vol.mostra(this.estado === 'corre' || this.estado === 'conta');
     if (this.estado === 'podio') { this.comemora(dt); return 0; }
     if (this.estado === 'chega' && this.t > 0.5) {
       // eles aparecem de frente e a câmera dá a volta até ficar atrás dela
@@ -371,7 +408,7 @@ export class Kart implements Partida {
     if (this.estado === 'passou' && this.t > 2.1 && this.chegaram(dt)) { this.veu.classList.add('on'); if ((this.abre += dt) > 0.45) this.sobe(); }
 
     if ((this.desenhou += dt) > 0.1) { this.desenhou = 0; this.mostra(); }
-    if (p.primeira && !this.ensinou && this.estado === 'corre' && eu.s < 26) { this.pista.poe(ob, 0.2, eu.x, 0.3); p.mao(ob.position, pt.copy(ob.position).setX(ob.position.x + (eu.x > 0.1 ? -0.9 : 0.9))); } else p.mao(null);
+    if (p.primeira && this.vol.mao && this.estado === 'corre' && eu.s < 26) { this.pista.poe(ob, 0.2, eu.x, 0.3); p.mao(ob.position, pt.copy(ob.position).setX(ob.position.x + (eu.x > 0.1 ? -0.9 : 0.9))); } else p.mao(null);
     p.olhar.set(clamp((eu.alvo - eu.x) * 0.6, -1, 1), 0.1);
     p.m.capi.abrirBoca(eu.turbo > 0 ? 0.6 : 0);
     return 0;
@@ -387,6 +424,7 @@ export class Kart implements Partida {
     this.estado = 'corre'; this.t = 0; this.passoDaTurma = 0;
     this.botao.classList.remove('fora');
     for (const c of this.turma) if (c !== this.eu) c.v = 0;
+    if (this.quisLargar > 3 * 0.85 - 0.35) this.largaBem();
   }
 
   /* ---------- corrida em dupla ---------- */
@@ -471,6 +509,7 @@ export class Kart implements Partida {
     this.relogio += dt;
     // ela
     for (const c of this.turma) { c.turbo = Math.max(0, c.turbo - dt); c.seta = Math.max(0, c.seta - dt); c.escorrega = Math.max(0, c.escorrega - dt * 1.2); c.salto = Math.max(0, c.salto - dt * 2.4); c.tranco = Math.max(0, c.tranco - dt * 2.2); }
+    if (this.estado === 'corre') { eu.alvo = this.vol.passo(dt, eu.alvo, eu.x); this.curva(dt); this.vacuo(dt); }
     let quer = regra.v * (1 + (eu.turbo > 0 ? 0.55 : eu.seta > 0 ? 0.42 : 0)) * (1 - 0.42 * eu.escorrega);
     // em dupla, quem ficou para trás corre um tiquinho mais: as duas brincam perto uma da outra
     if (junto) quer *= 1 + clamp((amiga.s - eu.s - 1) * 0.012, 0, 0.1);
@@ -494,6 +533,34 @@ export class Kart implements Partida {
     for (const c of this.turma) if (!c.chegou && c.s >= fim) { c.chegou = 1 + this.turma.filter((q) => q.chegou).length; if (c !== amiga || !junto) c.tempo = this.relogio; if (c === eu) this.passou(); }
     // o raio está guardado e a criança não usou: o botão chama
     if (this.cargas && this.estado === 'corre') { this.espera += dt; if (this.espera > 1.6) this.botao.classList.add('chama'); }
+  }
+  /** Por dentro da curva o carro derrapa; quem segura até o fim dela sai com um empurrão. */
+  private curva(dt: number): void {
+    const { eu, p } = this, k = this.pista.rumo.curva(), l = Math.sign(k);
+    const dentro = Math.abs(k) > FECHADA && eu.x * l > 0.42 && !eu.escorrega && (!this.derrapa || l === this.ladoCurva);
+    if (dentro) {
+      if (!this.derrapa) { this.ladoCurva = l; p.m.som.fx('vupt1', 0.14, 0.8); }
+      const antes = this.derrapa; this.derrapa += dt;
+      if (antes < SEGURA && this.derrapa >= SEGURA) treme(10);
+      if ((this.riscos += dt) > 0.05) {
+        this.riscos = 0; const bom = this.derrapa > SEGURA;
+        for (const q of [-1, 1]) p.m.solta(bom ? 'brilho' : 'espuma', v3(eu.x - this.pista.cam + q * 0.3, 0.08, 0.5), acaso(0.04, bom ? 0.07 : 0.09), v3(-l * acaso(0.4, 1.5), acaso(0.3, bom ? 1.4 : 0.6), acaso(0.8, 2)), 0.4, 1.5);
+      }
+    } else if (this.derrapa) {
+      if (this.derrapa > SEGURA && !eu.escorrega) { this.derrapadas++; sabe = true; const muito = this.derrapa > SEGURA * 2.2; this.embala(muito ? 1.1 : 0.7, muito ? 'Super curva!' : 'Boa curva!', muito ? 5 : 3); }
+      this.derrapa = 0;
+    }
+    if (!sabe && this.relogio > 5 && Math.abs(k) > FECHADA && !this.derrapa && (this.perdeu += dt) > 0.5) { sabe = true; diz(p, 'j_derrapa'); }
+    this.giro += ((this.derrapa ? -this.ladoCurva * 0.42 * suave(0, 0.3, this.derrapa) : 0) - this.giro) * puxa(dt, 9);
+  }
+  /** Logo atrás de um amigo o vento empurra: fica um pouquinho ali e ganha embalo para passar. */
+  private vacuo(dt: number): void {
+    const { eu, p } = this;
+    if (this.vento < 0) { this.vento = Math.min(0, this.vento + dt); return; }
+    const atras = eu.seta <= 0 && eu.turbo <= 0 && this.turma.some((c) => c !== eu && c.s - eu.s > 1.1 && c.s - eu.s < 4.6 && Math.abs(c.x - eu.x) < 0.5);
+    this.vento = Math.max(0, this.vento + (atras ? dt : -dt * 2));
+    if (atras && this.vento > 0.2 && (this.riscos += dt) > 0.06) { this.riscos = 0; for (const q of [-1, 1]) p.m.solta('espuma', v3(eu.x - this.pista.cam + q * acaso(0.4, 0.6), acaso(0.2, 0.75), -1.6), acaso(0.02, 0.035), v3(0, 0, 7), 0.45, 0); }
+    if (this.vento > VACUO) { this.vento = -3.2; this.embala(0.85, 'Vento a favor!', 2); if (!this.ventou) { this.ventou = true; diz(p, 'j_vento'); } }
   }
   /** Vai para o lado do alvo, com o carro virando junto. */
   private guia(c: Corredor, dt: number, pressa: number): void {
@@ -546,7 +613,7 @@ export class Kart implements Partida {
       b.x = clamp(ax + l * (Math.abs(dx) + forca), -BEIRA, BEIRA); a.x = ax;
       if (a !== eu) continue;
       b.alvo = clamp(b.x + l * 0.5, -BEIRA, BEIRA); b.pensa = 0.8;
-      if (junto > 0.12 && !this.bateu && this.estado === 'corre') { this.bateu = 1.1; this.empurroes++; a.tranco = b.tranco = 1; p.m.som.faz('toing', 0.55); if (this.empurroes % 3 === 1) { if (b === this.amiga) p.m.som.cuic(); else p.m.som.amigo(b.id, 0.45); } }
+      if (junto > 0.12 && !this.bateu && this.estado === 'corre') { this.bateu = 1.1; this.empurroes++; treme(18); a.tranco = b.tranco = 1; p.m.som.faz('toing', 0.55); if (this.empurroes % 3 === 1) { if (b === this.amiga) p.m.som.cuic(); else p.m.som.amigo(b.id, 0.45); } }
     }
   }
   private pega(): void {
@@ -565,7 +632,7 @@ export class Kart implements Partida {
         if (this.primeiraCarga) { this.primeiraCarga = false; diz(p, 'j_kart_raio'); }
       } else if (i.tipo === 'seta' && dx < 0.72) { i.pegou = 0; eu.seta = SETA; eu.salto = 0.55; som.fx('vupt', 0.4, 1.1); }
       else if (i.tipo === 'poca' && dx < 0.5 && !eu.escorrega) {
-        i.pegou = 0; this.batidas++; eu.escorrega = 1; eu.turbo = Math.min(eu.turbo, 0.2); som.mergulho();
+        i.pegou = 0; this.batidas++; treme(35); eu.escorrega = 1; eu.turbo = Math.min(eu.turbo, 0.2); som.mergulho();
         for (let k = 0; k < 12; k++) p.m.solta('agua', v3(eu.x - this.pista.cam + acaso(-0.4, 0.4), 0.1, acaso(-0.3, 0.3)), acaso(0.03, 0.06), v3(acaso(-1.5, 1.5), acaso(1.2, 2.4), acaso(-0.4, 0.8)), 0.7, 5);
         if (this.batidas < 3) diz(p, 'j_poca');
       }
@@ -584,7 +651,7 @@ export class Kart implements Partida {
       this.fogo.setMatrixAt(i * 2, mz.makeScale(0, 0, 0)); this.fogo.setMatrixAt(i * 2 + 1, mz);
       ob.scale.setScalar(ve ? 1 : 0); ob.position.set(0, 0, 0);
       if (ve) {
-        const roda = Math.sin(c.escorrega * 13) * c.escorrega * 0.5 + Math.sin(c.tranco * 15) * c.tranco * 0.09;
+        const roda = Math.sin(c.escorrega * 13) * c.escorrega * 0.5 + Math.sin(c.tranco * 15) * c.tranco * 0.09 + (c === eu ? this.giro : 0);
         const y = (c.v > 0.3 ? Math.abs(Math.sin(T * 13 + i)) * 0.012 : Math.sin(T * 21 + i) * 0.003) + Math.sin(c.salto * Math.PI) * 0.16;
         pista.poe(ob, d, c.x, 0.022, Math.PI + c.vira + roda); ob.updateMatrix(); this.sombras.setMatrixAt(i, ob.matrix);
         ob.position.y += y - 0.022; ob.rotation.z = c.vira * 0.24 + Math.sin(c.tranco * 12) * c.tranco * 0.05;
@@ -631,7 +698,7 @@ export class Kart implements Partida {
   private passou(): void {
     const { p, eu } = this;
     this.estado = 'passou'; this.t = 0; this.posto = eu.chegou; eu.alvo = clamp(eu.x, -0.7, 0.7); eu.turbo = eu.seta = 0;
-    this.botao.classList.add('fora'); this.botao.classList.remove('chama');
+    this.botao.classList.add('fora'); this.vol.mostra(false); this.derrapa = this.vento = this.giro = 0; this.botao.classList.remove('chama');
     this.mostra();
     p.ganha([15, 10, 8, 5, 5][eu.chegou - 1], v3(eu.x - this.pista.cam, 1.2, 0), '#ffd23f');
     p.m.som.festa(); p.m.brilhos(12);
@@ -697,7 +764,7 @@ export class Kart implements Partida {
 
   acaba(): void {
     const { m } = this.p;
-    this.liga(false); m.som.roda(false);
+    this.liga(false); m.som.roda(false); this.vol.acaba();
     terreiro().grupo.visible = true; m.cena.fog = this.antes.nevoa; m.cena.background = this.antes.fundo;
     m.cena.onBeforeRender = () => {}; m.sol.color.copy(this.antes.sol); this.ar.color.copy(this.antes.ar); this.ar.groundColor.copy(this.antes.chao);
     m.cam.fov = this.antes.fov;
