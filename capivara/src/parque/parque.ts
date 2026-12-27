@@ -220,7 +220,7 @@ export class Parque implements Contrato {
   }
   /** Os brinquedos do fundo: a passagem de folhas já deixa as duas ali do lado. */
   perto(b: Base): void {
-    const l = { gangorra: [], balanco: [[-0.7, 2.7, Math.PI], [1.9, -2.4, -1.4]], escorregador: [[-1.6, -3.4, 1.2], [1.7, -3.9, -1.4]], roda: [[-2.9, 1.5, 1.8], [2.9, 1.5, -1.8]] }[b.id];
+    const l = { gangorra: [], balanco: [[-0.7, 2.7, Math.PI], [1.9, -2.4, -1.4]], escorregador: [[1.25, -3.05, -1.4], [-1.6, -2.75, 1.2]], roda: [[-2.9, 1.5, 1.8], [2.9, 1.5, -1.8]] }[b.id];
     [this.m.capi, this.amigo].forEach((c, i) => { const [x, z, r] = l[i]; b.grupo.localToWorld(c.raiz.position.set(x, 0, z)).setY(0); c.raiz.rotation.set(0, r + b.grupo.rotation.y, 0); });
   }
   /** Sem cortina, quem não brinca sai de cena encolhendo e volta crescendo. */

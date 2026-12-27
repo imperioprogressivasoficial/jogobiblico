@@ -33,6 +33,8 @@ export abstract class Treino {
   /** Onde pisa antes de subir [x, z, giro]. */
   protected abstract chao(): [number, number, number];
   protected abstract lugar(): THREE.Matrix4 | null;
+  /** Por onde passa entre o meio do galpão e o aparelho, para não atravessar os outros. */
+  desvio(): THREE.Vector3[] { return []; }
 
   impulso(): void {
     if (!this.ativo) return;
@@ -70,7 +72,8 @@ export abstract class Treino {
     const r = p.c.raiz;
     const de = r.position.clone().setY(this.grupo.position.y);
     const ate = this.grupo.localToWorld(V(x, 0, z));
-    const c = new Caminho(de, [ate], 2.4 * (0.45 + 0.55 * p.tam), embaloDe(r.rotation.y, de, ate));
+    const pts = [...this.desvio(), ate];
+    const c = new Caminho(de, pts, 2.4 * (0.45 + 0.55 * p.tam), embaloDe(r.rotation.y, de, pts[0]));
     const gira = new Virada();
     let antes = 0;
     if (c.longo > 0.05) await this.m.faz(c.dura, (_, t) => {
@@ -166,7 +169,8 @@ export class Esteira extends Treino {
     this.aqui.position.set(0, ESTEIRA.alto + 0.004, -0.16);
     this.grupo.add(peca(esteiraPe), this.lona, this.aqui);
   }
-  protected chao(): [number, number, number] { return [1.5, -0.62, -Math.PI / 2]; }
+  protected chao(): [number, number, number] { return [1.42, 0.12, -Math.PI / 2]; }
+  desvio(): THREE.Vector3[] { return ([[1, 2.05], [1.75, 1.1]] as const).map(([x, z]) => this.grupo.localToWorld(V(x, 0, z))); }
   protected lugar(): THREE.Matrix4 { return this.aqui.matrixWorld; }
   vista(): Vista { return { alvo: this.grupo.localToWorld(V(0.05, 1.19, 0.05)), vira: this.grupo.rotation.y - 0.6, inclina: 0.1, largo: 3.5 * this.tam, alto: 3.05 * this.tam }; }
   /** Uma batida a cada duas passadas: calmo para a mãozinha da criança. */
@@ -345,7 +349,7 @@ export class Pesinho extends Treino {
     this.grupo.add(...this.halter);
     this.solta();
   }
-  private solta(): void { this.halter.forEach((h, i) => { h.position.set(0.72 * (i ? -1 : 1), 0.17, 0.34); h.rotation.set(0, i ? -0.5 : 0.5, 0); }); }
+  private solta(): void { this.halter.forEach((h, i) => { h.position.set(0.84 * (i ? -1 : 1), 0.17, 0.34); h.rotation.set(0, i ? -0.5 : 0.5, 0); }); }
   protected chao(): [number, number, number] { return [0, 0, 0]; }
   protected lugar(): null { return null; }
   vista(): Vista { return { alvo: this.grupo.localToWorld(V(0, 1.24, 0)), vira: this.grupo.rotation.y + 0.16, inclina: 0.08, largo: 3.2 * this.tam, alto: 2.9 * this.tam }; }

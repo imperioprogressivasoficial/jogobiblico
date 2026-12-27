@@ -125,7 +125,7 @@ export class Protetor extends Jogo {
     som.fx('vupt', 0.35, 1.2);
     if (!(await this.anima(0.6, (k) => {
       const q = k * k * (3 - 2 * k);
-      this.coco.position.lerpVectors(de, this.colo(), q); this.coco.position.y += Math.sin(k * Math.PI) * 0.35;
+      this.coco.position.lerpVectors(de, this.colo(), q); this.coco.position.y += Math.sin(k * Math.PI) * 0.14; this.coco.position.z += Math.sin(k * Math.PI) * 0.35 * capi.tamanho; // por fora do focinho
       this.segura = THREE.MathUtils.smoothstep(k, 0.35, 1);
     }))) return;
     this.segura = 1;
@@ -139,7 +139,7 @@ export class Protetor extends Jogo {
     void this.m.fala('praia_coco');
   }
   /** Onde o coco fica: no colo dela, embaixo do queixo. */
-  private colo(): THREE.Vector3 { const { capi } = this.m, s = capi.tamanho; return capi.raiz.position.clone().add(new THREE.Vector3(0, (0.42 + this.bebe.x * 0.05) * s, 0.72 * s)); }
+  private colo(): THREE.Vector3 { const { capi } = this.m, s = capi.tamanho; return capi.raiz.position.clone().add(new THREE.Vector3(0, (0.4 + this.bebe.x * 0.05) * s, 0.86 * s)); }
   private goleia(): void {
     if (this.gole > 0 || this.goles >= GOLES) return;
     this.gole = 1;

@@ -322,7 +322,8 @@ export function surpresas(m: MesaS) {
         const tres = conta(3), copa = v3(3.5, 3.0, -4.6);
         const arvore = chama('zaqueu', poe(empresta(coisa('n_tree_a', 4.3)), copa.x, 0, copa.z));
         let c: Filhote | null = null, desce = false;
-        return { passo: (dt) => c?.atualizar(dt), toca: (r) => {
+        // enquanto ela brinca lá no fundo a árvore sai da frente do escorregador
+        return { passo: (dt) => { c?.atualizar(dt); arvore.visible = capi.raiz.position.z > -3.2; }, toca: (r) => {
           if (desce || !pega(r, arvore, -0.1)) return false;
           void leva(0.6, (k, t) => { arvore.rotation.z = Math.sin(t * 20) * 0.03 * (1 - k); }); som.fx('folha1', 0.45, 0.8 + Math.random() * 0.4);
           if (!tres()) return true;
@@ -350,7 +351,7 @@ export function surpresas(m: MesaS) {
       },
     ],
     academia: [() => {
-      const o = chama('caracol', poe(P.caracol(), -2.4, 0, 1.35, 0.92));
+      const o = chama('caracol', poe(P.caracol(), -2.4, 0, 1.75, 0.92));
       const med = P.caracol(true);
       let [parou, dir] = [0, 1];
       return { passo: (dt) => {
@@ -360,7 +361,8 @@ export function surpresas(m: MesaS) {
         const q = Math.sin(relogio * 2.4);
         o.position.x += dir * dt * (0.09 + Math.max(0, q) * 0.12);
         o.scale.set(0.92 * (1 + q * 0.06), 0.92 * (1 - q * 0.03), 0.92);
-        if (Math.abs(o.position.x) > 2.5) dir = -Math.sign(o.position.x);
+        // a pista dele termina antes de onde ela treina
+        if (o.position.x > -1.2) dir = -1; else if (o.position.x < -2.5) dir = 1;
         o.rotation.y += ((dir > 0 ? -0.35 : Math.PI + 0.35) - o.rotation.y) * Math.min(1, dt * 3);
       }, toca: (r) => {
         if (!pega(r, o, 0.16)) return false;

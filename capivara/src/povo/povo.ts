@@ -268,7 +268,7 @@ export class Povo {
       }
       if (!b) continue;
       if (!!quer !== (this.ligado.get(b) ?? false)) { const q = b; this.ligado.set(b, !!quer); if (quer) { b.visible = true; nasce(b); } else some(b, 0.16, () => { q.visible = false; }); }
-      if (b.visible) { const alto = v.m.raca === 'raposa' || v.m.raca === 'jumento' ? 2.3 : 2.1, sobe = c ? 0.045 : 0.025; b.position.copy(v.b.raiz.position).add(D.set(0.08, alto * v.m.tam + Math.sin(this.quadro * 0.06) * sobe, 0.05)); b.rotation.x = -0.4; }
+      if (b.visible) { const alto = v.m.raca === 'raposa' || v.m.raca === 'jumento' ? 2.55 : 2.35, sobe = c ? 0.045 : 0.025; b.position.copy(v.b.raiz.position).add(D.set(0.08, alto * v.m.tam + Math.sin(this.quadro * 0.06) * sobe, 0.05)); b.rotation.x = -0.4; }
     }
   }
   private junta(dt: number): void {

@@ -34,7 +34,7 @@ const REGRAS: Record<Especie, Regra> = {
   gaivota: { jeito: 'plana', v: 0.6, tam: 0.8, alt: 0.4, raio: 0, noite: 'some', som: ['gaivota2', 0.2, 1], parado: [3, 6] },
   pato: { jeito: 'nada', v: 0.3, tam: 1, alt: 0.4, raio: 0, noite: 'dorme', chuva: true, som: [`${B}piu`, 0.3, 0.75], parado: [2, 5] },
   siri: { jeito: 'lado', v: 0.8, tam: 0.8, alt: 0.25, raio: 0.24, noite: 'igual', chuva: true, som: ['tique', 0.4, 1.4], parado: [1, 3] },
-  borboleta: { jeito: 'voa', v: 0.55, tam: 1.1, alt: 0.25, raio: 0.12, noite: 'some', som: ['folha1', 0.3, 1.5], parado: [1.5, 4] },
+  borboleta: { jeito: 'voa', v: 0.55, tam: 1.1, alt: 0.25, raio: 0.2, noite: 'some', som: ['folha1', 0.3, 1.5], parado: [1.5, 4] },
   beija: { jeito: 'voa', v: 1.5, tam: 1, alt: 0.2, raio: 0.12, noite: 'some', som: ['passaro3', 0.24, 1.35], parado: [1, 2.5] },
 };
 /** Quem mora onde: caminho [x, z] a partir do meio do bairro (ou do lugar). A lista vai do mais importante para o menos: celular simples mostra os primeiros. */
@@ -49,7 +49,7 @@ const CIDADE: Morada[][] = [
 ];
 const FORA: Partial<Record<Lugar, Morada[]>> = {
   quintal: [{ e: 'caramelo', p: [[-1.9, -1.5], [1.7, -1.7], [0.3, -2.6]] }, { e: 'passaro', p: [[-0.9, 2.75], [-0.2, 2.85], [-1.2, 2.7]] }, { e: 'tatu', p: [[0.35, 2.85], [1.1, 2.95]] }, { e: 'esquilo', p: [[1.6, -2.4], [-1.2, -2.8], [0.5, -2.2]] }],
-  parque: [{ e: 'esquilo', p: [[-1.5, 2.0], [-1.25, 2.7], [-1.6, 1.6]] }, { e: 'borboleta', p: [[1.2, 1.4], [-1.2, 1.6]] }, { e: 'caramelo', p: [[-2.2, -2.2], [1.8, -2.4]] }],
+  parque: [{ e: 'esquilo', p: [[-1.5, 2.0], [-1.25, 2.7], [-1.6, 1.6]] }, { e: 'borboleta', p: [[1.4, 2.8], [-1.4, 2.7]] }, { e: 'caramelo', p: [[-2.2, -2.2], [-1.8, -3.7]] }],
   praia: [{ e: 'caramelo', p: [[-2.2, -1.7], [2.0, -1.8]] }, { e: 'gaivota', p: [[-1.75, -3.3]] }],
   horta: [{ e: 'beija', p: [[-1.2, 0.4], [1.2, 0.2], [0.2, 1.2]] }, { e: 'borboleta', p: [[1.4, 0.6], [-1.3, 1.0]] }, { e: 'jabuti', p: [[-1.5, 3.45], [1.4, 3.5]] }],
   academia: [{ e: 'gato', p: [[-1.3, 1.5], [1.2, 1.55]] }],
@@ -140,7 +140,7 @@ class Solto {
       } else { const s = Math.min(d, (r.jeito === 'pia' ? 0.16 : 0.34) * Math.max(0.8, this.tam)), rumo = chao.rumo(this, pos, a.x, a.z, raio); this.pulaAte(V.set(pos.x + Math.sin(rumo) * s, 0, pos.z + Math.cos(rumo) * s), s * (this.m.e === 'sapo' ? 0.75 : 0.4), this.m.e === 'sapo' ? 0.42 : 0.24); this.salto = r.jeito === 'pula' && this.m.e === 'sapo' ? -0.9 : -0.35; if (d < 0.4) { this.espera = sorte(...r.parado); } }
     }
     if (this.salto < 0 && this.salto > -1) { this.salto = Math.min(0, this.salto + dt); if (this.salto === 0) this.salto = 0.0001; }
-    if (raio) { if (!dorme && this.salto <= 0) chao.sai(this, pos, raio, dt); if (!this.longe && y < 1) chao.aqui(this, pos.x, pos.z, raio); }
+    if (raio) { if (!dorme && this.salto <= 0 && chao.sai(this, pos, raio, dt, r.jeito === 'voa' ? 2.6 : Math.max(0.7, r.v * 1.7))) quer = 1; if (!this.longe && y < 1) chao.aqui(this, pos.x, pos.z, raio); }
     this.pose(dt, { quer, ry, abaixa, rabo, bate, y, dorme });
     this.ninhada(dt);
   }

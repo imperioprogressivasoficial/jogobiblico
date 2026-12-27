@@ -472,7 +472,7 @@ const amigos: Capivara[] = [];
 /** Amigos que já vieram no filme de abertura. */
 const turma = new Map<string, Capivara>();
 const chamando = new Set<string>();
-const LUGAR_AMIGO: Record<string, [number, number, number]> = { ovelha: [-1.14, 0.1, 0.55], coelho: [1.12, 0.1, 0.52], leao: [-1.78, -1.0, 0.72], jumento: [1.76, -1.0, 0.74] };
+const LUGAR_AMIGO: Record<string, [number, number, number]> = { ovelha: [-1.22, 0.1, 0.55], coelho: [1.2, 0.1, 0.52], leao: [-1.78, -1.0, 0.72], jumento: [1.76, -1.0, 0.74] };
 async function trazAmigo(id: (typeof AMIGOS)[number]['id']): Promise<Capivara> {
   const b = new Capivara(id);
   await b.carregar(`./modelos/${id}.bin`);

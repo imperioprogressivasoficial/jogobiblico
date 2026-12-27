@@ -1,12 +1,12 @@
 /** A academia da praça: correr, pedalar e levantar o pesinho. Ninguém perde; quem toca no ritmo vai mais rápido. */
 import * as THREE from 'three';
-import { Caminho } from '../caminho';
+import { Caminho, embaloDe, Virada } from '../caminho';
 import { Goles, copo } from '../bebida';
 import type { Capivara } from '../capivara';
 import type { Lugar } from '../cenarios';
 import type { Estado } from '../dados';
 import { I } from '../icones';
-import { curva, type Mundo } from '../parque/base';
+import type { Mundo } from '../parque/base';
 import type { Som } from '../som';
 import { nasce } from '../surge';
 import './academia.css';
@@ -39,7 +39,7 @@ const $ = <T extends HTMLElement>(q: string) => document.querySelector<T>(q)!;
 const TAN = Math.tan((17 * Math.PI) / 180);
 const TREINOS: Record<NomeTreino, { nome: string; toque: string }> = { esteira: { nome: 'Correr', toque: 'Corre!' }, bici: { nome: 'Pedalar', toque: 'Pedala!' }, peso: { nome: 'Pesinho', toque: 'Levanta!' }, corda: { nome: 'Corda', toque: 'Pula!' } };
 /** Onde cada aparelho mora [x, z, giro]; a bicicleta sai para passear. */
-const ONDE: Record<NomeTreino, [number, number, number]> = { esteira: [-1.52, -0.5, 0.62], bici: [1.62, -0.42, -0.7], peso: [0, 1.1, 0], corda: [0, 1.0, 0] };
+const ONDE: Record<NomeTreino, [number, number, number]> = { esteira: [-1.52, -0.5, 0.62], bici: [1.85, -0.6, -0.4], peso: [0, 1.1, 0], corda: [0, 1.0, 0] };
 const CASA: [number, number, number] = [0, 1.75, 0];
 const FESTA = 10;
 
@@ -257,16 +257,14 @@ export class Academia {
   }
   private volta(): Promise<void> {
     const r = this.m.capi.raiz;
-    const [de, g] = [r.position.clone(), r.rotation.y];
-    const [x, z, giro] = CASA;
-    const lado = Math.atan2(x - de.x, z - de.z);
-    const longe = Math.hypot(x - de.x, z - de.z);
-    return this.m.faz(0.35 + longe * 0.36, (k) => {
-      const q = k * k * (3 - 2 * k);
-      r.position.set(de.x + (x - de.x) * q, 0.05, de.z + (z - de.z) * q);
-      const a = g + curva(lado - g) * THREE.MathUtils.smoothstep(k, 0, 0.3);
-      r.rotation.set(0, a + curva(giro - a) * THREE.MathUtils.smoothstep(k, 0.68, 1), 0);
-      this.chegando = Math.max(0.0001, Math.sin(Math.min(1, k * 1.05) * Math.PI) ** 0.5);
+    const [x, z, giro] = CASA, pts = [...this.agora!.desvio().reverse(), new THREE.Vector3(x, 0.05, z)];
+    const c = new Caminho(r.position.clone().setY(0.05), pts, 2.4, embaloDe(r.rotation.y, r.position, pts[0])), gira = new Virada();
+    let antes = 0;
+    return this.m.faz(c.dura + 0.3, (k, t) => {
+      const [rumo, vel] = c.em(t, r.position);
+      r.rotation.set(0, k < 1 ? gira.passo(r.rotation.y, t < c.dura - 0.14 ? rumo : giro, t - antes, 15) : giro, 0);
+      antes = t;
+      this.chegando = Math.max(0.0001, Math.min(1, vel / 0.5));
     }).then(() => { this.chegando = 0; });
   }
   /** Um copo de água do filtro de barro. */

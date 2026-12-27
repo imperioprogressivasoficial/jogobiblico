@@ -210,9 +210,10 @@ export function pracinha(o: Obra): void {
   piso(ONDE.balanco[0], ONDE.balanco[1], 2.5, 0x78b3b0);
   piso(ONDE.escorregador[0], ONDE.escorregador[1] + 0.3, 2.75, 0xe0b878);
   piso(ONDE.roda[0], ONDE.roda[1], 2.35, 0xd98c78);
-  poste(o, -4.7, -8.4); poste(o, 5.0, -8.4); poste(o, 0.1, -9.0);
-  banco(o, 6.4, -8.2, -0.5); banco(o, -1.3, -9.4, 0.06);
-  pipoca(o, 1.25, -9.25, -0.35, 1.05);
+  poste(o, -5.55, -8.7); poste(o, 5.0, -8.4); poste(o, 0.2, -10.1);
+  banco(o, 6.4, -8.2, -0.5); banco(o, -4.0, -9.55, 0.06);
+  // longe de quem empurra o balanço e de quem dá a volta no escorregador
+  pipoca(o, -0.45, -9.35, -0.15, 1.05);
   cerca(o, [-7.6, -10.4], [7.6, -10.4]); cerca(o, [-11.4, -6.4], [-7.9, -10.3]); cerca(o, [7.9, -10.3], [11.4, -6.4]);
   ipe(o, -4.2, -12.0, 1.15); ipe(o, 5.6, -12.4, 1.2, 0xe58fb0); ipe(o, 13.2, -9.2, 1.15);
   // canteiros com pedrinhas brancas

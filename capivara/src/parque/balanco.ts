@@ -41,7 +41,7 @@ export class Balanco extends Base {
   }
   private get outra(): 0 | 1 { return this.quem ? 0 : 1; }
   protected chao(i: 0 | 1): [number, number, number] { return i === this.quem ? [0, 1.45, 0] : [LADO, this.atras, 0]; }
-  protected ajusta(): void { this.lugar.position.set(0, -BALANCO.corda - 0.1 * this.relativo(this.quem), -0.02); }
+  protected ajusta(): void { this.lugar.position.set(0, -BALANCO.corda - 0.03 * this.relativo(this.quem), -0.02); }
   estado(): number[] { return [this.quem, this.a, this.v]; }
   /** Como o outro celular vê: lá, quem senta é a outra. */
   espelha(s: number[]): number[] { return [1 - s[0], s[1], s[2]]; }
