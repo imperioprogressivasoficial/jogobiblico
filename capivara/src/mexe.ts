@@ -400,7 +400,7 @@ export class Mexe {
     const f = modelo('c_laranja', 0.3, topo.x * 0.8, topo.y, Math.max(-3.2, o.position.z + 1.4));
     this.c.quintal.grupo.add(f); this.soltos.push(f);
     const de = f.position.clone();
-    const ate = V(Math.sign(de.x || 1) * 0.95, 0, 0.75);
+    const lado = Math.sign(de.x || 1), ate = V(lado * 0.95, 0, 0.75), vao = lado * 0.78; // rola pelo vão entre ela e o amigo
     void (async () => {
       await this.faz(0.45);
       let bateu = 0;
@@ -408,7 +408,7 @@ export class Mexe {
         const [q, h] = k < 0.4 ? [k / 0.4, 0] : k < 0.72 ? [(k - 0.4) / 0.32, 0.55] : [(k - 0.72) / 0.28, 0.14];
         const y = k < 0.4 ? de.y * (1 - q * q) : 4 * q * (1 - q) * h;
         const anda = suave((k - 0.38) / 0.62);
-        f.position.set(THREE.MathUtils.lerp(de.x, ate.x, anda), y, THREE.MathUtils.lerp(de.z, ate.z, anda));
+        f.position.set(anda < 0.5 ? THREE.MathUtils.lerp(de.x, vao, suave(anda * 2)) : THREE.MathUtils.lerp(vao, ate.x, suave(anda * 2 - 1)), y, THREE.MathUtils.lerp(de.z, ate.z, anda));
         f.rotation.set(anda * 9, 0, -Math.sign(de.x || 1) * anda * 3);
         const n = k > 0.72 ? 2 : k > 0.4 ? 1 : 0;
         if (n > bateu) { bateu = n; som.fx('mato2', 0.4 / n, 1.2); }

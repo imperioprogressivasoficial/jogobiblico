@@ -140,7 +140,7 @@ class Solto {
       } else { const s = Math.min(d, (r.jeito === 'pia' ? 0.16 : 0.34) * Math.max(0.8, this.tam)), rumo = chao.rumo(this, pos, a.x, a.z, raio); this.pulaAte(V.set(pos.x + Math.sin(rumo) * s, 0, pos.z + Math.cos(rumo) * s), s * (this.m.e === 'sapo' ? 0.75 : 0.4), this.m.e === 'sapo' ? 0.42 : 0.24); this.salto = r.jeito === 'pula' && this.m.e === 'sapo' ? -0.9 : -0.35; if (d < 0.4) { this.espera = sorte(...r.parado); } }
     }
     if (this.salto < 0 && this.salto > -1) { this.salto = Math.min(0, this.salto + dt); if (this.salto === 0) this.salto = 0.0001; }
-    if (raio) { if (!dorme && this.salto <= 0 && chao.sai(this, pos, raio, dt, r.jeito === 'voa' ? 2.6 : Math.max(0.7, r.v * 1.7))) quer = 1; if (!this.longe && y < 1) chao.aqui(this, pos.x, pos.z, raio); }
+    if (raio) { if (!dorme && this.salto <= 0 && chao.sai(this, pos, raio, dt, r.jeito === 'voa' ? 2.6 : Math.max(0.8, r.v * 2.6))) quer = 1; if (!this.longe && y < 1) chao.aqui(this, pos.x, pos.z, raio); }
     this.pose(dt, { quer, ry, abaixa, rabo, bate, y, dorme });
     this.ninhada(dt);
   }

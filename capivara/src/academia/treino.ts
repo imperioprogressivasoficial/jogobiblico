@@ -277,7 +277,7 @@ export class Bicicleta extends Treino {
   protected mexe(dt: number, p: Passageiro): void {
     const { v } = this;
     const c = p.c;
-    this.aqui.position.set(0, BICI.banco[0] - 0.05, BICI.banco[1]);
+    this.aqui.position.set(0, BICI.banco[0] - 0.05, BICI.banco[1] - (0.25 + 0.35 * (1 - p.braco)) * Math.sin(Math.PI * p.monta)); // no pulo ela passa por trás do guidão
     this.sininho = Math.max(0, this.sininho - dt);
     const pronta = p.monta >= 1 ? p.segura[0] : 0;
     const w = p.senta;
@@ -412,11 +412,11 @@ export class Pesinho extends Treino {
       const q = suave(0.42, 0.56, this.pegou);
       const h = this.halter[i];
       this.grupo.worldToLocal(p.palma(i, A));
-      A.x += 0.05 * l * Math.min(1, p.ergue[i].x);
+      A.x += (0.05 * Math.min(1, p.ergue[i].x) + 0.25 * (1 - p.braco)) * l; // braço curtinho: o peso não encosta na bochecha
       A.z += 0.02;
       B.set(0.72 * l, 0.17, 0.34);
       h.position.lerpVectors(B, A, q);
-      h.rotation.set(0, mix(0.5 * l, 0.12 * l, q), Math.sin(this.t * 1.7 + i) * 0.03 + 0.1 * l * Math.min(1, Math.max(0, p.ergue[i].x)));
+      h.rotation.set(0, mix(0.5, 0.12 + 1.6 * (1 - p.braco), q) * l, Math.sin(this.t * 1.7 + i) * 0.03 + 0.1 * l * Math.min(1, Math.max(0, p.ergue[i].x)));
     } else this.solta();
   }
 }

@@ -54,7 +54,7 @@ export class Rotina {
     this.m.ocupado = true;
     const { capi, som } = this.p;
     const [r, s] = [capi.raiz, capi.tamanho];
-    const [de, la] = [r.position.clone(), V(0.7 - 0.76 * s, 0, 0.25)]; // um palmo longe da cama: o focinho não entra no cobertor
+    const [de, la] = [r.position.clone(), V(0.7 - 0.76 * s - (1 - s) * 0.3, 0, 0.25)]; // um palmo longe da cama: o focinho não entra no cobertor
     this.p.olha(V(2.0 + 0.5 * s, 1.1 + 0.75 * s, 3.4 + 2.9 * s), V(0.5, 0.25 + 0.62 * s, 0.1), 1.2);
     await this.m.faz(0.8, (k, t) => { r.position.lerpVectors(de, la, suave(k)); r.rotation.y = 1.2 * suave(k * 1.6); this.m.andando = Math.min(1, t * 6, (1 - k) * 6); });
     this.m.andando = 0;
