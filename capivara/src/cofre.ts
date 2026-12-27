@@ -10,8 +10,8 @@ import { nomeLimpo } from './texto';
 
 const PREFIXO = 'capivara.';
 const LISTA = 'capivara.perfis';
-/** A senha dos pais e a trava dela não saem no arquivo. */
-const SEGREDO = /^capivara\.(pais|trava)$/;
+/** A senha dos pais, a trava dela e as contas excluídas não saem no arquivo. */
+const SEGREDO = /^capivara\.(pais|trava|lixo|libera)$/;
 type Tudo = Record<string, string>;
 
 function tudo(): Tudo {
@@ -74,15 +74,21 @@ const corrente = async (b: Blob, t: GenericTransformStream) => new Uint8Array(aw
 const texto64 = (b: Uint8Array) => { let s = ''; for (let i = 0; i < b.length; i += 8192) s += String.fromCharCode(...b.subarray(i, i + 8192)); return btoa(s); };
 
 /** Um arquivo de texto com os jogos de todas as crianças deste aparelho. */
-export async function arquivo(hoje = new Date()): Promise<File> {
-  const t = Object.fromEntries(Object.entries(tudo()).filter(([k]) => !SEGREDO.test(k) && !k.startsWith('capivara.copia.')));
+export async function arquivo(so = '', hoje = new Date()): Promise<File> {
+  let t = Object.fromEntries(Object.entries(tudo()).filter(([k]) => !SEGREDO.test(k) && !k.startsWith('capivara.copia.')));
+  let nome = '';
+  if (so) { // só a conta de uma criança
+    const l = (JSON.parse(t[LISTA] ?? '[]') as { id: string; jogador: string }[]).filter((p) => p.id === so);
+    t = { [LISTA]: JSON.stringify(l), [`capivara.v1.${so}`]: t[`capivara.v1.${so}`] ?? '{}' };
+    nome = `-${(l[0]?.jogador ?? '').normalize('NFD').replace(/[^a-zA-Z0-9]/g, '').toLowerCase()}`;
+  }
   const cru = new Blob([JSON.stringify(t)]);
   const corpo = 'CompressionStream' in window ? `z${texto64(await corrente(cru, new CompressionStream('gzip')))}` : `t${texto64(new Uint8Array(await cru.arrayBuffer()))}`;
-  return new File([`${MARCA}${corpo}`], `capibara-${hoje.getDate()}-${hoje.getMonth() + 1}-${hoje.getFullYear()}.txt`, { type: 'text/plain' });
+  return new File([`${MARCA}${corpo}`], `capibara${nome}-${hoje.getDate()}-${hoje.getMonth() + 1}-${hoje.getFullYear()}.txt`, { type: 'text/plain' });
 }
 /** Entrega o arquivo: pela folha de compartilhar do celular, ou direto nos downloads. Falso se o adulto desistiu. */
-export async function guarda(): Promise<boolean> {
-  const f = await arquivo();
+export async function guarda(so = ''): Promise<boolean> {
+  const f = await arquivo(so);
   const app = (window as { aparelho?: { guarda(nome: string, texto: string): void } }).aparelho; // só dentro dos aplicativos das lojas
   if (app) { app.guarda(f.name, await f.text()); return true; }
   if (navigator.canShare?.({ files: [f] })) {

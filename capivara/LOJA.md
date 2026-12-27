@@ -5,7 +5,7 @@ Tudo o que o Play Console pede, pronto para copiar e colar. App nativo em `andro
 | Dado | Valor |
 |---|---|
 | Nome do pacote | `br.com.grupoipg.capibara` (**não pode mudar depois do primeiro envio**) |
-| Versão | 1.0.0, código 1 |
+| Versão | 1.1.0, código 2 |
 | Android | mínimo 7.0 (API 24), alvo API 36 |
 | Tipo | Jogo, Educativo, gratuito, com 1 compra no app (o passe) |
 | Política de privacidade | https://capibara.n8nimperio.tech/privacidade.html |
@@ -70,7 +70,7 @@ TRANQUILO PARA OS PAIS
 • Funciona sem internet
 • Não coleta nenhum dado
 • Música, sons e voz com volume separado
-• Área dos pais protegida, com lembrete de descanso
+• Área dos pais protegida, com painel da evolução de cada criança, tempo de tela e lembrete de descanso
 • Até 6 crianças no mesmo aparelho, cada uma com a sua capivara
 
 Para crianças de 4 a 12 anos.
@@ -80,7 +80,7 @@ Para crianças de 4 a 12 anos.
 
 ```
 <pt-BR>
-Primeira versão do Capibara. Cuide da sua capivara, passeie pela cidade, brinque nos jogos, aprenda em 164 aulas e pegue um presente todo dia no Passe da Capivara.
+Cuide da sua capivara, passeie pela cidade, brinque nos jogos e aprenda em 164 aulas. Novidades: 15 comidas novas, momentos especiais na aula, contas que os pais podem guardar em arquivo e um painel que mostra a evolução de cada criança.
 </pt-BR>
 ```
 
@@ -116,7 +116,7 @@ Compras digitais: responder **Sim** (é o passe). Se perguntar por **itens aleat
 1. Play Console (conta Grupo IPG), **Criar app**: nome acima, Português (Brasil), Jogo, Gratuito.
 2. Preencher **Conteúdo do app** com a seção 2.
 3. Preencher a **Ficha principal** com a seção 1 e as imagens.
-4. **Testes > Teste interno > Criar nova versão**, subir `capibara-1.0.0.aab` e instalar no celular pelo link do teste.
+4. **Testes > Teste interno > Criar nova versão**, subir `capibara-1.1.0.aab` e instalar no celular pelo link do teste.
 5. Criar o passe (seção 4). O produto só pode ser criado depois que o arquivo com a permissão de compra subir.
 6. Jogou e gostou: **Produção > Países e regiões > Brasil**, criar a versão com o mesmo arquivo e enviar para revisão.
 

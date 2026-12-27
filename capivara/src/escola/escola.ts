@@ -5,6 +5,7 @@
 import { seguro } from '../texto';
 import type { Capivara } from '../capivara';
 import type { Estado } from '../dados';
+import { anota } from '../diario';
 import { DEGRAUS, faixaDe, responde, saber, type Materia } from '../esperto';
 import type { Som } from '../som';
 import { pergunta, type Pergunta } from './perguntas';
@@ -87,6 +88,7 @@ export function escola(m: Sala) {
           feitas++;
           e.acertos++;
           if (primeira) { dePrimeira++; seguidas++; if (!repetida) conta(true); }
+          if (!repetida) { anota(e, 'todas'); if (primeira) anota(e, 'certas'); }
           b.classList.add('acertou');
           const u = j.querySelector('.quadro-negro u');
           if (u) u.textContent = q.encaixa ?? q.certo;
@@ -143,6 +145,7 @@ export function escola(m: Sala) {
     const comecou = saber(e, tipo).n;
     roda(certos, (ultima) => pergunta(tipo, saber(e, tipo).n, ajudante, ultima), (ok) => { responde(e, tipo, ok); }, (estrelas) => {
       const s = saber(e, tipo), subiu = s.n > comecou;
+      anota(e, 'aulas');
       m.fim(subiu ? 'Você avançou!' : 'Parabéns!', m.ganhou(tipo, 6, 2 + estrelas), `${premio(estrelas)}<p class="menor">${subiu ? `Agora vem: ${DEGRAUS[tipo][s.n]}.` : `Treinando: ${DEGRAUS[tipo][s.n]}.`}</p>${medalha}`, () => aula(tipo));
       if (subiu) som.faz('avanca');
       void m.fala(subiu ? 'esc_sobe' : 'licao', undefined, true);
@@ -162,6 +165,7 @@ export function escola(m: Sala) {
     }, () => {}, (estrelas) => {
       const q = m.ganhou(`aula_${a.id}`, 6, cheio(a, estrelas), piso(a));
       e.aulas[a.id] = Math.max(e.aulas[a.id] ?? 0, estrelas);
+      anota(e, 'aulas');
       m.salva();
       void trilhaDe(a.d).then((l) => {
         const seguinte = l.slice(l.findIndex((x) => x.id === a.id) + 1).find((x) => !e.aulas[x.id]);

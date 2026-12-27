@@ -11,10 +11,12 @@ interface Licao {
   arrasta?: boolean;
   /** Segundos de espera antes de mostrar (deixa a cena anterior terminar). */
   espera?: number;
+  /** Só existe para a bebê: quem já cresceu e quer rever a aula passa direto. */
+  bebe?: boolean;
 }
 export const LICOES: Licao[] = [
   { mostra: 'ela', fala: 'tut_oi', ate: 'carinho', lugar: 'cozinha' },
-  { mostra: '#b-mama', fala: 'tut_mama', ate: 'mamou', lugar: 'cozinha', espera: 1.6 },
+  { mostra: '#b-mama', fala: 'tut_mama', ate: 'mamou', lugar: 'cozinha', espera: 1.6, bebe: true },
   { mostra: '[data-comida=agua]', fala: 'tut_beber', ate: 'bebeu', lugar: 'cozinha', arrasta: true, espera: 3.4 },
   { mostra: '[data-lugar=banho]', fala: 'tut_banho', ate: 'foi_banho', lugar: 'cozinha', espera: 4.2 },
   { mostra: '[data-ferramenta=esponja]', fala: 'tut_esponja', ate: 'ensaboou', lugar: 'banho', arrasta: true },
@@ -28,6 +30,7 @@ export const LICOES: Licao[] = [
 ];
 export interface Turma {
   lugar(): Lugar;
+  bebe(): boolean;
   fala(id: string): unknown;
   /** Onde um ponto da cena aparece na tela, com o raio da luz. */
   ponto(nome: string): { x: number; y: number; r: number };
@@ -61,7 +64,7 @@ export class Aula {
   viu(oque: string): void {
     if (this.n < 0) return;
     if (LICOES[this.n].ate !== oque) { if (oque.startsWith('foi_')) this.prepara(); return; }
-    this.n++;
+    do this.n++; while (LICOES[this.n]?.bebe && !this.t.bebe());
     this.conta();
     if (this.n >= LICOES.length) { this.acaba(false); return; }
     this.prepara();

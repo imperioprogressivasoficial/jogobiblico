@@ -7,6 +7,7 @@ import type { FichaJogo } from './jogos/nucleo';
 import { lerCanil, type Canil } from './canil';
 import type { Roupa } from './catalogo';
 import { lerRel } from './relogio';
+import { lerDiario, passaALimpo, type Diario } from './diario';
 import { lerOficina, oficinaNova, type Oficina } from './oficina/itens';
 
 export const COMIDAS = [
@@ -149,6 +150,8 @@ export interface Estado {
   aulas: Record<string, number>;
   /** Quantas perguntas da escola ela já acertou na vida (medalhas em escola/momentos.ts). */
   acertos: number;
+  /** O que aprendeu e cuidou em cada dia (diario.ts). */
+  diario: Diario;
   /** Segundos de jogo por dia, só para o adulto ver. */
   uso: Record<string, number>;
   quando: number;
@@ -230,8 +233,37 @@ export function entrar(id: string): Estado {
   if (e.nome) try { localStorage.setItem(`${COPIA}.${id}`, JSON.stringify({ ...e, quando: Date.now() })); } catch { /* sem espaço: segue sem a cópia */ }
   return e;
 }
+/** Conta excluída fica 30 dias na lixeira: dedo errado de criança não apaga a capivara de ninguém. */
+const LIXO = 'capivara.lixo';
+const GUARDA_LIXO = 30 * 864e5;
+export interface Excluida { id: string; jogador: string; estado: string; quando: number }
+export function lixeira(): Excluida[] {
+  try {
+    const l = JSON.parse(localStorage.getItem(LIXO) ?? '[]') as Excluida[];
+    if (Array.isArray(l)) return l.filter((p) => p && ID.test(p.id) && typeof p.estado === 'string' && Number.isFinite(p.quando) && Date.now() - p.quando < GUARDA_LIXO).slice(0, 6).map((p) => ({ ...p, jogador: nomeLimpo(String(p.jogador), 14) || 'Jogador' }));
+  } catch { /* estragou: começa outra */ }
+  return [];
+}
+const poeLixo = (l: Excluida[]): void => { try { if (l.length) localStorage.setItem(LIXO, JSON.stringify(l.slice(0, 6))); else localStorage.removeItem(LIXO); } catch { /* sem espaço: apaga sem guardar */ } };
+/** Ao abrir o jogo: o que passou de 30 dias some de vez. */
+export function limpaLixeira(): void { try { if (localStorage.getItem(LIXO)) poeLixo(lixeira()); } catch { /* navegação privada */ } }
+/** Quantos dias faltam para sumir de vez. */
+export const diasNoLixo = (p: Excluida): number => Math.max(1, Math.ceil((p.quando + GUARDA_LIXO - Date.now()) / 864e5));
+export function devolve(id: string): void {
+  const p = lixeira().find((x) => x.id === id);
+  if (!p) return;
+  try {
+    localStorage.setItem(`${ANTIGA}.${id}`, p.estado);
+    localStorage.setItem(LISTA, JSON.stringify([...perfis().filter((x) => x.id !== id), { id, jogador: p.jogador }]));
+  } catch { return; }
+  poeLixo(lixeira().filter((x) => x.id !== id));
+  mudou(true);
+}
+export function apagaDeVez(id: string): void { poeLixo(lixeira().filter((x) => x.id !== id)); mudou(true); }
 export function apagarPerfil(id: string): void {
   try {
+    const p = perfis().find((x) => x.id === id), estado = localStorage.getItem(`${ANTIGA}.${id}`);
+    if (p && estado) poeLixo([{ id, jogador: p.jogador, estado, quando: Date.now() }, ...lixeira().filter((x) => x.id !== id)]);
     localStorage.removeItem(`${ANTIGA}.${id}`);
     localStorage.removeItem(`${COPIA}.${id}`);
     localStorage.setItem(LISTA, JSON.stringify(perfis().filter((p) => p.id !== id)));
@@ -262,7 +294,7 @@ export const fase = (xp: number) => (nivel(xp) >= FASES[2].nivel ? 2 : nivel(xp)
 export const MEDIDAS: Medida[] = ['fome', 'sede', 'banho', 'alegria', 'sono'];
 
 const feNova = (): Estado['fe'] => ({ ouviu: [], frutos: [], novos: [], dias: {}, sentidos: 0, cestas: 0, gratos: 0 });
-const novo = (): Estado => ({ acertos: 0, fe: feNova(), surpresas: [], premios: { baus: 0, dias: 0, dia: '', roda: '' }, nome: '', sexo: 'menina', cor: '', aprendeu: false, habitos: rotinaNova(), moedas: 30, xp: 0, regua: 2, estrelas: 0, meta: '', mama: 0, rel: { d: 0, t: 0, foi: false, viu: [] }, fome: 45, sede: 55, banho: 40, alegria: 60, sono: 70, peso: 0, tem: [], repete: { id: '', n: 0 }, sentiu: {}, escolhas: {}, maquiagem: { folha: '', batom: '' }, usa: { cabeca: '', rosto: '', pescoco: '', corpo: '', maos: '', pes: '', costas: '' }, criadas: [], jogos: {}, orou: '', casa: casaPadrao(), brinquedos: [], garagem: [], veiculo: '', oficina: oficinaNova(), despensa: {}, ajudou: [], mascote: lerCanil(null), hoje: { dia: '', feitos: [] }, recorde: 0, idade: -1, foto: '', escola: {}, aulas: {}, uso: {}, quando: Date.now() });
+const novo = (): Estado => ({ acertos: 0, diario: {}, fe: feNova(), surpresas: [], premios: { baus: 0, dias: 0, dia: '', roda: '' }, nome: '', sexo: 'menina', cor: '', aprendeu: false, habitos: rotinaNova(), moedas: 30, xp: 0, regua: 2, estrelas: 0, meta: '', mama: 0, rel: { d: 0, t: 0, foi: false, viu: [] }, fome: 45, sede: 55, banho: 40, alegria: 60, sono: 70, peso: 0, tem: [], repete: { id: '', n: 0 }, sentiu: {}, escolhas: {}, maquiagem: { folha: '', batom: '' }, usa: { cabeca: '', rosto: '', pescoco: '', corpo: '', maos: '', pes: '', costas: '' }, criadas: [], jogos: {}, orou: '', casa: casaPadrao(), brinquedos: [], garagem: [], veiculo: '', oficina: oficinaNova(), despensa: {}, ajudou: [], mascote: lerCanil(null), hoje: { dia: '', feitos: [] }, recorde: 0, idade: -1, foto: '', escola: {}, aulas: {}, uso: {}, quando: Date.now() });
 
 const COPIA = 'capivara.copia';
 /** O que está guardado; se o arquivo estragou, a cópia de quando ela entrou da última vez. */
@@ -312,7 +344,7 @@ export function ler(): Estado {
     e.repete = { id: texto(r.id), n: conta(r.n) };
     e.maquiagem = { folha: texto(m.folha), batom: texto(m.batom) };
     e.sentiu = contas(e.sentiu);
-    e.acertos = conta(e.acertos);
+    e.acertos = conta(e.acertos); e.diario = lerDiario(e.diario);
     e.hoje = { dia: texto(h.dia), feitos: textos(h.feitos), xp: conta(h.xp), jogos: conta(h.jogos), viu: textos(h.viu), dicas: contas(h.dicas), vezes: contas(h.vezes), ganho: contas(h.ganho), ...(ms.length === 3 ? { missoes: ms } : {}) };
     const f = objeto(e.fe);
     e.fe = { ouviu: textos(f.ouviu), frutos: textos(f.frutos), novos: textos(f.novos), dias: soTextos(f.dias), sentidos: conta(f.sentidos), cestas: conta(f.cestas), gratos: conta(f.gratos) };
@@ -340,6 +372,7 @@ export function passou(e: Estado): void {
 
 export function gravar(e: Estado): void {
   if (!atual) return;
+  passaALimpo(e);
   e.quando = Date.now();
   try {
     localStorage.setItem(chave(), JSON.stringify(e));

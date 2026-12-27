@@ -3,7 +3,10 @@ import { boasEscolhas } from './educa';
 import type { Estado } from './dados';
 import { DISCIPLINAS, TOTAL } from './escola/aulas';
 import { TAMANHO } from './escola/trilha';
-import { DEGRAUS, IDADES, NOME_MATERIA, diaDe, type Materia } from './esperto';
+import { DEGRAUS, IDADES, NOME_MATERIA, type Materia } from './esperto';
+import { HABITOS, semana, soma, type Dia } from './diario';
+import { EMOCOES } from './emocoes';
+import { seguro } from './texto';
 import { I } from './icones';
 import type { Som } from './som';
 import './pais.css';
@@ -101,19 +104,40 @@ export function criaSenha(som: Som, pronto: (criou: boolean) => void): void {
 
 /* ---------- resumo ---------- */
 const tempo = (s: number) => { const m = Math.round(s / 60); return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}`; };
-const DIAS = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
 /** As aulas de cada matéria: quantas fez e quantas com três estrelas. */
 function aulasFeitas(e: Estado): string {
   const l = DISCIPLINAS.map((d) => ({ ...d, n: Object.entries(e.aulas).filter(([k]) => k.startsWith(`${d.id}.`)).map(([, x]) => x) })).filter((d) => d.n.length);
   return `<h3>Aulas da escola: ${Math.min(TOTAL, Object.keys(e.aulas).length)} de ${TOTAL}</h3>${l.length ? `<ul class="saberes">${l.map((d) => { const f = Math.min(TAMANHO[d.id], d.n.length); return `<li><strong>${d.nome}</strong><span>${f} de ${TAMANHO[d.id]} aulas</span><u><i style="width:${Math.round((f / TAMANHO[d.id]) * 100)}%"></i></u><em>${d.n.filter((x) => x === 3).length} com três estrelas</em></li>`; }).join('')}</ul>` : ''}`;
 }
-/** Tempo dos últimos sete dias e o que ela está aprendendo em cada matéria. */
-export function resumo(e: Estado): string {
-  const dias = Array.from({ length: 7 }, (_, i) => { const d = new Date(); d.setDate(d.getDate() - 6 + i); return { nome: i === 6 ? 'hoje' : DIAS[d.getDay()], s: e.uso[diaDe(d)] ?? 0 }; });
-  const maior = Math.max(600, ...dias.map((d) => d.s)), total = dias.reduce((a, d) => a + d.s, 0);
-  const materias = (Object.keys(NOME_MATERIA) as Materia[]).filter((m) => e.escola[m]?.total);
-  return `<h3>Tempo de jogo na semana: ${tempo(total)}</h3><div class="semana">${dias.map((d) => `<div><b>${d.s ? tempo(d.s) : ''}</b><i style="height:${Math.round((d.s / maior) * 64)}px"></i><span>${d.nome}</span></div>`).join('')}</div>
-    ${aulasFeitas(e)}<h3>Contas, letras, horas e moedas</h3>${materias.length ? `<ul class="saberes">${materias.map((m) => { const s = e.escola[m]!, d = DEGRAUS[m]; return `<li><strong>${NOME_MATERIA[m]}</strong><span>${d[s.n]}</span><u><i style="width:${Math.round(((s.n + 1) / d.length) * 100)}%"></i></u><em>${s.certas} de ${s.total} de primeira</em></li>`; }).join('')}</ul>` : '<p class="menor">Ainda não foi à escola. Ela fica em Passear, no Centro.</p>'}
+/** Compara com a semana de antes, com palavras: "2 a mais". */
+const compara = (a: number, b: number, diz: (n: number) => string): string => (!b ? '' : a === b ? 'igual' : `${diz(Math.abs(a - b))} a ${a > b ? 'mais' : 'menos'}`);
+const ladrilho = (nome: string, v: string, nota: string) => `<div><strong>${v}</strong><span>${nome}</span>${nota ? `<em>${nota}</em>` : ''}</div>`;
+/** O que fazer em casa com cada matéria do dia a dia. */
+const EM_CASA: Record<Materia, string> = {
+  conta: 'Conte as frutas e os degraus com ela.', letra: 'Leia uma placa ou um rótulo juntos.', hora: 'Pergunte as horas no relógio de casa.', troco: 'Deixe ela contar as moedas na padaria.',
+};
+/** Uma pergunta por dia para puxar conversa. Abertas: não dá para responder só "sim" ou "não". */
+const CONVERSAS = ['Qual foi a melhor parte do seu dia?', 'Quem você ajudou hoje?', 'Pelo que você quer agradecer hoje?', 'O que foi difícil hoje? Como você resolveu?', 'Com quem você brincou? Do que brincaram?', 'O que te fez rir hoje?', 'Se a sua capivara falasse com a gente, o que ela contaria?', 'O que você quer aprender amanhã?', 'Teve alguma coisa que te deixou triste? Quer me contar?', 'Qual lugar do jogo você mais gosta? Por quê?'];
+const melhor = (e: Estado) => (Object.keys(NOME_MATERIA) as Materia[]).map((m) => ({ m, s: e.escola[m] })).filter((x) => (x.s?.total ?? 0) >= 6).map((x) => ({ m: x.m, q: x.s!.certas / x.s!.total })).sort((a, b) => b.q - a.q);
+
+/** O painel de uma criança: a semana em números, os hábitos, o que vai bem, o que treinar junto e tudo o que já fez na escola. */
+export function painel(e: Estado, nome: string): string {
+  const s = semana(e), a = semana(e, 1), t = (l: Dia[]) => l.reduce((x, d) => x + d.uso, 0), jogou = (l: Dia[]) => l.filter((d) => d.uso >= 60).length;
+  const maior = Math.max(600, ...s.map((d) => d.uso)), todas = soma(s, 'todas'), certas = soma(s, 'certas'), antes = soma(a, 'todas');
+  const q = todas >= 5 ? Math.round((certas / todas) * 100) : -1, qa = antes >= 5 ? Math.round((soma(a, 'certas') / antes) * 100) : 0;
+  const m = melhor(e), bem = m.filter((x) => x.q >= 0.75).slice(0, 2), treina = m.filter((x) => x.q < 0.6).slice(-2).reverse();
+  const materias = (Object.keys(NOME_MATERIA) as Materia[]).filter((x) => e.escola[x]?.total);
+  const sentidos = EMOCOES.filter((x) => e.sentiu[x.id]).sort((x, y) => e.sentiu[y.id] - e.sentiu[x.id]);
+  const dica = CONVERSAS[Math.floor((Date.now() - new Date().getTimezoneOffset() * 6e4) / 864e5) % CONVERSAS.length];
+  return `<p class="menor">${e.idade >= 0 ? `${IDADES[e.idade]} anos. ` : ''}Os últimos 7 dias${t(a) ? ', comparados com os 7 de antes' : ''}.</p>
+    <div class="ladrilhos">${ladrilho('de jogo', tempo(t(s)), compara(Math.round(t(s) / 60), Math.round(t(a) / 60), (n) => tempo(n * 60)))}${ladrilho('dias no jogo', `${jogou(s)} de 7`, compara(jogou(s), jogou(a), String))}${ladrilho('aulas feitas', String(soma(s, 'aulas')), compara(soma(s, 'aulas'), soma(a, 'aulas'), String))}${ladrilho('certas de primeira', q < 0 ? 'poucas respostas' : `${q}%`, q < 0 || !qa ? '' : compara(q, qa, (n) => `${n} ponto${n > 1 ? 's' : ''}`))}</div>
+    <h3>Tempo de jogo por dia</h3><div class="semana">${s.map((d) => `<div${d.hoje ? ' class="hoje"' : ''}><b>${d.uso >= 30 ? tempo(d.uso) : ''}</b><i style="height:${Math.round((d.uso / maior) * 64)}px"></i><span>${d.nome}</span></div>`).join('')}</div>
+    <h3>Cuidados no jogo</h3><table class="habitos"><thead><tr><td></td>${s.map((d) => `<th scope="col">${d.nome}</th>`).join('')}</tr></thead><tbody>${HABITOS.map(([k, n]) => `<tr><th scope="row">${n}</th>${s.map((d) => `<td>${d.notas[k] ? `<i role="img" aria-label="sim">${I.certo}</i>` : ''}</td>`).join('')}</tr>`).join('')}</tbody></table>
+    ${bem.length ? `<h3>Vai muito bem em</h3><ul class="saberes">${bem.map((x) => `<li><strong>${NOME_MATERIA[x.m]}</strong><span>${Math.round(x.q * 100)}% de primeira</span></li>`).join('')}</ul>` : ''}
+    ${treina.length ? `<h3>Vale treinar junto</h3><ul class="saberes">${treina.map((x) => `<li><strong>${NOME_MATERIA[x.m]}</strong><span>${Math.round(x.q * 100)}% de primeira</span><em>${EM_CASA[x.m]}</em></li>`).join('')}</ul>` : ''}
+    <div class="conversa-hoje"><span>Para conversar hoje com ${seguro(nome)}</span><strong>${dica}</strong></div>
+    ${sentidos.length ? `<h3>Sentimentos que ela trabalhou</h3><ul class="saberes">${sentidos.map((x) => `<li><strong>${x.nome}</strong><span>${e.sentiu[x.id]} ${e.sentiu[x.id] > 1 ? 'vezes' : 'vez'}</span></li>`).join('')}</ul>` : ''}
+    ${aulasFeitas(e)}<h3>Contas, letras, horas e moedas</h3>${materias.length ? `<ul class="saberes">${materias.map((x) => { const y = e.escola[x]!, d = DEGRAUS[x]; return `<li><strong>${NOME_MATERIA[x]}</strong><span>${d[y.n]}</span><u><i style="width:${Math.round(((y.n + 1) / d.length) * 100)}%"></i></u><em>${y.certas} de ${y.total} de primeira</em></li>`; }).join('')}</ul>` : '<p class="menor">Ainda não foi à escola. Ela fica em Passear, no Centro.</p>'}
     ${boasEscolhas(e)}
-    <p class="menor">${e.idade >= 0 ? `Idade: ${IDADES[e.idade].toLowerCase()} anos. ` : ''}A dificuldade sobe e desce sozinha com os acertos.</p>`;
+    <p class="menor">A dificuldade sobe e desce sozinha com os acertos.</p>`;
 }

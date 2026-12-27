@@ -1,23 +1,48 @@
-/** Outras escolhas do aparelho: legenda, tremidinha, imagem leve e hora do descanso. */
-export interface Opcoes { legenda: boolean; treme: boolean; leve: boolean; descanso: number }
+/** Escolhas do aparelho: o que aparece, o que treme, o jeito dos botões e o tempo de tela que os pais marcaram. */
+export interface Opcoes {
+  legenda: boolean; treme: boolean; leve: boolean;
+  /** Menos movimento na tela. */ calma: boolean; /** Letras maiores. */ letrona: boolean; /** Botões do lado trocados, para quem é canhoto. */ canhoto: boolean;
+  /** A tela não apaga sozinha. */ acesa: boolean; /** Som pela metade das 20h às 7h. */ baixinho: boolean;
+  /** Pausa a cada tantos minutos. */ descanso: number; /** Minutos por dia, para cada criança. */ limite: number; /** Hora em que o jogo dorme (até as 5h). */ cama: number;
+}
+type Liga = { [K in keyof Opcoes]: Opcoes[K] extends boolean ? K : never }[keyof Opcoes];
 const CHAVE = 'capivara.opcoes';
-export const DESCANSOS = [0, 15, 30, 60];
-export const opcoes: Opcoes = { legenda: true, treme: true, leve: false, descanso: 0 };
+export const DESCANSOS = [0, 15, 30, 60], LIMITES = [0, 30, 60, 120], CAMAS = [0, 20, 21, 22];
+const menos = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+export const opcoes: Opcoes = { legenda: true, treme: true, leve: false, calma: menos, letrona: false, canhoto: false, acesa: false, baixinho: false, descanso: 0, limite: 0, cama: 0 };
+const LIGAS: Liga[] = ['legenda', 'treme', 'leve', 'calma', 'letrona', 'canhoto', 'acesa', 'baixinho'];
 try {
   const s = JSON.parse(localStorage.getItem(CHAVE) ?? '{}') as Partial<Opcoes>;
-  for (const k of ['legenda', 'treme', 'leve'] as const) if (typeof s[k] === 'boolean') opcoes[k] = s[k];
-  if (DESCANSOS.includes(s.descanso ?? -1)) opcoes.descanso = s.descanso!;
+  for (const k of LIGAS) if (typeof s[k] === 'boolean') opcoes[k] = s[k];
+  for (const [k, l] of [['descanso', DESCANSOS], ['limite', LIMITES], ['cama', CAMAS]] as const) if (l.includes(s[k] ?? -1)) opcoes[k] = s[k]!;
 } catch { /* usa o padrão */ }
-const aplica = () => { document.body.classList.toggle('semlegenda', !opcoes.legenda); };
+let trava: { release(): Promise<void> } | null = null;
+/** Segura a tela acesa enquanto o jogo está aberto (o aparelho solta sozinho quando o jogo sai da frente). */
+async function acende(): Promise<void> {
+  try {
+    if (opcoes.acesa && !document.hidden) trava = await (navigator as unknown as { wakeLock?: { request(t: 'screen'): Promise<typeof trava> } }).wakeLock?.request('screen') ?? null;
+    else if (trava) { await trava.release(); trava = null; }
+  } catch { /* o aparelho não deixa, ou a bateria está no fim */ }
+}
+const aplica = () => {
+  const c = document.body.classList;
+  c.toggle('semlegenda', !opcoes.legenda); c.toggle('letrona', opcoes.letrona); c.toggle('canhoto', opcoes.canhoto); c.toggle('calminha', opcoes.calma);
+  void acende();
+};
 aplica();
+document.addEventListener('visibilitychange', () => { if (!document.hidden && opcoes.acesa) void acende(); });
 export function mudaOpcao<K extends keyof Opcoes>(k: K, v: Opcoes[K]): void {
   opcoes[k] = v;
   aplica();
   try { localStorage.setItem(CHAVE, JSON.stringify(opcoes)); } catch { /* navegação privada */ }
 }
+/** Quanto do volume usar agora: à noite, a metade. */
+export const abafa = (h = new Date().getHours()): number => (opcoes.baixinho && (h >= 20 || h < 7) ? 0.5 : 1);
 /** Tremidinha curta no celular (o iPhone não deixa, aí não acontece nada). */
 export const treme = (ms = 12): void => { if (opcoes.treme) try { navigator.vibrate?.(ms); } catch { /* sem suporte */ } };
 
+/* ---------- tempo de tela ---------- */
+export type Motivo = 'descanso' | 'limite' | 'cama';
 /** Quanto já brincou desde o último descanso. Fica guardado: fechar e abrir o jogo não zera; meia hora parado, sim. */
 const TEMPO = 'capivara.tempo';
 const PAUSA = 30 * 60e3;
@@ -27,11 +52,34 @@ try {
   if (t && Number.isFinite(t.s) && Math.abs(Date.now() - t.quando) < PAUSA) brincou = gravado = Math.max(0, t.s);
 } catch { /* começa do zero */ }
 const anota = () => { gravado = brincou; try { localStorage.setItem(TEMPO, JSON.stringify({ s: Math.round(brincou), quando: Date.now() })); } catch { /* navegação privada */ } };
-/** Conta o tempo de jogo; devolve verdadeiro quando chega a hora de descansar. */
-export function contaTempo(dt: number): boolean {
-  if (!opcoes.descanso) { brincou = 0; return false; }
-  brincou += dt;
-  if (brincou - gravado > 10) anota();
-  return brincou >= opcoes.descanso * 60;
-}
 export const zeraTempo = (): void => { brincou = 0; anota(); };
+
+/** O adulto liberou mais um pouco: vale só para a noite de hoje e para o limite de hoje. */
+const LIBERA = 'capivara.libera';
+const MAIS = 30 * 60;
+const lerLibera = (): { dia: string; extra: number; ate: number } => {
+  const dia = new Date().toDateString();
+  try { const l = JSON.parse(localStorage.getItem(LIBERA) ?? 'null') as { dia: string; extra: number; ate: number } | null; if (l && Number.isFinite(l.ate) && Number.isFinite(l.extra)) return { dia, extra: l.dia === dia ? l.extra : 0, ate: Math.min(l.ate, Date.now() + MAIS * 1000) }; } catch { /* nada liberado */ }
+  return { dia, extra: 0, ate: 0 };
+};
+/** Libera mais meia hora (ou começa a contar de novo, no descanso). `hoje`: segundos já jogados hoje. */
+export function libera(m: Motivo, hoje: number): void {
+  if (m === 'descanso') { zeraTempo(); return; }
+  const l = lerLibera();
+  if (m === 'limite') l.extra = Math.max(0, hoje - opcoes.limite * 60) + MAIS; else l.ate = Date.now() + MAIS * 1000;
+  try { localStorage.setItem(LIBERA, JSON.stringify(l)); } catch { /* navegação privada */ }
+  olha = 0;
+}
+let olha = 0, passou: Motivo | '' = '';
+/** Conta o tempo de jogo; devolve o motivo quando chega a hora de parar. `hoje`: segundos já jogados hoje por esta criança. */
+export function contaTempo(dt: number, hoje: () => number): Motivo | '' {
+  if (opcoes.descanso) { brincou += dt; if (brincou - gravado > 10) anota(); if (brincou >= opcoes.descanso * 60) return 'descanso'; } else brincou = 0;
+  if (!opcoes.limite && !opcoes.cama) return '';
+  // o relógio e o limite do dia são olhados de cinco em cinco segundos
+  if ((olha -= dt) <= 0) {
+    olha = 5;
+    const h = new Date().getHours(), l = lerLibera();
+    passou = opcoes.cama && (h >= opcoes.cama || h < 5) && Date.now() > l.ate ? 'cama' : opcoes.limite && hoje() >= opcoes.limite * 60 + l.extra ? 'limite' : '';
+  }
+  return passou;
+}

@@ -1,3 +1,4 @@
+import { abafa, opcoes } from './opcoes';
 import type { Ajustes } from './ajustes';
 import { AFINADOS, ESCALA, GRANDES, GRAVACOES, IMPORTANTE, IRMAS, LUGARES, MIUDOS, MUSICAS, NA_HORA, OUTRAS, PACOTES, PAUSA, RODANDO, SOLTA, SOLTOS, SONS, type Camada, type Nome } from './sons';
 
@@ -206,7 +207,7 @@ export class Som {
     for (const c of ['musica', 'efeitos', 'voz'] as const) {
       const a = this.ajustes[c];
       // direto no valor: um canal em silêncio congela as mudanças graduais. Desligado, espera o que tocava sumir
-      if (a.ligado) this.canais[c].gain.value = (a.volume / 100) ** 1.5 * TETO[c];
+      if (a.ligado) this.canais[c].gain.value = (a.volume / 100) ** 1.5 * TETO[c] * abafa();
       else setTimeout(() => { if (!this.ajustes[c].ligado) this.canais[c].gain.value = 0; }, c === 'musica' ? 700 : 150);
     }
   }
@@ -228,6 +229,7 @@ export class Som {
   /** Chegou a um lugar: troca a música, o som de fundo e o chão, e nada do lugar antigo fica tocando. */
   lugar(l: string): void {
     const [musica, fundo] = LUGARES[l] ?? LUGARES.vila;
+    if (this.ctx && opcoes.baixinho) this.volumes(); // passou das oito da noite?
     this.onde = l;
     this.faixa = this.daVez(musica);
     this.noFilme = this.calada = false;
