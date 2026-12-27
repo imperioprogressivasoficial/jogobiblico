@@ -481,6 +481,8 @@ const amigos: Capivara[] = [];
 const turma = new Map<string, Capivara>();
 const chamando = new Set<string>();
 const LUGAR_AMIGO: Record<string, [number, number, number]> = { ovelha: [-1.44, -0.04, 0.55], coelho: [1.44, -0.04, 0.52], leao: [-1.78, -1.0, 0.72], jumento: [1.76, -1.0, 0.74] };
+/** Com ela gordinha eles ficam um pouco mais longe, por causa dos braços. */
+const xAmigo = (id: string): number => LUGAR_AMIGO[id][0] * (1 + 0.09 * Math.max(0, e.peso));
 async function trazAmigo(id: (typeof AMIGOS)[number]['id']): Promise<Capivara> {
   const b = new Capivara(id);
   await b.carregar(`./modelos/${id}.bin`);
@@ -492,7 +494,7 @@ async function chamaAmigos(): Promise<void> {
     chamando.add(a.id);
     try {
       const b = turma.get(a.id) ?? await trazAmigo(a.id);
-      const [x, z, s] = LUGAR_AMIGO[a.id];
+      const [, z, s] = LUGAR_AMIGO[a.id], x = xAmigo(a.id);
       b.raiz.position.set(x, 0, z);
       b.raiz.scale.setScalar(s);
       b.raiz.rotation.y = -x * 0.22;
@@ -932,7 +934,7 @@ function atrasDela(dt: number): void {
   if (!entrando && !atras) return;
   const comeca = entrando > 0.98, a = (atras ??= amigos.find((q) => { const l = LUGAR_AMIGO[q.especie]; return !!l && l[0] * lado > 0 && Math.abs(l[1]) < 0.6; }) ?? null);
   if (!a) return;
-  const x = LUGAR_AMIGO[a.especie][0], r = a.raiz, dela = capi.raiz.position.x * lado + 0.62 * capi.tamanho * (1 + Math.max(0, e.peso) * 0.3) + 0.62 * r.scale.x;
+  const x = xAmigo(a.especie), r = a.raiz, dela = capi.raiz.position.x * lado + 0.62 * capi.tamanho * (1 + Math.max(0, e.peso) * 0.3) + 0.62 * r.scale.x;
   const para = entrando ? Math.max(Math.abs(x), dela) * lado : x, v = comeca ? 0 : Math.abs(para - r.position.x) / Math.max(dt, 1e-3), giro = v > 0.05 ? -lado * 1.4 : -x * 0.22;
   r.position.x = para; if (lugar === 'igreja') r.position.z = LUGAR_AMIGO[a.especie][1] + 0.75 * THREE.MathUtils.smoothstep(Math.abs(para) - Math.abs(x), 0, 0.4);
   passada = Math.min(1, v / 0.5);
@@ -967,7 +969,8 @@ function vai(l: Lugar): void {
   for (const q of bebendo.splice(0)) q.o.removeFromParent();
   lugar = l;
   giro.alvo = giro.k = 0;
-  if (atras) { atras.raiz.position.x = LUGAR_AMIGO[atras.especie][0]; atras.raiz.rotation.y = -atras.raiz.position.x * 0.22; atras = null; }
+  for (const a of amigos) if (a.especie in LUGAR_AMIGO) a.raiz.position.x = xAmigo(a.especie);
+  if (atras) { atras.raiz.rotation.y = -atras.raiz.position.x * 0.22; atras = null; }
   mexe.chega(l);
   rotina.larga();
   vigilia.larga(); maos.larga(); vidro.larga(); geladeira.larga();
