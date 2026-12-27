@@ -1,6 +1,6 @@
 /** Pular corda: dois amigos batem, a corda gira em 3D e a capibara pula no toque do dedo. No fim ela acelera: foguinho! */
 import * as THREE from 'three';
-import { Ator, escalaDela, puxa, suave } from './ator';
+import { Ator, escalaDela, foraDe, puxa, suave } from './ator';
 import type { Jogo, Palco, Partida } from './nucleo';
 import { clareira, mat } from './terreiro';
 
@@ -18,6 +18,8 @@ const BATEM: [Quem, Quem][] = [['ovelha', 'coelho'], ['leao', 'jumento'], ['coel
 const JUNTO: (Quem | null)[] = [null, 'ovelha', null, 'coelho', 'jumento', 'ovelha'];
 const MUDA = [0, 0, 1, 0, 1, 1, 1, 0, 1, 1, 1, 1];
 const CAI = -Math.PI / 2;
+/** Onde ela espera a vez: no chão, atrás dos pés. */
+const ATRAS = CAI + Math.PI * 2 - 0.34;
 /** Onde ficam os dois que batem; com mais gente pulando, abrem espaço. */
 const PONTAS = (fase: number) => { const z = JUNTO[fase] ? 1.68 : 1.42; return [v3(-0.95, 0, -z), v3(0.95, 0, z)]; };
 const NOS = 44;
@@ -51,8 +53,8 @@ export class Corda {
     this.malha.castShadow = true;
     this.malha.frustumCulled = false;
   }
-  /** `ang` é o ângulo da barriga da corda; as pontas vão na frente dela. */
-  poe(a: THREE.Vector3, b: THREE.Vector3, fora: THREE.Vector3, ang: number, raio: number, atraso: number, solta: number): void {
+  /** `ang` é o ângulo da barriga da corda; as pontas vão na frente dela. Ela encosta em quem está no meio (`corpos`), sem entrar. */
+  poe(a: THREE.Vector3, b: THREE.Vector3, fora: THREE.Vector3, ang: number, raio: number, atraso: number, solta: number, corpos: Ator[] = []): void {
     const { pts } = this;
     for (let i = 0; i <= NOS; i++) {
       const s = i / NOS;
@@ -65,6 +67,8 @@ export class Corda {
       p.addScaledVector(fora, Math.cos(g) * r * (1 - solta * 0.5));
       // embaixo a barriga encosta no chão e desliza; parada, ela só pende
       p.y += Math.max(chao, Math.sin(g) * r);
+      const l = Math.cos(ang) < 0 ? -1 : 1;
+      for (const q of corpos) foraDe(q.c, p, this.r + 0.03, fora.x * l, fora.z * l);
     }
     this.veste();
   }
@@ -116,6 +120,8 @@ export class Pula implements Partida {
   private readonly ela: Ator;
   private readonly batem: Ator[];
   private readonly junto: Ator[] = [];
+  /** Quem está dentro da corda: ela e os amigos que pulam junto. */
+  private readonly noMeio: Ator[] = [];
   private readonly aro: THREE.Mesh;
   private readonly cabos: THREE.Mesh[];
   private readonly fora: THREE.Vector3;
@@ -158,6 +164,7 @@ export class Pula implements Partida {
     const j = [JUNTO[cena], cena === 5 ? 'leao' : null].filter((q): q is Quem => !!q);
     j.forEach((id, i) => { if (!BATEM[cena].includes(id)) { const l = i ? 1 : -1; this.junto.push(this.chama(id, 0.54).poe(meio[i].x * 0.44, meio[i].z * 0.44, l * 0.15)); } });
     if (this.junto.length) this.ela.poe(this.junto.length > 1 ? 0 : 0.18, this.junto.length > 1 ? 0 : 0.27, -0.12);
+    this.noMeio.push(this.ela, ...this.junto);
     this.cabos = [0, 1].map((i) => {
       const o = new THREE.Mesh(new THREE.CapsuleGeometry(0.055, 0.17, 6, 14), mat(i ? 0x3f9ad6 : 0xf2a52b, 0.5));
       o.castShadow = true;
@@ -203,11 +210,12 @@ export class Pula implements Partida {
     const { m, nivel, fase } = p;
     const { som } = m;
     this.t += dt;
-    const parado = this.estado === 'espera' || this.estado === 'festa';
+    const parado = (this.estado === 'espera' && ATRAS - this.ang < 0.7) || this.estado === 'festa';
     this.solta += ((parado ? 1 : 0) - this.solta) * puxa(dt, 5);
     if (this.estado === 'espera') {
-      this.ang += (CAI - 0.12 + Math.sin(this.t * 2.4) * 0.12 - this.ang) * puxa(dt, 6);
-      if (this.t > (p.primeira && !this.feitos && !this.tropecos ? 2.2 : 1.1)) { this.estado = 'gira'; this.t = 0; this.pisou = true; this.ang = CAI - 0.02; }
+      // quem bate leva a corda por cima dela, e ela espera no chão, atrás dos pés
+      this.ang += Math.min((ATRAS + Math.sin(this.t * 2.4) * 0.08 - this.ang) * puxa(dt, 6), dt * 9);
+      if (this.t > (p.primeira && !this.feitos && !this.tropecos ? 2.2 : 1.3)) { this.estado = 'gira'; this.t = 0; this.pisou = true; this.ang -= Math.PI * 2; }
     } else if (this.estado === 'gira') {
       const u = Math.min(1, this.feitos / this.total);
       const alvo = THREE.MathUtils.lerp(...(VOLTA[nivel] as [number, number]), suave(0, 1, u)) - fase * 0.0115;
@@ -224,7 +232,7 @@ export class Pula implements Partida {
       if (passou(CAI)) { som.fx('mole1', 0.22, 1.25); this.pancada = 1; if (!this.pisou) this.passou(); }
     } else if (this.estado === 'tropeco') {
       // a corda bate no pezinho, volta um pouco e pende
-      this.ang = CAI + 0.3 + Math.exp(-this.t * 3) * Math.sin(this.t * 13) * 0.5;
+      this.ang = CAI + 0.3 + Math.exp(-this.t * 3) * (0.5 - 0.5 * Math.cos(this.t * 13)) * 0.7;
       if (this.t > 1.5) { this.estado = 'espera'; this.t = 0; }
     } else this.festeja(dt);
 
@@ -263,7 +271,7 @@ export class Pula implements Partida {
     const alto = (maos[0].y + maos[1].y) / 2;
     const emCima = Math.max(0, Math.sin(this.ang));
     // embaixo raspa o chão; em cima passa folgada pela cabeça dela
-    c.poe(maos[0], maos[1], this.fora, this.ang, alto - 0.02 + emCima * Math.max(0, 1.12 - alto + 0.02), 0.42 * (1 - this.solta), this.solta);
+    c.poe(maos[0], maos[1], this.fora, this.ang, alto - 0.02 + emCima * Math.max(0, 1.12 - alto + 0.02), 0.42 * (1 - this.solta), this.solta, this.noMeio);
   }
   /** A corda passou embaixo: pulou ou tropeçou? */
   private passou(): void {
@@ -291,6 +299,7 @@ export class Pula implements Partida {
     const { p, ela } = this;
     this.estado = 'tropeco';
     this.t = 0;
+    this.ang = CAI + 0.3;
     this.tropecos++;
     this.seguidos = 0;
     this.querRitmo = this.ritmo = 1;
@@ -306,7 +315,7 @@ export class Pula implements Partida {
   private festeja(dt: number): void {
     const antes = this.festa;
     this.festa += dt;
-    this.ang = CAI - Math.exp(-this.festa * 2.2) * Math.sin(this.festa * 6) * 1.1;
+    this.ang = CAI - 0.34 * suave(0, 0.3, this.festa) - Math.exp(-this.festa * 2.2) * (0.5 - 0.5 * Math.cos(this.festa * 6)) * 1.1;
     const passou = (q: number) => antes < q && this.festa >= q;
     if (passou(0.45)) { this.p.m.brilhos(12); this.p.m.coracoes(6); this.batem.concat(this.junto).forEach((a) => a.c.agir('comemora')); this.p.m.capi.agir('comemora'); }
     if (passou(2.6)) { const [a, b] = CAPRICHO[this.p.nivel]; this.p.fim(this.tropecos <= a ? 3 : this.tropecos <= b ? 2 : 1); }

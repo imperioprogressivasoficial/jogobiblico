@@ -144,10 +144,10 @@ export class Monte implements Partida {
     });
     this.espalha([3, 3, 2][nivel], [0.42, 0.36, 0.34][nivel]);
     this.vs.forEach((v) => { v.ha = v.h; v.ma = v.m; });
-    this.ela = new Ator(m.capi, escalaDela(m.capi, 0.92), true).poe(-0.42, -1.75, 0.1);
+    this.ela = new Ator(m.capi, escalaDela(m.capi, 0.92), true).poe(-0.42, -2.02, 0.1);
     const c = m.turma.get(VIZINHO[fase % 6])!;
     c.raiz.visible = true; c.humor = 'feliz';
-    this.amigo = new Ator(c, 0.8).poe(1.02, -1.6, -0.25);
+    this.amigo = new Ator(c, 0.8).poe(1.12, -1.96, -0.25);
     if (nivel === 0 || fase > 2) { const q = m.turma.get(VIZINHO[(fase + 1) % 4])!; if (q !== c) { q.raiz.visible = true; q.humor = 'feliz'; this.outro = new Ator(q, 0.6).poe(-1.42, -1.35, 0.5); } }
     this.ela.pose = (q) => {
       const a = this.alcanca;
@@ -329,7 +329,7 @@ export class Monte implements Partida {
     this.vs.forEach((v, i) => {
       const a = i * 2.39996;
       const r = 0.036 * Math.sqrt(i) * 0.9;
-      const de = v3(this.punho.x + 0.03 + Math.cos(a) * r, MESA + L / 2 + 0.05, this.punho.z + 0.1 + Math.sin(a) * r);
+      const de = v3(this.punho.x + 0.03 + Math.cos(a) * r, MESA + L / 2 + 0.05, this.punho.z + 0.18 + Math.sin(a) * r);
       this.poe(v, v.h, v.m, 0);
       const [p, q] = [v.o.position.clone(), v.o.quaternion.clone()];
       const lado = Math.cos(v.ang) * Math.cos(a) - Math.sin(v.ang) * Math.sin(a) >= 0 ? 1 : -1;

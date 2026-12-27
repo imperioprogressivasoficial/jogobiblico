@@ -435,7 +435,10 @@ export class Entrega implements Partida {
     capi.pontoMao(-1, this.m2);
     this.mao.position.addVectors(this.m1, this.m2).multiplyScalar(0.5);
     const g = capi.raiz.rotation.y;
-    this.mao.position.x += Math.sin(g) * 0.1; this.mao.position.z += Math.cos(g) * 0.1;
+    // o presente vai na frente da barriga e do focinho, nunca por dentro
+    const [sx, cz, p] = [Math.sin(g), Math.cos(g), capi.raiz.position], s = capi.raiz.scale.x * capi.tamanho;
+    const falta = Math.max(0.1, 0.72 * s + 0.16 - (this.mao.position.x - p.x) * sx - (this.mao.position.z - p.z) * cz);
+    this.mao.position.x += sx * falta; this.mao.position.z += cz * falta;
     this.mao.position.y -= 0.2;
     this.mao.rotation.set(0, g, 0);
     const antes = this.gesto;

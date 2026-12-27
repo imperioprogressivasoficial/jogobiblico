@@ -1,6 +1,6 @@
 /** Amarelinha: riscada de giz no chão, do 1 até o céu. Joga a pedrinha, pula de casa em casa sem pisar nela e volta para buscar. */
 import * as THREE from 'three';
-import { Ator, escalaDela, puxa, suave } from './ator';
+import { Ator, escalaDela, foraDe, puxa, suave } from './ator';
 import type { Dedo, Jogo, Palco, Partida } from './nucleo';
 import { clareira, mat } from './terreiro';
 
@@ -373,6 +373,7 @@ export class Quadro implements Partida {
     } else if (this.naMao || this.guardado) {
       ela.c.raiz.updateMatrixWorld(true);
       o.position.lerp(ela.c.pontoMao(-1, v3()).add(v3(0, 0.05, 0)), puxa(dt, 40));
+      foraDe(ela.c, o.position, 0.12); // longe da bochecha
     }
     if (this.estado === 'arremessa') {
       const antes = this.t - dt;

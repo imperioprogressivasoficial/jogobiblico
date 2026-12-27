@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { modelo } from '../cenarios';
 import { some } from '../surge';
-import { Ator, escalaDela, puxa, suave } from './ator';
+import { Ator, escalaDela, foraDe, puxa, suave } from './ator';
 import type { Jogo, Palco, Partida } from './nucleo';
 import { cesta, copa, lugares, tronco } from './pecas';
 
@@ -22,7 +22,7 @@ const PONTOS: Record<Tipo, number> = { laranja: 1, ouro: 5, melancia: 3, cacto: 
 const TAM: Record<Tipo, number> = { laranja: 0.33, ouro: 0.37, melancia: 0.5, cacto: 0.6 };
 const FRUTA = 0.245;
 /** Os amigos ficam um passo atrás dela. */
-const Z_AMIGO = -0.8;
+const Z_AMIGO = -0.92;
 
 let palha: THREE.Group | null = null;
 const ramos: THREE.Group[] = [];
@@ -279,7 +279,8 @@ export class Colheita implements Partida {
         it.v.y = Math.max(-vmax * (it.tipo === 'melancia' ? 0.85 : 1), it.v.y - 6.5 * dt);
         if (it.v.x && it.v.y < -0.6) it.v.x -= it.v.x * puxa(dt, 5);
         o.position.addScaledVector(it.v, dt);
-        o.position.z += ((this.visita?.debaixo(it) ? Z_AMIGO + 0.15 : 0.95 * tam) - o.position.z) * puxa(dt, 3.5);
+        o.position.z += ((this.visita?.debaixo(it) ? Z_AMIGO + 0.15 : 0.95 * tam) - o.position.z) * puxa(dt, 8);
+        foraDe(capi, o.position, 0.17 * it.tam, 0, 1); // cai pela frente do focinho
         if (it.tipo !== 'cacto') o.rotation.z += dt * it.giro; else o.rotation.z = Math.sin(it.t * 5) * 0.12;
         if (it.tipo === 'ouro' && Math.random() < dt * 14) p.m.solta('brilho', o.position.clone().add(v3(acaso(-0.15, 0.15), 0.1, 0)), 0.035, v3(0, 0.2, 0), 0.6);
         if (this.visita?.pega(it)) continue;
@@ -306,6 +307,7 @@ export class Colheita implements Partida {
         const meio = it.de.clone().lerp(mao.add(v3(0, 0.12, 0.1)), a * 0.7);
         o.position.lerpVectors(meio, fim, b);
         o.position.y += Math.sin(b * Math.PI) * 0.22;
+        if (b < 0.7) foraDe(capi, o.position, 0.1 * it.tam, 0, 1);
         o.scale.setScalar(THREE.MathUtils.lerp(it.tam, FRUTA * tam * (it.tipo === 'melancia' ? 1.25 : 1), b));
         if (it.t >= 0.36) this.guarda(it, i);
       } else if (it.estado === 'chao') {
