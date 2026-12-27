@@ -2648,7 +2648,7 @@ async function inicia(): Promise<void> {
   });
   calcada = portas({
     e, som, fotos, arte, aviso, pinta, coracoes, fecha: fechaJanela, salva: () => gravar(e), fala: (id) => void fala(id as never, 'capi', true), alegra: (q) => { ganha('alegria', q); pinta(); },
-    ganhou: (motivo, xp) => rua!.ganhou(motivo, xp, 0), filme: (id, fim) => historia!.cinema(id, fim), visita: (casos, fim) => historia!.hospital(casos, fim), doutor: () => cortina(() => vai('medico'), 0, 'medico'),
+    ganhou: (motivo, xp) => rua!.ganhou(motivo, xp, 0), filme: (id, fim) => historia!.cinema(id, fim), visita: (casos, fim) => historia!.hospital(casos, fim), voa: (id, fim) => historia!.viagem(id, fim), lua: (fim) => historia!.lua(fim), doutor: () => cortina(() => vai('medico'), 0, 'medico'),
   });
   historia = fe({ ...mesa, ganhou: (o, xp, q) => rua!.ganhou(o, xp, q), conta: (i) => rua!.conta(i) });
   surpresas = esconde({ ...mesa, grupo: (l) => cenarios[l].grupo, surpresa });

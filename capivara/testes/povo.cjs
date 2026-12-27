@@ -1,7 +1,7 @@
 // quem mora na cidade e os mundos. uso: povo.cjs parte   (moradores [lados], toca, ajuda, horas, peso [bairro], leve, mundo [arca|espaco|mar|neve], painel, memoria)
 const {chromium}=require('playwright');const [,,parte='moradores',qual='']=process.argv;const URL=`http://localhost:${process.env.PORTA||4330}/`;let ruim=0;
 /** Bairros que ficam antes do Shopping na rua. */
-const ANTES_DO_SHOPPING=1;
+const ANTES_DO_SHOPPING=2;
 const FALAS=require('../src/falas.json').povo;
 (async()=>{const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});const cx=await b.newContext({viewport:{width:428,height:780},bypassCSP:true});const p=await cx.newPage();p.setDefaultTimeout(80000);
 p.on('console',m=>['error','warning'].includes(m.type())&&!/GPU stall|ReadPixels/.test(m.text())&&(ruim++,console.log(parte,m.type(),m.text().slice(0,400))));p.on('pageerror',e=>{ruim++;console.log(parte,'ERRO',e.message)});p.on('response',r=>{if(r.status()>399){ruim++;console.log(parte,'faltou',r.url().split('/').pop())}});

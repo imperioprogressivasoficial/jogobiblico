@@ -10,6 +10,7 @@
 #palco .fala.on { opacity: 1; animation: brota .28s cubic-bezier(.2,1.6,.4,1); }
 @keyframes brota { from { scale: .7 } }
 #palco .fala::after, #chama::after { content: ''; position: absolute; left: calc(50% + var(--bico, 0px)); bottom: -10px; width: 15px; height: 15px; background: #fff; border: solid var(--tinta); border-width: 0 3px 3px 0; rotate: 45deg; margin-left: -8px; }
+#palco .fala.pe::after { display: none; }
 #palco .fala.sob::after { bottom: auto; top: -10px; border-width: 3px 0 0 3px; }
 #palco .baixo { position: absolute; inset: auto 0 0; padding: 0 14px calc(env(safe-area-inset-bottom) + 22px); display: flex; justify-content: center; gap: 10px; pointer-events: none; } #palco .baixo > * { pointer-events: auto; }
 #palco .baixo:empty { display: none; }

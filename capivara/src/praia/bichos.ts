@@ -19,7 +19,7 @@ const FRENTE = 3.05;
 const olho = (o: Obra, x: number, y: number, z: number, r: number, l = 1): Obra => o.cor(0xffffff, 0.22).bola(r, x, y, z, 1, 1.08, 0.72, 0, 0, 0, 16).cor(0x241c1a, 0.12).bola(r * 0.62, x + l * r * 0.08, y, z + r * 0.5, 1, 1.1, 0.6, 0, 0, 0, 14).cor(0xffffff, 0.2).bola(r * 0.2, x + l * r * 0.08 + r * 0.18, y + r * 0.28, z + r * 0.86, 1, 1, 0.6, 0, 0, 0, 8);
 const peca = (pai: THREE.Object3D, f: (o: Obra) => void, x = 0, y = 0, z = 0): THREE.Group => { const g = faz(f); g.position.set(x, y, z); pai.add(g); return g; };
 
-function siri() {
+export function siri() {
   const g = new THREE.Group(), c = 0xe2694c, e = 0xc4503a;
   const corpo = peca(g, (o) => {
     o.cor(c, 0.45).bola(0.2, 0, 0, 0, 1.3, 0.74, 0.92, 0, 0, 0, 26).cor(0xf6c9a6, 0.6).bola(0.17, 0, -0.045, 0.045, 1.15, 0.56, 0.86, 0, 0, 0, 20);
@@ -34,7 +34,7 @@ function siri() {
   }, l * 0.2, 0.2, 0.08));
   return { g, corpo, patas, garras };
 }
-function gaivota() {
+export function gaivota() {
   const g = new THREE.Group();
   peca(g, (o) => {
     o.cor(0xffffff, 0.75).bola(0.15, 0, 0.27, -0.03, 0.95, 0.92, 1.45, 0.22, 0, 0, 24).bola(0.105, 0, 0.46, 0.13, 1, 1.04, 1, 0, 0, 0, 22).bola(0.085, 0, 0.37, 0.09, 1, 1.3, 1, 0.4, 0, 0, 16);
@@ -66,18 +66,18 @@ function tartaruguinha() {
   const nada = [[-1, 0.1], [1, 0.1], [-1, -0.12], [1, -0.12]].map(([l, z]) => peca(g, (o) => { const r = z > 0 ? 0.075 : 0.05; o.cor(0x8fbf6d, 0.55).bola(r, l * r * 1.1, 0, -0.01, 1.5, 0.28, 0.72, 0, l * 0.45, 0, 14); }, l * 0.11, 0.055, z));
   return { g, nada };
 }
-function golfinho(o: Obra): void {
-  const az = 0x6f9fc0, corpo = new THREE.SphereGeometry(1, 32, 20), p = corpo.attributes.position;
+export function golfinho(o: Obra, az = 0x6f9fc0, esc = 0x5b88a8): void {
+  const corpo = new THREE.SphereGeometry(1, 32, 20), p = corpo.attributes.position;
   for (let i = 0; i < p.count; i++) { const x = p.getX(i), f = x > 0 ? 1 - 0.18 * x : 1 - 0.68 * (-x) ** 1.4; p.setXYZ(i, x * 0.95, p.getY(i) * 0.33 * f + (x < 0 ? 0.13 * x * x : 0) - 0.05 * x * x, p.getZ(i) * 0.29 * f); }
   corpo.computeVertexNormals();
   o.cor(az, 0.3).geo(corpo, new THREE.Matrix4()).cor(0xeef4f6, 0.4).geo(corpo.clone().scale(0.93, 0.8, 0.92), new THREE.Matrix4().makeTranslation(0.05, -0.062, 0));
   o.cor(az, 0.3).bola(0.12, 0.93, -0.055, 0, 1.6, 0.62, 0.8, 0, 0, -0.12, 18).cor(0xeef4f6, 0.4).bola(0.105, 0.94, -0.095, 0, 1.55, 0.45, 0.78, 0, 0, -0.12, 16);
   const d = new THREE.Shape(); d.moveTo(-0.2, 0); d.quadraticCurveTo(-0.16, 0.2, -0.3, 0.32); d.quadraticCurveTo(0.08, 0.26, 0.2, 0); d.closePath();
-  o.cor(0x5b88a8, 0.35).forma(d, 0.03, 0.0, 0.27, 0, 0, 0, 0, 1, 0.022, 10);
+  o.cor(esc, 0.35).forma(d, 0.03, 0.0, 0.27, 0, 0, 0, 0, 1, 0.022, 10);
   const r = new THREE.Shape(); r.moveTo(0.06, 0); r.quadraticCurveTo(-0.1, 0.12, -0.24, 0.32); r.quadraticCurveTo(-0.26, 0.1, -0.16, 0); r.quadraticCurveTo(-0.26, -0.1, -0.24, -0.32); r.quadraticCurveTo(-0.1, -0.12, 0.06, 0); r.closePath();
   o.forma(r, 0.03, -0.93, 0.1, 0, PI / 2, 0, 0, 1, 0.02, 10);
   for (const s of [-1, 1]) {
-    o.cor(0x5b88a8, 0.35).bola(0.11, 0.26, -0.24, 0.24 * s, 0.62, 1.5, 0.28, s * -0.55, 0, 0.5, 14);
+    o.cor(esc, 0.35).bola(0.11, 0.26, -0.24, 0.24 * s, 0.62, 1.5, 0.28, s * -0.55, 0, 0.5, 14);
     o.cor(0xffffff, 0.22).bola(0.058, 0.68, 0.045, 0.2 * s, 1, 1.05, 0.6, 0, 0.3 * s, 0, 14).cor(0x241c1a, 0.12).bola(0.038, 0.695, 0.045, 0.225 * s, 1, 1.1, 0.5, 0, 0.3 * s, 0, 12).cor(0xffffff, 0.2).bola(0.012, 0.71, 0.065, 0.243 * s, 1, 1, 0.5, 0, 0, 0, 8);
     o.cor(0xefa596, 0.7).bola(0.036, 0.6, -0.045, 0.232 * s, 1, 0.7, 0.3, 0, 0.2 * s, 0, 10).cor(0x34566c, 0.6).fio([[1.08, -0.075, 0.05 * s], [0.9, -0.082, 0.1 * s], [0.74, -0.055, 0.19 * s]], 0.01, 12);
   }
