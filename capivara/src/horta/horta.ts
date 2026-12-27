@@ -184,6 +184,7 @@ export class Horta {
     }
     this.monta(i, false);
     m.aviso(flor ? `+${p.rende} sementes para os passarinhos` : `+${p.rende} ${p.nome.toLowerCase()} na cozinha`);
+    m.umaVez('horta_colheu'); // a missão do dia conta por aqui
     m.premio(estreia ? 10 : 4, estreia ? 8 : 0); m.alegra(4); m.brilhos(8);
     m.bandeja(); m.pinta(); m.salva();
     this.fala(estreia ? 'horta_deus' : 'horta_colhe', estreia ? undefined : 'colhe');

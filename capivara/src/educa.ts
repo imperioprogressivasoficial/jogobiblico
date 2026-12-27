@@ -57,7 +57,7 @@ export class Educa {
       if (bom) p.elogia();
       p.salva();
       if (bom) { certo(); if (!c.calada) setTimeout(() => { if (!this.aberto) p.fala(Math.random() < 0.5 ? 'ed_boa1' : 'ed_boa2'); }, 900); } else segue?.();
-    }, id === 'pausa' || id === 'tarde');
+    }, id !== 'cinto' && id !== 'capacete' && !document.querySelector('#janela.on')); // segurança não dá para pular; nos outros, o toque num lugar abre o lugar
     return true;
   }
   /** Um convite, que não é conselho (o relógio chamando para a escola): só os dois botões, sem contar escolha. */
