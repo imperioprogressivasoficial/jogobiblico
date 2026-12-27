@@ -10,6 +10,7 @@ import type { Lugar } from './cenarios';
 import { familia, LANCHE, paga } from './dinheiro';
 import { AMIGOS, COMIDAS, HISTORIAS, VEICULOS, nivel, type Estado } from './dados';
 import { ehDaLoja } from './carros/modelos';
+import { LUGAR } from './barraca/dados';
 import FALAS from './falas.json';
 import { I } from './icones';
 import type { Som } from './som';
@@ -24,7 +25,7 @@ export interface Mesa extends Pick<Bancada, 'sol' | 'tela' | 'olha' | 'faisca' |
   fala(id: string, quem?: never | string, semBalao?: boolean): Promise<number>;
   premio(xp: number, moedas?: number, motivo?: string): void; alegra(q: number): void; /** Conversa antes de gastar quase tudo: devolve se parou para conversar. */ poupa(segue: () => void): boolean; /** Capacete ou cinto antes de sair: devolve se parou para pôr. */ protege(depois?: () => void): boolean; coracoes(n: number): void; aviso(t: string): void;
   vai(l: Lugar): void; passa(troca: () => unknown, l: Lugar): void; onde(): Lugar; bandeja(): void; pinta(): void; salva(): void; fechaJanela(): void; enquadra(): void; /** Abriu uma pergunta: a turma sobe para cima do cartão. */ estuda(): void; /** O cartão da aula descansa: a câmera mostra a turma inteira. */ respira(): void; momentos: Momentos; soCasa(sim: boolean): void; cidade: THREE.Object3D; /** O painel da casinha, por fora e por dentro. */ arruma(fim: (dentro: boolean) => void): void; ora(): void; /** Terminou uma aula na hora da escola? */ formou(moedas: number, foto: string): boolean; abreLoja(parte?: undefined, naCortina?: boolean): void; criaRoupa(): void; minhasRoupas(): void;
-  /** A prateleira de histórias da igreja, e o que vem depois de uma das quatro antigas. */ historias(): void; contou(quem: string): void;
+  /** A prateleira de histórias da igreja, e o que vem depois de uma das quatro antigas. */ historias(): void; contou(quem: string): void; /** A barraquinha dela. */ vende(): void;
 }
 const $ = <T extends HTMLElement>(q: string) => document.querySelector<T>(q)!;
 const mistura = <T>(l: readonly T[]) => l.map((v) => [Math.random(), v] as const).sort((a, b) => a[0] - b[0]).map((x) => x[1]);
@@ -404,14 +405,15 @@ export function passeio(m: Mesa) {
   function botoes(l: Lugar): boolean {
     const b = $('#bandeja');
     const lista: [string, string, string, () => void, string?][] | null =
-      l === 'vila' ? [['garagem', 'Garagem', 'ouro', garagem], ...(bairro === CENTRO ? [['obra', 'Minha casa', 'verde', arruma] as [string, string, string, () => void]] : [])]
+      l === 'vila' ? [['garagem', 'Garagem', 'ouro', garagem], ...(bairro === CENTRO ? [['obra', 'Minha casa', 'verde', arruma] as [string, string, string, () => void]] : []), ['vender', 'Vender', 'azul', m.vende]]
       : l === 'igreja' ? [['historia', 'História', 'verde', m.historias], ['canta', 'Cantar', 'azul', canta], ['orar', 'Orar', 'ouro', m.ora]]
-      : l === 'escola' ? [['aulas', 'Aulas', 'ouro', comIdade(materias), './aulas/1f4da.webp'], ['conta', '123', 'verde', estuda('conta')], ['letra', 'ABC', 'azul', estuda('letra')], ...(e.idade > 0 ? [['hora', '', 'azul', estuda('hora'), RELOGIO], ['troco', '', 'verde', estuda('troco'), './arte/moeda.webp']] as [string, string, string, () => void, string][] : [])]
+      : l === 'escola' ? [['aulas', 'Aulas', 'ouro', comIdade(materias), './aulas/1f4da.webp'], ['conta', '123', 'verde', estuda('conta')], ['letra', 'ABC', 'azul', estuda('letra')], ...(nivel(e.xp) >= LUGAR.escola.nivel ? [['vender', '', 'verde', m.vende, m.fotos.b_t1] as [string, string, string, () => void, string]] : []), ...(e.idade > 0 ? [['hora', '', 'azul', estuda('hora'), RELOGIO], ['troco', '', 'verde', estuda('troco'), './arte/moeda.webp']] as [string, string, string, () => void, string][] : [])]
       : l === 'mercado' ? [['compras', 'Comprinhas', 'verde', compras], ['roupas', 'Roupas', 'azul', m.abreLoja, './arte/i/loja.webp']]
       : l === 'atelie' ? [['criar', 'Criar', 'verde', m.criaRoupa, m.fotos.p_tesoura], ['minhas', 'Minhas', 'ouro', m.minhasRoupas], ['roupas', 'Loja', 'azul', m.abreLoja, './arte/i/loja.webp']] : null;
     if (!lista) return false;
     b.classList.toggle('materias', lista.length > 3);
-    b.innerHTML = lista.map(([id, n, c, , i]) => `<button class="acao ${c}" id="b-${id}" aria-label="${n || NOME_MATERIA[id as Materia]}">${i ? `<img src="${i}" alt="">` : ''}${n ? `<span>${n}</span>` : ''}</button>`).join('');
+    b.classList.toggle('seis', lista.length > 5);
+    b.innerHTML = lista.map(([id, n, c, , i]) => `<button class="acao ${c}" id="b-${id}" aria-label="${n || (id === 'vender' ? 'Vender' : NOME_MATERIA[id as Materia])}">${i ? `<img src="${i}" alt="">` : ''}${n ? `<span>${n}</span>` : ''}</button>`).join('');
     for (const [id, , , f] of lista) $(`#b-${id}`).onclick = () => { if (!rota) { som.toque(); f(); } };
     return true;
   }

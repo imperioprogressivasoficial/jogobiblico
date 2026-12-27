@@ -138,6 +138,8 @@ export class Palco {
   certo: (() => Gesto | null) | null = null;
   /** Quanto tempo faz que ninguém toca. */
   parado = 0;
+  /** Até onde a fala pode descer na tela, quando há outro balão embaixo dela. */
+  teto: (() => number) | null = null;
   private ensinando = false;
   /** Balão debaixo dos pés, para não tapar o que está na cabeça. */
   falaBaixo = false;
@@ -280,7 +282,7 @@ export class Palco {
     b.classList.toggle('sob', this.falaBaixo);
     const w = b.offsetWidth / 2 + 10;
     const x = THREE.MathUtils.clamp(p.x, w, l - w);
-    const y = this.falaBaixo ? p.y + b.offsetHeight + 14 : Math.max(b.offsetHeight + 74, p.y - 12);
+    const y = this.falaBaixo ? p.y + b.offsetHeight + 14 : Math.max(b.offsetHeight + 74, Math.min(p.y - 12, this.teto?.() ?? Infinity));
     b.style.translate = `calc(${x}px - 50%) calc(${y}px - 100%)`;
     b.style.setProperty('--bico', `${THREE.MathUtils.clamp(p.x - x, 28 - w, w - 28)}px`);
   }

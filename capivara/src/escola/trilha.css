@@ -34,6 +34,7 @@
 /* tela baixa: o alto-falante vai para o canto, do outro lado do fechar */
 @media (max-height: 720px) { .aula .bolinhas { margin: 6px 0 10px; } .aula .ouvir { position: absolute; left: 10px; top: 8px; margin: 0; width: 44px; height: 44px; } .aula .pede.longo:has(+ .ouvir) { text-indent: 46px; } }
 @media (max-height: 600px) { .aula .bolinhas { margin: 6px 0 8px; } .aula .ouvir { left: 10px; top: 8px; width: 40px; height: 40px; } .aula .pede.longo:has(+ .ouvir) { text-indent: 42px; } .aula .quadro-negro { min-height: 64px; } .aula .pede.longo { font-size: 18px; } .aula .figura img { width: 50px; height: 50px; } .aula .opcoes.emfila { gap: 9px; } .aula .opcoes.emfila .texto { min-height: 44px; padding: 4px 8px; font-size: 18px; } }
+#bandeja.materias.seis { gap: 5px; } #bandeja.materias.seis #b-aulas img { display: none; } #bandeja.materias.seis .acao { padding-inline: 3px; } #bandeja.materias.seis .acao img { width: 38px; height: 38px; }
 @media (max-width: 350px) { #bandeja.materias #b-aulas { font-size: 18px !important; gap: 2px; padding-inline: 2px; } #bandeja.materias #b-aulas img { width: 28px; height: 28px; } .trilha-aulas strong { font-size: 13px; } }
 /* tablet: a aula cresce junto com a tela */
 @media (min-width: 700px) and (min-height: 920px) {

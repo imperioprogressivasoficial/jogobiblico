@@ -51,13 +51,15 @@ export function ajudas(m: Mesa) {
   chama.onclick = () => { if (visita) comeca(visita.h); };
 
   /* ---------- a história ---------- */
-  function comeca(h: Historia): void {
+  const comeca = (h: Historia): void => abre(h.bichos, h.conta, () => fim(h));
+  /** Fecha a cortina, traz os bichos, monta o palquinho e conta. */
+  function abre(bichos: Voz[], conta: (p: Palco) => Promise<void>, depois: () => void): void {
     if (palco || abrindo) return;
     abrindo = true;
     som.cuic();
     m.cortina(async () => {
       try {
-        await Promise.all(h.bichos.map((b) => bicho(m, b)));
+        await Promise.all(bichos.map((b) => bicho(m, b)));
       } catch { abrindo = false; m.aviso('A internet falhou. Tente de novo!'); return; }
       embora(true);
       m.fechaJanela();
@@ -68,7 +70,7 @@ export function ajudas(m: Mesa) {
       abrindo = false;
       $('#palco .sai').onclick = () => { som.toque(); som.cala(); m.cortina(sai); };
       p.enquadra();
-      h.conta(p).then(() => fim(h), (err) => { if (!(err instanceof Saiu)) { console.error(err); sai(); } });
+      conta(p).then(depois, (err) => { if (!(err instanceof Saiu)) { console.error(err); sai(); } });
       await Promise.resolve();
       p.passo(0.001);
     }, 150);
@@ -224,6 +226,7 @@ export function ajudas(m: Mesa) {
     get ativa() { return !!palco; },
     get palco() { return palco; },
     passo(dt: number): void { palco?.passo(dt); },
+    /** Outras cenas que usam o palquinho (a barraca). */ cena: abre, sai,
     visitando, comeca: (id: string) => comeca(HISTORIAS_AJUDA.find((h) => h.id === id)!), chega: (id?: string) => chega(HISTORIAS_AJUDA.find((h) => h.id === id)), album,
     /** Trocou de cômodo: o visitante não atravessa a parede. */
     mudou(): void { if (visita) { embora(true); descanso = Math.min(descanso, 20); } },

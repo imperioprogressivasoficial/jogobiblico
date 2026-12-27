@@ -711,7 +711,22 @@
     "horta_gratis": "A alface é de graça! Vamos plantar?",
     "pula_vai": "Quando eu chegar na lona, aperta Pular!",
     "pula_alto": "Uau! Olha como eu pulo alto!",
-    "pula_fim": "Peguei todas as estrelas! Que alegria!"
+    "pula_fim": "Peguei todas as estrelas! Que alegria!",
+    "vd_abre": "A nossa barraquinha está aberta! Quem vai querer?",
+    "vd_pede": "Olha o pedido! Toca no que o amigo quer.",
+    "vd_quanto": "Quanto deu tudo?",
+    "vd_troco": "Quanto a gente devolve de troco?",
+    "vd_quase": "Quase! Conta de novo comigo.",
+    "vd_outro": "Esse não. Olha o balãozinho!",
+    "vd_sem": "Faltou a moedinha! Vamos dar de presente?",
+    "vd_deu": "Dar com alegria deixa o coração quentinho!",
+    "vd_carteira": "Alguém esqueceu a carteira! Vamos devolver?",
+    "vd_devolve": "A gente sempre devolve o que não é nosso!",
+    "vd_lucro": "Vendemos tudo! Olha só quanto a gente ganhou!",
+    "vd_cresce": "A nossa barraca cresceu! Trabalhar com carinho dá frutos!",
+    "vd_cedo": "Quando eu crescer, vou ter a minha barraquinha!",
+    "vd_doar": "Hoje já vendemos. Agora vamos dar para quem precisa!",
+    "vd_horta": "Isso veio da nossa horta! Está fresquinho!"
   },
   "capim": {
     "comeu3": "Obrigado, Papai do Céu, pela comidinha!",
@@ -808,7 +823,9 @@
     "bg_desculpa": "Desculpa! Eu gritei com você.",
     "bg_perdoa": "Tá tudo bem! Eu gosto de você!",
     "fe_te1": "Jesus, acorda! Ajuda a gente!",
-    "fe_mo1": "E agora? Como a gente vai passar?"
+    "fe_mo1": "E agora? Como a gente vai passar?",
+    "vq": "Oi! Quero comprar da sua barraquinha!",
+    "vo": "Obrigada! Ficou lindo!"
   },
   "coelho": {
     "oi": "Oi! Eu sou o Pulinho!",
@@ -855,7 +872,9 @@
     "fe_te3": "Tá entrando água! Me ajuda a tirar?",
     "fe_te4": "Jesus falou pro mar: Paz! Aquiete-se! Faz silêncio comigo?",
     "fe_te5": "O mar ficou calminho! Com Jesus eu não tenho medo.",
-    "fe_teq": "O que Jesus falou pro mar?"
+    "fe_teq": "O que Jesus falou pro mar?",
+    "vq": "Oba! Posso comprar?",
+    "vo": "Obrigado! Vou pular de alegria!"
   },
   "leao": {
     "oi": "Oi! Eu sou o Judá!",
@@ -901,7 +920,9 @@
     "fe_jn2": "Eu fugi de Deus, eu errei. Se eu pular, o mar acalma!",
     "fe_jn3": "Papai do Céu, me perdoa? Agora eu vou obedecer!",
     "fe_jn4": "Obrigado, peixão! Que viagem!",
-    "salva_obrigado": "Obrigado! Toma um tesouro do fundo do mar!"
+    "salva_obrigado": "Obrigado! Toma um tesouro do fundo do mar!",
+    "vq": "Que fome de leão! Quero comprar!",
+    "vo": "Obrigado! Você é demais!"
   },
   "jumento": {
     "oi": "Oi! Eu sou o Tobias!",
@@ -947,7 +968,9 @@
     "fe_pe4": "Jesus falou: joga a rede de novo! Eu vou obedecer.",
     "fe_pe5": "Eita, que pesada! Puxa comigo!",
     "fe_pe6": "Olha quanto peixe! Como é bom ouvir Jesus!",
-    "fe_peq": "O que encheu a rede do Pedro?"
+    "fe_peq": "O que encheu a rede do Pedro?",
+    "vq": "Vim de longe só para comprar!",
+    "vo": "Obrigado! Valeu a viagem!"
   },
   "noel": {
     "ho": "Ho, ho, ho! Feliz Natal, criançada!",
@@ -1010,7 +1033,9 @@
     "fe_mo3": "Deus mandou um vento bem forte! Abre o mar com o dedo!",
     "fe_mo4": "Olha, um caminho sequinho! Quem vai passar primeiro?",
     "fe_mo5": "Todo mundo passou! Vamos cantar pra Deus?",
-    "fe_moq": "O que Deus abriu pro povo passar?"
+    "fe_moq": "O que Deus abriu pro povo passar?",
+    "vq": "Esperei na fila direitinho! Quero comprar!",
+    "vo": "Obrigada! Que capricho!"
   },
   "povo": {
     "rubi_oi": "Oi! Eu sou a Rubi!",
@@ -1227,6 +1252,34 @@
     "luli_bg_perdoa": "Eu desculpo! Quer um sorvete?",
     "capitao_desculpa": "Vocês são muito espertos! Me desculpem. Eu peguei o que não era meu, e isso é errado.",
     "capitao_devolve": "Vou devolver tudo para a vila! E agora eu quero trabalhar de verdade. Vou vender banana na feira!",
-    "zelo_frio": "No frio, só de casaco e gorro!"
+    "zelo_frio": "No frio, só de casaco e gorro!",
+    "rubi_vq": "Bom dia! Eu queria comprar, por favor!",
+    "rubi_vo": "Obrigada! Ficou uma beleza!",
+    "nuvem_vq": "Que barraquinha fofinha! Vou levar!",
+    "nuvem_vo": "Obrigada, meu docinho!",
+    "nino_vq": "Cheguei correndo! Quero comprar!",
+    "nino_vo": "Valeu! Já vou entregar!",
+    "bambu_vq": "Hum, que cheirinho bom! Quero comprar!",
+    "bambu_vo": "Obrigado! Que delícia!",
+    "calma_vq": "Com calma, eu queria comprar, por favor.",
+    "calma_vo": "Obrigada. Vou comer bem devagarinho.",
+    "lili_vq": "Que orgulho de você! Quero comprar!",
+    "lili_vo": "Obrigada! Você faz contas muito bem!",
+    "bento_vq": "Eu também já tive uma barraca! Vou levar!",
+    "bento_vo": "Obrigado! Você trabalha direitinho!",
+    "tonico_vq": "Ô de casa! Tem coisa gostosa aí?",
+    "tonico_vo": "Obrigado! Está bom demais!",
+    "leoncio_vq": "Treinei muito! Preciso de um lanchinho!",
+    "leoncio_vo": "Obrigado! Agora estou com força!",
+    "bia_vq": "Quero um bem gostoso, por favor!",
+    "bia_vo": "Obrigada! Eu adorei!",
+    "teo_vq": "Juntei minhas moedinhas sozinho!",
+    "teo_vo": "Obrigado! Que legal!",
+    "tuca_vq": "Vim devagar, mas cheguei! Quero comprar!",
+    "tuca_vo": "Obrigada, meu bem!",
+    "duda_vq": "E aí! Quero levar para a praia!",
+    "duda_vo": "Obrigada! Você arrasa!",
+    "luli_vq": "Minha barriguinha está roncando!",
+    "luli_vo": "Obrigado! Hum, gostoso!"
   }
 }

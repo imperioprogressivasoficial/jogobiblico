@@ -4,8 +4,9 @@ import { foto as fotoRoupa } from './foto';
 import { achaRoupa, daParte } from './catalogo';
 import { passe } from './compra';
 import { VEICULOS, fase, nivel, type Estado, type Parte } from './dados';
-import { BAUS, GRUPOS, abreBau, bauPronto, familia, fez, gruposFeitos, quanto, type Grupo } from './dinheiro';
+import { BAUS, GRUPOS, VALE, abreBau, bauPronto, familia, fez, gruposFeitos, quanto, type Grupo } from './dinheiro';
 import { I } from './icones';
+import { podeVender } from './barraca/dados';
 import { aberta, programa } from './relogio';
 import type { Lugar } from './cenarios';
 import { PETS } from './mascote';
@@ -15,7 +16,7 @@ import type { Som } from './som';
 
 /** Para onde o botão leva: o lugar, o que mostrar lá (`toca`), se já abre direto (`ja`) e o que tocar na tela que abriu (`depois`). */
 export interface Rumo { lugar?: Lugar; toca?: string; ja?: boolean; depois?: string; /** Abre a lista dos filhotinhos. */ filhotes?: boolean }
-interface Atividade extends Rumo { id: string; nome: string; foto: string; /** Só rende uma vez por dia. */ uma?: boolean; /** Aparece quando… */ tem?(e: Estado): boolean }
+interface Atividade extends Rumo { id: string; nome: string; foto: string; /** Só rende uma vez por dia. */ uma?: boolean; /** Aparece quando… */ tem?(e: Estado): boolean; /** Ainda rende hoje (quando não segue a tabela das vezes). */ rende?(e: Estado): boolean }
 const arte = (id: string) => `./arte/i/${id}.webp`;
 const maior = (e: Estado) => e.idade > 0;
 /** `id` é o motivo da tabela de dinheiro.ts. */
@@ -36,6 +37,7 @@ const LISTA: Record<Grupo, Atividade[]> = {
     { id: 'letra', nome: 'Aula de letras', foto: 'ABC', lugar: 'escola', toca: '#b-letra', ja: true, uma: true },
     { id: 'hora', nome: 'Ver as horas', foto: 'hora', lugar: 'escola', toca: '#b-hora', ja: true, uma: true, tem: maior },
     { id: 'troco', nome: 'Contar moedas', foto: './arte/moeda.webp', lugar: 'escola', toca: '#b-troco', ja: true, uma: true, tem: maior },
+    { id: 'venda', nome: 'Vender na barraca', foto: '*b_t1', lugar: 'vila', toca: '#b-vender', ja: true, tem: (e) => nivel(e.xp) >= 5, rende: podeVender },
     { id: 'atelie', nome: 'Criar uma roupa', foto: '*p_tesoura', lugar: 'atelie', toca: '#b-criar', ja: true, uma: true },
   ],
   ajudar: [
@@ -67,7 +69,7 @@ const OUTROS: Record<string, [string, string]> = {
   missao: ['Missão', arte('m_estrela')], passo: ['Arrumando', './fotos/d_relogio.webp'], noite: ['Rotina da noite', arte('sono')], maos: ['Mãos limpas', arte('m_limpa')], pronta: ['Toda arrumada', arte('m_brilho')], amigonovo: ['Amigo novo', arte('abraco')], emocao: ['Carinho', arte('alegria')], casa: ['Casinha', arte('vila')], leu: ['Leitura', './fe/biblia.webp'], conselho: ['Boa escolha', arte('m_estrela')],
   surpresa: ['Surpresa', arte('m_brilho')], oracao: ['Oração', arte('orar')], versos: ['Versículo', './fe/biblia.webp'], colheita: ['Colheita', './fe/arvore.webp'], festa: ['Presente', './fotos/r_festa_natal.webp'], bau: ['Baú do dia', './fotos/d_bau2.webp'], presente: ['Presente do dia', './fotos/d_presente.webp'], roda: ['Roda do dia', './fotos/d_presente.webp'], bau_nivel: ['Baú do nível', './fotos/d_bau2.webp'],
 };
-const CURTO: Record<string, string> = { escola: 'Escola', mamou: 'Mamadeira', limpou: 'Banho', escovou: 'Dentes', pet: 'Filhotinho', dormiu: 'Soninho', maquiou: 'Pintura', atelie: 'Costura', amigo: 'Ajuda', mercado: 'Compras', povo: 'Conversa', dupla: 'Dupla', jogo: 'Joguinho', brinquedo: 'Brinquedo', parque: 'Parquinho', sorvete: 'Sorvete', orou: 'Oração', historia: 'História', musica: 'Canto', gratidao: 'Gratidão', aula: 'Aula' };
+const CURTO: Record<string, string> = { venda: 'Venda', escola: 'Escola', mamou: 'Mamadeira', limpou: 'Banho', escovou: 'Dentes', pet: 'Filhotinho', dormiu: 'Soninho', maquiou: 'Pintura', atelie: 'Costura', amigo: 'Ajuda', mercado: 'Compras', povo: 'Conversa', dupla: 'Dupla', jogo: 'Joguinho', brinquedo: 'Brinquedo', parque: 'Parquinho', sorvete: 'Sorvete', orou: 'Oração', historia: 'História', musica: 'Canto', gratidao: 'Gratidão', aula: 'Aula' };
 const ABA: Record<Grupo, string> = { cuidar: arte('alegria'), escola: './fotos/d_escola.webp', ajudar: arte('abraco'), brincar: arte('quintal'), fe: arte('orar') };
 
 export interface Banca {
@@ -114,7 +116,7 @@ export function telaGanhar(m: Banca, aba?: Grupo): void {
   const cofre = alvo
     ? `<button class="cofre" id="b-meta" aria-label="Trocar o que eu quero comprar">${imagem(alvo.foto)}<span><strong>${alvo.nome}</strong><i><u style="width:${Math.max(4, Math.min(100, (e.moedas / alvo.preco) * 100))}%"></u></i><em>${falta > 0 ? `Faltam ${I.moeda}<b>${falta}</b>` : espera ? `No nível ${alvo.nivel} já pode!` : 'Já dá para comprar!'}</em></span></button>${falta <= 0 && !espera ? '<button class="acao verde" id="b-comprar"><span>Comprar</span></button>' : ''}`
     : `<button class="cofre vazio" id="b-meta"><img src="${m.fotos.d_cofre ?? ''}" alt=""><span><strong>O que você quer comprar?</strong><em>Toque e escolha</em></span></button>`;
-  const lista = LISTA[grupo].filter((a) => !a.tem || a.tem(e)).map((a) => { const ja = fez(e, a.id), q = a.uma && ja ? 0 : quanto(e, a.id); return { a, ja, q }; });
+  const lista = LISTA[grupo].filter((a) => !a.tem || a.tem(e)).map((a) => { const ja = a.rende ? !a.rende(e) : fez(e, a.id), q = a.rende ? (ja ? 0 : VALE[a.id][1]) : a.uma && ja ? 0 : quanto(e, a.id); return { a, ja, q }; });
   lista.sort((x, y) => Number(x.ja) - Number(y.ja));
   const n = feitos.length, pronto = bauPronto(e), abertos = BAUS.filter((_, i) => e.hoje.feitos.includes(`bau_${i}`)).length, vem = BAUS[pronto >= 0 ? pronto : abertos];
   j.className = 'on';

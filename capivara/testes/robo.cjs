@@ -85,6 +85,7 @@ function regras(D) {
     orou: { seg: 35, xp: 8, peso: 1, ate: 1 }, historia: { seg: 80, xp: 8, peso: 1, ate: 8 }, musica: { seg: 60, xp: 10, peso: 0.7, ate: 1 }, gratidao: { seg: 40, xp: 4, peso: 0.4, ate: 1 }, oracao: { seg: 30, xp: 4, peso: 0.4, ate: 1 }, versos: { seg: 60, xp: 6, peso: 0.4, ate: 1 },
     aula: { seg: 85, xp: 6, peso: 2.2, ate: 30 }, atelie: { seg: 120, xp: 10, peso: 0.5, ate: 1 }, mercado: { seg: 60, xp: 6, peso: 1 }, povo: { seg: 60, xp: 6, peso: 1, ate: 9 }, amigo: { seg: 120, xp: 3, peso: 1, ate: 4 },
     jogo: { seg: 75, xp: 7, peso: 4 }, brinquedo: { seg: 60, xp: 4, peso: 1.4 }, parque: { seg: 50, xp: 8, peso: 1.4, ate: 4 }, praia: { seg: 55, xp: 6, peso: 1.2, ate: 5 }, academia: { seg: 50, xp: 6, peso: 0.9, ate: 3 }, surpresa: { seg: 25, xp: 2, peso: 0.5 }, casa: { seg: 60, xp: 6, peso: 0.4, ate: 1 }, pet: { seg: 70, xp: 4, peso: 0.8, ate: 1 },
+    venda: { seg: 170, xp: 10, peso: 1, ate: 3, nivel: 5 }, // a barraca: uma venda por lugar por dia (escola no 5, parque no 7, praia no 9), de 9 a 17 moedas
     passo: { seg: 14, xp: 1 }, pronta: { seg: 4, xp: 2 }, escola: { seg: 20, xp: 6 },
   };
   for (const k in A) A[k].id = k;
@@ -117,9 +118,9 @@ function regras(D) {
     },
     viu: () => {}, rende: (e, xp) => D.rende(e, xp),
     comida: (e, sorte) => { if (e.despensa.length) return { ...e.despensa.pop(), preco: 0 }; const l = D.COMIDAS.filter((c) => c.preco > 0 && c.preco < 9 && c.fome > 12); return l[Math.floor(sorte() * l.length)]; },
-    pode: (e, a) => (a.id === 'pet' && !e.filhotes.length ? false : a.id === 'surpresa' ? e.surpresas < 18 : a.id === 'amigo' ? vezes(e, 'ajuda') + vezes(e, 'amigonovo') < 4 : !a.ate || vezes(e, a.id) < a.ate),
-    quanto: (e, a) => D.quanto(e, motivo(e, a), cheio(e, a), piso(e, a)),
-    ganha: (e, a) => { const id = motivo(e, a), moedas = D.paga(e, id, cheio(e, a), piso(e, a)); if (a.id === 'aula') e.licoes++; if (id === 'amigonovo') e.amigos++; if (a.id === 'surpresa') e.surpresas++; return { moedas, xp: id === 'amigonovo' ? 14 : a.xp }; },
+    pode: (e, a) => (a.id === 'pet' && !e.filhotes.length ? false : a.id === 'surpresa' ? e.surpresas < 18 : a.id === 'venda' ? vezes(e, 'venda') < [5, 7, 9].filter((n) => D.nivel(e.xp) >= n).length : a.id === 'amigo' ? vezes(e, 'ajuda') + vezes(e, 'amigonovo') < 4 : !a.ate || vezes(e, a.id) < a.ate),
+    quanto: (e, a) => a.id === 'venda' ? 13 : D.quanto(e, motivo(e, a), cheio(e, a), piso(e, a)),
+    ganha: (e, a) => { if (a.id === 'venda') { D.anota(e, 'venda'); return { moedas: 13, xp: a.xp }; } const id = motivo(e, a), moedas = D.paga(e, id, cheio(e, a), piso(e, a)); if (a.id === 'aula') e.licoes++; if (id === 'amigonovo') e.amigos++; if (a.id === 'surpresa') e.surpresas++; return { moedas, xp: id === 'amigonovo' ? 14 : a.xp }; },
     // presente do dia, roda (depois da aula) e baús de nível: a roupa entra no armário, a comida na despensa
     premia: (e, sorte) => {
       const P = D.premios; let q = 0;
