@@ -162,11 +162,11 @@ module.exports = function medidor() {
 
   /* ---------- um quadro ---------- */
   const eCam = () => { const k = __capi; return k.filme()?.cam ?? k.cam; };
-  const naTela = (x, y, z) => { const c = eCam(), v = (O.v ??= vet()).set(x, y, z).applyMatrix4(c.matrixWorldInverse); const fz = -v.z; v.applyMatrix4(c.projectionMatrix); return [(v.x * 0.5 + 0.5) * 360, (0.5 - v.y * 0.5) * 640, fz]; };
-  const pxPorMetro = (fz) => 640 / (2 * fz * Math.tan((eCam().fov * Math.PI) / 360));
+  const naTela = (x, y, z) => { const c = eCam(), v = (O.v ??= vet()).set(x, y, z).applyMatrix4(c.matrixWorldInverse); const fz = -v.z; v.applyMatrix4(c.projectionMatrix); return [(v.x * 0.5 + 0.5) * innerWidth, (0.5 - v.y * 0.5) * innerHeight, fz]; };
+  const pxPorMetro = (fz) => innerHeight / (2 * fz * Math.tan((eCam().fov * Math.PI) / 360));
   /** Dá para ver este ponto da câmera do jogo? Nem o corpo nem outra coisa na frente. */
   function vejo(x, y, z, bichos, malhas) {
-    const c = eCam().matrixWorld.elements, o = [c[12], c[13], c[14]], t = naTela(x, y, z); if (t[2] < 0.05 || t[0] < 0 || t[0] > 360 || t[1] < 0 || t[1] > 640) return false;
+    const c = eCam().matrixWorld.elements, o = [c[12], c[13], c[14]], t = naTela(x, y, z); if (t[2] < 0.05 || t[0] < 0 || t[0] > innerWidth || t[1] < 0 || t[1] > innerHeight) return false;
     let d = [x - o[0], y - o[1], z - o[2]]; const L = Math.hypot(...d); d = d.map((v) => v / L);
     for (const b of bichos) for (let q = 0.03 * b.tam; q < 2.2 * b.tam; q += 0.045 * b.tam) if (fundo(b, x - d[0] * q, y - d[1] * q, z - d[2] * q) > 0.03 * b.tam) return false;
     for (const m of malhas) {
@@ -260,7 +260,7 @@ module.exports = function medidor() {
     const b = r.b, rel = r.f / b.tam; if (rel < O.limite || rel < O.folga(r)) return;
     const quem = r.quem.bicho ? `${r.quem.bicho} (${r.quem.parte})` : caminho(r.quem) + (r.cor ? ` pt#${r.cor.map((v) => Math.round(255 * Math.sqrt(Math.max(0, Math.min(1, v)))).toString(16).padStart(2, '0')).join('')}` : '');
     const chave = `${b.nome}|${r.parte}|${quem.replace(/ pt#.*/, '')}`; if (O.pula.some((q) => q.test(`${O.cena}|${chave}`))) return;
-    const t = naTela(...r.p); if (t[2] < 0.05 || t[0] < -5 || t[0] > 365 || t[1] < -5 || t[1] > 645) return;
+    const t = naTela(...r.p); if (t[2] < 0.05 || t[0] < -5 || t[0] > innerWidth + 5 || t[1] < -5 || t[1] > innerHeight + 5) return;
     let a = O.acha.get(chave); const px = r.f * pxPorMetro(t[2]); if (!a) O.acha.set(chave, (a = { chave, quem, bicho: b.nome, parte: r.parte, cm: 0, px: 0, nota: 0, quadros: 0, visto: 0, t: 0 })); a.quadros++;
     if (px * 1.05 < a.px && a.nota) return;
     // a costura: onde a pele e o objeto se cruzam. O que dá para ver dela é o que a criança nota
@@ -270,8 +270,8 @@ module.exports = function medidor() {
     if (O.foto && a.nota > O.foto && a.nota > (a.tirada ?? 0) * 1.35) { a.tirada = a.nota; a.img = O.tira(t); }
   };
   O.tira = (t) => {
-    const k = __capi, c = k.rend.domElement, f = (O.tela ??= document.createElement('canvas')); [f.width, f.height] = [360, 640]; k.rend.shadowMap.needsUpdate = true; k.rend.render(k.cena, eCam());
-    const x = f.getContext('2d'); x.drawImage(c, 0, 0, 360, 640); if (t) { x.strokeStyle = '#ff00c8'; x.lineWidth = 2; x.beginPath(); x.arc(t[0], t[1], 24, 0, 7); x.stroke(); } return f.toDataURL('image/jpeg', 0.82);
+    const k = __capi, c = k.rend.domElement, f = (O.tela ??= document.createElement('canvas')); [f.width, f.height] = [innerWidth, innerHeight]; k.rend.shadowMap.needsUpdate = true; k.rend.render(k.cena, eCam());
+    const x = f.getContext('2d'); x.drawImage(c, 0, 0, f.width, f.height); if (t) { x.strokeStyle = '#ff00c8'; x.lineWidth = 2; x.beginPath(); x.arc(t[0], t[1], 24, 0, 7); x.stroke(); } return f.toDataURL('image/jpeg', 0.82);
   };
   O.comeca = (cena) => { O.cena = cena; O.acha = new Map(); O.pes = new Map(); O.n = 0; O.ini = O.T(); O.liga = true; O.ms = 0; O.medidos = 0; };
   O.acaba = () => {
