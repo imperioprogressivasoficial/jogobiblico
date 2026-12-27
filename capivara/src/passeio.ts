@@ -25,13 +25,13 @@ export interface Mesa extends Pick<Bancada, 'sol' | 'tela' | 'olha' | 'faisca' |
   e: Estado; som: Som; capi: Capivara; cena: THREE.Scene; cam: THREE.PerspectiveCamera; amigos: Capivara[]; fotos: Record<string, string>;
   fala(id: string, quem?: never | string, semBalao?: boolean): Promise<number>;
   premio(xp: number, moedas?: number, motivo?: string): void; alegra(q: number): void; /** Conversa antes de gastar quase tudo: devolve se parou para conversar. */ poupa(segue: () => void): boolean; /** Capacete ou cinto antes de sair: devolve se parou para pôr. */ protege(depois?: () => void): boolean; coracoes(n: number): void; aviso(t: string): void;
-  /** Prédios que abrem direto uma cena, sem virar um lugar. */ entra(p: 'cinema' | 'hospital'): void; missoes(): void; tranca(p: Predio, sim: boolean): void;
+  /** Prédios que abrem direto uma cena, sem virar um lugar. */ entra(p: 'cinema' | 'hospital' | 'aeroporto' | 'foguete'): void; missoes(): void; tranca(p: Predio, sim: boolean): void;
   vai(l: Lugar): void; passa(troca: () => unknown, l: Lugar): void; onde(): Lugar; bandeja(): void; pinta(): void; salva(): void; fechaJanela(): void; enquadra(): void; /** Abriu uma pergunta: a turma sobe para cima do cartão. */ estuda(): void; /** O cartão da aula descansa: a câmera mostra a turma inteira. */ respira(): void; momentos: Momentos; soCasa(sim: boolean): void; cidade: THREE.Object3D; /** O painel da casinha, por fora e por dentro. */ arruma(fim: (dentro: boolean) => void): void; ora(): void; /** Terminou uma aula na hora da escola? */ formou(moedas: number, foto: string): boolean; abreLoja(parte?: undefined, naCortina?: boolean): void; criaRoupa(): void; minhasRoupas(): void;
   /** A prateleira de histórias da igreja, e o que vem depois de uma das quatro antigas. */ historias(): void; contou(quem: string): void; /** A barraquinha dela. */ vende(): void;
 }
 const $ = <T extends HTMLElement>(q: string) => document.querySelector<T>(q)!;
 const mistura = <T>(l: readonly T[]) => l.map((v) => [Math.random(), v] as const).sort((a, b) => a[0] - b[0]).map((x) => x[1]);
-export const NOME_PREDIO: Record<Predio, string> = { casa: 'Casa', igreja: 'Igreja', escola: 'Escola', mercado: 'Mercado', parque: 'Parquinho', academia: 'Academia', atelie: 'Ateliê', roupas: 'Loja de Roupas', praia: 'Praia', shopping: 'Shopping', cinema: 'Cinema', hospital: 'Hospital', carros: 'Carros' };
+export const NOME_PREDIO: Record<Predio, string> = { casa: 'Casa', igreja: 'Igreja', escola: 'Escola', mercado: 'Mercado', parque: 'Parquinho', academia: 'Academia', atelie: 'Ateliê', roupas: 'Loja de Roupas', praia: 'Praia', shopping: 'Shopping', cinema: 'Cinema', hospital: 'Hospital', carros: 'Carros', aeroporto: 'Aeroporto', foguete: 'Foguete' };
 
 /** "Jesus me ama" (William Bradbury, 1862), nos seis sininhos: dó ré mi sol lá dó. */
 const SINOS = [523.25, 587.33, 659.25, 783.99, 880, 1046.5];
@@ -215,7 +215,7 @@ export function passeio(m: Mesa) {
         rota = null; som.chega(q.destino!);
         if (q.destino === 'roupas') { m.passa(() => { chega(); m.abreLoja(undefined, true); }, 'shopping'); return mexe; }
         if (q.destino === 'carros') { m.passa(() => { chega(); lojaDeCarros(); }, 'shopping'); return mexe; }
-        if (q.destino === 'cinema' || q.destino === 'hospital') { capi.raiz.position.copy(PARADA); capi.raiz.rotation.set(0, 0.35, 0); monta(); rumos(); $('#placas').className = 'on'; m.bandeja(); m.entra(q.destino); return mexe; }
+        if (q.destino === 'cinema' || q.destino === 'hospital' || q.destino === 'aeroporto' || q.destino === 'foguete') { capi.raiz.position.copy(PARADA); capi.raiz.rotation.set(0, 0.35, 0); monta(); rumos(); $('#placas').className = 'on'; m.bandeja(); m.entra(q.destino); return mexe; }
         const l = q.destino === 'casa' ? 'cozinha' : q.destino!; m.passa(() => m.vai(l), l); return mexe;
       }
     }
@@ -236,7 +236,7 @@ export function passeio(m: Mesa) {
   function mede(): void {
     if (performance.now() - beiraT < 400) return;
     beiraT = performance.now();
-    beira = [...document.querySelectorAll<HTMLElement>('#lado button, #b-relogio, #b-surpresas, #b-xis')].filter((b) => b.offsetParent).map((b) => { const r = b.getBoundingClientRect(); return { x0: r.left, x1: r.right, y0: r.top, y1: r.bottom, esq: r.left + r.width / 2 < innerWidth / 2 }; }).filter((r) => r.x1 > r.x0);
+    beira = [...document.querySelectorAll<HTMLElement>('#lado button, #b-relogio, #b-surpresas, #b-xis, #b-pinca')].filter((b) => b.offsetParent).map((b) => { const r = b.getBoundingClientRect(); return { x0: r.left, x1: r.right, y0: r.top, y1: r.bottom, esq: r.left + r.width / 2 < innerWidth / 2 }; }).filter((r) => r.x1 > r.x0);
   }
   function placas(): void {
     mede();
@@ -459,5 +459,5 @@ export function passeio(m: Mesa) {
   $('#placas .rumo.esq').onclick = () => viaja(bairro - 1);
   $('#placas .rumo.dir').onclick = () => viaja(bairro + 1);
   document.querySelectorAll<HTMLElement>('#placas [data-predio]').forEach((b) => { b.onclick = () => segue(b.dataset.predio as Predio); });
-  return { fechado, lojaDeCarros, oficina, buzina, abreAula, materias: comIdade(materias), aulaDoDia: (dia: number, certos?: number) => comIdade(() => void doDia(dia, certos))(), anda, placas, chega, botoes, segue, travas, ganhou, conta, /** Arrastou a rua para o lado. */ vira: (d: number) => viaja(bairro + d), get longe() { return longe; }, /** Corpos por segundo: quem anda é a cidade, então o passo não sai da posição dela. */ get ritmo() { return ritmo; }, get bairro() { return bairro; }, some(sim: boolean) { if (carro) carro.obj.visible = !sim; }, get editando() { return editando; }, get andando() { return rota !== null; }, amigosDe: AMIGOS };
+  return { fechado, lojaDeCarros, oficina, buzina, abreAula, materias: comIdade(materias), aulaDoDia: (dia: number, certos?: number) => comIdade(() => void doDia(dia, certos))(), anda, placas, chega, botoes, segue, travas, ganhou, conta, /** Arrastou a rua para o lado. */ vira: (d: number) => viaja(bairro + d), vai: (k: number) => viaja(k), get longe() { return longe; }, /** Corpos por segundo: quem anda é a cidade, então o passo não sai da posição dela. */ get ritmo() { return ritmo; }, get bairro() { return bairro; }, some(sim: boolean) { if (carro) carro.obj.visible = !sim; }, get editando() { return editando; }, get andando() { return rota !== null; }, amigosDe: AMIGOS };
 }

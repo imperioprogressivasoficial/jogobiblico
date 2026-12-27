@@ -12,12 +12,13 @@ import { CADA, TROFEUS_NIVEL, fotoTrofeu } from './premios';
 import type { Predio } from './vila';
 
 /** O nível em que cada lugar abre. Quem não está aqui nunca fecha. */
-export const ABRE: Partial<Record<Predio, number>> = { atelie: 2, roupas: 2, academia: 2, praia: 3, shopping: 4, cinema: 6, hospital: 8, carros: 10 };
+export const ABRE: Partial<Record<Predio, number>> = { atelie: 2, roupas: 2, academia: 2, praia: 3, shopping: 4, cinema: 6, hospital: 8, carros: 10, aeroporto: 15, foguete: 25 };
 /** O nome do lugar numa frase ("O cinema abriu!"). */
 export const LUGAR_ABERTO: Partial<Record<Predio, [nome: string, frase: string, oque: string]>> = {
   atelie: ['Ateliê', 'O ateliê', 'Criar as minhas roupas'], roupas: ['Loja de Roupas', 'A loja de roupas', 'Provar roupas novas'], academia: ['Academia', 'A academia', 'Correr, pedalar e pular corda'],
   praia: ['Praia', 'A praia', 'Fazer castelo e surfar'], shopping: ['Shopping', 'O shopping', 'Sorvete, brinquedos e lojas'], cinema: ['Cinema', 'O cinema', 'Ver filme com pipoca'],
   hospital: ['Hospital', 'O hospital', 'Visitar os amigos doentinhos'], carros: ['Loja de Carros', 'A loja de carros', 'Escolher um carro só meu'],
+  aeroporto: ['Aeroporto', 'O aeroporto', 'Viajar de avião pelo mundo'], foguete: ['Estação de Foguete', 'A estação de foguete', 'Ir de foguete até a Lua'],
 };
 /** As épocas da vida, do nível 1 ao 100. As três primeiras são as idades em que o corpo dela muda (FASES). */
 export const EPOCAS: { nivel: number; menina: string; menino: string }[] = [

@@ -13,6 +13,7 @@ import { parquinhoMini } from './parque/pecas';
 import { shoppingFora, verdeDoShopping } from './shopping/fachada';
 import { junta, juntaMato } from './povo/junta';
 import { cadeadao, carrosFora, cinemaFora, hospitalFora, verdeDaAvenida } from './avenida/fachadas';
+import { aeroportoFora, fogueteFora, pistaFora, verdeDaViagem } from './viagem/fora';
 import { QUIOSQUE, orla } from './praia/cidade';
 import { carroNovo, ehDaLoja } from './carros/modelos';
 
@@ -256,19 +257,19 @@ export function veiculo(id: string): Veiculo {
 
 /* ---------- a rua ---------- */
 /** `roupas` é a loja de comprar roupa: não tem sala, a porta abre direto o provador. */
-export type Predio = 'casa' | 'igreja' | 'escola' | 'mercado' | 'parque' | 'academia' | 'atelie' | 'roupas' | 'praia' | 'shopping' | 'cinema' | 'hospital' | 'carros';
+export type Predio = 'casa' | 'igreja' | 'escola' | 'mercado' | 'parque' | 'academia' | 'atelie' | 'roupas' | 'praia' | 'shopping' | 'cinema' | 'hospital' | 'carros' | 'aeroporto' | 'foguete';
 /** Os bairros, da esquerda para a direita, e onde fica o meio de cada um. */
-const PARQUE = 9, SHOPPING = -9, AVENIDA = -18;
+const PARQUE = 9, SHOPPING = -9, AVENIDA = -18, VIAGEM = -27;
 export const PRAIA = 18;
-export const BAIRROS = [{ nome: 'Avenida', x: AVENIDA }, { nome: 'Shopping', x: SHOPPING }, { nome: 'Centro', x: 0 }, { nome: 'Parque', x: PARQUE }, { nome: 'Praia', x: PRAIA }];
+export const BAIRROS = [{ nome: 'Viagens', x: VIAGEM }, { nome: 'Avenida', x: AVENIDA }, { nome: 'Shopping', x: SHOPPING }, { nome: 'Centro', x: 0 }, { nome: 'Parque', x: PARQUE }, { nome: 'Praia', x: PRAIA }];
 export const CENTRO = BAIRROS.findIndex((b) => b.x === 0);
 export const bairroDe = (p: Predio): number => BAIRROS.reduce((a, b, i) => (Math.abs(b.x - PREDIOS[p][0]) < Math.abs(BAIRROS[a].x - PREDIOS[p][0]) ? i : a), 0);
 /** Onde fica cada prédio [x, z, altura da plaquinha]. */
-export const PREDIOS: Record<Predio, [number, number, number]> = { casa: [-1.72, 0.2, 2.3], mercado: [1.72, 0.2, 2.0], igreja: [-1.72, -4.3, 3.1], escola: [1.72, -4.3, 2.55], parque: [PARQUE - 1.95, 0.25, 2.2], academia: [PARQUE + 1.85, 0.25, 2.95], atelie: [SHOPPING - 1.85, 0.25, 2.75], roupas: [SHOPPING + 1.85, 0.25, 3.2], praia: [PRAIA - 1.95, 0.25, 2.2], shopping: [SHOPPING, -4.6, 2.95], cinema: [AVENIDA - 1.85, 0.25, 3.5], carros: [AVENIDA + 1.85, 0.25, 2.55], hospital: [AVENIDA, -4.6, 2.95] };
+export const PREDIOS: Record<Predio, [number, number, number]> = { casa: [-1.72, 0.2, 2.3], mercado: [1.72, 0.2, 2.0], igreja: [-1.72, -4.3, 3.1], escola: [1.72, -4.3, 2.55], parque: [PARQUE - 1.95, 0.25, 2.2], academia: [PARQUE + 1.85, 0.25, 2.95], atelie: [SHOPPING - 1.85, 0.25, 2.75], roupas: [SHOPPING + 1.85, 0.25, 3.2], praia: [PRAIA - 1.95, 0.25, 2.2], shopping: [SHOPPING, -4.6, 2.95], cinema: [AVENIDA - 1.85, 0.25, 3.5], carros: [AVENIDA + 1.85, 0.25, 2.55], hospital: [AVENIDA, -4.6, 2.95], aeroporto: [VIAGEM, -4.7, 2.75], foguete: [VIAGEM + 1.85, 0.1, 3.05] };
 
 /** As figuras dos lugares para os cartões ("pr_cinema"). A praia usa a do castelinho. */
-export const FOTOS_PREDIO = ['academia', 'atelie', 'roupas', 'shopping', 'cinema', 'hospital', 'carros', 'parque', 'escola', 'igreja'].map((p) => `pr_${p}`);
-export const retratosPredios = (so?: string[]): [string, THREE.Object3D, number, number][] => ([['academia', academiaMini, 0.35], ['atelie', atelieFora, 0.35], ['roupas', lojaFora, -0.35], ['shopping', shoppingFora, -0.3], ['cinema', cinemaFora, 0.35], ['hospital', hospitalFora, -0.3], ['carros', carrosFora, -0.4], ['parque', parquinhoMini, 0.4], ['escola', escolaFora, -0.35], ['igreja', igrejaFora, 0.35]] as [string, () => THREE.Group, number][]).filter(([p]) => !so || so.includes(`pr_${p}`)).map(([p, f, ry]) => [`pr_${p}`, f(), ry, 0.16]);
+export const FOTOS_PREDIO = ['academia', 'atelie', 'roupas', 'shopping', 'cinema', 'hospital', 'carros', 'parque', 'escola', 'igreja', 'aeroporto', 'foguete'].map((p) => `pr_${p}`);
+export const retratosPredios = (so?: string[]): [string, THREE.Object3D, number, number][] => ([['academia', academiaMini, 0.35], ['atelie', atelieFora, 0.35], ['roupas', lojaFora, -0.35], ['shopping', shoppingFora, -0.3], ['cinema', cinemaFora, 0.35], ['hospital', hospitalFora, -0.3], ['carros', carrosFora, -0.4], ['parque', parquinhoMini, 0.4], ['escola', escolaFora, -0.35], ['igreja', igrejaFora, 0.35], ['aeroporto', aeroportoFora, 0.3], ['foguete', fogueteFora, -0.35]] as [string, () => THREE.Group, number][]).filter(([p]) => !so || so.includes(`pr_${p}`)).map(([p, f, ry]) => [`pr_${p}`, f(), ry, 0.16]);
 
 /** O dedo tocou no quiosque de coco da Praia? (`longe` é quanto a cidade andou) */
 export const naBarraca = (raio: THREE.Ray, longe: number): boolean => { const [x, z, y] = QUIOSQUE, a = PRAIA + x - longe; return raio.intersectsBox(new THREE.Box3(new THREE.Vector3(a - 1.2, 0, z - 1), new THREE.Vector3(a + 1.2, y, z + 1))); };
@@ -296,7 +297,7 @@ function compras(g: THREE.Group, x: number): THREE.Group {
 export function vila(c: Casa): Cenario & { trocaCasa(c: Casa): void; soCasa(sim: boolean): void; /** Põe ou tira o cadeado da porta. */ tranca(p: Predio, sim: boolean): void } {
   const g = new THREE.Group();
   const [x0, x1] = [Math.min(...BAIRROS.map((b) => b.x)) - 14, Math.max(...BAIRROS.map((b) => b.x)) + 14], meio = (x0 + x1) / 2;
-  const chao = new THREE.Mesh(new THREE.CircleGeometry(46 + meio, 48), mat(0x62b033, 1)); chao.rotation.x = -Math.PI / 2; chao.position.x = meio; chao.receiveShadow = true; g.add(chao);
+  const chao = new THREE.Mesh(new THREE.CircleGeometry(46 + meio, 48), mat(0x62b033, 1)); chao.rotation.x = -Math.PI / 2; chao.position.x = meio; chao.receiveShadow = true; chao.name = 'chao'; g.add(chao);
   const asfalto = new THREE.Group(); asfalto.name = 'asfalto'; const rua = (w: number, d: number, x: number, z: number, cor: number, y: number) => { const r = new THREE.Mesh(new THREE.PlaneGeometry(w, d), mat(cor, 1)); r.rotation.x = -Math.PI / 2; r.position.set(x, y, z); r.receiveShadow = true; asfalto.add(r); };
   // na Praia a rua acaba no calçadão
   for (const b of BAIRROS) { const [d, z] = b.x === PRAIA ? [14.8, 4.6] : [40, -8]; rua(1.2, d, b.x, z, 0xf0dcb4, 0.008); rua(0.96, d, b.x, z, 0x6f7480, 0.014); }
@@ -313,9 +314,11 @@ export function vila(c: Casa): Cenario & { trocaCasa(c: Casa): void; soCasa(sim:
   const pq = parquinhoMini(); pq.position.set(PREDIOS.parque[0], 0, PREDIOS.parque[1]); pq.scale.setScalar(1.28); g.add(pq); outros.push(pq);
   const ac = academiaMini(); ac.position.set(PREDIOS.academia[0], 0, PREDIOS.academia[1]); ac.rotation.y = -0.12; ac.scale.setScalar(1.2); g.add(ac); outros.push(ac);
   const sh = shoppingFora(); sh.position.set(PREDIOS.shopping[0], 0, PREDIOS.shopping[1]); g.add(sh); outros.push(sh);
-  const novos: [Predio, THREE.Group, number, number][] = [['cinema', cinemaFora(), 0.14, 0.96], ['carros', carrosFora(), -0.14, 0.96], ['hospital', hospitalFora(), 0, 1]];
+  const novos: [Predio, THREE.Group, number, number][] = [['cinema', cinemaFora(), 0.14, 0.96], ['carros', carrosFora(), -0.14, 0.96], ['hospital', hospitalFora(), 0, 1], ['aeroporto', aeroportoFora(), 0, 0.98], ['foguete', fogueteFora(), -0.12, 0.72]];
+  const pista = pistaFora(); pista.position.set(VIAGEM - 1.95, 0, 0.2); pista.scale.setScalar(0.9); g.add(pista); outros.push(pista);
   for (const [p, o, giro, tam] of novos) { o.position.set(PREDIOS[p][0], 0, PREDIOS[p][1]); o.rotation.y = giro; o.scale.setScalar(tam); g.add(o); outros.push(o); }
   verdeDaAvenida.forEach(([n, s, dx, z], i) => g.add(modelo(`n_${n}`, s, AVENIDA + dx, 0, z, i * 1.7)));
+  verdeDaViagem.forEach(([n, s, dx, z], i) => g.add(modelo(`n_${n}`, s, VIAGEM + dx, 0, z, i * 1.7)));
   // o cadeadão balança na porta do que ainda não abriu
   const cadeados = new Map<Predio, THREE.Group>();
   const tranca = (p: Predio, sim: boolean) => {

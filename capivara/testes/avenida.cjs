@@ -34,7 +34,7 @@ const { chromium } = require('playwright');
   try {
     await entra();
     if (parte === 'trancas') {
-      await vai('vila'); ok('no nível 1, os lugares grandes têm cadeado', await presos() === 'academia,atelie,carros,cinema,hospital,praia,roupas,shopping', await presos());
+      await vai('vila'); ok('no nível 1, os lugares grandes têm cadeado', await presos() === 'academia,aeroporto,atelie,carros,cinema,foguete,hospital,praia,roupas,shopping', await presos());
       await foto('centro'); await bairro(-1); await foto('shopping'); await bairro(-1); await foto('avenida'); await cabe('placas inteiras na tela', '#placas [data-predio]:not([hidden])');
       await clica('#placas [data-predio=cinema]'); await p.waitForTimeout(500); ok('o cartão diz o nível', /Nível 6/i.test(await p.textContent('#janela')), (await p.textContent('#janela')).slice(0, 90)); await cabe('botões do cartão', '#janela button'); await foto('cartao');
       await clica('#b-missoes'); await p.waitForTimeout(500); ok('as missões abrem', await p.locator('#janela.on').count() === 1); await foto('missoes'); await clica('#janela .fechar'); await p.waitForTimeout(300);
@@ -42,7 +42,7 @@ const { chromium } = require('playwright');
       await clica('#janela .fechar'); await p.evaluate(() => __capi.leva({ lugar: 'praia' })); await p.waitForTimeout(500); ok('nenhum atalho fura o cadeado', /Nível 3/i.test(await p.textContent('#janela')) && await p.evaluate(() => !document.querySelector('#cortina')));
       await clica('#janela .fechar'); await p.evaluate(() => __capi.ganhos()); await p.waitForTimeout(500); await foto('ganhar'); const g = await p.evaluate(() => ({ livres: [...document.querySelectorAll('[data-faz]:not(.preso)')].length, presos: [...document.querySelectorAll('[data-faz].preso')].map((x) => x.textContent) })); ok('em Ganhar moedas sobra bastante coisa aberta', g.livres >= 4, JSON.stringify(g));
     }
-    if (parte === 'abre') { await vai('vila'); ok('no nível 6 abre até o cinema', await presos() === 'carros,hospital', await presos()); await p.evaluate(() => { __capi.e.xp = 2430; __capi.rua().travas(); }); ok('no nível 10 não sobra cadeado', await presos() === '', await presos()); await bairro(-1); await bairro(-1); await foto('avenida'); }
+    if (parte === 'abre') { await vai('vila'); ok('no nível 6 abre até o cinema', await presos() === 'aeroporto,carros,foguete,hospital', await presos()); await p.evaluate(() => { __capi.e.xp = 2430; __capi.rua().travas(); }); ok('no nível 10 só faltam as viagens', await presos() === 'aeroporto,foguete', await presos()); await bairro(-1); await bairro(-1); await foto('avenida'); }
     if (parte === 'antigo') { await vai('vila'); ok('quem já jogava não perde lugar nenhum', !/academia|atelie|praia|roupas|shopping/.test(await presos()), await presos()); }
     if (parte === 'sobe') {
       await vai('vila'); ok('antes, cinema fechado', /cinema/.test(await presos()));

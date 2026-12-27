@@ -18,6 +18,7 @@ import { paes } from './paes';
 import { Teatro, filhote, type Conto } from './teatro';
 import { convidados, entrada, saida } from '../cinema/sala';
 import { visita, type Caso } from '../hospital/visita';
+import { lua as contaLua, voa } from '../viagem/viagem';
 
 export const CONTOS: Conto[] = [noe, paes, davi, belem, ...DO_MAR];
 const CEU = 0x9fd9f2;
@@ -124,6 +125,13 @@ export function fe(m: MesaFe) {
     cena((t) => visita(t, casos, e.idade > 1 ? 4 : e.idade === 1 ? 3 : 2), () => Promise.all(casos.map((c) => bicho(m, c.voz))), () => m.cortina(() => { sai(); fim(); }));
   }
 
+  /** De avião até um dos lugares do passaporte (o jumentinho mora em Jerusalém). */
+  function viagem(id: string, fim: () => void): void {
+    cena((t) => voa(t, id), async () => { if (id === 'jerusalem') await bicho(m, 'jumento'); }, () => m.cortina(() => { sai(); fim(); }));
+  }
+  /** De foguete até a Lua. */
+  function lua(fim: () => void): void { cena((t) => contaLua(t), undefined, () => m.cortina(() => { sai(); fim(); })); }
+
   /* ---------- a pergunta: errar não castiga, a opção sai e a capibara ajuda ---------- */
   const opcoes = (l: [string, string][]) => `<div class="fe-opcoes">${mistura(l.map((o, i) => ({ o, i }))).map(({ o, i }) => `<button data-r="${i}"><img src="${o[0].startsWith('.') ? o[0] : m.fotos[o[0]]}" alt=""><span>${o[1]}</span></button>`).join('')}</div>`;
   function responde(j: HTMLElement, certo: () => void): void {
@@ -208,6 +216,6 @@ export function fe(m: MesaFe) {
     enquadra(): void { palco?.enquadra(); },
     volta(): void { m.cortina(sai); },
     comeca: (id: string) => comeca(CONTOS.find((c) => c.id === id)!),
-    cinema, hospital, prateleira, depois, abre: (id: string) => abre[id](), certas: VERSOS.map((v) => v[3][0]),
+    cinema, hospital, viagem, lua, prateleira, depois, abre: (id: string) => abre[id](), certas: VERSOS.map((v) => v[3][0]),
   };
 }

@@ -143,6 +143,7 @@ export class Palco {
   private ensinando = false;
   /** Balão debaixo dos pés, para não tapar o que está na cabeça. */
   falaBaixo = false;
+  /** O balão fica no pé da tela, sem bico: a câmera está mostrando outra coisa e nada pode ficar tampado. */ falaPe = false;
   readonly dedo: Dedo = { baixo: false, x: 0, y: 0, dx: 0, dy: 0, raio: new THREE.Ray() };
   private esperas: Espera[] = [];
   private voando: { o: THREE.Object3D; v: THREE.Vector3; vida: number; total: number; peso: number; giro: number; tam: number }[] = [];
@@ -284,7 +285,8 @@ export class Palco {
     if (this.t >= f.ate) { this.falando = null; b.classList.remove('on'); f.a.c.falar(0); return; }
     const { l } = this.m.medida;
     const p = this.naTela(this.falaBaixo ? f.a.c.raiz.position.clone().add(v3(0, -0.12, 0.3)) : this.cabeca(f.a));
-    b.classList.toggle('sob', this.falaBaixo);
+    b.classList.toggle('sob', this.falaBaixo); b.classList.toggle('pe', this.falaPe);
+    if (this.falaPe) { b.style.translate = `calc(${l / 2}px - 50%) calc(${this.m.medida.a - 34}px - 100%)`; return; }
     const w = b.offsetWidth / 2 + 10;
     const x = THREE.MathUtils.clamp(p.x, w, l - w);
     const y = this.falaBaixo ? p.y + b.offsetHeight + 14 : Math.max(b.offsetHeight + 74, Math.min(p.y - 12, this.teto?.() ?? Infinity));

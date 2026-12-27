@@ -164,7 +164,7 @@ export class Ambiente {
   private neva(): void {
     const novos = new Map<THREE.Material, THREE.Material>();
     const olha = (x: THREE.Object3D): void => {
-      if (/^(povo|clima|festa|asfalto|patinha)$/.test(x.name)) return;
+      if (/^(povo|clima|festa|asfalto|patinha|mundo)$/.test(x.name)) return;
       const q = x as THREE.Mesh, a = q.material as THREE.MeshStandardMaterial;
       if (q.isMesh && !(q as THREE.SkinnedMesh).isSkinnedMesh && !Array.isArray(a) && a.isMeshStandardMaterial && a.name !== 'vidrocasa' && !a.transparent && q.geometry.type !== 'CircleGeometry') {
         let n = novos.get(a);
