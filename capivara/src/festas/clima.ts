@@ -64,6 +64,7 @@ export class Nublado {
   private anda: number;
   private q = new THREE.Object3D();
   constructor(l: Lugar, roxo: boolean | 'cinza', soCeu = false) {
+    if (l === 'horta') l = 'parque';
     const fora = l === 'quintal' || l === 'vila' || l === 'parque' || l === 'praia';
     this.onde = l === 'quintal' ? CEU_FORA : l === 'praia' ? NA_PRAIA : l === 'parque' ? NO_PARQUE : l === 'vila' ? NA_VILA : EM_CASA;
     if (soCeu) this.onde = this.onde.filter((q) => q[1] > 2.4 && q[2] < -4).slice(0, 5);
@@ -96,6 +97,7 @@ export class Nublado {
 /* ---------- chuva mansinha ---------- */
 const cs = '#include <colorspace_fragment>';
 export function chuva(l: Lugar, leve: boolean, roxa = true): THREE.Object3D {
+  if (l === 'horta') l = 'parque';
   const g = new THREE.Group();
   const caixa = l === 'quintal' ? [4, 6.4, -8, 2.6] : l === 'parque' || l === 'praia' ? [5.6, 8.6, -9, 5.5] : [4.6, 5.6, -7, 3.2];
   const u = { uT: tempo, uV: { value: new THREE.Vector4(...(caixa as P4)) } };

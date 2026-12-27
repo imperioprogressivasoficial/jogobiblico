@@ -308,7 +308,7 @@ export class Atelie {
   }
   private fim(): void {
     const { m } = this; const n = m.premio(); const j = $('#janela'); j.className = 'on atelie desfile fim';
-    j.innerHTML = `<div class="desfilou"><strong></strong>${n ? `<em>+${n}${I.moeda}</em>` : ''}</div><div class="depois"><button class="acao verde" id="b-chega">${I.certo}<span>Adorei!</span></button><button class="acao azul" id="b-outra"><span>Criar outra</span></button><button class="acao ouro" id="b-arruma"><span>Mudar</span></button></div>`;
+    j.innerHTML = `<div class="desfilou"><strong></strong>${n ? `<em>+${n}${I.moeda}</em>` : ''}</div><div class="apos-desfile"><button class="acao verde" id="b-chega">${I.certo}<span>Adorei!</span></button><button class="acao azul" id="b-outra"><span>Criar outra</span></button><button class="acao ouro" id="b-arruma"><span>Mudar</span></button></div>`;
     j.querySelector('strong')!.textContent = this.r.nome;
     $('#b-chega').onclick = () => { m.som.toque(); this.fecha(); };
     $('#b-outra').onclick = () => { m.som.toque(); this.fecha(); this.abre(); };

@@ -690,7 +690,28 @@
     "lc_cedo": "Esse é para quando eu crescer. Vamos brincar para chegar lá?",
     "lc_decora": "Agora é a melhor parte: deixar ele com a nossa cara!",
     "do_frio": "Brrr... Fiquei muito tempo no frio.",
-    "cl_arco": "Olha, um arco-íris! Deus cumpre o que promete!"
+    "cl_arco": "Olha, um arco-íris! Deus cumpre o que promete!",
+    "horta_oi": "Que delícia, a nossa horta! Vamos cuidar dela?",
+    "horta_planta": "Escolhe uma sementinha para plantar!",
+    "horta_rega": "Agora ela está com sede. Toca no regador!",
+    "horta_cresce": "Calma, ela está crescendo. Plantinha não tem pressa!",
+    "horta_pronta": "Olha, está no ponto! Vamos colher?",
+    "horta_deus": "A gente planta e rega, e quem faz crescer é Deus!",
+    "horta_colhe": "Colhi! Vai direto para a nossa cozinha.",
+    "horta_lagarta": "Uma lagartinha! Ela só está com fome. Vou cuidar dela.",
+    "horta_borboleta": "Olha! Ela virou uma borboleta!",
+    "horta_ovo": "Um ovinho! Obrigada, galinha!",
+    "horta_gal": "Seja bem-vinda, galinha! Aqui é a sua casa.",
+    "horta_ave": "Olha quem chegou! Um passarinho!",
+    "horta_nova": "Esse eu nunca tinha visto! Deus fez cada um de um jeito.",
+    "horta_toca": "Toca nele, antes que ele vá embora!",
+    "horta_sem": "Acabou a comidinha deles. Vamos plantar girassol?",
+    "horta_chuva": "A chuva está regando tudo para a gente!",
+    "horta_tranca": "Esse canteiro abre quando eu crescer mais.",
+    "horta_gratis": "A alface é de graça! Vamos plantar?",
+    "pula_vai": "Quando eu chegar na lona, aperta Pular!",
+    "pula_alto": "Uau! Olha como eu pulo alto!",
+    "pula_fim": "Peguei todas as estrelas! Que alegria!"
   },
   "capim": {
     "comeu3": "Obrigado, Papai do Céu, pela comidinha!",
@@ -744,7 +765,8 @@
     "cl_molhou": "Estou todo molhado! Vamos pra casa?",
     "oracao_v2": "Papai do Céu, obrigado pela comida, pela casa e pelos amigos. Amém!",
     "oracao_v7": "Papai do Céu, obrigado pelo sol, pela chuva e pelas flores. Amém!",
-    "praia_lindo": "Que lindo que ficou! A gente fez juntos!"
+    "praia_lindo": "Que lindo que ficou! A gente fez juntos!",
+    "horta_ovo": "Um ovinho! Obrigado, galinha!"
   },
   "ovelha": {
     "oi": "Oi! Eu sou a Lãzinha!",

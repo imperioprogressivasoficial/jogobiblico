@@ -48,6 +48,7 @@ const LISTA: Record<Grupo, Atividade[]> = {
     { id: 'jogo', nome: 'Joguinhos', foto: './jogos/jogar.webp', lugar: 'quintal', toca: '#b-jogar', ja: true },
     { id: 'jogo_kart', nome: 'Corrida dos Amigos', foto: './jogos/kart.webp', lugar: 'quintal', toca: '#b-jogar', ja: true, depois: '[data-jogo=kart]', tem: (e) => nivel(e.xp) >= 2 },
     { id: 'brinquedo', nome: 'Caixa de brinquedos', foto: './brinquedos/caixa.webp', lugar: 'quarto', toca: '#b-brinquedos', ja: true },
+    { id: 'horta', nome: 'Cuidar da horta', foto: '*h_horta', lugar: 'horta' },
     { id: 'parque', nome: 'Parquinho', foto: '*q_gangorra', lugar: 'parque' },
     { id: 'praia', nome: 'Praia', foto: '*q_castelo', lugar: 'praia' },
     { id: 'piratas', nome: 'Missão dos piratas', foto: '*q_pi_mapa', lugar: 'praia', toca: '#b-piratas', ja: true, tem: (e) => nivel(e.xp) >= 5 && e.piratas.fase < 7 },

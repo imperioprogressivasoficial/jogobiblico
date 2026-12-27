@@ -122,9 +122,9 @@ export const retratosMedico = (): [string, THREE.Object3D, number, number][] => 
   ['w_guarda', sombrinha(), 0.2, 0.2], ['w_protetor', protetor(), -0.2, 0.14], ['w_casaco', casaco(), -0.2, 0.1],
 ];
 /** A caixa que enche bem a figura do botão: mede a peça já virada para a câmera. */
-export function justa(o: THREE.Object3D, rx: number, ry: number): THREE.Box3 {
+export function justa(o: THREE.Object3D, rx: number, ry: number, folga = 1.12): THREE.Box3 {
   const g = new THREE.Group(); g.rotation.set(rx, ry, 0); g.add(o); g.updateMatrixWorld(true);
-  const c = new THREE.Box3().setFromObject(g, true), t = c.getSize(v3()), r = (Math.max(t.x, t.y) / 2) * 1.12 / Math.sqrt(3), meio = g.worldToLocal(c.getCenter(v3()));
+  const c = new THREE.Box3().setFromObject(g, true), t = c.getSize(v3()), r = (Math.max(t.x, t.y) / 2) * folga / Math.sqrt(3), meio = g.worldToLocal(c.getCenter(v3()));
   g.remove(o); o.updateMatrixWorld(true);
   return new THREE.Box3(meio.clone().subScalar(r), meio.clone().addScalar(r));
 }

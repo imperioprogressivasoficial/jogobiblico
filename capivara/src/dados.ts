@@ -9,6 +9,7 @@ import { lerCanil, type Canil } from './canil';
 import type { Roupa } from './catalogo';
 import { lerRel } from './relogio';
 import { lerSaude, type Mal } from './males';
+import { hortaNova, lerHorta, type EstadoHorta } from './horta/dados';
 import { lerDiario, passaALimpo, type Diario } from './diario';
 import { lerOficina, oficinaNova, type Oficina } from './oficina/itens';
 
@@ -158,6 +159,7 @@ export interface Estado {
   surpresas: string[];
   /** Prêmios (premios.ts): baús de nível já abertos, presentes do dia já pegos e o dia do último, e o dia da última volta da roda. */
   /** A saúde (saude.ts): do que está dodói, o dia em que ficou, quantas vezes o protetor ainda dá, o último dia com protetor e com casaco, e quantas vezes o Doutor Zelo cuidou dela. */
+  /** A hortinha do quintal: canteiros, galinhas e passarinhos. */ horta: EstadoHorta;
   saude: { mal: Mal | ''; dia: number; creme: number; passou: number; casaco: number; curas: number };
   /** A missão dos piratas: quantas paradas do mapa já ganhou, o dia da última e se o tesouro já foi pago. */
   piratas: { fase: number; dia: string; pago: boolean };
@@ -322,7 +324,7 @@ export const fase = (xp: number) => (nivel(xp) >= FASES[2].nivel ? 2 : nivel(xp)
 export const MEDIDAS: Medida[] = ['fome', 'sede', 'banho', 'alegria', 'sono'];
 
 const feNova = (): Estado['fe'] => ({ ouviu: [], frutos: [], novos: [], dias: {}, sentidos: 0, cestas: 0, gratos: 0 });
-const novo = (): Estado => ({ saude: lerSaude(null), anjo: 0, versos: 0, acertos: 0, diario: {}, fe: feNova(), surpresas: [], piratas: { fase: 0, dia: '', pago: false }, premios: { baus: 0, dias: 0, dia: '', roda: '' }, nome: '', sexo: 'menina', cor: '', aprendeu: false, habitos: rotinaNova(), moedas: 30, xp: 0, regua: 2, estrelas: 0, meta: '', mama: 0, rel: { d: 0, t: 0, foi: false, viu: [] }, fome: 45, sede: 55, banho: 40, alegria: 60, sono: 70, peso: 0, tem: [], repete: { id: '', n: 0 }, sentiu: {}, escolhas: {}, maquiagem: { folha: '', batom: '' }, usa: { cabeca: '', rosto: '', pescoco: '', corpo: '', maos: '', pes: '', costas: '' }, criadas: [], jogos: {}, orou: '', casa: casaPadrao(), brinquedos: [], garagem: [], veiculo: '', oficina: oficinaNova(), despensa: {}, ajudou: [], vistas: [], mascote: lerCanil(null), hoje: { dia: '', feitos: [] }, recorde: 0, idade: -1, foto: '', escola: {}, aulas: {}, uso: {}, quando: Date.now() });
+const novo = (): Estado => ({ horta: hortaNova(), saude: lerSaude(null), anjo: 0, versos: 0, acertos: 0, diario: {}, fe: feNova(), surpresas: [], piratas: { fase: 0, dia: '', pago: false }, premios: { baus: 0, dias: 0, dia: '', roda: '' }, nome: '', sexo: 'menina', cor: '', aprendeu: false, habitos: rotinaNova(), moedas: 30, xp: 0, regua: 2, estrelas: 0, meta: '', mama: 0, rel: { d: 0, t: 0, foi: false, viu: [] }, fome: 45, sede: 55, banho: 40, alegria: 60, sono: 70, peso: 0, tem: [], repete: { id: '', n: 0 }, sentiu: {}, escolhas: {}, maquiagem: { folha: '', batom: '' }, usa: { cabeca: '', rosto: '', pescoco: '', corpo: '', maos: '', pes: '', costas: '' }, criadas: [], jogos: {}, orou: '', casa: casaPadrao(), brinquedos: [], garagem: [], veiculo: '', oficina: oficinaNova(), despensa: {}, ajudou: [], vistas: [], mascote: lerCanil(null), hoje: { dia: '', feitos: [] }, recorde: 0, idade: -1, foto: '', escola: {}, aulas: {}, uso: {}, quando: Date.now() });
 
 const COPIA = 'capivara.copia';
 /** O que está guardado; se o arquivo estragou, a cópia de quando ela entrou da última vez. */
@@ -377,7 +379,7 @@ export function ler(): Estado {
     const f = objeto(e.fe);
     e.fe = { ouviu: textos(f.ouviu), frutos: textos(f.frutos), novos: textos(f.novos), dias: soTextos(f.dias), sentidos: conta(f.sentidos), cestas: conta(f.cestas), gratos: conta(f.gratos) };
     e.surpresas = textos(e.surpresas);
-    e.saude = lerSaude(e.saude);
+    e.saude = lerSaude(e.saude); e.horta = lerHorta(e.horta);
     const pi = objeto(e.piratas);
     e.piratas = { fase: Math.min(7, conta(pi.fase)), dia: texto(pi.dia), pago: pi.pago === true };
     const pr = objeto(e.premios);

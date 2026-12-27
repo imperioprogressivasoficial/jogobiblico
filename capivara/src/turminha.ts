@@ -38,6 +38,7 @@ export const pelos = (forca: number, onde: string, i: number): number => (onde =
 /** Onde cada um espera sentado, em cada lugar [x, z]. O primeiro que estiver livre é o preferido. */
 const VAGAS: Record<string, XZ[]> = {
   quintal: [[-0.68, 0.76], [0.68, 0.76], [-1.52, 0.86]],
+  horta: [[-0.78, 0.2], [-1.3, -0.1], [2.3, 0.1]],
   igreja: [[-0.7, 0.92], [0.72, 0.9], [0.02, 1.28]],
   escola: [[-0.7, 0.92], [0.72, 0.9], [0.02, 1.28]],
   mercado: [[-0.66, 0.95], [0.52, 1.12], [-1.3, 0.95]],

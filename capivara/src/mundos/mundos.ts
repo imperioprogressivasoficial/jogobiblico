@@ -117,7 +117,7 @@ const PASSA: Record<Exclude<Mundo, 'arca'>, (g: THREE.Group) => Peca> = {
     const a = ave(g, 0.75, 0.12, 0.92, 0x8fb0cf, 0xf6f1e6, 0xe5a85e, gorro(0xc9696a)), b = ave(g, -0.75, -0.18, 0.78, 0xd9a89a, 0xf6f1e6, 0xe5a85e, gorro(0x7fae95)); return { l: 1.6, a: 0.62, dur: 9, balanca: 0.05, mexe: (t, c) => { a(t, c); b(t, c); } }; },
 };
 
-const FORA = (l: Lugar) => l === 'quintal' || l === 'vila' || l === 'parque' || l === 'academia' || l === 'praia';
+const FORA = (l: Lugar) => l === 'quintal' || l === 'horta' || l === 'vila' || l === 'parque' || l === 'academia' || l === 'praia';
 /** Dentro de casa nada flutua na frente do rostinho dela. */
 const VAO = (l: Lugar): Vao => (l === 'vila' ? [4.4, 0, 5.4, -7, 3] : FORA(l) ? [3.6, 0, 6.2, -7, 1.6] : [1.9, 0.1, 4.2, -2.4, -0.7]);
 const VOA: Record<Mundo, { casa?: Voa; fora?: Voa; tam: number }> = { arca: { tam: 1 }, espaco: { casa: 'poeira', fora: 'poeira', tam: 0.8 }, mar: { casa: 'bolha', fora: 'bolha', tam: 0.85 }, neve: { fora: 'neve', tam: 1 } };
@@ -149,7 +149,7 @@ export class Ambiente {
   private longe(m: Mundo, l: Lugar): void {
     const [e, y] = LONGE[l] ?? [1, 0], ceu = new THREE.Group(); ceu.scale.setScalar(e); ceu.position.y = y; this.fundo.add(ceu);
     const pinta = (f: (o: Obra) => void) => { const o = new Obra(); f(o); const q = o.fecha(); q.traverse((x) => { x.castShadow = x.receiveShadow = false; x.raycast = () => {}; }); ceu.add(q); };
-    if (m === 'arca') { const a = arcoNoCeu(6.2); a.position.set(0.7, 1.4, -19.5); ceu.add(a); this.nuvens = new Nublado(l === 'academia' ? 'parque' : l, false, true); this.fundo.add(this.nuvens.g); }
+    if (m === 'arca') { const a = arcoNoCeu(6.2); a.position.set(0.7, 1.4, -19.5); ceu.add(a); this.nuvens = new Nublado(l === 'academia' || l === 'horta' ? 'parque' : l, false, true); this.fundo.add(this.nuvens.g); }
     if (m === 'espaco') pinta((o) => { o.em(-2.5, 6.4, -15, () => planeta(o, 0, 0.18), 0.3, 0.95); o.em(2.7, 7.5, -16, () => planeta(o, 1, 0.18), 0, 0.5); o.em(2.3, 5.2, -14, () => planeta(o, 3, 0.2), -0.3, 0.72); o.em(0.3, 7.9, -17, () => planeta(o, 2, 0.18), 0, 0.34); o.em(-4.6, 4.4, -16, () => planeta(o, 4, 0.18), 0, 0.45); });
     if (m === 'mar') { const r = raios(); r.position.set(0, 0, -9); ceu.add(r); if (l !== 'praia') pinta((o) => { for (const [x, z, t] of [[-5.5, -15, 2.4], [-2.2, -17, 1.9], [1.6, -17.5, 2.1], [5.4, -15.5, 2.6]]) o.cor(0x7fb4bf, 1, 'pedra').bola(t, x, -0.4, z, 1.5, 0.62, 0.7, 0, x, 0, 22); }); }
     if (m === 'neve' && l !== 'praia') pinta((o) => { for (const [x, z, t] of [[-6, -16, 3], [-1.8, -19, 2.6], [2.6, -18.5, 3], [7, -16, 3.2]]) monte(o, x, z, t, 0.5); });

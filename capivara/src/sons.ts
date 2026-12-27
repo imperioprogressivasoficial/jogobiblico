@@ -103,7 +103,7 @@ export const PACOTES: Record<string, string> = {
   cozinha: 'croc1 croc2 croc3 folha1 folha2 mole1 mole2 suco chupa lambe engole arroto ronca mosca registra pano2 trovao',
   banho: 'agua1 agua3 chuveiro esponja escova1 escova2', quarto: 'respira inspira expira', quintal: 'pgra1 pgra2 mole1 plof agua1 agua3 ovelha coelho leao jumento', jogo: 'pgra1 pgra2 plof',
   vila: `prua1 prua2 prua3 motor lambreta turbo corrente motofim porta portaigreja loja recreio registra onda1 ${GAIVOTA}`, igreja: 'papel', escola: 'giz recreio', mercado: 'leitor registra carrinho pano2',
-  medico: 'tique engole mole1 mole2 pano2',
+  medico: 'tique engole mole1 mole2 pano2', horta: 'pgra1 pgra2 folha1 chuveiro mole1',
   shopping: 'leitor registra pano2 loja lambe chupa engole mole1 mole2 croc1 croc2 croc3 maraca',
   parque: `pgra1 pgra2 ${RANGE} mole1`, academia: 'esteira corrente halter1 halter2 engole agua1', praia: `pare1 pare2 pare3 ${ONDA} ${GAIVOTA} agua1 agua3 mole2 suco`, atelie: `${TESOURA} costura folha1 pano2`,
 };
@@ -112,7 +112,7 @@ export type Piso = 'madeira' | 'azulejo' | 'grama' | 'areia' | 'rua';
 export const LUGARES: Record<string, [musica: string, fundo: string, piso: Piso]> = {
   cozinha: ['casa', 'cozinha', 'azulejo'], banho: ['banho', 'banho', 'azulejo'], quarto: ['quarto', 'quarto', 'madeira'], quintal: ['quintal', 'quintal', 'grama'], jogo: ['jogo', 'quintal', 'grama'],
   vila: ['vila', 'vila', 'rua'], igreja: ['igreja', 'igreja', 'madeira'], escola: ['escola', 'escola', 'madeira'], mercado: ['mercado', 'mercado', 'azulejo'], shopping: ['mercado', 'mercado', 'azulejo'],
-  parque: ['quintal', 'parque', 'grama'], academia: ['academia', 'academia', 'madeira'], praia: ['praia', 'praia', 'areia'], atelie: ['mercado', 'atelie', 'madeira'], medico: ['quarto', 'atelie', 'azulejo'],
+  parque: ['quintal', 'parque', 'grama'], academia: ['academia', 'academia', 'madeira'], praia: ['praia', 'praia', 'areia'], atelie: ['mercado', 'atelie', 'madeira'], medico: ['quarto', 'atelie', 'azulejo'], horta: ['quintal', 'quintal', 'grama'],
 };
 /** Cada lugar tem mais de uma música: elas se revezam. A primeira é a que abre o jogo. */
 export const MUSICAS: Record<string, string[]> = {

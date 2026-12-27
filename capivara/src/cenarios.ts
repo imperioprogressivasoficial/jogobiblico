@@ -13,10 +13,11 @@ import { praia } from './praia/lugar';
 import * as Vila from './vila';
 import { atelieDentro } from './atelie-lugar';
 import { consultorio } from './medico/lugar';
+import { horta } from './horta/lugar';
 import { depois } from './leve/aos-poucos';
 
-export type Lugar = 'cozinha' | 'banho' | 'quarto' | 'quintal' | 'vila' | 'igreja' | 'escola' | 'mercado' | 'parque' | 'academia' | 'atelie' | 'praia' | 'shopping' | 'medico';
-export const LUGARES: Lugar[] = ['cozinha', 'banho', 'quarto', 'quintal', 'vila', 'igreja', 'escola', 'mercado', 'parque', 'academia', 'atelie', 'praia', 'shopping', 'medico'];
+export type Lugar = 'cozinha' | 'banho' | 'quarto' | 'quintal' | 'vila' | 'igreja' | 'escola' | 'mercado' | 'parque' | 'academia' | 'atelie' | 'praia' | 'shopping' | 'medico' | 'horta';
+export const LUGARES: Lugar[] = ['cozinha', 'banho', 'quarto', 'quintal', 'vila', 'igreja', 'escola', 'mercado', 'parque', 'academia', 'atelie', 'praia', 'shopping', 'medico', 'horta'];
 /** Os botões de baixo; igreja, escola e mercado ficam na rua. */
 export const MENU: Lugar[] = ['cozinha', 'banho', 'quarto', 'quintal', 'vila'];
 
@@ -317,6 +318,7 @@ export function montar(): Record<Lugar, Cenario> & { vila: ReturnType<typeof Vil
     parque: depois(parque),
     academia: depois(academia),
     medico: depois(consultorio),
+    horta: depois(horta),
     shopping: shopping(),
     praia: depois(praia),
   };
