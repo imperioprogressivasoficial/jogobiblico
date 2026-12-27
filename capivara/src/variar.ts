@@ -7,7 +7,7 @@
 import FALAS from './falas.json';
 
 const GUARDA = 'capivara.falas';
-type Saquinho = { r: string[]; u: string };
+type Saquinho = { r: string[]; u: string; /** Os últimos que saíram: vão para o fundo quando o saquinho enche de novo. */ h?: string[] };
 let sacos: Record<string, Saquinho> = {};
 try { const d = JSON.parse(localStorage.getItem(GUARDA) ?? '{}'); if (d && typeof d === 'object' && !Array.isArray(d)) sacos = d; } catch { /* começa de novo */ }
 
@@ -19,10 +19,11 @@ export function saco<T extends string>(nome: string, todas: readonly T[], serve?
   if (!r.length || (serve && !r.some(serve))) {
     r = [...todas];
     for (let i = r.length - 1; i > 0; i--) { const k = Math.floor(Math.random() * (i + 1)); [r[i], r[k]] = [r[k], r[i]]; }
-    if (r[0] === u) r.push(r.shift()!);
+    const h = (Array.isArray(s?.h) ? s.h : [u]).filter((x) => todas.includes(x as T)) as T[]; r = [...r.filter((x) => !h.includes(x)), ...h];
   }
   const x = r.splice(Math.max(0, serve ? r.findIndex(serve) : 0), 1)[0];
-  sacos[nome] = { r, u: x };
+  const n = Math.min(10, todas.length >> 1), h = [...(Array.isArray(s?.h) ? s.h : u ? [u] : []).filter((y) => y !== x), x].slice(-Math.max(1, n));
+  sacos[nome] = { r, u: x, h };
   try { localStorage.setItem(GUARDA, JSON.stringify(sacos)); } catch { /* sem espaço: vale só nesta visita */ }
   return x;
 }

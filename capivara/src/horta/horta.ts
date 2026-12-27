@@ -261,7 +261,7 @@ export class Horta {
     const { m } = this, { horta } = m.e, noite = !!m.tempo()?.noite, flor = horta.c.some((c) => (c.p === 'girassol' && c.f === 3) || ((c.p === 'morango' || c.p === 'melancia') && c.f === 2));
     const l = AVES.filter((a) => !!a.noite === noite && m.nivel() >= VISITA[a.id] && (!a.flor || flor)), novas = l.filter((a) => !horta.aves.includes(a.id));
     const de = novas.length && Math.random() < 0.6 ? novas : l.length ? l : AVES.slice(0, 1);
-    return AVES.find((a) => a.id === saco('aves', AVES.map((x) => x.id), (x) => de.some((a) => a.id === x)))!;
+    const quem = saco('aves', AVES.map((a) => a.id), (id) => de.some((a) => a.id === id)); return AVES.find((a) => a.id === quem)!;
   }
   private vem(a = this.sorteiaAve()): void {
     const v = passaro(a); v.g.position.set(3.4, 4.2, -1.5); this.m.sala.add(v.g);
