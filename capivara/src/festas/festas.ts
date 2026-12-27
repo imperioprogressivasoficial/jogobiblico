@@ -139,6 +139,7 @@ export class Festas {
   private olhaTempo = 0;
   /** O que está montado lá fora: mudou, monta de novo. */
   private montado = '';
+  get nevando(): boolean { return this.clima === 'neve'; }
   private get chaveTempo(): string { return this.natural ? `${this.clima}|${this.agora!.arco}` : ''; }
   /** Arca, espaço, mar ou neve: o ambiente inteiro muda. */
   private get mundo(): NomeMundo | '' { return eMundo(this.clima) ? this.clima : ''; }

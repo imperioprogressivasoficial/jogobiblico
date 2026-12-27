@@ -297,7 +297,7 @@ function compras(g: THREE.Group, x: number): THREE.Group {
 export function vila(c: Casa): Cenario & { trocaCasa(c: Casa): void; soCasa(sim: boolean): void; /** Põe ou tira o cadeado da porta. */ tranca(p: Predio, sim: boolean): void } {
   const g = new THREE.Group();
   const [x0, x1] = [Math.min(...BAIRROS.map((b) => b.x)) - 14, Math.max(...BAIRROS.map((b) => b.x)) + 14], meio = (x0 + x1) / 2;
-  const chao = new THREE.Mesh(new THREE.CircleGeometry(46 + meio, 48), mat(0x62b033, 1)); chao.rotation.x = -Math.PI / 2; chao.position.x = meio; chao.receiveShadow = true; g.add(chao);
+  const chao = new THREE.Mesh(new THREE.CircleGeometry(46 + meio, 48), mat(0x62b033, 1)); chao.rotation.x = -Math.PI / 2; chao.position.x = meio; chao.receiveShadow = true; chao.name = 'chao'; g.add(chao);
   const asfalto = new THREE.Group(); asfalto.name = 'asfalto'; const rua = (w: number, d: number, x: number, z: number, cor: number, y: number) => { const r = new THREE.Mesh(new THREE.PlaneGeometry(w, d), mat(cor, 1)); r.rotation.x = -Math.PI / 2; r.position.set(x, y, z); r.receiveShadow = true; asfalto.add(r); };
   // na Praia a rua acaba no calçadão
   for (const b of BAIRROS) { const [d, z] = b.x === PRAIA ? [14.8, 4.6] : [40, -8]; rua(1.2, d, b.x, z, 0xf0dcb4, 0.008); rua(0.96, d, b.x, z, 0x6f7480, 0.014); }

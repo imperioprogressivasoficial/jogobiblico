@@ -1,5 +1,9 @@
 {
   "capi": {
+    "mapa_toca": "Olha a cidade lá de cima! Toque em um lugar e eu vou até lá!",
+    "mapa_abre": "Uau! Dá para ver a ilha inteira!",
+    "mapa_abre_v2": "Daqui de cima eu pareço uma formiguinha!",
+    "mapa_abre_v3": "Olha a arca lá no alto da montanha!",
     "solto_caramelo": "Olha o caramelo! Faz carinho devagar, que ele adora!",
     "solto_gato": "O gatinho está fazendo ronrom! Ele gosta de mim!",
     "solto_galinha": "A galinha cuida dos pintinhos debaixo das asas!",

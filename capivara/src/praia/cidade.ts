@@ -13,7 +13,7 @@ const K = 0.52, BEIRA = -6.9;
 /** Monta tudo e devolve quem faz o mar andar. */
 export function orla(g: THREE.Group, x: number, entrada: [number, number]): (t: number) => void {
   const mar = new Mar(0.72);
-  const m = mar.grupo;
+  const m = mar.grupo; m.name = 'mar-perto';
   // a terra continua do lado esquerdo: a costa vai abrindo para longe
   mar.u.uLado.value.set((-5.0 + 0.6) / K, 0.075, 0);
   mar.u.uFundo.value = 1.15;
