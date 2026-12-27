@@ -704,8 +704,8 @@ function novidade(n: number, cresceu = false): void {
     j.className = 'on';
     j.innerHTML = `<div class="cartao"><h2>${cresceu ? `Agora sou ${nomeFase().toLowerCase()}!` : `Nível ${n}!`}</h2>${cresceu ? `<div class="antes"><img src="${retratoFase(fase(e.xp) - 1)}" alt="antes"><img src="${retratoFase(fase(e.xp))}" alt="agora"></div><p class="menor">“E crescia Jesus em sabedoria, e em estatura, e em graça para com Deus e os homens.” Lucas 2:52</p>` : ''}<p>Você ganhou ${presenteNivel(n)} moedas${amigo ? ` e um amigo novo: <b>${amigo.nome}</b>` : ''}.</p>
       ${amigo ? `<img class="amigo" src="./amigos/${amigo.id}.webp" alt="">` : ''}
+      ${brincar.length ? `<p class="menor">${brincar.length > 1 ? `${brincar.length} joguinhos novos` : 'Joguinho novo'} no quintal:</p><div class="chegou novo${brincar.length > 3 ? ' muitos' : ''}">${brincar.map((q) => `<div><img src="./jogos/${q.id}.webp" alt="${brincar.length > 3 ? q.nome : ''}">${brincar.length > 3 ? '' : `<span>${q.nome}</span>`}</div>`).join('')}</div>` : ''}
       ${roupas.length ? `<p class="menor">Chegou na lojinha:</p><div class="chegou">${roupas.map((r) => `<div><img data-peca="${r.id}" alt=""><span>${r.nome}</span></div>`).join('')}</div>` : ''}
-      ${brincar.length ? `<p class="menor">Joguinho novo no quintal:</p><div class="chegou novo">${brincar.map((q) => `<div><img src="./jogos/${q.id}.webp" alt=""><span>${q.nome}</span></div>`).join('')}</div>` : ''}
       <div class="rodape"><button class="acao verde" id="b-oba"><span>Oba!</span></button></div></div>`;
     j.querySelectorAll<HTMLImageElement>('[data-peca]').forEach((i) => foto(i, achaRoupa(i.dataset.peca!)!));
     $('#b-oba').onclick = () => { fechaJanela(); if (premios.bauEspera(e)) { premios.telaBau(mesaPremios); return; } if (amigo) { vai('quintal'); setTimeout(() => void fala('oi', amigo.id), 700); } };

@@ -79,7 +79,9 @@ export function telaMapa({ e, fotos, retratoFase, roupas, jogos }: MesaJornada):
     const f = FASES.findIndex((x) => x.nivel === n);
     if (f > 0) chega.push([retratoFase(f), FASES[f][e.sexo]]);
     for (const a of AMIGOS) if (a.nivel === n) chega.push([`./amigos/${a.id}.webp`, a.nome]);
-    for (const q of jogos?.(n) ?? []) chega.push([q.foto, q.nome]);
+    // com muitos joguinhos no mesmo nível, um quadrinho só: assim o carro e o brinquedo novo também aparecem
+    const novos = jogos?.(n) ?? [];
+    if (novos.length > 1) chega.push([novos[0].foto, `${novos.length} joguinhos`]); else for (const q of novos) chega.push([q.foto, q.nome]);
     for (const b of BRINQUEDOS) if (b.nivel === n) chega.push([fotos[`br_${b.id}`] ?? fotos.s_brinquedo ?? '', b.nome]);
     for (const v of VEICULOS) if (v.nivel === n) chega.push([fotos[`v_${v.id}`] ?? '', v.nome]);
     const r = roupas(n);

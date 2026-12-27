@@ -17,6 +17,7 @@ export const mola = (k: number) => 1 + 2.2 * (k - 1) ** 3 + 1.2 * (k - 1) ** 2;
 export const quica = (k: number) => { const n = 7.5625, d = 2.75; return k < 1 / d ? n * k * k : k < 2 / d ? n * (k -= 1.5 / d) * k + 0.75 : k < 2.5 / d ? n * (k -= 2.25 / d) * k + 0.9375 : n * (k -= 2.625 / d) * k + 0.984375; };
 /** Um gesto certo agora: tocar em `de`, ou arrastar de `de` até `ate`. Serve para a mãozinha e para os testes. */
 export interface Gesto { de: THREE.Vector3; ate?: THREE.Vector3 }
+export const CORES6 = [0xe2574b, 0x4f8fd4, 0xf4c440, 0x62b356, 0x8d6bc9, 0xf0973c];
 interface Acao { t: number; dur: number; f: (k: number) => void; fim?: () => void }
 
 export abstract class Rodada implements Partida {
@@ -69,6 +70,8 @@ export abstract class Rodada implements Partida {
   abstract vista(): { alvo: THREE.Vector3; l: number; a: number; de: THREE.Vector3 };
   /** O gesto certo de agora (ou null, se é hora de esperar). */
   abstract gesto(): Gesto | null;
+  /** Nos jogos de segurar o dedo o tempo todo, o jeito certo de guiar agora (só os testes usam). */
+  piloto?(): void;
   /** O que o joguinho faz a cada instante. */
   protected roda(_dt: number): void {}
   protected toca?(tipo: 'desce' | 'anda' | 'sobe', d: Dedo): void;
@@ -219,4 +222,15 @@ export function placa(w: number, h: number, pe = 0.5): THREE.Group & { userData:
   g.userData.escreve = e.userData.muda;
   g.userData.meio = v3(0, pe + h / 2, 0.08);
   return g as never;
+}
+
+/** Cubo de madeira pintada com uma letra (ou número) na frente. O pé fica em y = 0. */
+export function cubinho(t: string, cor: number, tam = 0.48, tinta = cor === CORES6[2] ? '#6b3a14' : '#ffffff'): THREE.Group {
+  const o = new Obra();
+  o.cor(cor, 0.5).cubo(tam, tam, tam, 0, 0, 0, 0, 0, 0, tam * 0.14);
+  const g = o.fecha();
+  const e = etiqueta(t, tam * 0.84, tam * 0.84, tinta);
+  e.position.set(0, tam / 2, tam / 2 + 0.006);
+  g.add(e);
+  return g;
 }
