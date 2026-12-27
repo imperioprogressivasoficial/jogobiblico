@@ -259,9 +259,9 @@ export const tempestade: Conto = {
     const { p, som } = t, b = navega(t), anda = { v: 0.12 };
     p.camera(0, 1.12, 0, 3.75, 4.7, 0, 0.17);
     const ceuzinho = passam(t, anda);
-    const C = await b.sobe('coelho', -0.72, 0.3, 0.4, 0.38), O = await b.sobe('ovelha', 0.05, 0.28, 0.1, 0.38);
+    const C = await b.sobe('coelho', -0.76, 0.3, 0.4, 0.38), O = await b.sobe('ovelha', -0.07, 0.28, 0.1, 0.38);
     const T = await b.sobe('jumento', -1.2, 0.0, 0.6, 0.38);
-    const cama = faz(descanso); b.g.add(cama); cama.position.set(0.98, CONVES + 0.06, 0.22); cama.visible = false;
+    const cama = faz(descanso); b.g.add(cama); cama.position.set(1.04, CONVES + 0.06, 0.22); cama.visible = false;
     const remos = [-0.45, 0.45].map((x) => { const o = faz(remo); b.g.add(o); o.position.set(x, 0.62, 0.72); o.rotation.x = -0.5; return o; });
     await p.espera(0.5);
     await p.diz('coelho', 'fe_te1');
@@ -481,13 +481,13 @@ export const moises: Conto = {
       const v = naFila.splice(i, 1)[0], k = n++;
       som.sino([523, 587, 659, 784][k]);
       p.a(v).c.humor = 'feliz';
-      void p.anda(v, 0, 0, Math.PI, 2.2).then(() => p.anda(v, 0, -4.1, Math.PI, 2.6)).then(() => (la[v]![1] < -5 ? p.anda(v, -0.3, -5.2, 0, 2.6) : undefined)).then(() => p.anda(v, ...la[v]!, 0, 2.4)).catch(() => 0); // os do fundo passam entre os da frente
+      void p.anda(v, 0, 0, Math.PI, 2.2).then(() => p.anda(v, 0, -4, Math.PI, 2.6)).then(() => (la[v]![1] < -5 ? p.anda(v, -0.34, -4.35, 0, 2.6).then(() => p.anda(v, -0.34, -5.2, 0, 2.6)) : undefined)).then(() => p.anda(v, ...la[v]!, 0, 2.4)).catch(() => 0); // os do fundo passam entre os da frente
 
       await p.espera(0.9);
     }
     p.dica('');
     // os filhotes vão por último, atrás do amigo
-    for (const [i, b] of pets.entries()) { void t.vaiAte(b, 0, 0.09, -0.8, Math.PI, 1.8).then(() => t.vaiAte(b, 0, 0.11, -3.6, Math.PI, 2)).then(() => t.vaiAte(b, i ? 0.3 : -0.94, 0.12, -3.78, 0, 1.8)).catch(() => 0); await p.espera(0.6); }
+    for (const [i, b] of pets.entries()) { void t.vaiAte(b, 0, 0.09, -0.8, Math.PI, 1.8).then(() => t.vaiAte(b, 0, 0.11, -3.6, Math.PI, 2)).then(() => t.vaiAte(b, i ? 0.46 : -0.46, 0.12, -3.5, 0, 1.8)).catch(() => 0); await p.espera(0.6); }
     void t.leva(1, (k) => { vara.position.y = 0.62 - k * 0.55; }).catch(() => 0);
     await p.anda('tartaruga', 0, 0.0, Math.PI, 1.8);
     vara.visible = false;

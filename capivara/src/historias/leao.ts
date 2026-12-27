@@ -160,10 +160,11 @@ function foge(p: Palco, v: Voz): void {
   p.a(v).c.careta = 'aflito';
   p.a(v).c.pular();
   p.m.som.pulo();
-  void p.anda(v, lado * 1.42, -2.05, -lado * 0.35, 3.6).then(() => p.poeira(p.a(v).c.raiz.position, 5), () => 0);
+  void p.anda(v, lado * 0.66, -1.6, 0, 3.6).then(() => p.anda(v, lado * 1.42, -2.42, -lado * 0.35, 3.6)).then(() => p.poeira(p.a(v).c.raiz.position, 5), () => 0);
 }
 async function volta(p: Palco, v: Voz): Promise<void> {
   const lado = v === 'ovelha' ? -1 : 1;
+  await p.anda(v, lado * 0.66, -1.7, 0, 1.9);
   await p.anda(v, v === 'ovelha' ? -0.5 : 0.95, -1.05, -lado * 0.25, 1.9);
   p.alegres(v);
   p.a(v).c.pular();

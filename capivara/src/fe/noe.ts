@@ -41,7 +41,7 @@ export const noe: Conto = {
     const noConves: Bichinho[] = [];
     for (let n = 0; n < 4; n++) {
       const chama = await t.bichinho(ordem[n], 1, 1.9, -0.45, -1.2, 0.55);
-      await t.vaiAte(chama, 0.62, 0, -0.35, -0.25, 1.7);
+      await t.vaiAte(chama, 0.72, 0, -0.32, -0.25, 1.7);
       const espera = t.cada((dt) => { if (!chama.f.agindo && Math.random() < dt * 0.9) chama.f.agir(ordem[n] === 'patinho' ? 'gira' : 'pula'); });
       t.pia(ordem[n]); chama.f.falar(0.6);
       p.brilhos(chama.f.cabeca(), 4);
@@ -52,7 +52,7 @@ export const noe: Conto = {
         if (b.f.especie !== ordem[n]) { b.f.agir('sacode'); p.dica('Esse é outro. Olhe quem está na porta!'); await p.espera(0.9); continue; }
         fila.splice(i, 1);
         som.sino([523, 587, 659, 784][n]);
-        await t.vaiAte(b, 0.14, 0, -0.35, 0.25, 2);
+        await t.vaiAte(b, 0.1, 0, -0.32, 0.25, 2);
         b.f.agir('pula'); chama.f.agir('pula'); b.f.humor = chama.f.humor = 'feliz';
         for (const x of [b, chama]) p.m.solta('coracao', x.f.cabeca(), 0.06, v3(sorte(0.3), 0.8, 0), 1.1);
         await p.espera(0.55);

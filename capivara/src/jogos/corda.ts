@@ -68,7 +68,7 @@ export class Corda {
       // embaixo a barriga encosta no chão e desliza; parada, ela só pende
       p.y += Math.max(chao, Math.sin(g) * r);
       const l = Math.cos(ang) < 0 ? -1 : 1;
-      for (const q of corpos) foraDe(q.c, p, this.r + 0.03, fora.x * l, fora.z * l);
+      for (const q of corpos) foraDe(q.c, p, this.r + 0.03 + solta * 0.16, fora.x * l, fora.z * l);
     }
     this.veste();
   }

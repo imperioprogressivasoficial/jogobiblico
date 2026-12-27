@@ -221,7 +221,7 @@ export class Colheita implements Partida {
     k.v += (-k.x * 210 - k.v * 13) * dt;
     k.x += k.v * dt;
     this.cesta.position.y = 0.4 + k.x * 0.09 + this.ergue * 0.62;
-    this.cesta.position.z = 0.83 - this.ergue * 0.2;
+    this.cesta.position.z = 0.83 + this.ergue * 0.06;
     this.cesta.rotation.z += (THREE.MathUtils.clamp(-this.vel * 0.035, -0.12, 0.12) - this.cesta.rotation.z) * puxa(dt, 8);
 
     if (this.festa < 0) this.solta(dt, nivel, fase);
@@ -280,7 +280,7 @@ export class Colheita implements Partida {
         if (it.v.x && it.v.y < -0.6) it.v.x -= it.v.x * puxa(dt, 5);
         o.position.addScaledVector(it.v, dt);
         o.position.z += ((this.visita?.debaixo(it) ? Z_AMIGO + 0.15 : 0.95 * tam) - o.position.z) * puxa(dt, 8);
-        foraDe(capi, o.position, 0.17 * it.tam, 0, 1); // cai pela frente do focinho
+        foraDe(capi, o.position, 0.42 * it.tam, 0, 1); // cai pela frente do focinho
         if (it.tipo !== 'cacto') o.rotation.z += dt * it.giro; else o.rotation.z = Math.sin(it.t * 5) * 0.12;
         if (it.tipo === 'ouro' && Math.random() < dt * 14) p.m.solta('brilho', o.position.clone().add(v3(acaso(-0.15, 0.15), 0.1, 0)), 0.035, v3(0, 0.2, 0), 0.6);
         if (this.visita?.pega(it)) continue;
@@ -307,7 +307,7 @@ export class Colheita implements Partida {
         const meio = it.de.clone().lerp(mao.add(v3(0, 0.12, 0.1)), a * 0.7);
         o.position.lerpVectors(meio, fim, b);
         o.position.y += Math.sin(b * Math.PI) * 0.22;
-        if (b < 0.7) foraDe(capi, o.position, 0.1 * it.tam, 0, 1);
+        if (b < 0.85) foraDe(capi, o.position, 0.42 * it.tam, 0, 1);
         o.scale.setScalar(THREE.MathUtils.lerp(it.tam, FRUTA * tam * (it.tipo === 'melancia' ? 1.25 : 1), b));
         if (it.t >= 0.36) this.guarda(it, i);
       } else if (it.estado === 'chao') {

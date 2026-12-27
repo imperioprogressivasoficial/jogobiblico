@@ -38,7 +38,7 @@ export const pelos = (forca: number, onde: string, i: number): number => (onde =
 
 /** Onde cada um espera sentado, em cada lugar [x, z]. O primeiro que estiver livre é o preferido. */
 const VAGAS: Record<string, XZ[]> = {
-  quintal: [[-0.68, 0.76], [0.68, 0.76], [-1.52, 0.86]],
+  quintal: [[-0.93, 0.72], [0.93, 0.72], [-1.52, 0.86]],
   horta: [[-0.78, 0.2], [-1.3, -0.1], [2.3, 0.1]],
   igreja: [[-0.7, 0.92], [0.72, 0.9], [0.02, 1.28]],
   escola: [[-0.7, 0.92], [0.72, 0.9], [0.02, 1.28]],
@@ -241,7 +241,7 @@ export class Turminha {
         a.move(dt, Math.max(1.6 * (naRua ? 1 : 1.4), this.rapidez * 1.5 + 0.8), a.giro);
       } else {
         let x: number, z: number;
-        const v = vagas?.[i] ?? vaga(i);
+        const v = this.fica ? vaga(i) : vagas?.[i] ?? vaga(i); // com ela cuidando de um, quem manda é o cuidado
         if (plateia && r.peca) { r.peca.updateWorldMatrix(true, false); r.peca.localToWorld(Q.set(plateia[i][0], 0, plateia[i][1])); [x, z] = [Q.x, Q.z]; }
         else if (naRua || shopping) { const [dx, dz] = (naRua ? RODA_RUA : RODA_SHOPPING)[i]; [x, z] = [H.x + dx * E * (0.6 + 0.4 * this.capi.tamanho), H.z + dz * E]; }
         else if (v) [x, z] = v;
