@@ -68,10 +68,14 @@ import * as negocios from './negocio/dados';
 import * as casasDados from './casas/dados';
 import { casaCuidada } from './cuida/cuida';
 import { FOTOS_CUIDA, retratosCuida } from './cuida/pecas';
+import { FOTOS_MISSOES, retratosMissoes } from './missoes/coisas';
 import { FOTOS_VISITAS, retratosVisitas } from './cuida/visitas';
 import { TRILHAS } from './cuida/trilhas';
 import * as cuidaDados from './cuida/dados';
 import { sonhos as mundoDosSonhos } from './sonhos/sonhos';
+import { missoesGrandes } from './missoes/missoes';
+import { convite } from './missoes/dados';
+import { GRANDES } from './missoes/lista';
 import { retratosBarraca } from './barraca/pecas';
 import { Saude } from './saude';
 import { retratosPremios } from './premios-arte';
@@ -384,6 +388,7 @@ function fotografa(lista?: [string, THREE.Object3D, number][], so?: string[]): v
   for (const [id, o, ry, rx] of [...retratosMedico(), ...retratosHorta(), ...retratosBarraca()]) if (!so || so.includes(id)) tira(id, o, rx, ry, justa(o, rx, ry, id.startsWith('h_a_') ? 1.3 : undefined));
   if (!so || so.some((x) => FOTOS_VISITAS.includes(x))) for (const [id, o, ry, rx] of retratosVisitas(so)) tira(id, o, rx, ry, justa(o, rx, ry));
   if (!so || so.some((x) => FOTOS_CUIDA.includes(x))) for (const [id, o, ry, rx] of retratosCuida(so)) tira(id, o, rx, ry, justa(o, rx, ry));
+  if (!so || so.some((x) => FOTOS_MISSOES.includes(x))) for (const [id, o, ry, rx] of retratosMissoes(so)) tira(id, o, rx, ry, justa(o, rx, ry));
   if (!so || so.some((x) => FOTOS_CASA.includes(x))) for (const [id, o, ry, rx] of retratosCasa(so)) tira(id, o, rx, ry, justa(o, rx, ry));
   if (!so || so.some((x) => x.startsWith('pr_'))) for (const [id, o, ry, rx] of retratosPredios(so)) tira(id, o, rx, ry, justa(o, rx, ry));
   for (const [id, o, ry, rx] of retratosDia()) tira(id, o, rx ?? 0.26, ry);
@@ -748,6 +753,7 @@ function novidade(n: number, cresceu = false): void {
     const j = $('#janela');
     j.className = 'on';
     j.innerHTML = `<div class="cartao"><h2>${cresceu ? `Agora sou ${nomeFase().toLowerCase()}!` : `Nível ${n}!`}</h2>${cresceu ? `<div class="antes"><img src="${retratoFase(fase(e.xp) - 1)}" alt="antes"><img src="${retratoFase(fase(e.xp))}" alt="agora"></div><p class="menor">“E crescia Jesus em sabedoria, e em estatura, e em graça para com Deus e os homens.” Lucas 2:52</p>` : ''}<p>Você ganhou ${presenteNivel(n)} moedas${amigo ? ` e um amigo novo: <b>${amigo.nome}</b>` : ''}.</p>
+      ${n in e.grandes ? '' : convite(e, GRANDES[n - 1])}
       ${amigo ? `<img class="amigo" src="./amigos/${amigo.id}.webp" alt="">` : ''}
       ${abriu.length ? `<p class="menor">Abriu na cidade:</p><div class="novolugar">${abriu.map((p) => `<div><img src="${fotos[p === 'praia' ? 'q_castelo' : `pr_${p}`] ?? ''}" alt=""><strong>${LUGAR_ABERTO[p]![0]}</strong></div>`).join('')}</div>` : ''}
       ${ajuda_.length ? `<p class="menor">Já pode trabalhar comigo:</p><div class="novolugar">${ajuda_.map((x) => `<div><img src="${x.foto}" alt=""><strong>${x.nome}</strong></div>`).join('')}</div>` : ''}
@@ -895,6 +901,7 @@ let negocio: ReturnType<typeof meuNegocio> | null = null;
 let casas: ReturnType<typeof ruaNova> | null = null;
 let cuida: ReturnType<typeof casaCuidada> | null = null;
 let sonhos: ReturnType<typeof mundoDosSonhos> | null = null;
+let grandes: ReturnType<typeof missoesGrandes> | null = null;
 /** Segundos até olhar de novo o serviço da equipe. */
 let espiaNegocio = 6;
 let camera3x4: ReturnType<typeof xis> | null = null;
@@ -2327,7 +2334,7 @@ function passo(dt: number): void {
   historia?.vigia(dt); surpresas?.passo(dt); cuida?.passo(dt);
   pet?.passo(dt);
 
-  sonhos?.passo(dt);
+  sonhos?.passo(dt); grandes?.passo(dt);
   mexe.noite = (dormindo && !jogo) || vigilia.ativa;
   escuro += ((dormindo && !jogo ? 1 : vigilia.ativa ? 0.45 : 0) - escuro) * (1 - Math.exp(-dt * 3));
   sol.intensity = 2.5 - escuro * 2.2;
@@ -2709,6 +2716,15 @@ async function inicia(): Promise<void> {
   casas = ruaNova({ ...banca, calma: () => mesa.livre() && (CASA.includes(lugar) || lugar === 'vila') && aulaLivre(), marca: () => rua?.travas() });
   cuida = casaCuidada({ ...banca, grupo: (l) => cenarios[l].grupo, calma: () => mesa.livre() && aulaLivre() && !papeando() && !capi.ocupada });
   aoVer.push((id) => cuida!.fez(id));
+  grandes = missoesGrandes({
+    ...banca, jogos: brinca, fala: (id) => fala(id as never, 'capi'), fechaJanela: () => { fechaEstudio(); fechaJanela(); }, cortina: (f) => cortina(f, 0, 'jogo'), solto: !TESTE || new URLSearchParams(location.search).has('grandes'),
+    livre: () => mesa.livre() && aulaLivre() && !papeando() && (CASA.includes(lugar) || lugar === 'quintal'),
+    emCasa: (f) => {
+      if (CASA.includes(lugar) || lugar === 'quintal') { f(); return; }
+      fechaJanela(); cortina(() => vai('quintal'), 0, 'quintal');
+      const tenta = (n: number): void => { if (!fechando) f(); else if (n) setTimeout(() => tenta(n - 1), 120); }; setTimeout(() => tenta(120), 150);
+    },
+  });
   barraca = minhaBarraca({ ...banca, negocio: () => negocio!.abre(), falta: (o) => negocio!.falta(o), acabou: () => { const tenta = (n: number) => { if (mesa.livre()) negocio!.abre(); else if (n) setTimeout(() => tenta(n - 1), 250); }; tenta(8); } });
   camera3x4 = xis({
     e, som, capi, amigos, perfil: perfilDeAgora, perfis: () => [...perfis(), ...lixeira()].map((p) => p.id), onde: () => lugar, livre: () => mesa.livre(), tira: fotografaCena,
@@ -2812,4 +2828,4 @@ function retrato(id: string | Capivara, tom = 0xffefcf, lado = 420, alto = 1.3, 
   return url;
 }
 if (import.meta.env.DEV || new URLSearchParams(location.search).has('teste')) Object.assign(window, { __capi: { pedeTempo, diz: (id: string) => void fala(id), versos: () => { const x = { ...e }, l = Array.from({ length: totalVersos }, () => proximoVerso(x)); return { total: totalVersos, diferentes: new Set(l.map((v) => v[1])).size, ruins: l.filter((v) => !/^\S.{3,}[.!?”]$/.test(v[0]) || !/^[1-3]? ?[A-ZÊ][a-zà-ü]+ \d+:\d+$/.test(v[1])).map((v) => v.join('|')) }; }, vidro, rosto: retratoEmocao, xis: () => camera3x4, Anjinho, ANJOS, buscaAnjos, vigilia, maos, dia, orar: ora, mama, ajuda: () => ajuda, pet: () => pet, fotos, cortina, aula: (n: number) => aula.comeca(n), preso: () => [!!segurando, entrando, mordidas.length, bebendo.length, mexe.ocupado, dormindo, inicio, e.aprendeu], get mexe() { return mexe; }, festas: () => festas, casinha: () => casinha, get cenarios() { return cenarios; }, festaDoDia, get emocoes() { return emocoes; }, get camarim() { return camarim; }, raioEm: (x: number, y: number) => { mira({ clientX: x, clientY: y } as PointerEvent); return raio.ray; }, giro, anda: avanca, comeJa: (id: string) => { comida = COMIDAS.find((c) => c.id === id)!; segurando = modelo(`c_${id}`, 0.42); segurando.rotation.set(0.25, -0.4, 0); cena.add(segurando); come(); }, som, e, capi, cam, passo, vai, amigos, agir: (a: Ato) => capi.agir(a), fala, veste, lojinha, atelie, armario: () => armario, ROUPAS, achaRoupa, daParte, tiraRoupa, chamaAmigos, premio, rua: () => rua, desenha: (v: boolean) => { semDesenho = !v; }, retrato, jogo: () => jogo?.partida, brinca: () => brinca, solta, filme: () => filme, rend, cena } });
-if ('__capi' in window) Object.assign(window.__capi as object, { porta: () => calcada, trancado: (p: string) => trancado(e, p), saude: () => saude, consulta: () => consulta, horta: () => horta, barraca: () => barraca, negocio: () => negocio, casas: () => casas, cuida: () => cuida, sonhos: () => sonhos, variar, cuidaDados: { ...cuidaDados, TRILHAS }, casasDados, negocios, ceuAgora: () => ceuDeAgora(e), momentos, respira, maisComidas, aulas: { ...aulas, TAMANHO }, licao: (id: string) => rua!.abreAula(id), dinheiro: { ...dinheiro, JOGOS: JOGOS.map(({ id, abre, natal }) => ({ id, abre, natal })), PETS, VEICULOS, COMIDAS, ROUPAS, nivel, fase, rende, TROFEUS, relogio: horario }, premios: { ...premios, mesa: mesaPremios, abreRoda, telaPasse, telaAdulto, passe, comeco, NIVEL_MAX }, dia, lili: () => lili, mama, ganhos, leva, historia: () => historia, surpresas: () => surpresas, educa, conversa, aprende, cofre, pausa, veste, dupla, pergunta, saber, DEGRAUS, parque: () => parque, academia: () => academia, praia: () => praia, compras: () => compras, caixote: () => caixote, povo: () => povo, soltos: () => soltos, pinca: () => pinca, onde: () => lugar, predios: PREDIOS, retrata: fotografa, vivas: () => { for (const k in fotos) if (fotos[k].startsWith('./fotos/')) delete fotos[k]; fotografa(); fotografa([...retratosSorvete(), ...retratosBrinquedos()]); return { ...fotos, ...Object.fromEntries(ROUPAS.filter((r) => r.lenda).map((r) => [r.id, traca(tiraRoupa(r)).toDataURL()])) }; } });
+if ('__capi' in window) Object.assign(window.__capi as object, { grandes: () => grandes, porta: () => calcada, trancado: (p: string) => trancado(e, p), saude: () => saude, consulta: () => consulta, horta: () => horta, barraca: () => barraca, negocio: () => negocio, casas: () => casas, cuida: () => cuida, sonhos: () => sonhos, variar, cuidaDados: { ...cuidaDados, TRILHAS }, casasDados, negocios, ceuAgora: () => ceuDeAgora(e), momentos, respira, maisComidas, aulas: { ...aulas, TAMANHO }, licao: (id: string) => rua!.abreAula(id), dinheiro: { ...dinheiro, JOGOS: JOGOS.map(({ id, abre, natal }) => ({ id, abre, natal })), PETS, VEICULOS, COMIDAS, ROUPAS, nivel, fase, rende, TROFEUS, relogio: horario }, premios: { ...premios, mesa: mesaPremios, abreRoda, telaPasse, telaAdulto, passe, comeco, NIVEL_MAX }, dia, lili: () => lili, mama, ganhos, leva, historia: () => historia, surpresas: () => surpresas, educa, conversa, aprende, cofre, pausa, veste, dupla, pergunta, saber, DEGRAUS, parque: () => parque, academia: () => academia, praia: () => praia, compras: () => compras, caixote: () => caixote, povo: () => povo, soltos: () => soltos, pinca: () => pinca, onde: () => lugar, predios: PREDIOS, retrata: fotografa, vivas: () => { for (const k in fotos) if (fotos[k].startsWith('./fotos/')) delete fotos[k]; fotografa(); fotografa([...retratosSorvete(), ...retratosBrinquedos()]); return { ...fotos, ...Object.fromEntries(ROUPAS.filter((r) => r.lenda).map((r) => [r.id, traca(tiraRoupa(r)).toDataURL()])) }; } });

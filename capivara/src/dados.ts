@@ -15,6 +15,7 @@ import { lerNegocio, negocioNovo, type EstadoNegocio } from './negocio/dados';
 import { casasNovas, lerCasas, type EstadoCasas } from './casas/dados';
 import { cuidaNova, lerCuida, type EstadoCuida } from './cuida/dados';
 import { lerSonhos, type EstadoSonhos } from './sonhos/dados';
+import { lerGrandes, type EstadoGrandes } from './missoes/guarda';
 import { lerDiario, passaALimpo, type Diario } from './diario';
 import { lembra, lerContos, lerLacos, lerViveu, type Laco } from './povo/memoria';
 import { lerOficina, oficinaNova, type Oficina } from './oficina/itens';
@@ -185,6 +186,7 @@ export interface Estado {
   /** Os terrenos, as casas que ela construiu e os lugares da cidade que são dela. */ casas: EstadoCasas;
   /** O que está sujo ou fora do lugar em cada cômodo. */ cuida: EstadoCuida;
   /** Os sonhos que ela já teve. */ sonhos: EstadoSonhos;
+  /** As missões grandes, uma por nível: quantas etapas ela já venceu. */ grandes: EstadoGrandes;
   saude: { mal: Mal | ''; dia: number; creme: number; passou: number; casaco: number; curas: number };
   /** A missão dos piratas: quantas paradas do mapa já ganhou, o dia da última e se o tesouro já foi pago. */
   piratas: { fase: number; dia: string; pago: boolean };
@@ -351,7 +353,7 @@ export const MEDIDAS: Medida[] = ['fome', 'sede', 'banho', 'alegria', 'sono'];
 const feNova = (): Estado['fe'] => ({ ouviu: [], frutos: [], novos: [], dias: {}, sentidos: 0, cestas: 0, gratos: 0 });
 /** O que já existia antes das travas: continua aberto para quem já jogava. */
 const ANTIGOS = ['atelie', 'roupas', 'academia', 'praia', 'shopping'];
-const novo = (): Estado => ({ livres: [], passaporte: [], carinhos: {}, lacos: {}, viveu: {}, contos: { dia: '', n: 0 }, estrada: 0, horta: hortaNova(), barraca: barracaNova(), negocio: negocioNovo(), casas: casasNovas(), sonhos: {}, cuida: cuidaNova(), saude: lerSaude(null), anjo: 0, versos: 0, acertos: 0, diario: {}, fe: feNova(), surpresas: [], piratas: { fase: 0, dia: '', pago: false }, premios: { baus: 0, dias: 0, dia: '', roda: '' }, nome: '', sexo: 'menina', cor: '', aprendeu: false, habitos: rotinaNova(), moedas: 30, xp: 0, regua: 2, estrelas: 0, meta: '', mama: 0, rel: { d: 0, t: 0, foi: false, viu: [] }, fome: 45, sede: 55, banho: 40, alegria: 60, sono: 70, peso: 0, tem: [], repete: { id: '', n: 0 }, sentiu: {}, escolhas: {}, maquiagem: { folha: '', batom: '' }, usa: { cabeca: '', rosto: '', pescoco: '', corpo: '', maos: '', pes: '', costas: '' }, criadas: [], jogos: {}, orou: '', casa: casaPadrao(), brinquedos: [], garagem: [], veiculo: '', oficina: oficinaNova(), despensa: {}, ajudou: [], vistas: [], mascote: lerCanil(null), hoje: { dia: '', feitos: [] }, recorde: 0, idade: -1, foto: '', escola: {}, aulas: {}, uso: {}, quando: Date.now() });
+const novo = (): Estado => ({ grandes: {}, livres: [], passaporte: [], carinhos: {}, lacos: {}, viveu: {}, contos: { dia: '', n: 0 }, estrada: 0, horta: hortaNova(), barraca: barracaNova(), negocio: negocioNovo(), casas: casasNovas(), sonhos: {}, cuida: cuidaNova(), saude: lerSaude(null), anjo: 0, versos: 0, acertos: 0, diario: {}, fe: feNova(), surpresas: [], piratas: { fase: 0, dia: '', pago: false }, premios: { baus: 0, dias: 0, dia: '', roda: '' }, nome: '', sexo: 'menina', cor: '', aprendeu: false, habitos: rotinaNova(), moedas: 30, xp: 0, regua: 2, estrelas: 0, meta: '', mama: 0, rel: { d: 0, t: 0, foi: false, viu: [] }, fome: 45, sede: 55, banho: 40, alegria: 60, sono: 70, peso: 0, tem: [], repete: { id: '', n: 0 }, sentiu: {}, escolhas: {}, maquiagem: { folha: '', batom: '' }, usa: { cabeca: '', rosto: '', pescoco: '', corpo: '', maos: '', pes: '', costas: '' }, criadas: [], jogos: {}, orou: '', casa: casaPadrao(), brinquedos: [], garagem: [], veiculo: '', oficina: oficinaNova(), despensa: {}, ajudou: [], vistas: [], mascote: lerCanil(null), hoje: { dia: '', feitos: [] }, recorde: 0, idade: -1, foto: '', escola: {}, aulas: {}, uso: {}, quando: Date.now() });
 
 const COPIA = 'capivara.copia';
 /** O que está guardado; se o arquivo estragou, a cópia de quando ela entrou da última vez. */
@@ -409,7 +411,7 @@ export function ler(): Estado {
     e.livres = cru && !('livres' in (cru as object)) ? [...ANTIGOS] : textos(e.livres); e.estrada = conta(e.estrada); e.passaporte = textos(e.passaporte);
     e.lacos = lerLacos(e.lacos); e.viveu = lerViveu(e.viveu); e.contos = lerContos(e.contos);
     e.carinhos = Object.fromEntries(Object.entries(e.carinhos && typeof e.carinhos === 'object' ? e.carinhos : {}).filter(([k, v]) => /^[a-z]{2,12}$/.test(k) && Number.isFinite(v)).slice(0, 40).map(([k, v]) => [k, conta(v)]));
-    e.saude = lerSaude(e.saude); e.horta = lerHorta(e.horta); e.barraca = lerBarraca(e.barraca); e.negocio = lerNegocio(e.negocio); e.casas = lerCasas(e.casas); e.cuida = lerCuida(e.cuida); e.sonhos = lerSonhos(e.sonhos);
+    e.saude = lerSaude(e.saude); e.horta = lerHorta(e.horta); e.barraca = lerBarraca(e.barraca); e.negocio = lerNegocio(e.negocio); e.casas = lerCasas(e.casas); e.cuida = lerCuida(e.cuida); e.sonhos = lerSonhos(e.sonhos); e.grandes = lerGrandes(e.grandes);
     const pi = objeto(e.piratas);
     e.piratas = { fase: Math.min(7, conta(pi.fase)), dia: texto(pi.dia), pago: pi.pago === true };
     const pr = objeto(e.premios);

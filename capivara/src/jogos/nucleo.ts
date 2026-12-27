@@ -66,7 +66,8 @@ export interface Par {
   sai(): void;
 }
 /** Uma partida que não está na lista dos joguinhos (os sonhos dela): quem chamou cuida do céu, da saída e do prêmio. */
-export interface Fora { ceu: THREE.Color | THREE.Texture; nevoa: [cor: number, perto: number, longe: number]; musica: string; primeira: boolean; foto: string; fim(estrelas: number, pontos: number): void; sai(): void }
+/** Uma partida que não começa na tela dos joguinhos: os sonhos (com o céu deles) e as etapas das missões (`ceu` vazio: no quintal de sempre). */
+export interface Fora { ceu?: THREE.Color | THREE.Texture; nevoa?: [cor: number, perto: number, longe: number]; musica: string; primeira: boolean; foto: string; fim(estrelas: number, pontos: number): void; sai(): void }
 /** O que cada joguinho usa para falar com a tela. */
 export class Palco {
   readonly grupo = new THREE.Group();
@@ -198,7 +199,7 @@ export function joguinhos(m: Mesa, lista: Jogo[]) {
     for (const g of guardado) { g.c.raiz.visible = false; if (!g.pai) m.cena.add(g.c.raiz); }
     capi.raiz.visible = true;
     m.quintal(false);
-    if (sonho) { m.cena.background = sonho.ceu; m.cena.fog = new THREE.Fog(...sonho.nevoa); } else {
+    if (sonho?.ceu) { m.cena.background = sonho.ceu; m.cena.fog = new THREE.Fog(...sonho.nevoa!); } else {
       const t = terreiro();
       t.casa(e.casa);
       m.cena.add(t.grupo);
@@ -227,7 +228,7 @@ export function joguinhos(m: Mesa, lista: Jogo[]) {
     palco.mao(null);
     m.cena.remove(palco.grupo);
     descarrega(palco.grupo);
-    if (!fora) { m.cena.remove(terreiro().grupo); if (economia.leve) descarrega(terreiro().grupo); }
+    if (!fora?.ceu) { m.cena.remove(terreiro().grupo); if (economia.leve) descarrega(terreiro().grupo); }
     for (const g of guardado) {
       g.c.jeito = fora ? g.jeito : null;
       g.c.abrirBoca(0);
@@ -328,7 +329,7 @@ export function joguinhos(m: Mesa, lista: Jogo[]) {
   function passo(dt: number): number {
     if (!palco || !partida) return 0;
     palco.t += dt;
-    if (!fora) terreiro().passo(palco.t);
+    if (!fora?.ceu) terreiro().passo(palco.t);
     return partida.passo(dt);
   }
   function enquadra(): void {
@@ -364,6 +365,8 @@ export function joguinhos(m: Mesa, lista: Jogo[]) {
     /** Só para testes e fotos: entra direto numa fase. */
     direto: (id: string, n: Nivel = 0, fase = 0) => { desmonta(); monta(lista.find((x) => x.id === id)!, n, fase); return palco; },
     palco: () => palco, partida: () => partida, desmonta,
+    /** O joguinho com este nome. */
+    acha: (id: string): Jogo | undefined => lista.find((q) => q.id === id),
     /** Entra numa partida que não é da lista (os sonhos). */
     fora: (x: Jogo, n: Nivel, fase: number, f: Fora) => { desmonta(); monta(x, n, fase, null, f); return palco!; },
     /** Para a dupla: os joguinhos de hoje, e entrar numa partida com o amigo. */
