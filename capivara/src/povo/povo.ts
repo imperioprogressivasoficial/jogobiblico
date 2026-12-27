@@ -7,6 +7,7 @@ import type { Ato, Pose } from '../movimento';
 import type { Som } from '../som';
 import { nasce, some } from '../surge';
 import { BAIRROS, CENTRO } from '../vila';
+import { chao } from '../ocupa';
 import { Bicho, buscaPovo, pelagemDaRua } from './bicho';
 import type { Estado } from '../dados';
 import { DA_HISTORIA, PERDIDAS, POSE, canteiroIgreja, pedido } from './coisas';
@@ -29,6 +30,8 @@ const POSES: Partial<Record<Faz, keyof typeof POSE>> = { varre: 'cabo', rastela:
 const PERDEU: Record<string, [string, number, number?]> = { rubi: ['botao', 6], nuvem: ['flor', 5], nino: ['carta', 6, 1], bambu: ['laranja', 6], calma: ['muda', 4], lili: ['livro', 5], bento: ['carta', 5], tonico: ['muda', 5], leoncio: ['bola', 4, 1], bia: ['flor', 6], teo: ['bola', 1, 3], tuca: ['concha', 6], duda: ['concha', 5], luli: ['concha', 5], zeca: ['milho', 7], flora: ['flor', 6], rui: ['porca', 6], iris: ['estrela', 6], cosmo: ['estrela', 7], vera: ['carta', 6, 1] };
 /** O que ela e o morador fazem juntos. */
 const JUNTOS: Ato[] = ['danca', 'palmas', 'gira', 'comemora'];
+/** O lugar livre mais perto de onde ele quer ir. */
+const LIVRE = { x: 0, z: 0 };
 const DESCE = new THREE.Vector3(1.35, 2.2, 1.2);
 /** Pontos livres do chão onde uma coisa pode cair [x, z]. */
 const CHAO: [number, number][] = [[-1.05, 3.62], [1.05, 3.62], [-0.33, 1.15], [0.3, 0.35], [-0.3, -0.45], [-2.1, 2.45], [2.1, 2.45], [-1.25, 2.3], [1.3, 2.35], [0.3, -1.5], [-0.32, -2.4], [-2.0, 3.65], [2.0, 3.65]];
@@ -44,9 +47,11 @@ export class Vizinho {
   /** Veio até a calçada e acena: tem uma coisa para contar. */ chamando = false;
   private alvo: { x: number; z: number; v: number } | null = null;
   private sentar = 0;
+  /** Segundos até voltar para o lugar, depois de dar passagem. */ private licenca = 0;
+  /** Quanto chão ocupa. */ readonly raio: number;
   /** Quanto o exercício manda nos braços (0 a 1): entra e sai aos poucos quando ele acena ou faz outra coisa. */ private forte = 1;
   constructor(readonly m: Morador, h: Hora) {
-    this.turno = m[h];
+    this.turno = m[h]; this.raio = 0.64 * m.tam;
     const usa = this.turno.faz in POSES || this.turno.faz === 'mostra' || this.turno.faz === 'passeia' || m.sempre;
     this.b = new Bicho(m.raca, m.cor, m.roupa, [...m.veste, ...(usa ? m.mao ?? [] : [])], m.tinge);
     const nome = !usa || !m.mao ? null : m.mao[0].pose!;
@@ -101,9 +106,9 @@ export class Vizinho {
     let ry = turno.onde[2], mexe = 0;
     const [x0, z0] = [r.position.x, r.position.z];
     if (this.alvo) {
-      const { x, z, v } = this.alvo, dx = x - r.position.x, dz = z - r.position.z, d = Math.hypot(dx, dz);
+      const { v } = this.alvo, { x, z } = chao.livre(this, this.alvo.x, this.alvo.z, this.raio, LIVRE), d = Math.hypot(x - r.position.x, z - r.position.z);
       if (d < 0.02) { this.alvo = null; if (this.sentar) { b.senta = this.sentar; this.sentar = 0; } }
-      else { ry = Math.atan2(dx, dz); mexe = 1; const falta = Math.abs(Math.atan2(Math.sin(ry - r.rotation.y), Math.cos(ry - r.rotation.y))), q = Math.min(d, v * dt * Math.min(1, this.anda * 1.4 + 0.15) * Math.min(1, d * 3 + 0.25)); if (falta < 1.1) { r.position.x += (dx / d) * q; r.position.z += (dz / d) * q; } }
+      else { ry = chao.rumo(this, r.position, x, z, this.raio); mexe = 1; const falta = Math.abs(Math.atan2(Math.sin(ry - r.rotation.y), Math.cos(ry - r.rotation.y))), q = Math.min(d, v * dt * Math.min(1, this.anda * 1.4 + 0.15) * Math.min(1, d * 3 + 0.25)); if (falta < 1.1) { r.position.x += Math.sin(ry) * q; r.position.z += Math.cos(ry) * q; } }
     } else if (this.encara !== null) ry = this.encara;
     else if (this.atento > 0) ry = this.olhaPara(capi.x * 0.5 + r.position.x * 0.5, 9);
     else if (this.chamando) {
@@ -112,12 +117,12 @@ export class Vizinho {
     } else {
       if (turno.faz === 'ora') b.reza = true;
       if (turno.faz === 'passeia') {
-        const [x, z] = turno.rota![this.no], cx = BAIRROS[this.m.bairro].x + x, dx = cx - r.position.x, dz = z - r.position.z, d = Math.hypot(dx, dz);
+        const [a, b0] = turno.rota![this.no], { x, z } = chao.livre(this, BAIRROS[this.m.bairro].x + a, b0, this.raio, LIVRE), d = Math.hypot(x - r.position.x, z - r.position.z);
         const perto = Math.hypot(capi.x - r.position.x, capi.z - r.position.z) < 0.8;
         if (perto) { ry = this.olhaPara(capi.x, capi.z); this.espera = Math.max(this.espera, 0.6); }
         if (this.espera > 0) { this.espera -= dt; if (!perto) ry = this.no ? 0.4 : -0.1; if (this.espera <= 0) this.vez++; }
         else if (d < 0.05) { this.no = (this.no + 1) % turno.rota!.length; this.espera = 2.2 + Math.random() * 2.5; if (!this.pose) b.agir('olha'); else this.tchau = 1.7; }
-        else { ry = Math.atan2(dx, dz); const v = 0.42 * dt * Math.min(1, this.anda * 1.4 + 0.15); mexe = 1; const falta = Math.abs(Math.atan2(Math.sin(ry - r.rotation.y), Math.cos(ry - r.rotation.y))); if (falta < 0.9) { r.position.x += (dx / d) * Math.min(d, v); r.position.z += (dz / d) * Math.min(d, v); } }
+        else { ry = chao.rumo(this, r.position, x, z, this.raio); const v = Math.min(d, 0.42 * dt * Math.min(1, this.anda * 1.4 + 0.15)); mexe = 1; const falta = Math.abs(Math.atan2(Math.sin(ry - r.rotation.y), Math.cos(ry - r.rotation.y))); if (falta < 0.9) { r.position.x += Math.sin(ry) * v; r.position.z += Math.cos(ry) * v; } }
       } else if (turno.faz === 'conversa' && par) {
         ry = this.olhaPara(par.b.raiz.position.x, par.b.raiz.position.z + 1.1);
         this.conversa -= dt;
@@ -132,6 +137,10 @@ export class Vizinho {
         else if (l) b.agir(l[Math.floor(Math.random() * l.length)]); else if (this.pose && this.pose !== POSE.abraca && turno.faz !== 'rega') this.tchau = 1.7;
       }
     }
+    // alguém vem passando: dá licença, e depois volta para o lugar
+    if (this.encara === null && !b.senta && chao.sai(this, r.position, this.raio, dt, 0.9)) { mexe = 1; this.licenca = 1.5; }
+    else if (this.licenca > 0 && !this.alvo && (this.licenca -= dt) <= 0 && turno.faz !== 'passeia' && !this.chamando) this.alvo = { x: this.lar.x, z: this.lar.z, v: 0.6 };
+    chao.aqui(this, r.position.x, r.position.z, this.raio);
     this.anda += (mexe - this.anda) * (1 - Math.exp(-dt * 7));
     const g = Math.atan2(Math.sin(ry - r.rotation.y), Math.cos(ry - r.rotation.y)); r.rotation.y += g * (1 - Math.exp(-dt * 5));
     b.olhar.set(this.encara !== null ? 0 : this.atento > 0 ? 0 : Math.sin(this.t * 0.37) * 0.5, this.atento > 0 ? 0.55 : 0.05);
@@ -201,7 +210,7 @@ export class Povo {
     this.grupo.visible = sim;
     if (!sim || !rua) return;
     this.quadro += dt * 60; this.falando -= dt; this.conto.passo(dt);
-    for (const g of this.lembrancas.values()) g.visible = Math.abs(g.position.x - rua.longe) < 5.6;
+    for (const g of this.lembrancas.values()) { g.visible = Math.abs(g.position.x - rua.longe) < 5.6; if (g.visible) chao.aqui(g, g.position.x, g.position.z, 0.2); }
     // meia largura da rua que cabe na tela, com folga
     const meia = 3.1 + Math.max(0, this.m.cam.aspect - 0.56) * 7, capi = this.m.capi.raiz.position, eu = V.set(capi.x + rua.longe, 0, capi.z);
     const coisa = this.conto.mostrando;

@@ -231,7 +231,8 @@ function dentro() {
   };
 }
 
-(async () => {
+if (require.main !== module) module.exports = { dentro }; // o relógio de mentira serve também ao testes/ocupa.cjs
+else (async () => {
   let ruim = 0;
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--mute-audio'] });
   const p = await b.newPage({ viewport: { width: 390, height: 844 } });

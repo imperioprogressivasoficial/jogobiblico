@@ -51,6 +51,7 @@ export class Goles {
     const a = -0.28 - vira * 0.85;
     const alvo = boca.clone().add(new THREE.Vector3(0, 0.015, 0.05)).sub(new THREE.Vector3(0, ALTO, -0.15).applyAxisAngle(new THREE.Vector3(1, 0, 0), a));
     o.position.lerpVectors(this.de, alvo, chega);
+    o.position.z += Math.sin(Math.sqrt(chega) * Math.PI) * 0.42; // passa pela frente do focinho
     o.rotation.set(a * chega, 0, Math.sin(t * 7) * 0.015);
     if (this.dados < GOLES.length && t >= GOLES[this.dados]) { this.dados++; this.gole(this.dados === GOLES.length); }
     const liq = o.userData.liquido as THREE.Mesh;

@@ -5,6 +5,7 @@ import { Obra, coracao, economia, solta3D } from './festas/obra';
 import type { Filhote, Pet } from './filhote';
 import { areiaEm } from './praia/mar';
 import { sorte, v3 } from './palco';
+import { chao } from './ocupa';
 
 /** O que a turminha precisa saber dela e do lugar. */
 export interface Rumo {
@@ -73,6 +74,8 @@ export class Amiguinho {
   /** A criança está cuidando dele: quem manda na pose é o cuidado. */
   preso = false;
   constructor(readonly f: Filhote, public b: Bichinho) {}
+  /** Quanto chão ocupa. */
+  get raio(): number { return 0.42 * this.f.raiz.scale.x; }
   /** Vai até um ponto; ao chegar faz `ao`. */
   vaiPara(x: number, z: number, ao?: () => void): void { this.alvo.set(x, 0, z); this.depois = ao ?? null; this.f.pose = 'pe'; }
   /** Um passo na direção do alvo: primeiro vira, depois corre, e freia chegando. `olha`: para onde fica virado quando para. */
@@ -175,14 +178,11 @@ export class Turminha {
     const a = l[i - 1], b = l[i], k = prende((s - a.s) / (b.s - a.s || 1), 0, 1);
     return out.set(a.x + (b.x - a.x) * k, 0, a.z + (b.z - a.z) * k);
   }
-  /** Se ela está no meio do caminho, dá a volta pela frente. */
-  private contorna(a: Amiguinho, x: number, z: number, c: THREE.Vector3, raio: number, out: THREE.Vector3): THREE.Vector3 {
-    const dx = x - a.pos.x, dz = z - a.pos.z, l = dx * dx + dz * dz, k = l ? ((c.x - a.pos.x) * dx + (c.z - a.pos.z) * dz) / l : 0;
-    if (k <= 0.02 || k >= 0.98) return out.set(x, 0, z);
-    const px = a.pos.x + dx * k - c.x, pz = a.pos.z + dz * k - c.z, d = Math.hypot(px, pz);
-    if (d >= raio) return out.set(x, 0, z);
-    const s = pz >= -0.05 ? 1 : pz < -raio * 0.7 ? -1 : 1, n = Math.sqrt(l), nx = (-dz / n) * Math.sign(dx || 1) * s, nz = (dx / n) * Math.sign(dx || 1) * s;
-    return out.set(c.x + nx * raio * 1.18, 0, c.z + nz * raio * 1.18);
+  /** Para onde dar o próximo passo até (x, z): contorna quem estiver no caminho e, se o lugar está ocupado, fica no mais perto que tiver vaga. */
+  private contorna(a: Amiguinho, x: number, z: number, out: THREE.Vector3): THREE.Vector3 {
+    chao.livre(a, x, z, a.raio, out.set(x, 0, z));
+    const d = Math.hypot(out.x - a.pos.x, out.z - a.pos.z), reto = Math.atan2(out.x - a.pos.x, out.z - a.pos.z), rumo = chao.rumo(a, a.pos, out.x, out.z, a.raio), p = Math.min(d, 0.6);
+    return d < 0.04 || Math.abs(rumo - reto) < 1e-6 ? out : out.set(a.pos.x + Math.sin(rumo) * p, 0, a.pos.z + Math.cos(rumo) * p);
   }
 
   /** Anda com todos. `vaga(i)`: onde o de número i descansa, quando o lugar não é da lista daqui (os cômodos de casa). Devolve quem aparece. */
@@ -222,7 +222,7 @@ export class Turminha {
   private fila(i: number, E: number): number { return (0.62 + 0.42 * this.capi.tamanho + i * 0.78) * E; }
 
   private aPe(dt: number, r: Rumo, H: THREE.Vector3, E: number, naRua: boolean, vaga: (i: number) => XZ | null, inventa: (a: Amiguinho, i: number) => void, dorme: boolean): void {
-    const P = v3(), Q = v3(), raio = (0.42 + 0.34 * this.capi.tamanho) * E;
+    const P = v3(), Q = v3();
     // na ciclovia eles correm do lado da bicicleta: quem anda é o chão
     if (r.brinca === 'bici') {
       const v = prende((r.andou - this.andou) / Math.max(dt, 1e-3), 0, 5);
@@ -246,7 +246,7 @@ export class Turminha {
         else if (naRua || shopping) { const [dx, dz] = (naRua ? RODA_RUA : RODA_SHOPPING)[i]; [x, z] = [H.x + dx * E * (0.6 + 0.4 * this.capi.tamanho), H.z + dz * E]; }
         else if (v) [x, z] = v;
         else [x, z] = [a.pos.x, a.pos.z];
-        if (!a.depois) { this.contorna(a, x, z, H, raio, P); a.alvo.set(P.x, 0, P.z); }
+        if (!a.depois) a.alvo.copy(this.contorna(a, x, z, P));
         // primeiro olha para ela; depois senta de frente para a criança
         // (nunca de costas para a tela: no máximo de lado)
         const nela = prende(Math.atan2(H.x - a.pos.x, H.z - a.pos.z), -1.5, 1.5), frente = prende(-(a.pos.x - r.longe) * 0.4 / E, -0.6, 0.6);
@@ -258,6 +258,7 @@ export class Turminha {
           if (!dorme && (a.mudar -= dt) < 0 && !a.f.agindo) { a.mudar = 4 + Math.random() * 5; inventa(a, i); }
         }
       }
+      if (!a.preso) chao.sai(a, a.pos, a.raio, dt); chao.aqui(a, a.pos.x, a.pos.z, a.raio);
       this.poe(a, i, dt, r, H, this.chao(r.onde, a.pos.x, a.pos.z, naRua ? H.y : 0));
     });
   }

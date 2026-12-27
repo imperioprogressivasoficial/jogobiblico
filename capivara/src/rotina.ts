@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { CaixaRedonda as RoundedBoxGeometry } from './leve/caixa';
-import { sombreia } from './cenarios';
+import { CAMA, sombreia } from './cenarios';
+import { chao } from './ocupa';
 import { embalo, suave, type Mexe, type Palco } from './mexe';
 import { nasce, some } from './surge';
 
@@ -96,17 +97,18 @@ export class Rotina {
     const { capi, som } = this.p;
     const r = capi.raiz;
     r.rotation.order = 'YXZ';
-    this.p.olha(V(0.3, 5.0, 4.7), V(1.46, 0.95, -1.25), 1.4);
+    this.p.olha(V(0.3, 5.0, 4.7), V(CAMA - 0.19, 0.95, -1.25), 1.4);
     capi.agir('boceja');
     await this.m.faz(0.9);
     // caminha até a beirada
-    const [de, beira] = [r.position.clone(), V(0.25, 0, 0.75)];
+    const [de, beira] = [r.position.clone(), V(CAMA - 0.95 - (chao.raio(capi) || 0.56), 0, 0.75)];
     await this.m.faz(0.95, (k, t) => { r.position.lerpVectors(de, beira, suave(k)); r.rotation.y = 1.15 * suave(k * 3); this.m.andando = Math.min(1, t * 6, (1 - k) * 6); });
     this.m.andando = 0;
     // sobe na cama
-    const cama = V(1.66, 0.88, 0.0);
+    const cama = V(CAMA + 0.01, 0.88, 0.0);
     som.pulo();
-    await this.m.faz(0.75, (k) => { const q = suave(k); r.position.lerpVectors(beira, cama, q); r.position.y = cama.y * suave(k * 1.3) + Math.sin(k * Math.PI) * 0.5; r.rotation.y = 1.15 * (1 - q); capi.assento.y = q > 0.6 ? 0.01 : 0; });
+    // primeiro sobe, depois passa por cima da beirada
+    await this.m.faz(0.85, (k) => { const q = suave((k - 0.18) / 0.82); r.position.lerpVectors(beira, cama, q); r.position.y = cama.y * suave(k * 1.9) + Math.sin(k * Math.PI) * 0.36; r.rotation.y = 1.15 * (1 - q); capi.assento.y = q > 0.6 ? 0.01 : 0; });
     som.fx('mole1', 0.35, 0.7);
     await this.m.faz(0.3, (k) => { r.position.y = cama.y - Math.sin(k * Math.PI) * 0.07; });
     await this.estica();
@@ -118,13 +120,13 @@ export class Rotina {
     if (!this.sentada) return;
     this.sentada = false;
     this.m.ocupado = true;
-    this.p.olha(V(0.3, 5.0, 4.7), V(1.46, 0.95, -1.25), 1.4);
+    this.p.olha(V(0.3, 5.0, 4.7), V(CAMA - 0.19, 0.95, -1.25), 1.4);
     await this.estica();
     this.m.ocupado = false;
     aoDormir();
   }
   private async estica(): Promise<void> {
-    const { capi, som } = this.p, r = capi.raiz, s = capi.tamanho, cama = V(1.66, 0.88, r.position.z);
+    const { capi, som } = this.p, r = capi.raiz, s = capi.tamanho, cama = V(CAMA + 0.01, 0.88, r.position.z);
     // deita de costas, com a cabeça no travesseiro
     const [y1, z1] = [0.88 + 0.36 * s, -0.55 - (1 - s) * 0.95];
     await this.m.faz(1.0, (k) => { const q = suave(k); r.rotation.x = -DEITA * embalo(k); r.position.y = THREE.MathUtils.lerp(cama.y, y1, q); r.position.z = THREE.MathUtils.lerp(cama.z, z1, q); });
@@ -134,13 +136,13 @@ export class Rotina {
     som.fx('folha1', 0.3, 0.6);
     await this.m.faz(0.95, (k) => this.cobre(suave(k)));
   }
-  private get altura(): number { return 0.4 + 0.74 * this.p.capi.tamanho; }
+  private get altura(): number { return 0.4 + 0.86 * this.p.capi.tamanho; }
   private cobre(q: number): void {
     const s = this.p.capi.tamanho;
-    const meia = 0.1 + 0.48 * s; // dos pés até o peito
-    const pe = this.p.capi.raiz.position.z + 0.2;
+    const meia = 0.1 + 0.65 * s; // dos pés até o peito
+    const pe = this.p.capi.raiz.position.z + 0.2 + 0.33 * s; // e as patinhas ficam por baixo do pano
     this.coberta.scale.set(0.84, Math.max(0.001, this.altura * (0.4 + 0.6 * q) * suave(q * 6)), 0.05 + meia * q); // começa rente ao colchão
-    this.coberta.position.set(1.65, 0.8, pe - this.coberta.scale.z);
+    this.coberta.position.set(CAMA, 0.8, pe - this.coberta.scale.z);
   }
   /** Coberta respirando com ela. */
   respira(t: number): void {
@@ -156,7 +158,7 @@ export class Rotina {
     this.coberta.visible = false;
     const de = r.position.clone();
     capi.assento.y = 0.01;
-    await this.m.faz(0.75, (k) => { const q = suave(k); r.rotation.x = -DEITA * (1 - embalo(k)); r.position.set(1.66, THREE.MathUtils.lerp(de.y, 0.88, q), THREE.MathUtils.lerp(de.z, 0.1, q)); });
+    await this.m.faz(0.75, (k) => { const q = suave(k); r.rotation.x = -DEITA * (1 - embalo(k)); r.position.set(CAMA + 0.01, THREE.MathUtils.lerp(de.y, 0.88, q), THREE.MathUtils.lerp(de.z, 0.1, q)); });
     this.sentada = true;
   }
   /** Acorda, espreguiça sentada na cama e pula para o chão. */
@@ -174,7 +176,7 @@ export class Rotina {
     capi.assento.y = 0;
     this.p.enquadra(1.1);
     som.pulo();
-    await this.m.faz(0.8, (k) => { const q = suave(k); r.position.set(1.66 * (1 - q), 0.88 * (1 - q * q) + Math.sin(k * Math.PI) * 0.45, 0.1 * (1 - q)); r.rotation.set(0, -0.8 * Math.sin(k * Math.PI), 0); });
+    await this.m.faz(0.9, (k) => { const q = suave(k * 1.12); r.position.set((CAMA + 0.01) * (1 - q), 0.88 * (1 - suave((k - 0.55) / 0.45)) + Math.sin(k * Math.PI) * 0.4, 0.1 * (1 - q)); r.rotation.set(0, -0.8 * Math.sin(k * Math.PI), 0); });
     r.position.set(0, 0, 0);
     r.rotation.set(0, 0, 0);
     r.rotation.order = 'XYZ';
@@ -190,14 +192,14 @@ export class Rotina {
     const { capi, som } = this.p;
     const r = capi.raiz;
     const s = capi.tamanho;
-    const pia = V(1.36, 0.62 * (1 - s) * 1.6, -0.72);
+    const pia = V(1.9, 0.03, -0.92); // do lado de fora da tina
     const de = V(0, piso, 0);
     const alto = pia.y + 1.32 * s + (1 - s) * 0.25;
     // sai da tina e vai para a pia, e a câmera vai junto
-    this.p.olha(V(1.2, alto + 0.42, 4.0), V(1.44, alto - 0.2, -0.8), 1.25);
+    this.p.olha(V(1.7, alto + 0.42, 4.0), V(1.94, alto - 0.2, -0.95), 1.25);
     som.mergulho();
     for (let i = 0; i < 14; i++) this.p.solta('agua', V((Math.random() - 0.5) * 1.2, 1, 0.3), 0.03, V((Math.random() - 0.5) * 1.6, 1.4 + Math.random(), 0.3), 0.8, 4);
-    await this.m.faz(0.95, (k) => { const q = suave(k); r.position.lerpVectors(de, pia, q); r.position.y += Math.sin(k * Math.PI) * 0.75; r.rotation.y = 0.9 * Math.sin(k * Math.PI) - 0.2 * q; });
+    await this.m.faz(1.15, (k) => { const q = this.porCima(de, pia, k); r.rotation.y = 0.9 * Math.sin(k * Math.PI) - 0.2 * q; });
     capi.freia();
     void this.p.fala('escovar');
     this.limpeza = 0;
@@ -228,11 +230,18 @@ export class Rotina {
     await this.m.faz(1.9);
     capi.abrirBoca(0);
     this.p.enquadra(1);
-    await this.m.faz(0.95, (k) => { const q = suave(k); r.position.lerpVectors(pia, de, q); r.position.y += Math.sin(k * Math.PI) * 0.75; r.rotation.y = -0.9 * Math.sin(k * Math.PI) - 0.2 * (1 - q); });
+    await this.m.faz(1.15, (k) => { const q = this.porCima(pia, de, k); r.rotation.y = -0.9 * Math.sin(k * Math.PI) - 0.2 * (1 - q); });
     som.mergulho();
     r.position.copy(de);
     r.rotation.set(0, 0, 0);
     this.m.ocupado = false;
+  }
+  /** Pula por cima da borda da tina: sobe antes de sair do lugar e só desce do outro lado. Devolve quanto já andou. */
+  private porCima(a: THREE.Vector3, b: THREE.Vector3, k: number): number {
+    const p = this.p.capi.raiz.position, q = suave((k - 0.1) / 0.8);
+    p.lerpVectors(a, b, q);
+    p.y += Math.min(suave(k / 0.32), suave((1 - k) / 0.32)) * (1.04 - Math.min(a.y, b.y) * 0.5);
+    return q;
   }
   private boca(): THREE.Vector3 { return this.p.capi.pontoBoca(V()); }
   private conta(): void {

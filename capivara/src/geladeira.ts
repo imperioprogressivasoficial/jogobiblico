@@ -49,6 +49,15 @@ export class Geladeira {
   }
   /** O ponto entre as duas palmas. */
   private maos(): THREE.Vector3 { return this.m.capi.pontoMao(1, V()).add(this.m.capi.pontoMao(-1, V())).multiplyScalar(0.5); }
+  /** Onde a comida fica na mão: na frente do focinho quando ela estica os braços, e abaixo do queixo quando traz ao peito. */
+  private pega(): THREE.Vector3 {
+    const { raiz: r, tamanho: s } = this.m.capi, f = (0.46 - 0.24 * this.peito) * s;
+    r.updateMatrixWorld(true);
+    const p = this.maos().add(V(Math.sin(r.rotation.y) * f, -0.07 * s * this.peito, Math.cos(r.rotation.y) * f)), b = this.m.capi.pontoBoca(V());
+    // nunca dentro do focinho: um palmo da boca
+    const longe = Math.sqrt(Math.max(0, 0.3 ** 2 - (p.y - b.y) ** 2)) - (p.x - b.x) * Math.sin(r.rotation.y) - (p.z - b.z) * Math.cos(r.rotation.y);
+    return longe > 0 ? p.add(V(Math.sin(r.rotation.y) * longe, 0, Math.cos(r.rotation.y) * longe)) : p;
+  }
   private luz(): THREE.Group {
     const o = new Obra();
     o.cor(0xeaf5fa, 0.5).cubo(0.05, 1.96, 0.24, -0.71, 0.16, -0.1, 0, 0, 0, 0.02).cubo(0.05, 1.96, 0.24, 0.71, 0.16, -0.1, 0, 0, 0, 0.02).cubo(1.46, 0.05, 0.24, 0, 2.08, -0.1, 0, 0, 0, 0.02).cubo(1.46, 0.05, 0.24, 0, 0.13, -0.1, 0, 0, 0, 0.02);
@@ -106,19 +115,18 @@ export class Geladeira {
       if (saiu()) return;
       mexe.andando = 0;
       // o corpo vai até as palmas encostarem na comida; se for alto demais, é um pulinho. A comida vem um tiquinho para a frente
-      capi.raiz.updateMatrixWorld(true);
-      const p0 = r.position.clone(), borda = alvo.clone().add(V(0.02, alto, 0.24)), falta = borda.clone().sub(this.maos()), pula = Math.max(0, falta.y), chega = p0.clone().add(V(falta.x, pula, THREE.MathUtils.clamp(falta.z, -0.12, 0.3)));
+      const p0 = r.position.clone(), borda = alvo.clone().add(V(0, alto, 0.2)), falta = borda.clone().sub(this.pega()), pula = Math.max(0, falta.y), chega = p0.clone().add(V(falta.x, pula, THREE.MathUtils.clamp(falta.z, -0.12, 0.45)));
       if (pula > 0.12) som.pulo();
       await mexe.faz(0.26 + pula * 0.16, (k) => { r.position.set(p0.x + (chega.x - p0.x) * macio(k), chega.y * Math.sin(k * Math.PI / 2), p0.z + (chega.z - p0.z) * macio(k)); o.position.z = alvo.z + 0.2 * macio(k * 2 - 1); });
       if (saiu()) return;
       som.faz('pega'); m.brilho(alvo.clone().add(V(0, alto, 0.1)), 6);
-      const de0 = V(), prende = (q = 1) => { capi.raiz.updateMatrixWorld(true); de0.set(Math.sin(r.rotation.y), 0, Math.cos(r.rotation.y)).multiplyScalar(0.13 * s * q); o.position.copy(this.maos()).add(de0); o.position.y -= alto; };
+      const prende = () => { o.position.copy(this.pega()); o.position.y -= alto; };
       g.remove(o); m.sala().add(o);
       const p1 = r.position.clone(), g1 = r.rotation.y, frente = V(X + 0.62, 0, 0.35);
       m.olha(V(frente.x - 0.1, 1.35 * s + 0.35, 1.6 + 4.3 / largo), V(frente.x - 0.1, 1.05 * s, -0.2), 0.75);
       await mexe.faz(0.6, (k) => {
         const q = macio(k); r.position.set(p1.x + (frente.x - p1.x) * q, p1.y * Math.max(0, 1 - (k * 2.1) ** 2), p1.z + (frente.z - p1.z) * q);
-        r.rotation.y = g1 + (0 - g1) * macio(k * 1.25 - 0.2); this.peito = macio(k * 2.2); this.estica = 1 - this.peito; o.scale.setScalar(tam * (1 + q * 0.32)); prende(0.7 + 0.3 * q);
+        r.rotation.y = g1 + (0 - g1) * macio(k * 1.25 - 0.2); this.peito = macio(k * 2.2); this.estica = 1 - this.peito; o.scale.setScalar(tam * (1 + q * 0.32)); prende();
       });
       if (saiu()) return;
       capi.freia(0.8);
@@ -130,7 +138,7 @@ export class Geladeira {
     m.enquadra(0.7);
     const volta = mexe.faz(0.6, (k, t) => {
       porta(1 - macio(k)); r.position.lerpVectors(p2, casa, macio(k)); r.rotation.y = g2 + (giro - g2) * macio(k); mexe.andando = Math.min(1, t * 6, (1 - k) * 6) * 0.8;
-      if (o) { capi.raiz.updateMatrixWorld(true); o.position.copy(this.maos()).add(V(0, -0.13, 0.13 * s)); }
+      if (o) { o.position.copy(this.pega()); o.position.y -= 0.13; }
     });
     await volta;
     if (saiu()) return;

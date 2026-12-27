@@ -37,6 +37,7 @@ import { logoDeHoje, Festas } from './festas/festas';
 import { ROUPAS_FESTA, festaDoDia } from './festas/temas';
 import { Povo } from './povo/povo';
 import { Soltos } from './soltos/soltos';
+import { chao } from './ocupa';
 import { buscaPovo } from './povo/bicho';
 import { ligaDia } from './dia';
 import * as horario from './relogio';
@@ -137,6 +138,13 @@ import { TROFEUS, doDia, prontas, temPremio, aoVer, viu } from './jornada';
 import { FOTOS_PREDIO, PREDIOS, retratosPredios, acendeCasas, casa, naBarraca, veiculo, type Predio } from './vila';
 
 const NOMES: Record<Lugar, string> = { cozinha: 'Cozinha', banho: 'Banho', quintal: 'Quintal', horta: 'Horta', quarto: 'Quarto', vila: 'Passear', igreja: 'Igreja', medico: 'Médico', escola: 'Escola', mercado: 'Mercado', parque: 'Parquinho', academia: 'Academia', atelie: 'Ateliê', praia: 'Praia', shopping: 'Shopping' };
+/** Quanto chão ela e os amigos ocupam agora: quem anda por perto desvia. */
+function ocupa(): void {
+  chao.quadro(lugar);
+  const { position: p, scale: s, rotation: g } = capi.raiz, longe = lugar === 'vila' ? rua?.longe ?? 0 : 0, r = capi.assento.y > 0 && lugar === 'vila' ? 0.52 : 0.56 * s.x * capi.tamanho * (1 + Math.max(0, e.peso) * 0.3);
+  if (capi.raiz.visible) { chao.aqui(capi, p.x + longe, p.z, r); if (rua?.andando) chao.aqui(rua, p.x + longe + Math.sin(g.y) * 0.55, p.z + Math.cos(g.y) * 0.55, r); } // andando, ela pede licença um pouco antes de chegar
+  for (const a of turma.values()) if (a.raiz.visible && a.raiz.parent) chao.aqui(a, a.raiz.position.x, a.raiz.position.z, 0.56 * a.raiz.scale.x);
+}
 /** Onde os amigos aparecem. */
 const comAmigos = (l: Lugar) => !dupla.ativa && (l === 'quintal' || l === 'igreja' || l === 'escola' || l === 'parque' || l === 'praia');
 const naRua = (l: Lugar) => (MENU.indexOf(l) < 0 && l !== 'horta') || l === 'vila';
@@ -910,6 +918,18 @@ let entrando = 0;
 let lado = 1;
 /** Quanto as perninhas mexem na entrada: param junto com o corpo, não antes. */
 const vemAndando = (): number => { const q = Math.max(0, (entrando - 0.16) / 0.84); return Math.min(1, 5 * q * (3.2 - 1.8 * q)); };
+/** Entrando, o amigo daquele lado vem logo atrás dela até o lugar dele, em vez de ela passar por dentro dele. */
+let atras: Capivara | null = null, passada = 0;
+function atrasDela(dt: number): void {
+  if (!entrando && !atras) return;
+  const comeca = entrando > 0.98, a = (atras ??= amigos.find((q) => { const l = LUGAR_AMIGO[q.especie]; return !!l && l[0] * lado > 0 && Math.abs(l[1]) < 0.6; }) ?? null);
+  if (!a) return;
+  const x = LUGAR_AMIGO[a.especie][0], r = a.raiz, dela = capi.raiz.position.x * lado + 0.62 * capi.tamanho * (1 + Math.max(0, e.peso) * 0.3) + 0.62 * r.scale.x;
+  const para = entrando ? Math.max(Math.abs(x), dela) * lado : x, v = comeca ? 0 : Math.abs(para - r.position.x) / Math.max(dt, 1e-3), giro = v > 0.05 ? -lado * 1.4 : -x * 0.22;
+  r.position.x = para; passada = Math.min(1, v / 0.5);
+  r.rotation.y += (giro - r.rotation.y) * (comeca ? 1 : 1 - Math.exp(-dt * 7));
+  if (!entrando && Math.abs(giro - r.rotation.y) < 0.01) atras = null;
+}
 /** Na tina o bebê fica num banquinho, para o rosto aparecer. */
 const piso = (l: Lugar) => (l === 'banho' ? 0.1 + (1 - capi.tamanho) * 0.95 : 0);
 /** O que cada lugar só cria na primeira visita. */
@@ -929,8 +949,8 @@ function vai(l: Lugar): void {
   apronta(l);
   dupla.sai(l);
   lojinha.fecha();
-  // no quarto a cama fica à direita: ela entra sempre pela esquerda
-  lado = l !== 'quarto' && LUGARES.indexOf(l) >= LUGARES.indexOf(lugar) ? 1 : -1;
+  // a cama, a mesa de costura e o caixa ficam à direita: ali ela entra sempre pela esquerda
+  lado = l !== 'quarto' && l !== 'mercado' && l !== 'atelie' && LUGARES.indexOf(l) >= LUGARES.indexOf(lugar) ? 1 : -1;
   if (dormindo) acorda();
   larga();
   // saiu mastigando: a comida não vai junto (na rua ficava maior que ela)
@@ -938,6 +958,7 @@ function vai(l: Lugar): void {
   for (const q of bebendo.splice(0)) q.o.removeFromParent();
   lugar = l;
   giro.alvo = giro.k = 0;
+  if (atras) { atras.raiz.position.x = LUGAR_AMIGO[atras.especie][0]; atras.raiz.rotation.y = -atras.raiz.position.x * 0.22; atras = null; }
   mexe.chega(l);
   rotina.larga();
   vigilia.larga(); maos.larga(); vidro.larga(); geladeira.larga();
@@ -2214,6 +2235,7 @@ function passo(dt: number): void {
   if (!inicio && (!TESTE || PREMIOS)) chamaPremio(dt);
   if (lugar === 'escola') { lili?.passo(dt, capi.raiz.position); momentos.passo(dt); }
   if (!inicio && !TESTE && CASA.includes(lugar)) conversa.passo(dt, () => aulaLivre() && !papeando() && !dormindo && !som.conversando() && !document.body.classList.contains('ajudando') && !dia.arruma.ativa && !mama.ativa);
+  ocupa();
   if (ajuda?.ativa) { ajuda.passo(dt); voaGotas(dt); return; }
   if (historia?.ativa) { historia.passo(dt); voaGotas(dt); return; }
   if (!inicio && !jogo) { if (acabou) descansa(acabou); mexe.passo(dt); emocoes.passo(dt); rotina.esfrega(raio.ray, dt, apertado); maos.passo(dt, raio.ray, apertado); vigilia.passo(dt); vidro.passo(dt); rotina.respira(performance.now() / 1000); }
@@ -2278,6 +2300,7 @@ function passo(dt: number): void {
       const q = Math.max(0, (entrando - 0.16) / 0.84);
       const u = q * q * (1.6 - 0.6 * q);
       capi.raiz.position.x = lado * 2.6 * u;
+      if (lugar === 'mercado') capi.raiz.position.z = 0.78 * THREE.MathUtils.smoothstep(2.6 * u, 0, 0.8); // passa pela frente da banca de frutas
       capi.raiz.rotation.y = -lado * 1.46 * THREE.MathUtils.smoothstep(entrando, 0.02, 0.32);
       if (!entrando) capi.freia();
     }
@@ -2314,7 +2337,8 @@ function passo(dt: number): void {
   consulta?.passo(dt);
   horta?.passo(dt);
   saude?.passo(dt);
-  if (comAmigos(lugar) && !jogo && !parque?.brincando && !praia?.brincando) amigos.forEach((a, i) => { a.olhar.set(Math.sin(agora / 1900 + i * 2) * 0.5, 0.1); a.atualizar(dt); if (!a.ocupada && Math.random() < dt * 0.07) a.pular(); });
+  if (comAmigos(lugar)) atrasDela(dt);
+  if (comAmigos(lugar) && !jogo && !parque?.brincando && !praia?.brincando) amigos.forEach((a, i) => { a.olhar.set(Math.sin(agora / 1900 + i * 2) * 0.5, 0.1); a.atualizar(dt, a === atras ? passada : 0); if (!a.ocupada && Math.random() < dt * 0.07) a.pular(); });
 
   voaGotas(dt);
   ajuda?.visitando(dt);

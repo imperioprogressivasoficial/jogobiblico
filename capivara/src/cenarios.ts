@@ -18,6 +18,8 @@ import { depois } from './leve/aos-poucos';
 
 export type Lugar = 'cozinha' | 'banho' | 'quarto' | 'quintal' | 'vila' | 'igreja' | 'escola' | 'mercado' | 'parque' | 'academia' | 'atelie' | 'praia' | 'shopping' | 'medico' | 'horta';
 export const LUGARES: Lugar[] = ['cozinha', 'banho', 'quarto', 'quintal', 'vila', 'igreja', 'escola', 'mercado', 'parque', 'academia', 'atelie', 'praia', 'shopping', 'medico', 'horta'];
+/** Onde fica o meio da cama no quarto (x): os braços dela não encostam na colcha. */
+export const CAMA = 1.77;
 /** Os botões de baixo; igreja, escola e mercado ficam na rua. */
 export const MENU: Lugar[] = ['cozinha', 'banho', 'quarto', 'quintal', 'vila'];
 
@@ -287,7 +289,7 @@ export function montar(): Record<Lugar, Cenario> & { vila: ReturnType<typeof Vil
   ban.add(tina);
 
   const qua = sala(estrelas('#6276d6', '#ffe08a'), tacos('#a96a38', '#9c5f30'), 0xffffff);
-  qua.add(modelo('bedsingle', 3.5, 1.65, 0, -1.0), modelo('sidetable', 1.1, 0.12, 0, -2.2), modelo('lamproundtable', 0.72, 0.1, 0.8, -2.2), modelo('bookcaseopen', 2.9, -1.75, 0, -2.25), modelo('books', 0.36, -1.75, 0.98, -2.1), modelo('bear', 0.72, -1.6, 1.66, -2.1, 0.2), modelo('plantsmall3', 0.55, -1.75, 2.9, -2.2), modelo('ruground', 3.7, 0, 0.01, 0.3));
+  qua.add(modelo('bedsingle', 3.5, CAMA, 0, -1.0), modelo('sidetable', 1.1, 0.12, 0, -2.2), modelo('lamproundtable', 0.72, 0.1, 0.8, -2.2), modelo('bookcaseopen', 2.9, -1.75, 0, -2.25), modelo('books', 0.36, -1.75, 0.98, -2.1), modelo('bear', 0.72, -1.6, 1.66, -2.1, 0.2), modelo('plantsmall3', 0.55, -1.75, 2.9, -2.2), modelo('ruground', 3.7, 0, 0.01, 0.3));
   janela(qua, 0.35, 3.05, 1.5, 1.35, 0x4a9df0);
 
   const qui = new THREE.Group();

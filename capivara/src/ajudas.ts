@@ -142,6 +142,8 @@ export function ajudas(m: Mesa) {
   }
 
   /* ---------- a visita ---------- */
+  /** Onde o visitante espera: na frente e para o lado, longe dos braços dela e da beirada da cama. */
+  const PARA = { x: 0.88, z: 1.1 };
   /** Guarda o que apareceu por último, para não repetir. */
   const viu = (h: Historia): void => { e.vistas = [...e.vistas.filter((x) => x !== h.id), h.id].slice(-40); };
   /** Quem vem agora: primeiro as que faltam, trocando de bichos e de joguinho; uma história comprida a cada três ou quatro. */
@@ -173,7 +175,7 @@ export function ajudas(m: Mesa) {
     viu(h);
     cena.add(r);
     r.visible = true;
-    r.position.set(2.7, 0, 0.55);
+    r.position.set(2.7, 0.03, PARA.z); // em cima do tapete
     r.rotation.set(0, -1.4, 0);
     r.scale.setScalar(0.5);
     c.humor = 'normal';
@@ -206,7 +208,7 @@ export function ajudas(m: Mesa) {
     const { c, h } = visita;
     const r = c.raiz;
     visita.t += dt;
-    const x = visita.fase === 'vai' ? 2.9 : 0.84;
+    const x = visita.fase === 'vai' ? 2.9 : PARA.x;
     const falta = x - r.position.x;
     // sai com embalo e freia antes de chegar
     visita.vel = Math.min(1.25, visita.vel + 4 * dt, Math.sqrt(0.02 + 4 * Math.abs(falta)));
@@ -239,7 +241,7 @@ export function ajudas(m: Mesa) {
       if (Math.floor(visita.t / 5) !== Math.floor((visita.t - dt) / 5)) { c.acenar(); if (visita.t < 26) toctoc(); }
       chama.classList.toggle('some', !m.livre());
       if (visita.t > 50) embora();
-    } else if (visita.fase === 'vai' && !andando) embora(true);
+    } else if (visita.fase === 'vai' && !andando) { embora(true); r.visible = false; } // já saiu: só volta a aparecer onde os amigos ficam
   }
 
   return {
