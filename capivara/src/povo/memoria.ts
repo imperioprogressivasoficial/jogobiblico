@@ -75,8 +75,8 @@ export const terminouHa = (l: Laco | undefined): number => (l?.f ? Math.max(0, d
 /* ---------- a escolha da fala ---------- */
 export interface Agora { chuva: boolean; noite: boolean; roupa: string }
 const LEMBRANCA: Record<Gesto, string> = { abraco: 'ma', ora: 'mo', forca: 'mf' };
-/** O que ele tem de mais importante para dizer agora. Muda o que ele lembra: chame uma vez por conversa. */
-export function escolhe(e: Estado, id: string, agora: Agora, sorte = Math.random): string {
+/** O que ele tem de mais importante para dizer agora. Muda o que ele lembra: chame uma vez por conversa. `pode` tira as falas que ele não tem. */
+export function escolhe(e: Estado, id: string, agora: Agora, sorte = Math.random, pode: (k: string) => boolean = () => true): string {
   const l = laco(e, id), hoje = diaDe(), longe = l.v ? dias(l.v, hoje) : 0, primeira = !l.n;
   if (l.v !== hoje) { l.t = []; l.a += 1; }
   const disse = (k: string) => l.t.includes(k), tem = id in ABRE;
@@ -89,10 +89,10 @@ export function escolhe(e: Estado, id: string, agora: Agora, sorte = Math.random
     ['fo', !l.o && e.lacos[VIZINHO[id]]?.c === CAPITULOS],
     ['es', !disse('es') && ASSUNTO[id](e)],
   ] : [];
-  let k = primeira ? 'oi' : urgentes.find(([, sim]) => sim)?.[0] ?? '';
+  let k = primeira ? 'oi' : urgentes.find(([q, sim]) => sim && pode(q))?.[0] ?? '';
   if (!k) {
     // conversa solta: nunca o que ele acabou de dizer
-    const l2 = ['a', 'b', ...(agora.noite ? ['n'] : []), ...(l.g && l.c >= 3 ? [LEMBRANCA[l.g]] : [])], novas = l2.filter((x) => !disse(x)), outras = l2.filter((x) => x !== l.t[l.t.length - 1]);
+    const l2 = ['a', 'b', ...(agora.noite ? ['n'] : []), ...(l.g && l.c >= 3 ? [LEMBRANCA[l.g]] : [])].filter((x) => x === 'a' || pode(x)), novas = l2.filter((x) => !disse(x)), outras = l2.filter((x) => x !== l.t[l.t.length - 1]);
     const de = novas.length ? novas : outras.length ? outras : l2;
     k = de[Math.floor(sorte() * de.length)];
   }
