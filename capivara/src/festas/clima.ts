@@ -46,6 +46,7 @@ function nuvem(): THREE.BufferGeometry {
   return (bolota = g);
 }
 const algodao = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, emissive: 0xaecbe8, emissiveIntensity: 0.5 });
+const algodaoCinza = new THREE.MeshStandardMaterial({ vertexColors: true, color: 0xb4c0cb, roughness: 1, emissive: 0x5d6d7c, emissiveIntensity: 0.4 });
 const algodaoRoxo = new THREE.MeshStandardMaterial({ vertexColors: true, color: 0xb09ae0, roughness: 1, emissive: 0x4a3a86, emissiveIntensity: 0.4 });
 
 /** x, y, z, tamanho. As baixinhas (y < 1) ficam paradas, como um tapete de nuvem. */
@@ -62,12 +63,12 @@ export class Nublado {
   private m: THREE.InstancedMesh;
   private anda: number;
   private q = new THREE.Object3D();
-  constructor(l: Lugar, roxo: boolean, soCeu = false) {
+  constructor(l: Lugar, roxo: boolean | 'cinza', soCeu = false) {
     const fora = l === 'quintal' || l === 'vila' || l === 'parque' || l === 'praia';
     this.onde = l === 'quintal' ? CEU_FORA : l === 'praia' ? NA_PRAIA : l === 'parque' ? NO_PARQUE : l === 'vila' ? NA_VILA : EM_CASA;
     if (soCeu) this.onde = this.onde.filter((q) => q[1] > 2.4 && q[2] < -4).slice(0, 5);
     this.anda = l === 'quintal' || l === 'parque' || l === 'praia' ? 0.16 : l === 'vila' ? 0.07 : 0;
-    this.m = new THREE.InstancedMesh(nuvem(), roxo ? algodaoRoxo : algodao, this.onde.length);
+    this.m = new THREE.InstancedMesh(nuvem(), roxo === 'cinza' ? algodaoCinza : roxo ? algodaoRoxo : algodao, this.onde.length);
     this.m.frustumCulled = false;
     this.m.castShadow = !fora;
     this.m.raycast = () => {};
@@ -94,7 +95,7 @@ export class Nublado {
 
 /* ---------- chuva mansinha ---------- */
 const cs = '#include <colorspace_fragment>';
-export function chuva(l: Lugar, leve: boolean): THREE.Object3D {
+export function chuva(l: Lugar, leve: boolean, roxa = true): THREE.Object3D {
   const g = new THREE.Group();
   const caixa = l === 'quintal' ? [4, 6.4, -8, 2.6] : l === 'parque' || l === 'praia' ? [5.6, 8.6, -9, 5.5] : [4.6, 5.6, -7, 3.2];
   const u = { uT: tempo, uV: { value: new THREE.Vector4(...(caixa as P4)) } };
@@ -122,22 +123,22 @@ export function chuva(l: Lugar, leve: boolean): THREE.Object3D {
     for (let k = 1; k < p.count; k++) { const a = Math.atan2(p.getY(k), p.getX(k)), q = 1 + 0.16 * Math.sin(a * 2 + i * 2) + 0.1 * Math.sin(a * 3 + i); p.setXY(k, p.getX(k) * q * 1.35, p.getY(k) * q * 0.72); }
     return s.rotateX(-Math.PI / 2).translate(x, 0.016 + i * 0.001, z);
   });
-  const poca = new THREE.Mesh(mergeGeometries(formas), new THREE.MeshStandardMaterial({ color: 0xada3e2, roughness: 0.04, metalness: 0.55, transparent: true, opacity: 0.82, envMapIntensity: 5, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+  const poca = new THREE.Mesh(mergeGeometries(formas), new THREE.MeshStandardMaterial({ color: roxa ? 0xada3e2 : 0xa7c2d6, roughness: 0.04, metalness: 0.55, transparent: true, opacity: 0.82, envMapIntensity: 5, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
   poca.receiveShadow = true;
   poca.raycast = () => {};
   g.add(poca);
   return g;
 }
 /** Vidro molhado: a tarde roxa lá fora e as gotas escorrendo. */
-export function vidroMolhado(v: THREE.Mesh, claro: { value: THREE.Color }): THREE.Mesh {
+export function vidroMolhado(v: THREE.Mesh, claro: { value: THREE.Color }, roxa = true): THREE.Mesh {
   const { width: w, height: h } = (v.geometry as THREE.PlaneGeometry).parameters;
   const m = new THREE.Mesh(v.geometry, new THREE.ShaderMaterial({
-    uniforms: { uT: tempo, uR: { value: w / h }, uE: claro },
+    uniforms: { uT: tempo, uR: { value: w / h }, uE: claro, uK: { value: roxa ? 0 : 1 } },
     vertexShader: 'varying vec2 u; void main() { u = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
-    fragmentShader: `varying vec2 u; uniform float uT, uR; uniform vec3 uE;
+    fragmentShader: `varying vec2 u; uniform float uT, uR, uK; uniform vec3 uE;
       float h(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 45758.5453); }
-      void main() { vec2 p = vec2(u.x * uR, u.y); vec3 c = mix(vec3(.55, .43, .78), vec3(.2, .13, .42), smoothstep(.1, 1., u.y));
-        float m = .17 + .05 * sin(p.x * 3.6) + .025 * sin(p.x * 9. + 1.); c = mix(vec3(.17, .14, .34), c, smoothstep(m - .012, m + .02, u.y));
+      void main() { vec2 p = vec2(u.x * uR, u.y); vec3 c = mix(mix(vec3(.55, .43, .78), vec3(.2, .13, .42), smoothstep(.1, 1., u.y)), mix(vec3(.62, .73, .8), vec3(.3, .42, .54), smoothstep(.1, 1., u.y)), uK);
+        float m = .17 + .05 * sin(p.x * 3.6) + .025 * sin(p.x * 9. + 1.); c = mix(mix(vec3(.17, .14, .34), vec3(.22, .37, .3), uK), c, smoothstep(m - .012, m + .02, u.y));
         for (int i = 0; i < 2; i++) { float k = float(i); vec2 q = vec2((p.x + p.y * .1) * (30. + k * 16.), p.y * (2.6 + k) + uT * (3.4 - k)); float r = h(floor(q) + k * 7.); vec2 f = fract(q); c += vec3(.2, .18, .3) * (1. - k * .4) * step(.68, r) * smoothstep(.22, .0, abs(f.x - .5)) * smoothstep(0., .25, f.y) * smoothstep(1., .5, f.y); }
         vec2 g = p * 8.; vec2 id = floor(g), f = fract(g) - .5; float r = h(id), vida = fract(r * 9. + uT * .09); vec2 o = (vec2(h(id + 3.1), h(id + 8.7)) - .5) * .5; float t = (.1 + .15 * r) * smoothstep(0., .15, vida); vec2 n = (f - o) / t; float gota = smoothstep(1., .82, length(n)) * smoothstep(1., .8, vida);
         c = mix(c, c * 1.15 - n.y * .1 + .1, gota * .85); c += gota * smoothstep(.38, .1, length(n - vec2(-.35, .4))) * .6;
@@ -149,6 +150,28 @@ export function vidroMolhado(v: THREE.Mesh, claro: { value: THREE.Color }): THRE
   m.position.z += 0.008;
   m.raycast = () => {};
   return m;
+}
+/** A janela no fim da tarde e à noite: o céu da hora, os morros, as estrelas e a lua. De dia ela some e fica a pintura de sempre. */
+export interface CeuNaJanela { malha: THREE.Mesh; poe(topo: THREE.Color, base: THREE.Color, estrelas: number, claro: number): void }
+export function vidroCeu(v: THREE.Mesh): CeuNaJanela {
+  const { width: w, height: h } = (v.geometry as THREE.PlaneGeometry).parameters;
+  const u = { uT: tempo, uR: { value: w / h }, a: { value: new THREE.Color() }, b: { value: new THREE.Color() }, uL: { value: new THREE.Vector3(1, 0, 0) } };
+  const m = new THREE.Mesh(v.geometry, new THREE.ShaderMaterial({
+    uniforms: u, transparent: true, vertexShader: 'varying vec2 u; void main() { u = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+    fragmentShader: `varying vec2 u; uniform float uT, uR; uniform vec3 a, b, uL;
+      float h(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 45758.5453); }
+      void main() { vec2 p = vec2(u.x * uR, u.y); vec3 c = mix(b, a, smoothstep(.15, .95, u.y));
+        vec2 g = p * 11., id = floor(g), f = fract(g) - .5; float r = h(id); vec2 o = (vec2(h(id + 3.1), h(id + 8.7)) - .5) * .6;
+        c += uL.y * step(.66, r) * smoothstep(.02 + .1 * fract(r * 9.), .0, length(f - o)) * (.6 + .4 * sin(uT * (1. + r * 2.) + r * 50.)) * vec3(1., .95, .8);
+        vec2 q = (p - vec2(uR * .76, .7)) / .1; float k = length(q), m = .1 * (smoothstep(.34, .2, length(q - vec2(-.3, .25))) + smoothstep(.24, .12, length(q - vec2(.34, -.1))));
+        c += uL.y * vec3(1., .97, .86) * .3 * exp(-k * k * .3); c = mix(c, vec3(1., .97, .86) * (1. - m), uL.y * smoothstep(1.04, .96, k));
+        float t = .2 + .05 * sin(p.x * 3.2 + .5) + .02 * sin(p.x * 8.); c = mix(mix(vec3(.16, .25, .22), vec3(.47, .66, .33), uL.x), c, smoothstep(t - .01, t + .012, u.y));
+        gl_FragColor = vec4(c, uL.z); \n${cs}\n }`,
+  }));
+  m.position.copy(v.position);
+  m.position.z += 0.006;
+  m.raycast = () => {};
+  return { malha: m, poe: (topo, base, estrelas, claro) => { u.a.value.copy(topo); u.b.value.copy(base); u.uL.value.set(claro, estrelas, THREE.MathUtils.smoothstep(1 - claro, 0.005, 0.06)); m.visible = claro < 0.995; } };
 }
 /** Papel de parede do clima: um degradê suave do chão para o alto. */
 export function paredeClima(c: Clima): THREE.Texture {

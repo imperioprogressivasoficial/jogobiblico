@@ -14,6 +14,7 @@ export const CONSELHOS = {
   doce: { fala: 'ed_doce', porque: 'Muito doce faz a barriga doer.', certo: 'Escolher uma fruta', foto: 'fome', outro: 'Só mais este', vezes: 3, nome: 'Trocar o doce por fruta' },
   cheia: { fala: 'ed_cheia', porque: 'Comer além da fome dói a barriga.', certo: 'Vamos brincar', foto: 'quintal', outro: 'Dar mais um pouco', vezes: 2, nome: 'Parar de comer sem fome' },
   suja: { fala: 'ed_suja', porque: 'Sujeira na comida deixa a gente doente.', certo: 'Tomar banho', foto: 'm_limpa', outro: 'Comer assim', vezes: 2, nome: 'Se limpar antes de comer' },
+  doente: { fala: 'do_vamos', porque: 'Primeiro a gente sara, depois brinca.', certo: 'Ir ao médico', foto: 'z_maleta', outro: 'Agora não', vezes: 2, nome: 'Cuidar da saúde antes de brincar', calada: true },
   sono: { fala: 'ed_sono', porque: 'Quem dorme bem brinca melhor.', certo: 'Dormir um pouco', foto: 'sono', outro: 'Só uma partida', vezes: 2, nome: 'Descansar antes de brincar' },
   gasta: { fala: 'ed_gasta', porque: 'Moeda guardada ajuda depois.', certo: 'Guardar moedas', foto: 'fome', outro: 'Comprar mesmo assim', vezes: 2, nome: 'Guardar um pouco das moedas' },
   capacete: { fala: 'ed_capacete', porque: 'Se a gente cair, ele protege a cabeça.', certo: 'Pôr o capacete', foto: 'capacete', vezes: 9, nome: 'Usar capacete', calada: true },

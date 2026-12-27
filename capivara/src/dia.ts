@@ -17,6 +17,7 @@ export interface Agenda {
   /** Os convites aparecem sozinhos? (nos testes, só quando pedem) */ sozinho: boolean;
   convite(c: Convite, sim: () => void): void; ganhos(): void; leva(r: Rumo): void; cortina(f: () => void, l: Lugar): void; vai(l: Lugar): void; dorme(): void; /** Vai para a cama sem mais perguntas. */ deita(tudo: boolean): void;
   premio(xp: number, motivo: string): number; veste(): void; vestiu(): void; bandeja(): void; salva(): void;
+  /** A figura e o nome do tempo de agora. */ ceu(): [string, string] | null;
   /** Começa a aula de hoje. */ aula(curta: boolean): void; cartao(titulo: string, moedas: number, foto: string, casa: () => void): void;
 }
 const CASA: Lugar[] = ['cozinha', 'banho', 'quarto', 'quintal'];
@@ -28,30 +29,31 @@ const CONVITES: Record<rel.Chamado, Convite> = {
 };
 
 /** O despertador na tela: a figura é 3D (objetos-dia.ts) e o ponteiro gira por cima. */
-function mostrador(toca: () => void): { mostra(e: Estado): void; soa(sim: boolean): void } {
+function mostrador(toca: () => void, ceu: () => [figura: string, nome: string] | null): { mostra(e: Estado): void; soa(sim: boolean): void } {
   const b = document.createElement('button');
   b.id = 'b-relogio';
-  b.innerHTML = '<span><img src="./fotos/d_relogio.webp" alt="" draggable="false"><i></i></span><b></b>';
+  b.innerHTML = '<span><img src="./fotos/d_relogio.webp" alt="" draggable="false"><i></i></span><em></em><b></b>';
   b.onclick = toca;
   document.querySelector('#ui')!.append(b);
-  const ponteiro = b.querySelector('i')!, texto = b.querySelector('b')!;
+  const ponteiro = b.querySelector('i')!, texto = b.querySelector('b')!, tempo = b.querySelector('em')!;
   let antes = '';
   return {
     mostra(e) {
-      const g = Math.round(rel.giro(e) * 180) * 2, h = Math.floor(rel.horas(e)), agora = `${g}|${h}`;
+      const g = Math.round(rel.giro(e) * 180) * 2, h = Math.floor(rel.horas(e)), c = ceu(), agora = `${g}|${h}|${c?.[0]}`;
       if (agora === antes) return; // só mexe na tela quando o ponteiro anda
       antes = agora;
       ponteiro.style.rotate = `${g}deg`;
       texto.textContent = `${h}h`;
+      if (tempo.dataset.t !== (c?.[0] ?? '')) { tempo.dataset.t = c?.[0] ?? ''; tempo.innerHTML = c ? `<img src="${c[0]}" alt="">` : ''; }
       b.dataset.parte = rel.parte(e);
-      b.setAttribute('aria-label', `São ${h} horas de ${rel.SEMANA[rel.semana(e)]}. Ver o que fazer`);
+      b.setAttribute('aria-label', `São ${h} horas de ${rel.SEMANA[rel.semana(e)]}${c ? `, ${c[1].toLowerCase()}` : ''}. Ver o que fazer`);
     },
     soa: (sim) => b.classList.toggle('soa', sim),
   };
 }
 
 export function ligaDia(m: Agenda) {
-  const { e } = m, relogio = mostrador(toca);
+  const { e } = m, relogio = mostrador(toca, m.ceu);
   const arruma = new Arrumar({ ...m, premio: (xp, motivo) => void m.premio(xp, motivo), pronta: (tudo, modo) => { if (modo === 'noite') m.deita(tudo); else m.cortina(() => { arrumada = tudo; veio = true; m.vai('escola'); }, 'escola'); } } as Quarto);
   /** Chegou com tudo pronto: ganha o bônus. `veio`: pelo caminho do relógio, e aí a aula começa sozinha. */
   let arrumada = false, veio = false;

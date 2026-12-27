@@ -8,7 +8,7 @@ import type { Estado, Parte } from '../dados';
 import type { Som } from '../som';
 import { ar, type Vao, type Voa } from './ar';
 import { Ceu, type Luz } from './ceu';
-import { LUZES, Nublado, arteClima, chuva, guardaChuva, paredeClima, vidroMolhado } from './clima';
+import { LUZES, Nublado, arteClima, chuva, guardaChuva, paredeClima, vidroCeu, vidroMolhado, type CeuNaJanela } from './clima';
 import { anoNovo, boina, chapeuFesta, chapeuPalha, coroaLirios, criancas, helice, maes, pais, pascoa, saoJoao, tiaraCoracoes } from './conjuntos';
 import { natal, pecaNatal, PRESENTES_NATAL, tiaraNatal } from './natal';
 import { Noel } from './noel';
@@ -18,14 +18,16 @@ import { painelTemas } from './painel';
 import { Passante } from './passantes';
 import { Presentes } from './presentes';
 import { eMundo, type Mundo as NomeMundo } from '../mundos/lista';
-import { Ambiente, FALA, LUZ_MUNDO, SOM, TINTA, arteMundo, paredeMundo, passanteDo, veu } from '../mundos/mundos';
+import { astro, cores, pinta, vai, type Agora } from '../estacao';
+import { Ambiente, FALA, LONGE, arcoNoCeu, LUZ_MUNDO, SOM, TINTA, arteMundo, paredeMundo, passanteDo, veu } from '../mundos/mundos';
 import { CLIMAS, escolha, festaAtual, tema, type Clima, type Festa } from './temas';
 
 export interface Mundo {
   cena: THREE.Scene; tela: HTMLCanvasElement; cenarios: Record<Lugar, Cenario>; capi: Capivara; e: Estado; som: Som; sol: THREE.DirectionalLight; ceu: THREE.HemisphereLight; fotos: Record<string, string>;
   fala(id: string, quem?: 'noel'): Promise<number>; camera(): THREE.PerspectiveCamera; brilhos(n: number): void; faisca(p: THREE.Vector3): void; veste(): void; salva(): void; bandeja(): void; fecha(): void; leve(): boolean; ocupado(): boolean;
+  /** A hora e o tempo lá fora; `null` quando ela não está jogando de verdade (menu, filme). */ tempo(): Agora | null;
   /** Presente aberto hoje? E marca o que abriu. */
-  feito(id: string): boolean; umaVez(id: string): boolean; ganhaMoedas(n: number): void; ganhaComida(id: string): void; surpresa(p: THREE.Vector3, foto: string, texto: string): void;
+  feito(id: string): boolean; umaVez(id: string): boolean; /** As luzes das casas da cidade (0 a 1). */ acende(k: number): void; ganhaMoedas(n: number): void; ganhaComida(id: string): void; surpresa(p: THREE.Vector3, foto: string, texto: string): void;
 }
 interface Kit { enfeita(o: Obra, l: Lugar): void; peca(o: Obra): void; roupa(o: Obra): void; voa: Voa; fora: Voa; ceu?: Voa; luz?: Luz; janela?: number; canta: number[][];
   /** Quantos presentes que abrem há em cada lugar (sem isto, os do `arruma`). */
@@ -123,12 +125,24 @@ export class Festas {
   /** Tem festa montada nos cômodos. */
   get enfeitada(): boolean { return !!this.kit; }
   private get kit(): Kit | undefined { return this.festa ? KITS[this.festa] : undefined; }
-  private get clima(): Clima { return escolha.clima; }
+  /** O que a criança escolheu no painel ou, no normal, o tempo que faz hoje. */
+  private get clima(): Clima { return this.natural ? ({ chuva: 'chuva', nublado: 'nuvens', neve: 'neve', sol: 'normal', limpo: 'normal' } as const)[this.agora!.tempo] : escolha.clima; }
+  /** O céu segue o relógio dela (nenhum mundo escolhido no painel). */
+  private get natural(): boolean { return escolha.clima === 'normal' && !!this.agora; }
+  private agora: Agora | null = null;
+  /** As cores de agora e as que estão chegando. */
+  private cor = cores();
+  private alvo = cores();
+  private dir = new THREE.Vector3(0, 1, 0);
+  private olhaTempo = 0;
+  /** O que está montado lá fora: mudou, monta de novo. */
+  private montado = '';
+  private get chaveTempo(): string { return this.natural ? `${this.clima}|${this.agora!.arco}` : ''; }
   /** Arca, espaço, mar ou neve: o ambiente inteiro muda. */
   private get mundo(): NomeMundo | '' { return eMundo(this.clima) ? this.clima : ''; }
   private mundos = new Map<Lugar, Ambiente>();
   private get luz(): Luz | null {
-    if (this.folga) return null;
+    if (this.folga || this.natural) return null;
     const f = FORA(this.lugar);
     if (this.clima !== 'normal') return (eMundo(this.clima) ? LUZ_MUNDO[this.clima] : LUZES[this.clima])[f ? 'fora' : 'casa'];
     return f ? (this.kit?.luz ?? null) : null;
@@ -138,6 +152,8 @@ export class Festas {
   chega(l: Lugar): void {
     this.lugar = l;
     this.folga = false;
+    this.agora = this.m.tempo();
+    if (this.montado !== this.chaveTempo) { this.limpaClima(); this.montado = this.chaveTempo; }
     this.monta(l);
     this.nubla(l);
     this.presentes.chega(l);
@@ -153,39 +169,100 @@ export class Festas {
     this.arCor.set(this.luz?.ar ?? 0xffffff);
     if (this.luz) {
       cena.background = new THREE.Color(this.luz.base);
-      if (!FORA(l) && this.clima === 'chuva') cena.fog = new THREE.Fog(0x7a5fc0, 5, 30);
+      if (!FORA(l) && escolha.clima === 'chuva') cena.fog = new THREE.Fog(0x7a5fc0, 5, 30);
       cena.fog?.color.set(FORA(l) ? this.luz.base : 0x7a5fc0);
     }
+    this.abreJanela(l);
+    if (this.natural) { this.olhaTempo = 0.5; this.miraCores(); vai(this.cor, this.alvo, 1); this.poeCores(); }
+    else if (this.rojoes) this.rojoes.visible = true;
     this.vidro = ((cenarios[l].grupo.getObjectByName('vidro') as THREE.Mesh | undefined)?.material as THREE.MeshBasicMaterial) ?? null;
-    this.corVidro.set(this.clima === 'normal' ? (this.kit?.janela ?? 0xffffff) : 0xffffff);
+    if (!this.natural) this.corVidro.set(this.clima === 'normal' ? (this.kit?.janela ?? 0xffffff) : 0xffffff);
     if (this.vidro) this.vidro.color.copy(this.corVidro);
     this.oferece();
   }
   /** Nos joguinhos é sempre dia claro, sem festa nem chuva; ao voltar, `chega` acende tudo de novo. */
   descansa(): void { this.folga = true; this.noel?.para(); this.passante?.para(); this.ceu.pinta(null); this.sol.set(0xfff1dc); this.m.sol.color.copy(this.sol); this.arCor.set(0xffffff); }
   private folga = false;
+  /** O céu da hora na janela deste cômodo. */
+  private ceuJanela: CeuNaJanela | null = null;
+  private janelas = new Map<Lugar, CeuNaJanela>();
+  private abreJanela(l: Lugar): void {
+    const v = this.m.cenarios[l].grupo.getObjectByName('vidro') as THREE.Mesh | undefined;
+    if (!FORA(l) && v && !this.janelas.has(l)) { const j = vidroCeu(v); v.parent!.add(j.malha); this.janelas.set(l, j); }
+    this.ceuJanela = this.janelas.get(l) ?? null;
+    // na chuva e na neve a janela já é outra
+    if (this.ceuJanela && !(this.natural && !['chuva', 'neve'].includes(this.clima))) { this.ceuJanela.malha.visible = false; this.ceuJanela = null; }
+  }
+  /** Os rojões do Ano Novo: só de noite. */
+  private rojoes: THREE.Object3D | null = null;
+  private miraCores(): void {
+    const a = this.agora!, f = FORA(this.lugar);
+    pinta(this.alvo, a, f, this.m.cenarios[this.lugar].ceu, f ? this.kit?.luz : null);
+    // numa festa a janela de noite tem a cor dela
+    if (this.kit?.janela !== undefined && a.h > 18) this.alvo.janela.lerp(new THREE.Color(this.kit.janela), Math.min(1, (a.h - 18) / 0.8));
+    if (this.rojoes) this.rojoes.visible = a.h > 18.2 || a.h < 5;
+  }
+  /** Passa as cores para o céu, a névoa, o sol e a janela. */
+  private poeCores(): void {
+    const { cena, sol, cenarios } = this.m, c = this.cor, f = FORA(this.lugar), a = this.agora!;
+    this.sol.copy(c.sol); sol.color.copy(c.sol); this.arCor.copy(c.ar); this.corVidro.copy(c.janela);
+    if (this.lugar === 'vila') this.m.acende(THREE.MathUtils.smoothstep(1 - c.claro, 0.2, 0.62));
+    if (!f) { this.ceuJanela?.poe(c.topo, c.base, c.estrelas, c.claro); return; }
+    const { lua, vale } = astro(a, this.dir);
+    this.ceu.dia(c.topo, c.base, c.estrelas, this.dir, lua, vale);
+    (cena.background as THREE.Color | null)?.set?.(c.base);
+    cena.fog?.color.copy(c.base);
+    const pano = cenarios[this.lugar].grupo.getObjectByName('ceu') as THREE.Mesh | undefined; // na praia o céu é pintado num pano
+    if (pano) { const m = pano.material as THREE.MeshBasicMaterial; m.transparent = true; m.opacity = THREE.MathUtils.smoothstep(c.claro, 0.72, 1) * (a.tempo === 'chuva' || a.tempo === 'neve' ? 0 : 1); pano.visible = m.opacity > 0.01; }
+  }
+  /** De meio em meio segundo olha o relógio; as cores chegam devagarinho. */
+  private passaTempo(dt: number): void {
+    if (this.folga || escolha.clima !== 'normal') return;
+    this.olhaTempo -= dt;
+    if (this.olhaTempo <= 0) {
+      this.olhaTempo = 0.5;
+      const era = this.agora, a = this.m.tempo();
+      if (!a !== !era) { if (!this.m.ocupado()) this.chega(this.lugar); return; }
+      if (!a) return;
+      this.agora = a;
+      if (this.chaveTempo !== this.montado && !this.m.ocupado() && !document.querySelector('#janela.on, #cortina, #conselho')) this.viraTempo();
+      this.miraCores();
+    }
+    if (!this.agora) return;
+    vai(this.cor, this.alvo, 1 - Math.exp(-dt * 0.9));
+    this.poeCores();
+  }
+  /** Começou ou parou de chover, ou de nevar, com ela ali. */
+  private viraTempo(): void {
+    const monta = () => { this.limpaClima(); this.montado = this.chaveTempo; this.passante?.solta(); this.passante = null; this.nubla(this.lugar); this.abreJanela(this.lugar); };
+    // a neve pinta o mundo todo: troca atrás de um véu
+    if (FORA(this.lugar) && (this.clima === 'neve' || this.montado.startsWith('neve'))) veu(this.clima === 'neve' ? 0xe8eff7 : this.m.cenarios[this.lugar].ceu, monta); else monta();
+  }
   /** Nuvens, chuva, poças e a parede do clima. */
   private nubla(l: Lugar): void {
     const [c, grupo] = [this.clima, this.m.cenarios[l].grupo];
     this.nuvens = this.nublados.get(l) ?? null;
+    const natural = this.natural, fora = FORA(l);
+    if (natural && fora && this.agora!.arco && !this.climas.has(l)) { const g = new THREE.Group(), [e, y] = LONGE[l] ?? [1, 0], a = arcoNoCeu(6.2); g.name = 'clima'; a.position.set(0.7, 1.4, -19.5); g.add(a); g.scale.setScalar(e); g.position.y = y; grupo.add(g); this.climas.set(l, g); return; }
     if (c === 'normal') return;
+    if (natural && !fora && c === 'nuvens') return;
     if (eMundo(c)) {
-      if (!FORA(l)) climaNaParede(grupo, { map: (this.papel ??= paredeMundo(c)), tinta: TINTA[c] });
-      if (!this.mundos.has(l)) this.mundos.set(l, new Ambiente(c, l, grupo, { leve: this.m.leve(), parado: this.parado, sozinho: !this.kit, claro: this.claro }));
+      if (!fora && !natural) climaNaParede(grupo, { map: (this.papel ??= paredeMundo(c)), tinta: TINTA[c] });
+      if (!this.mundos.has(l)) this.mundos.set(l, new Ambiente(c, l, grupo, { leve: this.m.leve(), parado: this.parado, sozinho: !this.kit && (fora || !natural), claro: this.claro }));
       return;
     }
-    if (!FORA(l)) {
+    if (!fora && !natural) {
       this.papel ??= paredeClima(c);
       climaNaParede(grupo, { map: this.papel, tinta: c === 'chuva' ? 0xab93e6 : 0xe4f2ff });
     }
     if (this.climas.has(l)) return;
     const g = new THREE.Group();
     g.name = 'clima';
-    if (c === 'nuvens' || FORA(l)) { this.nuvens = new Nublado(l, c === 'chuva'); this.nublados.set(l, this.nuvens); g.add(this.nuvens.g); }
+    if (c === 'nuvens' || fora) { this.nuvens = new Nublado(l, natural && c === 'chuva' ? 'cinza' : c === 'chuva', natural); this.nublados.set(l, this.nuvens); g.add(this.nuvens.g); }
     if (c === 'chuva') {
-      if (FORA(l)) { if (!this.parado) g.add(chuva(l, this.m.leve())); if (!this.kit && l !== 'praia') { const o = new Obra(); guardaChuva2(o, l); g.add(o.fecha()); } }
+      if (FORA(l)) { if (!this.parado) g.add(chuva(l, this.m.leve(), !natural)); if (!natural && !this.kit && l !== 'praia') { const o = new Obra(); guardaChuva2(o, l); g.add(o.fecha()); } }
       const v = grupo.getObjectByName('vidro') as THREE.Mesh | undefined;
-      if (v) g.add(vidroMolhado(v, this.claro));
+      if (v) g.add(vidroMolhado(v, this.claro, !natural));
     }
     grupo.add(g);
     this.climas.set(l, g);
@@ -215,7 +292,7 @@ export class Festas {
     this.presentes.total = n.reduce((a, [, q]) => a + q, 0);
     this.presentes.monta(this.festa, l, soltos, g, n.slice(0, n.findIndex(([x]) => x === l)).reduce((a, [, q]) => a + q, 0));
     if (!this.parado) g.add(ar(FORA(l) ? k.fora : k.voa, VAO(l), this.m.leve(), FORA(l) ? 1.7 : 1));
-    if (!this.parado && k.ceu && (l === 'quintal' || (l === 'vila' && k.ceu !== 'fogos'))) g.add(ar(k.ceu, l === 'vila' ? [3, 0.6, 2.6, -5, 2] : k.ceu === 'fogos' ? [3.4, 4.6, 6.8, -13, -10] : [2.4, 0.9, 3.4, -5, 0.4], this.m.leve(), k.ceu === 'fogos' ? 0.95 : 1.4));
+    if (!this.parado && k.ceu && (l === 'quintal' || (l === 'vila' && k.ceu !== 'fogos'))) { const a = ar(k.ceu, l === 'vila' ? [3, 0.6, 2.6, -5, 2] : k.ceu === 'fogos' ? [3.4, 4.6, 6.8, -13, -10] : [2.4, 0.9, 3.4, -5, 0.4], this.m.leve(), k.ceu === 'fogos' ? 0.95 : 1.4); g.add(a); if (k.ceu === 'fogos') this.rojoes = a; }
     this.m.cenarios[l].grupo.add(g);
     this.prontos.set(l, g);
   }
@@ -223,10 +300,10 @@ export class Festas {
   saudacao(): string { return this.kit ? `f_${this.festa}` : 'saudade'; }
   painel(): void {
     const antes = this.festa;
-    let era = this.clima;
+    let era = escolha.clima;
     const comecou = era;
     const troca = () => { this.troca(); this.ceuDeSempre(); this.chega(this.lugar); };
-    painelTemas({ prontas: [...Object.keys(KITS), ...CLIMAS.map((c) => c.id)], som: this.m.som, mudou: () => { const c = this.clima; if (c !== era && (eMundo(c) || eMundo(era))) veu(eMundo(c) ? LUZ_MUNDO[c][FORA(this.lugar) ? 'fora' : 'casa'].base : this.m.cenarios[this.lugar].ceu, troca); else troca(); era = c; }, fecha: () => { this.m.fecha(); if (this.kit && this.festa !== antes) void this.m.fala(this.saudacao()); else if (this.mundo && this.mundo !== comecou) void this.m.fala(FALA[this.mundo]); } });
+    painelTemas({ prontas: [...Object.keys(KITS), ...CLIMAS.map((c) => c.id)], som: this.m.som, mudou: () => { const c = escolha.clima; if (c !== era && (eMundo(c) || eMundo(era))) veu(eMundo(c) ? LUZ_MUNDO[c][FORA(this.lugar) ? 'fora' : 'casa'].base : this.m.cenarios[this.lugar].ceu, troca); else troca(); era = c; }, fecha: () => { this.m.fecha(); if (this.kit && this.festa !== antes) void this.m.fala(this.saudacao()); else if (this.mundo && this.mundo !== comecou) void this.m.fala(FALA[this.mundo]); } });
   }
   /** Só para gerar public/arte/festa_*.webp. */
   arteClima(c: Clima): THREE.Object3D { return eMundo(c) ? arteMundo(c) : arteClima(c); }
@@ -241,6 +318,8 @@ export class Festas {
   troca(): void {
     this.festa = festaAtual();
     this.limpaClima();
+    this.montado = '?';
+    this.rojoes = null;
     for (const g of this.prontos.values()) solta3D(g);
     this.prontos.clear();
     this.presentes.limpa();
@@ -255,9 +334,15 @@ export class Festas {
     tempo.value = (tempo.value + (this.parado ? 0 : dt)) % 3600;
     alegria.value = Math.max(0, alegria.value - dt * 0.8);
     medeHalo(this.m.tela.height);
+    this.passaTempo(dt);
     const { sol, ceu } = this.m;
-    if (this.luz) { sol.intensity *= this.luz.forca; ceu.intensity *= this.luz.arForca; ceu.color.multiply(this.arCor); }
-    if (this.vidro) { if (this.lugar === 'quarto') this.vidro.color.multiply(this.corVidro); this.claro.value.copy(this.vidro.color); }
+    if (this.natural && !this.folga) {
+      // a cidade se vê de cima, sem céu: é o chão que escurece, e os postes aparecem
+      const n = this.lugar === 'vila' ? THREE.MathUtils.smoothstep(1 - this.cor.claro, 0.25, 0.78) : 0;
+      sol.intensity *= this.cor.forca * (1 - 0.62 * n); ceu.intensity *= this.cor.arForca * (1 - 0.3 * n); ceu.color.multiply(this.arCor); this.m.cena.environmentIntensity *= 1 - 0.55 * n;
+    }
+    else if (this.luz) { sol.intensity *= this.luz.forca; ceu.intensity *= this.luz.arForca; ceu.color.multiply(this.arCor); }
+    if (this.vidro) { if (this.lugar === 'quarto') this.vidro.color.multiply(this.corVidro); else if (this.natural) this.vidro.color.copy(this.corVidro); this.claro.value.copy(this.vidro.color); }
     this.nuvens?.passo();
     this.mundos.get(this.lugar)?.passo();
     // a chuva se ouve de longe dentro de casa (no banho quem canta é o chuveirinho)

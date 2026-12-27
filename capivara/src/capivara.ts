@@ -83,7 +83,7 @@ export class Capivara {
   private esq!: THREE.Skeleton;
 
   private ossos: THREE.Bone[] = [];
-  private uni = { uSujo: { value: 0 }, uMolhado: { value: 0 }, uPelo: { value: 0.05 }, uFio: { value: 78 }, uVeste: { value: 0 }, uPeso: { value: 0 }, uBoch: { value: 0 }, uEnjoo: { value: 0 }, uCorte: { value: new THREE.Vector4(0.27, 0.33, 0, 0) }, uGola: { value: new THREE.Vector3(0.02, 0.3, 1) }, uCobre: { value: new THREE.Vector4(9, 0, 0, 0) }, uMaq: { value: null as THREE.Texture | null }, uMaqL: { value: 0 } };
+  private uni = { uSujo: { value: 0 }, uMolhado: { value: 0 }, uPelo: { value: 0.05 }, uFio: { value: 78 }, uVeste: { value: 0 }, uPeso: { value: 0 }, uBoch: { value: 0 }, uEnjoo: { value: 0 }, uMal: { value: new THREE.Vector2() }, uCorte: { value: new THREE.Vector4(0.27, 0.33, 0, 0) }, uGola: { value: new THREE.Vector3(0.02, 0.3, 1) }, uCobre: { value: new THREE.Vector4(9, 0, 0, 0) }, uMaq: { value: null as THREE.Texture | null }, uMaqL: { value: 0 } };
   private parada!: THREE.Mesh;
   private labios!: THREE.Mesh;
   private olhos: THREE.Group[] = [];
@@ -241,7 +241,7 @@ export class Capivara {
         .replace(
           '#include <common>',
           `#include <common>
-          uniform float uL, uSujo, uMolhado, uFio, uMaqL, uEnjoo; uniform sampler2D uMaq; varying vec3 vRep; varying float vPelo;
+          uniform float uL, uSujo, uMolhado, uFio, uMaqL, uEnjoo; uniform vec2 uMal; uniform sampler2D uMaq; varying vec3 vRep; varying float vPelo;
           float h1(vec3 p){ p = fract(p * vec3(.1031,.1030,.0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }
           float ru(vec3 p){ vec3 i = floor(p), f = fract(p); f = f*f*(3.-2.*f);
             return mix(mix(mix(h1(i),h1(i+vec3(1,0,0)),f.x),mix(h1(i+vec3(0,1,0)),h1(i+vec3(1,1,0)),f.x),f.y),mix(mix(h1(i+vec3(0,0,1)),h1(i+vec3(1,0,1)),f.x),mix(h1(i+vec3(0,1,1)),h1(i+vec3(1,1,1)),f.x),f.y),f.z); }`,
@@ -267,6 +267,8 @@ export class Capivara {
           diffuseColor.rgb *= mix(1.0, 0.66, uMolhado * vPelo);
           // enjoada: as bochechas e o focinho ficam esverdeados
           if (uEnjoo > 0.0) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.30, 0.42, 0.10) * (0.8 + 0.4 * fio), uEnjoo * 0.72 * smoothstep(0.1, 0.4, vRep.z) * smoothstep(0.92, 1.12, vRep.y) * (1.0 - smoothstep(1.42, 1.72, vRep.y)));
+          if (uMal.x > 0.01 && vRep.z > 0.0) { float bx = abs(vRep.x) - 0.40, bo = exp(-(bx * bx * 70.0 + pow(vRep.y - 1.285, 2.0) * 95.0)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.78, 0.17, 0.13) * (0.8 + 0.4 * fio), bo * 0.62 * uMal.x); }
+          if (uMal.y > 0.01) { float qu = smoothstep(-0.05, 0.35, vRep.z) * smoothstep(1.0, 1.16, vRep.y) * (0.65 + 0.35 * tufo) + 0.75 * smoothstep(0.6, 0.86, vRep.y) * (1.0 - smoothstep(0.92, 1.0, vRep.y)) * smoothstep(0.3, 0.5, abs(vRep.x)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.78, 0.16, 0.10) * (0.8 + 0.4 * fio), min(1.0, qu) * 0.58 * uMal.y); }
           // maquiagem: uma folha de pintura encostada na frente do rosto
           if (uMaqL > 0.5 && vRep.z > 0.02 && vRep.y > 0.95) {
             vec4 mq = texture2D(uMaq, vec2(vRep.x / 1.3 + 0.5, (vRep.y - 0.94) / 1.04));
@@ -299,6 +301,12 @@ export class Capivara {
   /** De 0 a 1: rostinho verde de enjoo. */
   set enjoo(v: number) { this.uni.uEnjoo.value = v; }
   get enjoo(): number { return this.uni.uEnjoo.value; }
+  /** De 0 a 1: bochechas e nariz vermelhos de febre. */
+  set febre(v: number) { this.uni.uMal.value.x = v; }
+  get febre(): number { return this.uni.uMal.value.x; }
+  /** De 0 a 1: queimada de sol, na frente do rosto e nos ombros. */
+  set arde(v: number) { this.uni.uMal.value.y = v; }
+  get arde(): number { return this.uni.uMal.value.y; }
 
   private rosto(frente: (x: number, y: number) => number): void {
     const cab = this.ossos[1];

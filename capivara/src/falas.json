@@ -663,7 +663,7 @@
     "pi_coco": "O canhão gira sozinho. Toca na hora em que a mira passar no barril!",
     "pi_coco2": "Agora os barris dançam na água! Mira com calma.",
     "pi_papagaio": "Escuta a musiquinha do papagaio e depois toca igual!",
-    "pi_vez": "Agora é a nossa vez!",
+    "pi_vez": "É a nossa vez agora!",
     "pi_ouve": "Quase! Escuta de novo.",
     "pi_cava": "Toca num X para cavar. O número mostra quantos passos faltam para o tesouro!",
     "pi_rema": "Eu remo de costas e não vejo nada! Me diz para que lado desviar!",
@@ -688,7 +688,9 @@
     "lc_cinto": "Cinto de segurança no lugar? Então vamos!",
     "lc_falta": "Ainda falta um pouquinho. Vamos juntar mais moedinhas?",
     "lc_cedo": "Esse é para quando eu crescer. Vamos brincar para chegar lá?",
-    "lc_decora": "Agora é a melhor parte: deixar ele com a nossa cara!"
+    "lc_decora": "Agora é a melhor parte: deixar ele com a nossa cara!",
+    "do_frio": "Brrr... Fiquei muito tempo no frio.",
+    "cl_arco": "Olha, um arco-íris! Deus cumpre o que promete!"
   },
   "capim": {
     "comeu3": "Obrigado, Papai do Céu, pela comidinha!",
@@ -968,7 +970,7 @@
     "co6": "Opa! Que vento bom no casco!",
     "bg_risada": "Doeu, e você riu de mim...",
     "bg_lanche": "Só se você me der o seu pão!",
-    "bg_brincadeira": "Não! De esconde-esconde!",
+    "bg_brincadeira": "Eu quero brincar de esconde-esconde!",
     "bg_casinha": "Foi o vento! Não fui eu!",
     "bg_livro": "Eu estava lendo esse livro!",
     "bg_pede": "Com licença... Me ajuda numa briga?",
@@ -1202,6 +1204,7 @@
     "luli_bg_desculpa": "Desculpa! Eu quero ser sua amiga.",
     "luli_bg_perdoa": "Eu desculpo! Quer um sorvete?",
     "capitao_desculpa": "Vocês são muito espertos! Me desculpem. Eu peguei o que não era meu, e isso é errado.",
-    "capitao_devolve": "Vou devolver tudo para a vila! E agora eu quero trabalhar de verdade. Vou vender banana na feira!"
+    "capitao_devolve": "Vou devolver tudo para a vila! E agora eu quero trabalhar de verdade. Vou vender banana na feira!",
+    "zelo_frio": "No frio, só de casaco e gorro!"
   }
 }

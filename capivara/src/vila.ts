@@ -7,7 +7,8 @@ import { azulejo, desenho, janela, listras, modelo, sala, tacos, type Cenario } 
 import { terreno, tomJanela, tomPorta } from './casinha/fora';
 import { PAREDES, TELHADOS, type Casa } from './dados';
 import { academiaMini } from './academia/pecas';
-import { solta3D } from './festas/obra';
+import { Obra, solta3D } from './festas/obra';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { parquinhoMini } from './parque/pecas';
 import { shoppingFora, verdeDoShopping } from './shopping/fachada';
 import { junta, juntaMato } from './povo/junta';
@@ -57,6 +58,29 @@ function porta(g: THREE.Object3D, w: number, h: number, x: number, z: number, co
 }
 /** Cor das molduras das janelas; muda só enquanto a casa dela é montada. */
 let MOLDURA: THREE.Material = CREME;
+/** De noite as luzes das casas se acendem (0 a 1). */
+export function acendeCasas(k: number): void { VIDRO.emissiveIntensity = k * 1.15; LAMPADA.emissiveIntensity = 0.1 + k * 1.3; POCA.opacity = k * 0.62; POCA.visible = k > 0.01; }
+const LAMPADA = mat(0xfff0c4, 0.4), POCA = new THREE.MeshBasicMaterial({ color: 0xffb552, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, fog: false });
+LAMPADA.name = 'vidrocasa'; LAMPADA.emissive.set(0xffc65c); POCA.name = 'vidrocasa'; POCA.visible = false;
+/** Postes nas esquinas e, de noite, as poças de luz: embaixo deles e na porta de cada prédio. */
+function iluminacao(): THREE.Group {
+  const g = new THREE.Group(), o = new Obra(), lamp: THREE.BufferGeometry[] = [], poca: [number, number, number][] = [];
+  g.name = 'postes';
+  for (const b of BAIRROS) for (const [dx, z] of [[0.62, -0.98], [-0.62, 1.02]]) {
+    const x = b.x + dx, l = Math.sign(dx);
+    o.cor(0x3d5a50, 0.55).tubo(0.045, 0.075, 0.1, x, 0, z).tubo(0.02, 0.028, 1.12, x, 0.08, z).fio([[x, 1.18, z], [x - 0.02 * l, 1.29, z], [x - 0.13 * l, 1.32, z], [x - 0.18 * l, 1.27, z]], 0.017, 14).tubo(0.025, 0.085, 0.06, x - 0.18 * l, 1.2, z);
+    lamp.push(new THREE.SphereGeometry(0.062, 14, 10).translate(x - 0.18 * l, 1.18, z)); poca.push([x - 0.2 * l, z + 0.1, 1.15]);
+  }
+  for (const [p, dz, r] of [['casa', 1.15, 1.2], ['mercado', 1.1, 1.35], ['igreja', 1.15, 1.1], ['escola', 1.1, 1.3], ['atelie', 1.05, 1.1], ['roupas', 1.05, 1.1], ['shopping', 1.7, 2.2]] as [Predio, number, number][]) poca.push([PREDIOS[p][0], PREDIOS[p][1] + dz, r]);
+  const luz = new THREE.Mesh(mergeGeometries(lamp), LAMPADA), q = new THREE.Object3D();
+  POCA.map = desenho(128, 128, 1, 1, (c) => { const d = c.createRadialGradient(64, 64, 2, 64, 64, 63); d.addColorStop(0, '#fff'); d.addColorStop(0.35, '#8a8a8a'); d.addColorStop(0.7, '#262626'); d.addColorStop(1, '#000'); c.fillStyle = d; c.fillRect(0, 0, 128, 128); });
+  const chao = new THREE.InstancedMesh(new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2), POCA, poca.length);
+  poca.forEach(([x, z, r], i) => { q.position.set(x, 0.045, z); q.scale.set(r, 1, r * 0.8); q.updateMatrix(); chao.setMatrixAt(i, q.matrix); });
+  chao.frustumCulled = false; chao.renderOrder = 1;
+  g.add(o.fecha(), luz, chao);
+  return g;
+}
+VIDRO.name = 'vidrocasa'; VIDRO.emissive.set(0xffae3d); VIDRO.emissiveIntensity = 0;
 function vidro(g: THREE.Object3D, w: number, h: number, x: number, y: number, z: number, flor = false): void {
   caixa(g, w + 0.1, h + 0.1, 0.06, x, y - 0.05, z, MOLDURA, 0.02);
   caixa(g, w, h, 0.05, x, y, z + 0.025, VIDRO, 0.015);
@@ -300,6 +324,7 @@ export function vila(c: Casa): Cenario & { trocaCasa(c: Casa): void; soCasa(sim:
   for (let i = 0; i < 26; i++) { const a = Math.sin(i * 91.7) * 4371.3, b = Math.sin(i * 37.1) * 9173.7; const x = ((a - Math.floor(a)) - 0.5) * 7, z = 3.6 + (b - Math.floor(b)) * 2.6; g.add(modelo(`n_${['flower_a', 'clover', 'flower_b'][i % 3]}`, 0.13, Math.abs(x) < 0.7 ? x + 1.2 : x, 0, z)); }
   lagoa(g, PARQUE); outros.push(junta(compras(g, SHOPPING)));
   juntaMato(g, g.children.filter((o) => o.type === 'Group' && o !== asfalto && o !== minha && o !== chaoDela && !outros.includes(o as THREE.Group)), BAIRROS.flatMap((b) => [b.x - 2.6, b.x + 2.6]));
+  g.add(iluminacao());
   const anima = orla(g, PRAIA, [PREDIOS.praia[0], PREDIOS.praia[1]]);
   return { grupo: g, ceu: 0x7fcdf6, anima, trocaCasa, soCasa: (sim) => outros.forEach((o) => { o.visible = !sim; }) };
 }

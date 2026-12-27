@@ -1,0 +1,25 @@
+/* O botão do tempo: guarda-chuva, protetor, casaco ou médico, só quando precisa */
+#b-tempo { display: none; position: absolute; left: 1px; top: calc(env(safe-area-inset-top) + 254px); width: 74px; padding: 0; background: none; border: 0; justify-items: center; z-index: 3; }
+#b-tempo.on { display: grid; animation: tempo-vem .35s ease-out; }
+#b-tempo img { width: 66px; height: 66px; padding: 7px; border: 3px solid var(--tinta); border-radius: 22px; background: #fff6dc; box-shadow: 0 4px 0 #4a2c1a66; animation: quer 1.5s ease-in-out 6; }
+#b-tempo span { margin-top: -9px; padding: 1px 9px 2px; border: 2.5px solid var(--tinta); border-radius: 11px; background: #ffd24a; color: var(--tinta); font: 400 15px/18px 'Lilita One'; white-space: nowrap; }
+#b-tempo:active img { scale: .94; }
+@keyframes tempo-vem { from { opacity: 0; transform: translateX(-26px); } }
+body:is(.orando, .ajudando, .comecando, .aprendendo, .jogando, .dormindo, .na-loja, .no-atelie, .cuidando, .maquiando, .escovando, .lavando, .sentindo, .em-dupla, .arrumando, .brincando, .mamando, .estudando, .conversando, .no-vidro) #b-tempo { display: none; }
+/* em casa ele fica embaixo da maquininha de foto */
+body:is([data-lugar=cozinha], [data-lugar=banho], [data-lugar=quarto], [data-lugar=quintal]) #b-tempo { top: calc(env(safe-area-inset-top) + 380px); }
+@media (max-height: 640px) { #b-tempo { top: calc(env(safe-area-inset-top) + 238px); } #b-tempo img { width: 54px; height: 54px; border-radius: 18px; padding: 5px; } body:is([data-lugar=cozinha], [data-lugar=banho], [data-lugar=quarto], [data-lugar=quintal]) #b-tempo { top: calc(env(safe-area-inset-top) + 357px); } }
+.canhoto #b-tempo { left: auto; right: 10px; } @media (min-width: 700px) { #b-tempo { left: calc(300px - 50vw); } .canhoto #b-tempo { left: auto; right: calc(300px - 50vw); } }
+/* na cidade ele fica embaixo do relógio; na igreja, embaixo da Bíblia */
+body[data-lugar=vila] #b-tempo, body[data-lugar=igreja] #b-tempo { left: auto; right: 1px; top: calc(env(safe-area-inset-top) + 184px); }
+body[data-lugar=igreja] #b-tempo { top: calc(env(safe-area-inset-top) + 304px); }
+body.canhoto[data-lugar=vila] #b-tempo { top: 47vh; }
+body.canhoto:is([data-lugar=vila], [data-lugar=igreja]) #b-tempo { left: 1px; right: auto; }
+@media (min-width: 700px) { body:is([data-lugar=vila], [data-lugar=igreja]) #b-tempo { left: auto; right: calc(300px - 50vw); } body.canhoto:is([data-lugar=vila], [data-lugar=igreja]) #b-tempo { left: calc(300px - 50vw); right: auto; } }
+/* o cartão do protetor */
+#cartao-tempo { position: fixed; inset: 0; z-index: 30; display: grid; place-items: center; padding: 20px; background: #2c1a3a7a; animation: aparece .2s; }
+#cartao-tempo .bilhete { width: min(330px, 100%); display: grid; justify-items: center; gap: 10px; padding: 18px 20px 20px; border: 4px solid var(--tinta); border-radius: 28px; background: var(--creme); color: var(--tinta); text-align: center; }
+#cartao-tempo .bilhete > img { width: 118px; height: 118px; } #cartao-tempo h2 { margin: 0; font: 400 27px/1.1 'Lilita One'; } #cartao-tempo p { margin: 0; font-size: 18px; } #cartao-tempo small { font-size: 16px; margin: -4px 0 0; }
+#cartao-tempo .acao { width: 100%; } #cartao-tempo .apagado { filter: grayscale(.75); opacity: .75; }
+/* o tempo no despertador */
+#b-relogio em { position: absolute; left: -9px; top: -5px; width: 32px; height: 32px; } #b-relogio em img { width: 32px; height: 32px; left: 50%; top: 50%; filter: drop-shadow(0 1.5px 0 #4a2c1a88); }

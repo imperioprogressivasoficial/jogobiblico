@@ -47,7 +47,7 @@ const miudo = (c: Conjunto): Conjunto => ({ ...c, varal: (o, ...r) => { const p 
 
 /* ---------- lá longe ---------- */
 /** Arco-íris clarinho no céu: some nas pontas. */
-function arcoNoCeu(r: number): THREE.Mesh {
+export function arcoNoCeu(r: number): THREE.Mesh {
   const c = ARCO.slice().reverse().map((h) => new THREE.Color(h)), m = new THREE.Mesh(new THREE.RingGeometry(r * 0.74, r, 72, 1, 0, Math.PI), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, fog: false, uniforms: { uC: { value: c }, uR: { value: r } },
     vertexShader: 'varying vec2 q; void main() { q = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
     fragmentShader: `varying vec2 q; uniform vec3 uC[6]; uniform float uR; void main() { float k = clamp((length(q) / uR - .74) / .26, 0., 1.); vec3 c = uC[0]; for (int i = 1; i < 6; i++) c = mix(c, uC[i], smoothstep(-.11, .11, k - float(i) / 6.));
@@ -122,7 +122,7 @@ const FORA = (l: Lugar) => l === 'quintal' || l === 'vila' || l === 'parque' || 
 const VAO = (l: Lugar): Vao => (l === 'vila' ? [4.4, 0, 5.4, -7, 3] : FORA(l) ? [3.6, 0, 6.2, -7, 1.6] : [1.9, 0.1, 4.2, -2.4, -0.7]);
 const VOA: Record<Mundo, { casa?: Voa; fora?: Voa; tam: number }> = { arca: { tam: 1 }, espaco: { casa: 'poeira', fora: 'poeira', tam: 0.8 }, mar: { casa: 'bolha', fora: 'bolha', tam: 0.85 }, neve: { fora: 'neve', tam: 1 } };
 /** Do céu do quintal para o de cada lugar: tamanho e altura. */
-const LONGE: Partial<Record<Lugar, [number, number]>> = { quintal: [1, 0], parque: [1.05, 1.5], academia: [1.05, 1.5], vila: [0.6, 0.3], praia: [1.3, -0.6] };
+export const LONGE: Partial<Record<Lugar, [number, number]>> = { quintal: [1, 0], parque: [1.05, 1.5], academia: [1.05, 1.5], vila: [0.6, 0.3], praia: [1.3, -0.6] };
 
 /** O mundo montado num lugar. */
 export class Ambiente {
@@ -166,7 +166,7 @@ export class Ambiente {
     const olha = (x: THREE.Object3D): void => {
       if (/^(povo|clima|festa|asfalto|patinha)$/.test(x.name)) return;
       const q = x as THREE.Mesh, a = q.material as THREE.MeshStandardMaterial;
-      if (q.isMesh && !(q as THREE.SkinnedMesh).isSkinnedMesh && !Array.isArray(a) && a.isMeshStandardMaterial && !a.transparent && q.geometry.type !== 'CircleGeometry') {
+      if (q.isMesh && !(q as THREE.SkinnedMesh).isSkinnedMesh && !Array.isArray(a) && a.isMeshStandardMaterial && a.name !== 'vidrocasa' && !a.transparent && q.geometry.type !== 'CircleGeometry') {
         let n = novos.get(a);
         if (!n) {
           n = a.clone();

@@ -24,7 +24,7 @@ export interface Mesa {
   fala(id: string): void; aviso(t: string): void; fechaJanela(): void; umaVez(q: string): boolean; premio(q: number): void;
 }
 /** Onde ela está, para escrever na foto. */
-const ONDE: Partial<Record<Lugar, string>> = { cozinha: 'na cozinha', banho: 'no banho', quarto: 'no quarto', quintal: 'no quintal', vila: 'na cidade', igreja: 'na igreja', escola: 'na escola', mercado: 'no mercado', parque: 'no parquinho', academia: 'na academia', praia: 'na praia', shopping: 'no shopping' };
+const ONDE: Partial<Record<Lugar, string>> = { cozinha: 'na cozinha', banho: 'no banho', quarto: 'no quarto', quintal: 'no quintal', vila: 'na cidade', medico: 'no consultório', igreja: 'na igreja', escola: 'na escola', mercado: 'no mercado', parque: 'no parquinho', academia: 'na academia', praia: 'na praia', shopping: 'no shopping' };
 const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
 /** Molduras: fundo, letra e o desenho dos cantos. */
 const MOLDURAS = [
