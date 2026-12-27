@@ -12,6 +12,7 @@ import { parquinhoMini } from './parque/pecas';
 import { shoppingFora, verdeDoShopping } from './shopping/fachada';
 import { junta, juntaMato } from './povo/junta';
 import { QUIOSQUE, orla } from './praia/cidade';
+import { carroNovo, ehDaLoja } from './carros/modelos';
 
 const mat = (color: number | string, roughness = 0.85) => new THREE.MeshStandardMaterial({ color, roughness });
 const CREME = mat(0xfff6e6), MADEIRA = mat(0x9a5c2e), ESCURA = mat(0x6b3f22), VIDRO = mat(0x8fd4f2, 0.25), OURO = mat(0xf2b632, 0.4), PEDRA = mat(0xc9bfb2), PRETO = mat(0x2b2b33, 0.7);
@@ -189,6 +190,7 @@ export function mercadoFora(): THREE.Group {
 /* ---------- veículos (de frente para +z) ---------- */
 export interface Veiculo { obj: THREE.Object3D; assento: number; atras: number; rodas: THREE.Object3D[]; raioRoda: number }
 export function veiculo(id: string): Veiculo {
+  if (ehDaLoja(id)) return carroNovo(id);
   const g = new THREE.Group();
   const rodas: THREE.Object3D[] = [];
   const roda = (z: number, r: number, larg: number, aro: THREE.Material) => {

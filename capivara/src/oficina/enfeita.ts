@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { Obra, coracao, economia, estrela, laco, pisca } from '../festas/obra';
 import { arranjo, bandeirinha } from '../festas/pecas';
+import { FABRICA, PLACAS } from '../carros/modelos';
 import { veiculo, type Veiculo } from '../vila';
 import type { Estado } from '../dados';
 import { PINTURAS, RODAS, temDeco, type Deco } from './itens';
@@ -16,6 +17,8 @@ interface Medida {
   /** Rodas: [x de fora, altura do meio, z da frente, z de trás, raio da calota]. */ rodas: [number, number, number, number, number];
   laco: [number, number, number, number]; antena: P3; bandeira: P3; flores: P3[]; /** Faróis: [x, y, z, tamanho]. */ farois: [number, number, number, number][]; asas: [number, number, number, number]; luzes: P3[];
   /** Nos carros: altura do fio de luzinhas (abaixo dos vidros) e meia largura do canteiro de flores. */ fio?: number; canteiro?: number; /** Não tem farol: ganha um par de faroizinhos. */ semFarol?: boolean;
+  /** Carro da loja: feito em código, com a cor dos detalhes separada. */ tinta2?: number; mede?: boolean;
+  /** Atrás, em cima do porta-malas: [z, meia largura, altura mínima]. */ mala?: P3;
 }
 const cel = (u: number, v: number): [number, number, number, number] => [u - 0.05, u + 0.05, v, v + 0.24];
 /** Fio de luzinhas dos dois lados, de trás para a frente. */
@@ -27,7 +30,13 @@ export const MEDIDAS: Record<string, Medida> = {
   van: { lata: cel(0.969, 0.255), calota: cel(0.719, 0.505), lado: [-0.24, 0.675, 0.3], topo: [0.71, 0.2], frente: [0, 0], fio: 0.505, canteiro: 0.26, rodas: [0.403, 0.2, 0.53, -0.495, 0.124], laco: [0, 0.525, 0.88, 0.145], antena: [0.24, 0.9, -0.66], bandeira: [-0.26, 0.9, -0.68], flores: [], farois: [[-0.3, 0.48, 0.83, 0.12], [0.3, 0.48, 0.83, 0.12]], asas: [0.45, 0.62, -0.46, 1.1], luzes: [] },
   carrao: { lata: cel(0.844, 0.255), calota: cel(0.719, 0.505), lado: [0.02, 0.487, 0.255], topo: [0.66, 0.32], frente: [0, 0], fio: 0.575, canteiro: 0.27, rodas: [0.462, 0.23, 0.523, -0.487, 0.142], laco: [0, 0.545, 0.91, 0.15], antena: [0.28, 0.68, -0.66], bandeira: [-0.3, 0.68, -0.68], flores: [], farois: [[-0.315, 0.52, 0.86, 0.14], [0.315, 0.52, 0.86, 0.14]], asas: [0.46, 0.56, -0.44, 1.1], luzes: [] },
   corrida: { lata: cel(0.844, 0.255), calota: cel(0.594, 0.255), lado: [-0.24, 0.27, 0.22], topo: [0.42, 0.24], frente: [0, 0], fio: 0, canteiro: 0.13, semFarol: true, rodas: [0.535, 0.245, 0.524, -0.72, 0.2], laco: [0, 0.38, 0.8, 0.14], antena: [0.17, 0.44, -0.9], bandeira: [-0.17, 0.44, -0.92], flores: [], farois: [[-0.09, 0.26, 0.9, 0.085], [0.09, 0.26, 0.9, 0.085]], asas: [0.34, 0.42, -0.36, 0.95], luzes: [] },
+  joaninha: { ...FABRICA.joaninha, mede: true, lado: [-0.12, 0.42, 0.23], topo: [0.47, 0.26], frente: [0, 0], fio: 0.5, canteiro: 0.2, rodas: [0.475, 0.205, 0.5, -0.5, 0.125], laco: [0, 0.5, 0.72, 0.13], antena: [0.2, 0.6, -0.62], bandeira: [-0.2, 0.6, -0.64], flores: [], farois: [[-0.19, 0.6, 0.72, 0.13], [0.19, 0.6, 0.72, 0.13]], asas: [0.42, 0.5, -0.32, 1.05], luzes: [], mala: [-0.62, 0.24, 0.55] },
+  jipe: { ...FABRICA.jipe, mede: true, lado: [-0.15, 0.37, 0.19], topo: [0.55, 0.3], frente: [0, 0], fio: 0.42, canteiro: 0.26, rodas: [0.55, 0.265, 0.54, -0.5, 0.165], laco: [0, 0.6, 0.86, 0.14], antena: [0.32, 0.6, -0.68], bandeira: [-0.32, 0.6, -0.7], flores: [], farois: [[-0.255, 0.48, 0.89, 0.085], [0.255, 0.48, 0.89, 0.085]], asas: [0.42, 0.52, -0.34, 1.05], luzes: [], mala: [-0.66, 0.3, 0.6] },
+  picape: { ...FABRICA.picape, mede: true, lado: [-0.12, 0.46, 0.17], topo: [0.62, 0.28], frente: [0, 0], fio: 0.53, canteiro: 0.26, rodas: [0.548, 0.23, 0.6, -0.62, 0.142], laco: [0, 0.57, 0.95, 0.13], antena: [0.36, 0.58, -0.43], bandeira: [-0.36, 0.58, -0.97], flores: [], farois: [[-0.37, 0.47, 0.91, 0.085], [0.37, 0.47, 0.91, 0.085]], asas: [0.45, 0.5, -0.24, 1], luzes: [], mala: [-0.46, 0.34, 0.58] },
+  conversivel: { ...FABRICA.conversivel, mede: true, lado: [0.24, 0.32, 0.15], topo: [0.62, 0.3], frente: [0, 0], fio: 0.49, canteiro: 0.24, rodas: [0.49, 0.21, 0.63, -0.64, 0.128], laco: [0, 0.47, 1.0, 0.13], antena: [0.24, 0.52, -0.86], bandeira: [-0.24, 0.52, -0.9], flores: [], farois: [[-0.32, 0.41, 1.01, 0.08], [0.32, 0.41, 1.01, 0.08]], asas: [0.45, 0.48, -0.3, 1.05], luzes: [], mala: [-0.86, 0.28, 0.5] },
+  futuro: { ...FABRICA.futuro, mede: true, lado: [-0.12, 0.36, 0.2], topo: [0.6, 0.28], frente: [0, 0], fio: 0.44, canteiro: 0.2, rodas: [0.55, 0.205, 0.56, -0.58, 0.13], laco: [0, 0.41, 0.86, 0.13], antena: [0.1, 0.55, -0.72], bandeira: [-0.1, 0.55, -0.76], flores: [], farois: [[-0.2, 0.36, 0.93, 0.085], [0.2, 0.36, 0.93, 0.085]], semFarol: true, asas: [0.45, 0.42, -0.2, 1], luzes: [], mala: [-0.7, 0.16, 0.5] },
 };
+MEDIDAS.carro.mala = [-0.72, 0.3, 0.5]; MEDIDAS.van.mala = [-0.5, 0.3, 0.85]; MEDIDAS.carrao.mala = [-0.72, 0.32, 0.6]; MEDIDAS.corrida.mala = [-0.6, 0.12, 0.42];
 
 /* ---------- adesivos ---------- */
 const TINTA = '#4a2b1c';
@@ -134,6 +143,37 @@ function cilios(o: Obra, [x, y, z, t]: [number, number, number, number]): void {
   // quatro fios grossos, abertos para fora e virados na ponta
   for (const k of x ? [-0.5, -0.05, 0.4, 0.85] : [-0.9, -0.32, 0.32, 0.9]) { const u = (x ? lado : 1) * k, a = 1 - Math.abs(k) * 0.12; o.fio([[x + u * t * 0.62, y + t * 0.3, z - t * 0.05], [x + u * t * 0.86, y + t * 0.62 * a, z + t * 0.34], [x + u * t * 1.35, y + t * 1.12 * a, z + t * 0.46]], t * 0.1, 7).bola(t * 0.1, x + u * t * 1.35, y + t * 1.12 * a, z + t * 0.46, 1, 1, 1, 0, 0, 0, 7); }
 }
+/** Duas malas de viagem amarradas com cinta. */
+function malas(o: Obra, w: number): void {
+  const L = Math.min(0.44, w * 1.5);
+  o.cor(0xb8794a, 0.7).cubo(L, 0.15, 0.22, 0, 0, 0, 0, 0.06, 0, 0.03).cor(0xe9c06a, 0.4); for (const l of [1, -1]) o.cubo(0.03, 0.156, 0.226, l * L * 0.3, -0.002, 0, 0, 0.06, 0, 0.012);
+  o.cor(0x6aa7c9, 0.7).cubo(L * 0.7, 0.12, 0.19, -L * 0.08, 0.152, 0, 0, -0.14, 0, 0.028).cor(0xfff4e2, 0.7).forma(coracao(), 0.03, -L * 0.06, 0.212, 0.098, 0, -0.14, 0, 0.034, 0);
+  o.cor(0x5a3b28, 0.6).aro(0.032, 0.008, -L * 0.08, 0.278, 0, 0, -0.14, 0, Math.PI, 12);
+}
+/** Prancha de surfe em pé, com faixa e flor. */
+function prancha(o: Obra): void {
+  o.cor(0x7fd0c4, 0.4).bola(0.5, 0, 0.44, 0, 0.27, 1, 0.045, 0, 0, 0, 26).cor(0xfff4e2, 0.45).bola(0.5, 0, 0.44, 0.002, 0.07, 0.97, 0.047, 0, 0, 0, 22).cor(0xf2899f, 0.5);
+  for (let i = 0; i < 5; i++) { const a = (i * Math.PI * 2) / 5; o.bola(0.028, Math.sin(a) * 0.036, 0.62 + Math.cos(a) * 0.036, 0.026, 1, 1, 0.35, 0, 0, 0, 10); }
+  o.cor(0xf6c944, 0.5).bola(0.02, 0, 0.62, 0.032, 1, 1, 0.5, 0, 0, 0, 10);
+}
+/** Foguetinho deitado, com fogo de brincadeira. */
+function foguete(o: Obra): void {
+  o.cor(0xf4efe6, 0.35).tubo(0.062, 0.066, 0.26, 0, 0, -0.13, Math.PI / 2, 0, 0, 20).cor(0xe5574c, 0.4).torno([[0.063, 0], [0.056, 0.05], [0.03, 0.1], [0, 0.125]], 0, 0, 0.13, 20, 1, Math.PI / 2).tubo(0.068, 0.068, 0.03, 0, 0, -0.06, Math.PI / 2, 0, 0, 20);
+  for (let i = 0; i < 3; i++) { const a = (i * Math.PI * 2) / 3; o.em(0, 0, 0, () => o.cubo(0.014, 0.07, 0.1, 0, 0.055, -0.1, 0.25, 0, 0, 0.006), 0, 1, 0, a); }
+  o.cor(0x4a4e5c, 0.4).tubo(0.05, 0.04, 0.04, 0, 0, -0.17, Math.PI / 2, 0, 0, 18).cor(0xffb347, 0.4, 'liso', 0.7).torno([[0.036, 0], [0.042, 0.04], [0.02, 0.11], [0, 0.16]], 0, 0, -0.165, 16, 1, -Math.PI / 2).cor(0xfff0a8, 0.4, 'liso', 0.8).torno([[0.02, 0], [0.024, 0.03], [0, 0.1]], 0, 0, -0.18, 12, 1, -Math.PI / 2);
+}
+/** A placa do carro, com o nome dela. */
+function placa(nome: string): THREE.Mesh {
+  const c = document.createElement('canvas'); c.width = 256; c.height = 80;
+  const x = c.getContext('2d')!, t = nome.toUpperCase().slice(0, 10);
+  x.fillStyle = '#4a2b1c'; x.beginPath(); x.roundRect(0, 0, 256, 80, 18); x.fill(); x.fillStyle = '#fffaf0'; x.beginPath(); x.roundRect(6, 6, 244, 68, 13); x.fill(); x.fillStyle = '#5fa6dd'; x.beginPath(); x.roundRect(6, 6, 244, 12, [13, 13, 0, 0]); x.fill();
+  let q = 46; do x.font = `400 ${q}px 'Lilita One'`; while (x.measureText(t).width > 222 && (q -= 2) > 16);
+  x.fillStyle = '#4a2b1c'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(t, 128, 48);
+  const m = new THREE.CanvasTexture(c); m.colorSpace = THREE.SRGBColorSpace; m.anisotropy = 4;
+  const p = new THREE.Mesh(new THREE.PlaneGeometry(0.27, 0.084), new THREE.MeshStandardMaterial({ map: m, transparent: true, roughness: 0.6 }));
+  p.name = 'placa';
+  return p;
+}
 /** Mede a lataria com um raio: assim o enfeite encosta certinho em qualquer carro. */
 function trena(obj: THREE.Object3D) {
   const r = new THREE.Raycaster(), ir = (o: P3, d: P3) => { r.set(new THREE.Vector3(...o), new THREE.Vector3(...d)); return r.intersectObject(obj, true)[0]?.point; };
@@ -154,6 +194,13 @@ export function enfeitar(o: Obra, id: string, m: Medida, mede?: ReturnType<typeo
   }
   if (id === 'cilios') for (const f of m.farois) { cilios(o, [f[0], f[1], (mede ? mede.frente(f[0], f[1], f[2]) : f[2]) + 0.01, f[3]]); if (m.semFarol) o.cor(0xcfd6dc, 0.4).bola(f[3] * 0.56, f[0], f[1], mede ? mede.frente(f[0], f[1], f[2]) : f[2], 1, 1, 0.35, 0, 0, 0, 14).cor(0xfff3c4, 0.25, 'liso', 0.15).bola(f[3] * 0.45, f[0], f[1], (mede ? mede.frente(f[0], f[1], f[2]) : f[2]) + f[3] * 0.1, 1, 1, 0.5, 0, 0, 0, 14); }
   if (id === 'asas') for (const l of [1, -1]) { const [x, y, z, t] = m.asas; o.em(l * ((mede ? mede.lado(y, z, x) : x) + 0.012), y, z, () => asa(o, l), 0, t, 0, -l * 0.35); }
+  if (m.mala && ['malas', 'aerofolio', 'prancha', 'foguetes'].includes(id)) {
+    const [z, w, y0] = m.mala, y = (mede?.topo(w * 0.5, z, y0) ?? y0) - 0.012;
+    if (id === 'malas') o.em(0, y, z, () => malas(o, w), 0, 1);
+    if (id === 'aerofolio') { const L = Math.max(0.34, m.rodas[0] * 0.82); o.cor(0x4a4e5c, 0.4); for (const l of [1, -1]) o.barra([l * w * 0.7, y - 0.01, z], [l * w * 0.7, y + 0.2, z - 0.07], 0.016); o.cor(0xe5574c, 0.4).cubo(L * 2, 0.026, 0.17, 0, y + 0.2, z - 0.09, 0.14, 0, 0, 0.012).cor(0xfff4e2, 0.45).cubo(L * 1.2, 0.006, 0.05, 0, y + 0.226, z - 0.09, 0.14, 0, 0, 0.002).cor(0xc94439, 0.4); for (const l of [1, -1]) o.cubo(0.022, 0.1, 0.2, l * L, y + 0.16, z - 0.09, 0.14, 0, 0, 0.01); }
+    if (id === 'prancha') o.em(-w * 0.55, y, z - 0.02, () => prancha(o), 0.5, 1, -0.2, 0.12);
+    if (id === 'foguetes') for (const l of [1, -1]) o.em(l * Math.max(0.2, w * 0.85), y + 0.085, z - 0.02, () => foguete(o), 0, 1);
+  }
   if (id === 'pisca') {
     // no carro o fio passa logo abaixo dos vidros; no de corrida, por cima do bico
     const pts = m.luzes.length ? m.luzes : !mede ? [] : m.fio ? dosLados([-0.8, -0.45, -0.1, 0.25, 0.55, 0.78].map((z): P3 => { const L = m.rodas[0], alto = Math.min(m.fio!, mede.topo(L * 0.8, z, m.fio) - 0.02); return [mede.lado(alto, z, L) + 0.012, alto, z]; }))
@@ -168,17 +215,21 @@ export function decora<T extends Base>(v: T, id: string, d: Deco): T {
   const m = MEDIDAS[id];
   if (!m) return v;
   v.obj.updateMatrixWorld(true);
-  const volta = v.obj.matrixWorld.clone().invert(), mede = m.lata ? trena(v.obj) : undefined;
+  const volta = v.obj.matrixWorld.clone().invert(), mede = m.lata || m.mede ? trena(v.obj) : undefined;
   const o = new Obra(), meus: { dispose(): void }[] = [];
   for (const e of d.enfeite) enfeitar(o, e, m, mede);
-  if (d.cor || d.adesivo || d.roda) {
+  if (d.cor || d.cor2 || d.adesivo || d.roda) {
     const aros = new Set<THREE.Object3D>(v.rodas.flatMap((r) => r.children)), aro = d.roda ? new THREE.MeshStandardMaterial({ color: RODAS.find((x) => x.id === d.roda)?.tom, roughness: 0.4 }) : null;
+    const detalhe = m.tinta2 !== undefined && d.cor2 ? new THREE.MeshStandardMaterial({ color: PINTURAS.find((x) => x.id === d.cor2)?.tom, roughness: 0.42 }) : null;
     if (aro) meus.push(aro);
+    if (detalhe) meus.push(detalhe);
     v.obj.traverse((x) => {
       const p = x as THREE.Mesh, mt = p.material as THREE.MeshStandardMaterial;
       if (!p.isMesh || Array.isArray(mt)) return;
       const c = mt.color.getHex();
-      if (aro && aros.has(p) && c === m.aro) p.material = aro;
+      if (p.name === 'obra' || p.name === 'placa') return;
+      if (aros.has(p)) { if (aro && c === m.aro) p.material = aro; }
+      else if (detalhe && c === m.tinta2) p.material = detalhe;
       // na bicicleta o adesivo vai na caixinha da frente
       else if (m.lata ? !!mt.map : c === m.tinta) meus.push((p.material = pinta(mt, volta.clone().multiply(p.matrixWorld), id === 'bicicleta' ? { ...d, adesivo: '' } : d, m)));
       else if (id === 'bicicleta' && c === 0xe0a050 && d.adesivo) meus.push((p.material = pinta(mt, volta.clone().multiply(p.matrixWorld), { ...d, cor: '' }, m)));
@@ -207,8 +258,9 @@ export function lata(o: Obra, x: number, y: number, z: number, tom: THREE.ColorR
 export function veiculoDe(e: Estado, id: string, prova?: Deco): Veiculo {
   const v = veiculo(id), d = prova ?? e.oficina.usa[id];
   // bicicleta e moto são feitas na hora: a forma antiga sai da memória junto com o veículo
-  const formas = MEDIDAS[id]?.lata ? [] : pecas(v.obj);
+  const M = MEDIDAS[id], formas = M?.lata || M?.mede ? [] : pecas(v.obj);
   if (temDeco(d)) decora(v, id, d);
+  for (const [y, z, tras] of PLACAS[id] ?? []) { const p = placa(e.nome || 'Capibara'); p.position.set(0, y, z); if (tras) p.rotation.y = Math.PI; v.obj.add(p); formas.push(p.geometry); const mt = p.material as THREE.MeshStandardMaterial, ma = v.obj.userData.solta as (() => void) | undefined; v.obj.userData.solta = () => { ma?.(); mt.map?.dispose(); mt.dispose(); }; }
   const solta = v.obj.userData.solta as (() => void) | undefined;
   v.obj.userData.solta = () => { solta?.(); for (const f of formas) f.dispose(); };
   return v;
@@ -221,9 +273,13 @@ export const veiculoDela = (e: Estado, padrao = 'corrida'): Veiculo => veiculoDe
 /** Uma peça sozinha, para a foto do botão. */
 export function pecaFoto(id: string): THREE.Object3D {
   const [aba, qual] = [id.split('_')[1], id.split('_')[2]], o = new Obra();
-  if (id === 'of_lata') { lata(o, 0, 0, 0, '#ee86ad', 0.5); o.cor(0x8d98a8, 0.4).fio([[-0.5, 0.86, 0], [-0.42, 1.25, 0], [0, 1.5, 0], [0.42, 1.25, 0], [0.5, 0.86, 0]], 0.03); }
+  if (id === 'of_lata' || id === 'of_lata2') { lata(o, 0, 0, 0, id === 'of_lata' ? '#ee86ad' : '#6fb9d6', 0.5); o.cor(0x8d98a8, 0.4).fio([[-0.5, 0.86, 0], [-0.42, 1.25, 0], [0, 1.5, 0], [0.42, 1.25, 0], [0.5, 0.86, 0]], 0.03); }
   if (aba === 'roda') { const t = RODAS.find((x) => x.id === qual)?.tom ?? '#cfd6dc'; o.cor(0x34343c, 0.85).aro(0.8, 0.26, 0, 0, 0, 0, Math.PI / 2, 0, Math.PI * 2, 34); o.cor(t, 0.45).tubo(0.72, 0.72, 0.2, -0.08, 0, 0, 0, 0, -Math.PI / 2, 30); if (GIRAM.has(qual)) o.em(0.16, 0, 0, () => calota(o, qual, 0.68)); else { o.cor(0xfff4e2, 0.5); for (let i = 0; i < 5; i++) { const a = (i * Math.PI * 2) / 5; o.bola(0.11, 0.13, Math.sin(a) * 0.4, Math.cos(a) * 0.4, 0.5, 1, 1); } o.bola(0.17, 0.13, 0, 0, 0.5, 1, 1); } }
   if (aba === 'enfeite') {
+    if (qual === 'malas') malas(o, 0.3);
+    if (qual === 'prancha') o.em(0, 0, 0, () => prancha(o), 0.2, 1, 0, -0.35);
+    if (qual === 'foguetes') for (const l of [1, -1]) o.em(l * 0.1, 0, 0, () => foguete(o), 0, 1);
+    if (qual === 'aerofolio') enfeitar(o, 'aerofolio', { ...MEDIDAS.carro, mala: [0, 0.3, 0] });
     if (qual === 'laco') laco(o, 0, 0, 0, 1, 0xee5f95);
     if (qual === 'antena') o.cor(0x5a5f6e, 0.4).tubo(0.07, 0.07, 0.8, 0, -0.8, 0).em(0, 0, 0, patinho, 0.45);
     if (qual === 'bandeira') enfeitar(o, 'bandeira', { ...MEDIDAS.carro, bandeira: [0, 0, 0] });
@@ -240,6 +296,6 @@ export function pecaFoto(id: string): THREE.Object3D {
   }
   return o.fecha();
 }
-export const FOTOS_OFICINA = ['of_lata', ...RODAS.map((r) => `of_roda_${r.id}`), ...['laco', 'bandeira', 'antena', 'flores', 'cilios', 'pisca', 'asas'].map((x) => `of_enfeite_${x}`), ...['bibi', 'plim', 'guizo', 'musica'].map((x) => `of_buzina_${x}`)];
+export const FOTOS_OFICINA = ['of_lata', 'of_lata2', ...RODAS.map((r) => `of_roda_${r.id}`), ...['laco', 'bandeira', 'antena', 'flores', 'cilios', 'pisca', 'asas', 'malas', 'prancha', 'aerofolio', 'foguetes'].map((x) => `of_enfeite_${x}`), ...['bibi', 'plim', 'guizo', 'musica'].map((x) => `of_buzina_${x}`)];
 /** Giro de cada peça na foto. */
-export const giroFoto = (id: string): number => (id.includes('_roda_') ? -Math.PI / 2 + 0.45 : id.endsWith('_bandeira') ? -Math.PI / 2 : id.endsWith('_guizo') || id.endsWith('_cilios') || id.endsWith('_asas') ? 0 : -0.25);
+export const giroFoto = (id: string): number => (id.includes('_roda_') ? -Math.PI / 2 + 0.45 : id.endsWith('_bandeira') ? -Math.PI / 2 : id.endsWith('_prancha') || id.endsWith('_guizo') || id.endsWith('_cilios') || id.endsWith('_asas') ? 0 : -0.25);

@@ -4,7 +4,7 @@ import type { Roupa } from '../catalogo';
 import type { Vista } from '../parque/base';
 import type { Mesa as MesaParque } from '../parque/parque';
 
-export type NomeJogo = 'castelo' | 'conchas' | 'ondas' | 'surfe' | 'protetor' | 'salva';
+export type NomeJogo = 'castelo' | 'conchas' | 'ondas' | 'surfe' | 'protetor' | 'salva' | 'pi_coco' | 'pi_papagaio' | 'pi_cava' | 'pi_rema' | 'pi_bau';
 export interface Mesa extends Omit<MesaParque, 'fala'> {
   fala(id: string, quem?: string, semBalao?: boolean): Promise<number>;
   /** A estante das histórias do mar. */
@@ -17,6 +17,9 @@ export interface Mesa extends Omit<MesaParque, 'fala'> {
   achou(surpresa: string, onde: THREE.Vector3): void;
   /** Moedas de um tesouro: o valor certo, fora da conta das brincadeiras. */
   tesouro(moedas: number, xp?: number): void;
+  /** A missão dos piratas, guardada na conta dela, e o nível em que ela está. */
+  piratas(): { fase: number; dia: string; pago: boolean };
+  nivel(): number;
   /** Mata a sede dela, como o copo de água. */
   sede(q: number): void;
   solta(tipo: 'agua' | 'migalha' | 'brilho' | 'bolha' | 'coracao', p: THREE.Vector3, tam: number, v: THREE.Vector3, vida: number, peso?: number): void;
@@ -30,6 +33,10 @@ export interface Regras {
   /** Mais uma estrelinha. */
   conta(): number;
   acaba(): void;
+  /** Acabaram as chances: sem festa e sem perder nada, só "De novo". */
+  perde(): void;
+  /** Mudou o número de chances. */
+  pinta(): void;
   botoes(): void;
   /** Mudou de lugar: a câmera e a luz vão para lá de uma vez. */
   corta(): void;
@@ -46,6 +53,11 @@ export abstract class Jogo {
   /** Quantas estrelinhas até a festa. */
   abstract total: number;
   readonly grupo = new THREE.Group();
+  /** Chances que sobraram e a figurinha delas; sem número, a brincadeira não tem fim ruim. */
+  vidas: number | null = null;
+  fotoVida = '';
+  /** É uma etapa da missão dos piratas: quem cuida do prêmio é a missão. */
+  readonly missao: boolean = false;
   /** Coisas para a criança escolher, no lugar do botão grande. */
   escolhas: Escolha[] = [];
   /** Muda a cada começo e a cada saída: o que ficou para trás não mexe mais em nada. */

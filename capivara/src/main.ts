@@ -87,6 +87,7 @@ import { maquininha, xis } from './xis';
 import { jonasNoMar } from './praia/bichos';
 import { MODELOS, pronto as castelao } from './praia/castelos';
 import { faz as fazAreia, retratosPraia } from './praia/pecas';
+import { retratosPiratas } from './praia/piratas/nau';
 import { Praia } from './praia/praia';
 import { passeio } from './passeio';
 import { Som } from './som';
@@ -343,6 +344,7 @@ function fotografa(lista?: [string, THREE.Object3D, number][], so?: string[]): v
   for (const [id, o, ry] of retratosShopping()) tira(id, o, 0.2, ry);
   for (const [id, o, ry] of retratosPraia()) tira(`q_${id}`, o, 0.35, ry);
   tira('q_salva', jonasNoMar(), 0.12, -0.3);
+  for (const [id, o, ry] of retratosPiratas()) tira(`q_pi_${id}`, o, id.startsWith('f_') ? 0.12 : 0.3, ry);
   for (const m of MODELOS) tira(`q_c_${m.id}`, fazAreia((o) => castelao(o, m)), 0.35, -0.25);
   for (const [id, o, ry, rx] of retratosDia()) tira(id, o, rx ?? 0.26, ry);
   for (const [id, o, ry] of retratosPremios()) tira(id, o, id === 'd_presente' ? 0.26 : 0.1, ry);
@@ -1796,7 +1798,7 @@ function solto(ev: PointerEvent): void {
   if (!nela) {
     // no quintal a borboleta vem na frente; no quarto, os brinquedos à mostra vêm antes da parede de estrelas
     const s = () => !!surpresas?.toca(raio.ray), c = () => !!caixote?.toca(raio);
-    if (lugar === 'shopping') compras?.toca(raio); else if (lugar === 'praia' && (praia?.bichos.toca(raio.ray) || (!e.surpresas.includes('peixao') && s()))) return; else if (!(lugar === 'quintal' ? s() || c() || tocaAmigo() : c() || tocaAmigo() || s()) && !festas?.toca(raio)) mexe.toca(raio.ray);
+    if (lugar === 'shopping') compras?.toca(raio); else if (lugar === 'praia' && (praia?.bichos.toca(raio.ray) || praia?.piratas.toca(raio.ray) || (!e.surpresas.includes('peixao') && s()))) return; else if (!(lugar === 'quintal' ? s() || c() || tocaAmigo() : c() || tocaAmigo() || s()) && !festas?.toca(raio)) mexe.toca(raio.ray);
   }
   else {
     giro.alvo = 0;
@@ -2550,7 +2552,7 @@ async function inicia(): Promise<void> {
   });
   nasce.praia = () => {  praia = new Praia({
     cena, cam, sol, cenario: cenarios.praia, som, capi, amigos, turma, fotos, bandeja, premio: por('praia'), umaVez, coracoes, brilhos, enquadra, solta,
-    tiraFoto: () => void camera3x4?.tira(true), historias: () => historia?.prateleira(true), fezHoje: (q) => e.hoje.dia === new Date().toLocaleDateString('pt-BR') && e.hoje.feitos.includes(q), conhece: (s) => e.surpresas.includes(s), achou: (s, p) => surpresas?.achou(s, p), tesouro: (q, x = 6) => premio(x, q, 'praia'), faz: (d, f) => mexe.faz(d, f), ocupa: (s) => { mexe.ocupado = s; }, onde: () => lugar, olha: olhaDe, passa: (f) => cortina(f, 0, 'praia'),
+    tiraFoto: () => void camera3x4?.tira(true), historias: () => historia?.prateleira(true), fezHoje: (q) => e.hoje.dia === new Date().toLocaleDateString('pt-BR') && e.hoje.feitos.includes(q), conhece: (s) => e.surpresas.includes(s), achou: (s, p) => surpresas?.achou(s, p), tesouro: (q, x = 6) => premio(x, q, 'praia'), piratas: () => e.piratas, nivel: () => nivel(e.xp), faz: (d, f) => mexe.faz(d, f), ocupa: (s) => { mexe.ocupado = s; }, onde: () => lugar, olha: olhaDe, passa: (f) => cortina(f, 0, 'praia'),
     fala: (id, quem, mudo) => fala(id, quem as Quem, mudo), alegra: (q) => { ganha('alegria', q); pinta(); }, sede: (q) => { ganha('sede', q); sobe('sede', q); pinta(); }, salva: () => gravar(e),
     traje: (r) => { if (r) armario!.poe({ ...Object.fromEntries((['cabeca', 'rosto', 'maos', 'pes'] as Parte[]).map((p) => [p, achaRoupa(e.usa[p] ?? '')])), corpo: r }); else veste(); }, dia: () => cena.background instanceof THREE.Color && cena.background.getHex() === cenarios.praia.ceu,
   }); };

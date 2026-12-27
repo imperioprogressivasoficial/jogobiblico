@@ -138,7 +138,7 @@ class Carretinha {
 }
 const VAO = 0.36;
 /** Do meio de cada veículo até o engate, lá atrás. */
-const ENGATE: Record<string, number> = { bicicleta: 0.66, moto: 0.68, carro: 0.84, van: 0.89, carrao: 0.94, corrida: 1.0 };
+const ENGATE: Record<string, number> = { bicicleta: 0.66, moto: 0.68, carro: 0.84, van: 0.89, carrao: 0.94, corrida: 1.0, joaninha: 0.86, jipe: 0.94, picape: 1.0, conversivel: 1.06, futuro: 1.0 };
 
 export class Turminha {
   lista: Amiguinho[] = [];

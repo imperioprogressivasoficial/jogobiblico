@@ -9,6 +9,7 @@ import type { Capivara } from './capivara';
 import type { Lugar } from './cenarios';
 import { familia, LANCHE, paga } from './dinheiro';
 import { AMIGOS, COMIDAS, HISTORIAS, VEICULOS, nivel, type Estado } from './dados';
+import { ehDaLoja } from './carros/modelos';
 import FALAS from './falas.json';
 import { I } from './icones';
 import type { Som } from './som';
@@ -165,7 +166,7 @@ export function passeio(m: Mesa) {
     let mexe = 0;
     if (rota) {
       const q = rota;
-      let v = ({ '': 2.2, bicicleta: 3.4, moto: 4.2, carro: 4.2, van: 4, carrao: 5.2, corrida: 5.8 } as Record<string, number>)[e.veiculo] ?? 3;
+      let v = ({ '': 2.2, bicicleta: 3.4, moto: 4.2, carro: 4.2, van: 4, carrao: 5.2, corrida: 5.8, joaninha: 4.3, jipe: 4.4, picape: 4.4, conversivel: 5, futuro: 5.6 } as Record<string, number>)[e.veiculo] ?? 3;
       // de um bairro para o outro ela aperta o passo
       if (q.viagem !== undefined) v *= carro ? 2 : 1.45;
       q.vel = embala(q.vel, v, q.falta, dt);
@@ -221,12 +222,13 @@ export function passeio(m: Mesa) {
   function garagem(): void {
     const j = $('#janela');
     j.className = 'on';
-    const itens = [{ id: '', nome: 'A pé', preco: 0, nivel: 1 }, ...VEICULOS], dela = e.veiculo || e.garagem[e.garagem.length - 1];
-    j.innerHTML = `<div class="cartao"><button class="redondo fechar" aria-label="Fechar">${I.fechar}</button><h2>Garagem</h2><div class="saldo">${I.moeda}<b>${e.moedas}</b></div>${dela ? `<button class="decorar" id="b-decorar"><img src="${m.fotos[`v_${dela}`]}" data-foto="${dela}" alt=""><span>Decorar</span></button>` : ''}<div class="grade">${itens.map((r) => {
+    const itens = [{ id: '', nome: 'A pé', preco: 0, nivel: 1 }, ...VEICULOS.filter((v) => !ehDaLoja(v.id) || e.garagem.includes(v.id))], dela = e.veiculo || e.garagem[e.garagem.length - 1];
+    j.innerHTML = `<div class="cartao"><button class="redondo fechar" aria-label="Fechar">${I.fechar}</button><h2>Garagem</h2><div class="saldo">${I.moeda}<b>${e.moedas}</b></div>${dela ? `<button class="decorar" id="b-decorar"><img src="${m.fotos[`v_${dela}`]}" data-foto="${dela}" alt=""><span>Decorar</span></button>` : ''}<button class="decorar lojacarros" id="b-lojacarros"><img src="${m.fotos.v_joaninha}" alt=""><span>Loja de carros</span>${nivel(e.xp) < 10 ? `<em>Nível 10</em>` : `<img src="${m.fotos.v_conversivel}" alt="">`}</button><div class="grade">${itens.map((r) => {
       const preso = r.nivel > nivel(e.xp), tem = !r.id || e.garagem.includes(r.id), usa = e.veiculo === r.id;
       return `<button data-v="${r.id}" class="${usa ? 'usa' : ''} ${preso && !tem ? 'preso' : ''} ${!tem && e.moedas < r.preco ? 'caro' : ''}">${r.id ? `<img src="${m.fotos[`v_${r.id}`]}" data-foto="${r.id}" alt="">` : `<div class="pata">${I.pata}</div>`}<strong>${r.nome}</strong><span>${usa ? 'Usando' : tem ? 'Usar' : preso ? `Nível ${r.nivel}` : `${I.moeda}${r.preco}`}</span></button>`;
     }).join('')}</div></div>`;
     j.querySelector<HTMLElement>('.fechar')!.onclick = m.fechaJanela;
+    $('#b-lojacarros').onclick = () => { som.toque(); lojaDeCarros(); };
     if (dela) $('#b-decorar').onclick = () => { som.toque(); decorar(dela); };
     // os outros veículos decorados ganham a foto nova com a garagem já aberta
     setTimeout(() => { if (j.querySelector('#b-decorar') && oficina.fotografa().length) j.querySelectorAll<HTMLImageElement>('[data-foto]').forEach((i) => { i.src = m.fotos[`v_${i.dataset.foto}`]; }); }, 350);
@@ -253,19 +255,27 @@ export function passeio(m: Mesa) {
     });
   }
 
+  /** Voltou da oficina ou da loja: a rua como estava, com o veículo que ela escolheu. */
+  const voltou = (fala: string) => (mexeu: boolean, id: string) => {
+    editando = false;
+    m.fechaJanela();
+    if (mexeu) e.veiculo = id;
+    monta();
+    m.pinta(); m.salva(); m.enquadra();
+    $('#placas').className = 'on';
+    if (mexeu) { m.coracoes(5); void m.fala(fala); }
+  };
+  function lojaDeCarros(): void {
+    editando = true;
+    m.fechaJanela();
+    if (carro) carro.obj.visible = false;
+    oficina.loja(voltou('lc_cinto'));
+  }
   function decorar(qual: string): void {
     editando = true;
     m.fechaJanela();
     if (carro) carro.obj.visible = false;
-    oficina.abre(qual, (mexeu, id) => {
-      editando = false;
-      m.fechaJanela();
-      if (mexeu) e.veiculo = id;
-      monta();
-      m.pinta(); m.salva(); m.enquadra();
-      $('#placas').className = 'on';
-      if (mexeu) { m.coracoes(5); void m.fala('of_pronto'); }
-    });
+    oficina.abre(qual, voltou('of_pronto'));
   }
   /** Tocou no veículo parado na rua: ele buzina e dá um pulinho. */
   function buzina(raio: THREE.Raycaster): boolean {

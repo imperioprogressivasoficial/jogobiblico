@@ -6,7 +6,7 @@ import { OSSO, type Peca } from './bicho';
 const { cabeca, peito, maoE, maoD } = OSSO;
 const PALHA = 0xe6c37c, MADEIRA = 0xb07a48, AGUA = 0xa9dcf0;
 type O = Obra;
-const naCabeca = (faz: (o: O) => void): Peca => ({ osso: cabeca, faz });
+export const naCabeca = (faz: (o: O) => void): Peca => ({ osso: cabeca, faz });
 const noPeito = (faz: (o: O) => void): Peca => ({ osso: peito, faz });
 
 /* ---------- na cabeça ---------- */

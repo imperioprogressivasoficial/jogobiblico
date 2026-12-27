@@ -156,6 +156,8 @@ export interface Estado {
   /** Surpresas escondidas que a criança já achou. */
   surpresas: string[];
   /** Prêmios (premios.ts): baús de nível já abertos, presentes do dia já pegos e o dia do último, e o dia da última volta da roda. */
+  /** A missão dos piratas: quantas paradas do mapa já ganhou, o dia da última e se o tesouro já foi pago. */
+  piratas: { fase: number; dia: string; pago: boolean };
   premios: { baus: number; dias: number; dia: string; roda: string };
   /** Estrelas e recordes dos joguinhos. */
   jogos: Record<string, FichaJogo>;
@@ -194,6 +196,9 @@ export const TELHADOS = [
 export const VEICULOS = [
   { id: 'bicicleta', nome: 'Bicicleta', preco: 450, nivel: 2 }, { id: 'moto', nome: 'Moto', preco: 600, nivel: 5 }, { id: 'carro', nome: 'Carro', preco: 950, nivel: 10 },
   { id: 'van', nome: 'Van', preco: 1600, nivel: 13 }, { id: 'carrao', nome: 'Carrão esportivo', preco: 2600, nivel: 18 }, { id: 'corrida', nome: 'Carro de corrida', preco: 4200, nivel: 24 },
+  // a loja de carros abre no nível 10: cinco modelos para deixar com a cara dela
+  { id: 'joaninha', nome: 'Joaninha', preco: 1300, nivel: 10 }, { id: 'jipe', nome: 'Jipe', preco: 1500, nivel: 10 }, { id: 'picape', nome: 'Picape', preco: 1700, nivel: 10 },
+  { id: 'conversivel', nome: 'Conversível', preco: 2100, nivel: 10 }, { id: 'futuro', nome: 'Carro do futuro', preco: 2900, nivel: 10 },
 ];
 /** Histórias da Bíblia; quem conta é um amigo (as frases h1 a h4 em falas.json). */
 export const HISTORIAS = [
@@ -314,7 +319,7 @@ export const fase = (xp: number) => (nivel(xp) >= FASES[2].nivel ? 2 : nivel(xp)
 export const MEDIDAS: Medida[] = ['fome', 'sede', 'banho', 'alegria', 'sono'];
 
 const feNova = (): Estado['fe'] => ({ ouviu: [], frutos: [], novos: [], dias: {}, sentidos: 0, cestas: 0, gratos: 0 });
-const novo = (): Estado => ({ anjo: 0, versos: 0, acertos: 0, diario: {}, fe: feNova(), surpresas: [], premios: { baus: 0, dias: 0, dia: '', roda: '' }, nome: '', sexo: 'menina', cor: '', aprendeu: false, habitos: rotinaNova(), moedas: 30, xp: 0, regua: 2, estrelas: 0, meta: '', mama: 0, rel: { d: 0, t: 0, foi: false, viu: [] }, fome: 45, sede: 55, banho: 40, alegria: 60, sono: 70, peso: 0, tem: [], repete: { id: '', n: 0 }, sentiu: {}, escolhas: {}, maquiagem: { folha: '', batom: '' }, usa: { cabeca: '', rosto: '', pescoco: '', corpo: '', maos: '', pes: '', costas: '' }, criadas: [], jogos: {}, orou: '', casa: casaPadrao(), brinquedos: [], garagem: [], veiculo: '', oficina: oficinaNova(), despensa: {}, ajudou: [], vistas: [], mascote: lerCanil(null), hoje: { dia: '', feitos: [] }, recorde: 0, idade: -1, foto: '', escola: {}, aulas: {}, uso: {}, quando: Date.now() });
+const novo = (): Estado => ({ anjo: 0, versos: 0, acertos: 0, diario: {}, fe: feNova(), surpresas: [], piratas: { fase: 0, dia: '', pago: false }, premios: { baus: 0, dias: 0, dia: '', roda: '' }, nome: '', sexo: 'menina', cor: '', aprendeu: false, habitos: rotinaNova(), moedas: 30, xp: 0, regua: 2, estrelas: 0, meta: '', mama: 0, rel: { d: 0, t: 0, foi: false, viu: [] }, fome: 45, sede: 55, banho: 40, alegria: 60, sono: 70, peso: 0, tem: [], repete: { id: '', n: 0 }, sentiu: {}, escolhas: {}, maquiagem: { folha: '', batom: '' }, usa: { cabeca: '', rosto: '', pescoco: '', corpo: '', maos: '', pes: '', costas: '' }, criadas: [], jogos: {}, orou: '', casa: casaPadrao(), brinquedos: [], garagem: [], veiculo: '', oficina: oficinaNova(), despensa: {}, ajudou: [], vistas: [], mascote: lerCanil(null), hoje: { dia: '', feitos: [] }, recorde: 0, idade: -1, foto: '', escola: {}, aulas: {}, uso: {}, quando: Date.now() });
 
 const COPIA = 'capivara.copia';
 /** O que está guardado; se o arquivo estragou, a cópia de quando ela entrou da última vez. */
@@ -369,6 +374,8 @@ export function ler(): Estado {
     const f = objeto(e.fe);
     e.fe = { ouviu: textos(f.ouviu), frutos: textos(f.frutos), novos: textos(f.novos), dias: soTextos(f.dias), sentidos: conta(f.sentidos), cestas: conta(f.cestas), gratos: conta(f.gratos) };
     e.surpresas = textos(e.surpresas);
+    const pi = objeto(e.piratas);
+    e.piratas = { fase: Math.min(7, conta(pi.fase)), dia: texto(pi.dia), pago: pi.pago === true };
     const pr = objeto(e.premios);
     e.premios = { baus: conta(pr.baus), dias: conta(pr.dias), dia: texto(pr.dia), roda: texto(pr.roda) };
     e.escolhas = lerEscolhas(e.escolhas); e.meta = texto(e.meta).slice(0, 60); e.rel = lerRel(s); e.mama = e.mama === 1 || e.mama === 2 ? e.mama : 0;

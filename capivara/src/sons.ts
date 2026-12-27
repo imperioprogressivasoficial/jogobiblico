@@ -65,7 +65,8 @@ export const SONS = {
   // cada veículo saindo e parando
   parte_pe: [['oi', 0.5, 1.1], ['pano1', 0.4, 1.1]], parte_bicicleta: [['sineta', 0.75]], parte_moto: [['moto', 0.8]],
   parte_carro: [['buzina', 0.4], ['carro', 0.8, 1, 0.25]], parte_van: [['portacarro', 0.6, 0.85], ['carro', 0.8, 0.85, 0.2]], parte_carrao: [['portacarro', 0.6, 1.1], ['carro', 0.75, 0.94, 0.2]], parte_corrida: [['carro', 0.8, 1.18]],
-  para_bicicleta: [['sineta', 0.35, 1.06]], para_moto: [['motofim', 0.7]], para_carro: [['portacarro', 0.6, 1, 0.12]], para_van: [['portacarro', 0.65, 0.85, 0.12]], para_carrao: [['portacarro', 0.6, 1.08, 0.12]], para_corrida: [['portacarro', 0.55, 1.15, 0.12]],
+  parte_joaninha: [['buzina', 0.35, 1.3], ['carro', 0.7, 1.15, 0.25]], parte_jipe: [['portacarro', 0.6, 0.9], ['carro', 0.8, 0.88, 0.2]], parte_picape: [['portacarro', 0.65, 0.82], ['carro', 0.8, 0.82, 0.2]], parte_conversivel: [['portacarro', 0.6, 1.05], ['carro', 0.7, 0.98, 0.2]], parte_futuro: [['sineta', 0.3, 1.5], ['turbo', 0.35, 1.5, 0.15]],
+  para_bicicleta: [['sineta', 0.35, 1.06]], para_moto: [['motofim', 0.7]], para_carro: [['portacarro', 0.6, 1, 0.12]], para_van: [['portacarro', 0.65, 0.85, 0.12]], para_carrao: [['portacarro', 0.6, 1.08, 0.12]], para_joaninha: [['portacarro', 0.55, 1.2, 0.12]], para_jipe: [['portacarro', 0.65, 0.9, 0.12]], para_picape: [['portacarro', 0.65, 0.82, 0.12]], para_conversivel: [['portacarro', 0.6, 1.02, 0.12]], para_futuro: [['sineta', 0.3, 1.25, 0.05]], para_corrida: [['portacarro', 0.55, 1.15, 0.12]],
 } satisfies Record<string, Camada[]>;
 export type Nome = keyof typeof SONS;
 
@@ -130,6 +131,6 @@ export const SOLTA = /_(carinho\d|papo\d|comeu\d|sabao|danca|tonta|a|b)$/;
 /** Ensina a brincar, conta história, ora ou comemora: passa na frente das outras falas e espera a vez se precisar. */
 export const IMPORTANTE = /_(tut_.+|h\d|j_(?!ops|quica|nham|desculpa|atchim|embalo|vem).+|[a-z]{2}_licao|(ov|co|le|ju|jo)\d|oracao|oracaozinha|respira\d|calma\d|ed_(?!boa|bate2|pausa2).+|nivel|cresci\d|amigo|nasceu|recorde|fim|lista|cantar|conta|letra|esc_.+|qualnome|idade|escolhe|cor|batiza|nome|f_.+|at_.+|praia_(?!volta|pulo|molhou).+|(parque|academia)_.+|fe_.+|noel2?|ho|presente|bomdia|boanoite|m_adota)$/;
 /** Som de cada veículo andando: gravação, volume e afinação. */
-export const RODANDO: Record<string, [string, number, number]> = { bicicleta: ['corrente', 0.8, 1], moto: ['lambreta', 0.7, 1], carro: ['motor', 0.6, 1], van: ['motor', 0.65, 0.82], carrao: ['motor', 0.6, 0.92], corrida: ['turbo', 0.6, 1] };
+export const RODANDO: Record<string, [string, number, number]> = { bicicleta: ['corrente', 0.8, 1], moto: ['lambreta', 0.7, 1], carro: ['motor', 0.6, 1], van: ['motor', 0.65, 0.82], carrao: ['motor', 0.6, 0.92], corrida: ['turbo', 0.6, 1], joaninha: ['motor', 0.5, 1.2], jipe: ['motor', 0.65, 0.88], picape: ['motor', 0.65, 0.8], conversivel: ['motor', 0.55, 0.96], futuro: ['turbo', 0.3, 1.45] };
 /** Notas que sobem a cada laranja seguida (combinam sempre, em qualquer ordem). */
 export const ESCALA = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24];

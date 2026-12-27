@@ -12,6 +12,12 @@ import type { Jogo, Mesa, NomeJogo, Regras, Vista } from './jogo';
 import { mar } from './lugar';
 import { CALMO, areiaEm } from './mar';
 import { Ondas } from './ondas';
+import { Bau } from './piratas/bau';
+import { Cava } from './piratas/cava';
+import { Coco } from './piratas/coco';
+import { Missao, PREMIO } from './piratas/missao';
+import { Papagaio } from './piratas/papagaio';
+import { Rema } from './piratas/rema';
 import { Protetor } from './protetor';
 import { Salva } from './salva';
 import { Surfe } from './surfe';
@@ -26,8 +32,13 @@ export const JOGOS: { id: NomeJogo; nome: string; cria: (m: Mesa, r: Regras) => 
   { id: 'surfe', nome: 'Surfe', cria: (m, r) => new Surfe(m, r) },
   { id: 'protetor', nome: 'Protetor', cria: (m, r) => new Protetor(m, r) },
 ];
-/** Não tem botão: só acha quem vê o Jonas pedindo socorro no mar. */
-const ESCONDIDOS: typeof JOGOS = [{ id: 'salva', nome: 'Salvar o Jonas', cria: (m, r) => new Salva(m, r) }];
+/** Não têm botão: só acha quem vê o Jonas pedindo socorro ou o navio lá longe. */
+const ESCONDIDOS: typeof JOGOS = [
+  { id: 'salva', nome: 'Salvar o Jonas', cria: (m, r) => new Salva(m, r) },
+  // as etapas da missão dos piratas: quem abre é o mapa do navio
+  { id: 'pi_coco', nome: 'Canhão de coco', cria: (m, r) => new Coco(m, r) }, { id: 'pi_papagaio', nome: 'Papagaio músico', cria: (m, r) => new Papagaio(m, r) },
+  { id: 'pi_cava', nome: 'Cavar tesouro', cria: (m, r) => new Cava(m, r) }, { id: 'pi_rema', nome: 'Mar de pedras', cria: (m, r) => new Rema(m, r) }, { id: 'pi_bau', nome: 'O baú', cria: (m, r) => new Bau(m, r) },
+];
 /** O jeito de cada amigo: maior ou menor que ela. */
 const PORTE: Record<string, number> = { ovelha: 0.98, coelho: 0.95, leao: 1.05, jumento: 1.06 };
 /** Onde cada um fica na areia [x, z, giro]; ela é a primeira. */
@@ -41,9 +52,13 @@ export class Praia {
   brincando: Jogo | null = null;
   /** Os bichos que aparecem, e o Jonas. */
   readonly bichos: Bichos;
+  /** O navio dos piratas e o mapa da missão. */
+  readonly piratas: Missao;
   readonly jogos: Partial<Record<NomeJogo, Jogo>> = {};
   /** Já acabou: a festa está na tela, com "De novo" e "Sair". */
   fim = false;
+  /** Acabou porque as chances acabaram: sem festa, só "De novo". */
+  perdeu = false;
   private n = 0;
   private chegando = 0;
   private antes = new Map<Capivara, { p: THREE.Vector3; r: number; s: number }>();
@@ -56,10 +71,11 @@ export class Praia {
   private cam1: { p: THREE.Vector3; a: THREE.Vector3 } | null = null;
 
   constructor(private m: Mesa) {
-    const r: Regras = { conta: () => this.conta(), acaba: () => this.acaba(), botoes: () => m.bandeja(), corta: () => { this.cam0 = null; this.luz(this.brincando!.vista().alvo.clone().setY(0.8), 1.2); m.bandeja(); m.enquadra(0); } };
+    const r: Regras = { conta: () => this.conta(), acaba: () => this.acaba(), perde: () => this.perde(), pinta: () => this.pinta(), botoes: () => m.bandeja(), corta: () => { this.cam0 = null; this.luz(this.brincando!.vista().alvo.clone().setY(0.8), 1.2); m.bandeja(); m.enquadra(0); } };
     for (const j of [...JOGOS, ...ESCONDIDOS]) m.cenario.grupo.add((this.jogos[j.id] = j.cria(m, r)).grupo);
     this.bichos = new Bichos(m, () => this.brinca('salva'));
-    m.cenario.grupo.add(this.bichos.grupo);
+    this.piratas = new Missao(m, (id) => this.brinca(id));
+    m.cenario.grupo.add(this.bichos.grupo, this.piratas.grupo);
     const naTela = (ev: PointerEvent) => this.brincando && !this.fim && (ev.target as HTMLElement).id === 'tela';
     addEventListener('pointerdown', (ev) => { if (naTela(ev)) { this.dedo = true; this.brincando!.toca({ x: ev.clientX, y: ev.clientY }); } });
     addEventListener('pointermove', (ev) => { if (this.dedo && naTela(ev)) this.brincando!.arrasta({ x: ev.clientX, y: ev.clientY }); });
@@ -100,6 +116,7 @@ export class Praia {
       return;
     }
     this.bichos.chega();
+    this.piratas.chega();
     this.arruma();
     this.luz(new THREE.Vector3(0, 0.8, 0.4), 1.35);
     // ela entra correndo pela areia
@@ -119,7 +136,7 @@ export class Praia {
   private solta(): void {
     this.brincando?.larga();
     this.brincando = null;
-    this.fim = false;
+    this.fim = this.perdeu = false;
     this.dedo = false;
     this.chegando = 0;
     this.n = 0;
@@ -163,7 +180,7 @@ export class Praia {
     const h = $('#tela').clientHeight || innerHeight;
     // na escolha e na festa quem está em cima é o balão da fala, que é mais baixo que as estrelinhas
     const balao = this.fim || !document.querySelector('.praia .estrelinhas') ? document.querySelector<HTMLElement>('#fala')!.offsetTop + 26 : 0;
-    const topo = Math.max(balao, document.querySelector('.praia .estrelinhas')?.getBoundingClientRect().bottom ?? 104) + 20;
+    const topo = Math.max(balao, ...['.praia .estrelinhas', '.praia .pi-chances', '.pi-cadeado:not(.sai)'].map((q) => document.querySelector(q)?.getBoundingClientRect().bottom ?? 104)) + 20;
     const base = Math.max(topo + 120, (document.querySelector('.praia .embalo')?.getBoundingClientRect().top ?? h * 0.7) - 8);
     const cabe = Math.max((v.alto * h) / (base - topo), (v.largo / this.m.cam.aspect) * 1.02);
     const d = cabe / 2 / TAN, desce = ((h / 2 - (topo + base) / 2) / h) * cabe;
@@ -183,12 +200,13 @@ export class Praia {
     const { fotos, som } = this.m;
     const j = this.brincando;
     if (j) {
-      const estrelas = `<div class="estrelinhas" aria-live="polite"><b>${this.n}</b>${`<img src="${fotos.p_estrela}" alt="">`.repeat(j.total)}</div>`;
+      const estrelas = `<div class="estrelinhas" aria-live="polite"><b>${this.n}</b>${`<img src="${fotos.p_estrela}" alt="">`.repeat(j.total)}${j.vidas === null ? '' : `<span class="pi-chances" aria-label="Chances"></span>`}</div>`;
       const sai = `<button class="lado" id="b-desce"><i>${I.volta}</i><span>Sair</span></button>`;
-      const meio = this.fim ? `<button id="b-denovo"><img src="${fotos[`q_${j.id}`]}" alt="" draggable="false"><span>De novo</span></button>`
+      const mapa = j.missao && this.fim && !this.perdeu;
+      const meio = mapa ? `<button id="b-denovo"><img src="${fotos.q_pi_mapa}" alt="" draggable="false"><span>Mapa</span></button>` : this.fim ? `<button id="b-denovo"><img src="${fotos[(j.missao && j.foto) || `q_${j.id}`]}" alt="" draggable="false"><span>De novo</span></button>`
         : j.escolhas.length ? j.escolhas.map((x) => `<button class="lado" data-escolha="${x.id}"><img src="${x.foto}" alt="" draggable="false"><span>${x.nome}</span></button>`).join('')
           : j.toque ? `<button id="b-impulso"><img src="${fotos[j.foto || `q_${j.id}`]}" alt="" draggable="false"><span>${j.toque}</span></button>` : '';
-      b.innerHTML = j.escolhas.length > 3 && !this.fim ? `<button class="pr-sai" id="b-desce" aria-label="Sair">${I.volta}</button><div class="embalo muitos">${meio}</div>` : `${estrelas}<div class="embalo${j.escolhas.length && !this.fim ? ' varios' : meio ? '' : ' so'}">${sai}${meio}${this.fim ? `<button class="lado" id="b-foto"><img src="${fotos.q_camera}" alt="" draggable="false"><span>Foto</span></button>` : meio && !j.escolhas.length ? '<i class="lado vago"></i>' : ''}</div>`;
+      b.innerHTML = j.escolhas.length > 3 && !this.fim ? `<button class="pr-sai" id="b-desce" aria-label="Sair">${I.volta}</button><div class="embalo muitos">${meio}</div>` : `${estrelas}<div class="embalo${j.escolhas.length && !this.fim ? ' varios' : meio ? '' : ' so'}">${sai}${meio}${this.fim && !this.perdeu ? `<button class="lado" id="b-foto"><img src="${fotos.q_camera}" alt="" draggable="false"><span>Foto</span></button>` : meio && (this.fim || !j.escolhas.length) ? '<i class="lado vago"></i>' : ''}</div>`;
       $('#b-desce').onclick = () => { som.toque(); this.sair(); };
       const g = document.querySelector<HTMLElement>('#b-impulso');
       if (g) {
@@ -196,7 +214,7 @@ export class Praia {
         g.onclick = (ev) => { if (!ev.detail) this.aperta(g); };
       }
       const d = document.querySelector<HTMLElement>('#b-denovo');
-      if (d) d.onclick = () => { som.toque(); this.comeca(j); };
+      if (d) d.onclick = () => { som.toque(); if (mapa) this.sair(() => this.piratas.abre()); else this.comeca(j); };
       const x3 = document.querySelector<HTMLElement>('#b-foto');
       if (x3) x3.onclick = () => { som.toque(); this.m.tiraFoto(); };
       b.querySelectorAll<HTMLElement>('[data-escolha]').forEach((x) => { x.onclick = () => j.escolhe(x.dataset.escolha!); });
@@ -204,7 +222,9 @@ export class Praia {
       this.pinta();
       return true;
     }
-    b.innerHTML = [...JOGOS.map((x) => [x.id, fotos[`q_${x.id}`], x.nome]), ['historia', LIVRO, 'Histórias']].map(([id, f, n]) => `<button class="brinq" data-jogo="${id}"><img src="${f}" alt="" draggable="false"><span>${n}</span></button>`).join('');
+    b.innerHTML = [...JOGOS.map((x) => [x.id, fotos[`q_${x.id}`], x.nome]), ['historia', LIVRO, 'Histórias']].map(([id, f, n]) => `<button class="brinq" data-jogo="${id}"><img src="${f}" alt="" draggable="false"><span>${n}</span></button>`).join('') + (this.piratas.pode ? `<button class="pi-lado${this.piratas.chama ? ' novo' : ''}" id="b-piratas" aria-label="Missão dos piratas"><img src="${fotos.q_pi_mapa}" alt="" draggable="false"></button>` : '');
+    const pi = b.querySelector<HTMLElement>('#b-piratas');
+    if (pi) pi.onclick = () => { som.toque(); this.piratas.abre(); };
     b.querySelectorAll<HTMLElement>('[data-jogo]').forEach((x) => { x.onclick = () => { som.toque(); if (x.dataset.jogo === 'historia') this.m.historias(); else this.brinca(x.dataset.jogo as NomeJogo); }; });
     if (this.vista && Math.abs(this.fila() - this.vista) > 0.012) this.m.enquadra(0);
     return true;
@@ -226,6 +246,7 @@ export class Praia {
     this.solta();
     this.arruma();
     this.brincando = j;
+    if (j.missao) this.piratas.prepara(j);
     this.m.ocupa(true);
     document.body.classList.add('no-mar');
     for (const a of this.turma) a.raiz.visible = false;
@@ -237,7 +258,7 @@ export class Praia {
     j.abre();
   }
   /** Sai da brincadeira (botão, placa ou o voltar do aparelho) e volta para a areia. */
-  sair(): boolean {
+  sair(depois?: () => void): boolean {
     const j = this.brincando;
     if (!j) return false;
     const [fim, n] = [this.fim, this.n];
@@ -249,7 +270,7 @@ export class Praia {
       this.luz(new THREE.Vector3(0, 0.8, 0.4), 1.35);
       this.m.bandeja();
       this.m.enquadra(0);
-      if (!fim && n > 2) void this.m.fala('praia_volta');
+      if (depois) depois(); else if (!fim && n > 2) void this.m.fala('praia_volta');
       this.m.salva();
     });
     return true;
@@ -272,11 +293,32 @@ export class Praia {
     this.m.brilhos(14);
     this.m.coracoes(6);
     this.m.capi.agir('comemora');
+    if (j.missao) { this.pirata(); return; }
     const ouro = j.tesouro();
     if (this.m.umaVez(`praia_${j.id}`)) { if (ouro) this.m.tesouro(ouro); else this.m.premio(6, 5); } else this.m.premio(2);
     if (j.id === 'salva') this.bichos.chega(this.bichos.aqui.map((a) => a.id), false); // o Jonas já saiu do mar
     void this.m.fala(j.festeja());
     this.m.salva();
+    this.m.bandeja();
+    this.m.enquadra(0.7);
+  }
+  /** Ganhou uma etapa dos piratas: quem sabe o prêmio é a missão. */
+  private pirata(): void {
+    const { piratas: p, m } = this, { moedas, fala } = p.venceu();
+    if (moedas) m.tesouro(moedas, moedas === PREMIO ? 60 : 12); else if (p.ganhouAgora) m.premio(12); else if (m.umaVez(`praia_${this.brincando!.id}`)) m.premio(6, 5); else m.premio(2);
+    void m.fala(fala);
+    m.salva();
+    m.bandeja();
+    m.enquadra(0.7);
+    if (p.ultima) p.festa();
+  }
+  private perde(): void {
+    const j = this.brincando;
+    if (!j || this.fim) return;
+    this.fim = this.perdeu = true;
+    this.m.premio(1);
+    this.m.som.fx('sopro', 0.4, 0.9);
+    void this.m.fala('pi_perdeu');
     this.m.bandeja();
     this.m.enquadra(0.7);
   }
@@ -286,7 +328,9 @@ export class Praia {
     const { total } = this.brincando;
     c.querySelector('b')!.textContent = String(this.n);
     c.classList.toggle('festa', this.n >= total);
-    c.querySelectorAll('img').forEach((x, i) => x.classList.toggle('tem', i < this.n));
+    c.querySelectorAll(':scope > img').forEach((x, i) => x.classList.toggle('tem', i < this.n));
+    const { vidas, fotoVida } = this.brincando, v = c.querySelector('.pi-chances');
+    if (v && vidas !== null) v.innerHTML = vidas > 3 || fotoVida !== 'q_pi_vida' ? `<img src="${this.m.fotos[fotoVida]}" alt="">${vidas}` : [0, 1, 2].map((i) => `<img src="${this.m.fotos[fotoVida]}" alt=""${i < vidas ? '' : ' class="foi"'}>`).join('');
   }
 
   /* ---------- cada quadro (depois da pose normal dela) ---------- */
@@ -306,6 +350,7 @@ export class Praia {
     b.rotation.set(Math.sin(t * 0.7) * 0.03, 0.25, Math.sin(t * 0.8 + 1) * 0.04);
     const j = this.brincando;
     this.bichos.passo(dt, t, !j);
+    this.piratas.passo(dt, t, !j);
     (cenario.grupo.userData.soltos as THREE.Object3D).visible = !j;
     const festa = cenario.grupo.getObjectByName('festa');
     if (festa) festa.visible = !j; // o varal ficaria na frente dela lá no mar
