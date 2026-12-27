@@ -12,7 +12,7 @@ import { I } from './icones';
 import type { Som } from './som';
 
 /** Quem mora na cidade também aparece no palco (`brigas/elenco.ts`). As falas deles ficam em `povo`, com o nome na frente. */
-export type Vizinho = 'rubi' | 'nuvem' | 'nino' | 'bambu' | 'calma' | 'lili' | 'bento' | 'tonico' | 'leoncio' | 'bia' | 'teo' | 'tuca' | 'duda' | 'luli';
+export type Vizinho = 'rubi' | 'nuvem' | 'nino' | 'bambu' | 'calma' | 'lili' | 'bento' | 'tonico' | 'leoncio' | 'bia' | 'teo' | 'tuca' | 'duda' | 'luli' | 'zeca' | 'flora' | 'rui' | 'iris' | 'cosmo' | 'vera';
 type DeCasa = 'capi' | 'ovelha' | 'ovelha2' | 'coelho' | 'leao' | 'jumento' | 'tartaruga';
 export type Voz = DeCasa | Vizinho;
 export const NOME_BICHO: Record<DeCasa, string> = { capi: 'Capibara', ovelha: 'Lãzinha', ovelha2: 'Canela', coelho: 'Pulinho', leao: 'Judá', jumento: 'Tobias', tartaruga: 'Filó' };
@@ -155,6 +155,7 @@ export class Palco {
 
   constructor(readonly m: Mesa) {
     this.grupo.add(this.cenario.g);
+    this.cenario.g.visible = true; // um joguinho com cenário próprio pode ter escondido
     this.cenario.trilha.visible = false;
     m.cena.add(this.grupo);
     this.tela.className = 'on';

@@ -13,7 +13,7 @@ const macio = (x: number) => { const k = Math.min(1, Math.max(0, x)); return k *
 /** Quanto o dedo anda até ficar limpo; e quantos segundos até ela terminar sozinha, se ninguém esfregar. */
 const ESFREGA = 2.6, SOZINHA = 14;
 /** Braço (sobe, frente, gira) e pata (sobe, dentro) que põem as duas patas debaixo da água: pequena, jovem e adulta. */
-const POSES = [[-0.34, 0.79, 1.42, 0.32, 0.74], [0.51, 0.1, 1.67, 0.33, 0.29], [0.48, 0.28, 1.81, 0.18, 0.34]];
+export const POSES = [[-0.34, 0.79, 1.42, 0.32, 0.74], [0.51, 0.1, 1.67, 0.33, 0.29], [0.48, 0.28, 1.81, 0.18, 0.34]];
 export interface Pia {
   capi: Capivara; som: Som; cena: THREE.Object3D; cam: THREE.PerspectiveCamera; /** A cozinha. */ sala(): THREE.Object3D; /** Ainda é bebê: precisa do banquinho. */ pequena(): boolean; /** O sol passa para o lado da parede, para o rosto dela não ficar na sombra. */ sol(atras: boolean): void; mexe(): Mexe; fala(id: string): Promise<number>;
   olha(p: THREE.Vector3, a: THREE.Vector3, seg: number): void; enquadra(seg: number): void; largo(): number;

@@ -7,10 +7,11 @@ import { PLANTAS } from '../horta/dados';
 import { COMIDAS, nivel } from '../dados';
 import { faixaDe } from '../esperto';
 import { I } from '../icones';
+import { LISTA_LUGARES, NIVEL_CASAS } from '../casas/dados';
 import { Cozinha } from './cozinha';
 import { CONSERTO, DIA, JEITOS, LISTA_POSTOS, LOTE, NOME_AJUDANTE, POSTOS, RECEITAS, chamaNegocio, cheia, contas, contrata, conserta, dispensa, equipe, ingredientes, jeitoDe, naVitrine, podeContratar, prepara, recolhe, sabe, tem, total, trabalha, type Ajudante, type Posto, type Relato } from './dados';
 
-type Mesa = Omit<Banca, 'falta' | 'acabou' | 'negocio'> & { leva(l: Lugar): void; /** Abre a escolha de onde vender. */ vende(): void; /** As plantas mudaram: a horta que está na tela se arruma. */ mexeu(): void; /** Está calmo e ela está em casa ou na cidade. */ calma(): boolean };
+type Mesa = Omit<Banca, 'falta' | 'acabou' | 'negocio'> & { leva(l: Lugar): void; /** Abre a escolha de onde vender. */ vende(): void; /** As plantas mudaram: a horta que está na tela se arruma. */ mexeu(): void; /** Está calmo e ela está em casa ou na cidade. */ calma(): boolean; /** Rua Nova e os lugares da cidade (casas/casas.ts). */ casas(): { abre(): void; lugares(): void; tique(): void; chama(): boolean } | null };
 const $ = <T extends HTMLElement>(q: string) => document.querySelector<T>(q)!;
 const MOEDA = '<img src="./arte/moeda.webp" alt="">';
 const FOTO: Record<Posto, string> = { horta: 'h_horta', cozinha: 'b_bolinho', venda: 'b_t1' };
@@ -39,10 +40,13 @@ export function meuNegocio(m: Mesa) {
       const gente = v.quem ? `<button class="ng-gente ${quebrou || parou ? 'chama' : ''}" data-equipe="${p}" aria-label="${NOME_AJUDANTE[v.quem]}"><img src="${rosto(v.quem)}" alt=""></button>` : `<button class="ng-gente vazio ${pode ? '' : 'preso'}" data-equipe="${p}" aria-label="Contratar">${pode ? '<b>+</b>' : `${I.cadeado}<small>${POSTOS[p].nivel}</small>`}</button>`;
       return `<section data-posto="${p}"><img class="ng-foto" src="${foto(FOTO[p])}" alt=""><div><strong>${POSTOS[p].nome}</strong><span class="ng-tem">${texto}</span></div><button class="acao ${cor}" data-vai="${p}"><span>${botao}</span></button>${gente}</section>`;
     };
+    const porta = (id: string, nome: string, img: string) => `<button data-porta="${id}" class="${nv < NIVEL_CASAS ? 'preso' : m.casas()?.chama() && (id === 'lugares') === LISTA_LUGARES.some((l) => e.casas.lugares[l]?.quebrou) ? 'chama' : ''}"><img src="${foto(img)}" alt=""><span>${nome}${nv < NIVEL_CASAS ? `<small>${I.cadeado}Nível ${NIVEL_CASAS}</small>` : ''}</span></button>`;
     const j = cartao(`<button class="redondo fechar" aria-label="Fechar">${I.fechar}</button><h2>Meu negócio</h2>
       <button class="ng-caixa ${n.caixa ? 'cheio' : ''}" ${n.caixa ? '' : 'disabled'}>${MOEDA}<b>${n.caixa}</b><span>${n.caixa ? 'Pegar!' : 'no caixa'}</span></button>
       <div class="ng-elos">${elo('horta', daHorta, 'Colher', 'verde')}${elo('cozinha', aberto ? naPrateleira : 'Abre no nível 5', 'Fazer', 'ouro')}${elo('venda', aberto ? `<em>${total(e)} prontos</em>` : 'Abre no nível 5', 'Vender', 'azul')}</div>
-      <div class="ng-contas"><span>Entrou<b>${c.entrou}</b></span><span class="sai">Saiu<b>${saiu}</b></span><span class="${c.entrou >= saiu ? 'sobrou' : 'faltou'}">${c.entrou >= saiu ? 'Sobrou' : 'Faltou'}<b>${Math.abs(c.entrou - saiu)}</b></span></div>`);
+      <div class="ng-contas"><span>Entrou<b>${c.entrou}</b></span><span class="sai">Saiu<b>${saiu}</b></span><span class="${c.entrou >= saiu ? 'sobrou' : 'faltou'}">${c.entrou >= saiu ? 'Sobrou' : 'Faltou'}<b>${Math.abs(c.entrou - saiu)}</b></span></div>
+      <div class="cs-portas">${porta('rua', 'Rua Nova', 'cs_chale')}${porta('lugares', 'Lugares', 'pr_cinema')}</div>`);
+    j.querySelectorAll<HTMLElement>('[data-porta]').forEach((b) => { b.onclick = () => { if (nv < NIVEL_CASAS) { som.nao(); m.aviso(`Abre no nível ${NIVEL_CASAS}`); return; } som.toque(); if (b.dataset.porta === 'rua') { m.fechaJanela(); m.casas()?.abre(); } else m.casas()?.lugares(); }; });
     j.querySelector<HTMLElement>('.fechar')!.onclick = () => { som.toque(); m.fechaJanela(); };
     j.querySelector<HTMLElement>('.ng-caixa')!.onclick = pega;
     j.querySelectorAll<HTMLElement>('[data-vai]').forEach((b) => { b.onclick = () => {
@@ -133,8 +137,9 @@ export function meuNegocio(m: Mesa) {
   /** De tempos em tempos: a equipe adianta o serviço. */
   function tique(): void {
     if (fogao || document.body.classList.contains('ajudando')) return;
+    m.casas()?.tique();
     const r = trabalha(e);
-    document.querySelector('#b-vender')?.classList.toggle('ng-avisa', chamaNegocio(e));
+    document.querySelector('#b-vender')?.classList.toggle('ng-avisa', chamaNegocio(e) || !!m.casas()?.chama());
     if (r.turnos) {
       if (r.colheu || r.fez || e.negocio.equipe.horta.quem) m.mexeu();
       if (r.quebrou) m.aviso(`${CONSERTO[r.quebrou].nome}! Veja no seu negócio`);

@@ -8,7 +8,7 @@ import * as THREE from 'three';
 import type { Capivara, Pose } from './capivara';
 import type { Mexe } from './mexe';
 import type { Som } from './som';
-import { saco } from './variar';
+import { novidade, saco } from './variar';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const macio = (x: number) => { const k = Math.min(1, Math.max(0, x)); return k * k * (3 - 2 * k); };
@@ -94,7 +94,8 @@ export class Vidro {
   quer(): boolean {
     if (this.ativa || this.folga > 0 || !this.m.livre()) return false;
     if (Math.random() > (this.m.calmo() ? 0.3 : 0.6)) return false;
-    void this.brinca();
+    const q = novidade(this.m.calmo() ? CENAS.filter((c) => c !== 'botao') : CENAS, false); if (!q) return false;
+    void this.brinca(q);
     return true;
   }
   passo(dt: number): void {

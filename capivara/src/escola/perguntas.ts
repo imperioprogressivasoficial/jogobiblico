@@ -1,11 +1,11 @@
 /** As perguntas da escola, da mais fácil à mais difícil. Cada degrau tem um nome em `DEGRAUS` (esperto.ts). */
 import { COMIDAS } from '../dados';
 import type { Materia } from '../esperto';
+import { gira as um } from '../variar';
 
 export interface Pergunta { /** Para não repetir a mesma em seguida. */ chave: string; fala: string; titulo?: string; meio: string; opcoes: string[]; certo: string; /** Respostas em palavras: uma embaixo da outra. */ larga?: boolean; /** Aparece quando erra, para ela entender. */ ajuda?: string; /** O que acontece no desenho quando acerta (a letra entra no lugar). */ encaixa?: string; /** A pergunta na voz da professora (arquivos de public/voz/aula, um depois do outro). */ voz?: string[]; /** O que ela diz quando acerta: a palavra em inglês. */ sabe?: string[] }
 export interface Ajudante { foto(id: string): string; nome: string }
 
-const um = <T>(l: readonly T[]) => l[Math.floor(Math.random() * l.length)];
 const de = (a: number, b: number) => a + Math.floor(Math.random() * (b - a + 1));
 const mistura = <T>(l: readonly T[]) => l.map((v) => [Math.random(), v] as const).sort((a, b) => a[0] - b[0]).map((x) => x[1]);
 const semAcento = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '');

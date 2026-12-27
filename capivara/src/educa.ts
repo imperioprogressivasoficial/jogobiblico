@@ -4,6 +4,7 @@ import './educa.css';
 import type { Estado } from './dados';
 import { doDia } from './jornada';
 import type { Som } from './som';
+import { saco } from './variar';
 
 /** O que aparece no papinho. */
 export interface Papo { fala: string; porque: string; foto: string; certo: string; outro?: string }
@@ -56,7 +57,7 @@ export class Educa {
       p.e.escolhas[id] = [boas + (bom ? 1 : 0), todas + 1];
       if (bom) p.elogia();
       p.salva();
-      if (bom) { certo(); if (!c.calada) setTimeout(() => { if (!this.aberto) p.fala(Math.random() < 0.5 ? 'ed_boa1' : 'ed_boa2'); }, 900); } else segue?.();
+      if (bom) { certo(); if (!c.calada) setTimeout(() => { if (!this.aberto) p.fala(saco('ed_boa', ['ed_boa1', 'ed_boa2', 'ed_boa3', 'ed_boa4'])); }, 900); } else segue?.();
     }, id !== 'cinto' && id !== 'capacete' && !document.querySelector('#janela.on')); // segurança não dá para pular; nos outros, o toque num lugar abre o lugar
     return true;
   }
