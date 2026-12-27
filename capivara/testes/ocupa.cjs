@@ -66,7 +66,7 @@ async function roda(b, parte) {
     if (erro) falha(`a cena "${nome}" quebrou:`, erro);
     console.log(`== ${parte}: ${nome} (${r.n} quadros, ${((Date.now() - t0) / 1000).toFixed(0)} s)`);
     r.l.forEach((x, i) => {
-      const chave = `${nome}|${x.bicho}|${x.parte}|${x.quem}`, pode = PODE.find(([q, cm]) => q.test(chave) && x.cm <= cm);
+      const chave = `${nome}|${x.bicho}|${x.parte}|${x.quem}`, pode = PODE.find(([q, cm, , gorda]) => q.test(chave) && x.cm <= cm && (!gorda || peso > 0));
       const passou = !pode && ((x.cm > LIMITE && x.nota >= NOTA && x.quadros >= QUADROS) || (x.nota >= GRITA && x.cm > LIMITE / 2 && x.quadros > 1));
       if (!pode) vistos++;
       if (passou || (x.nota >= 5 && !pode) || (process.env.TUDO && x.nota >= 3)) {
@@ -76,14 +76,14 @@ async function roda(b, parte) {
       if (x.img) fs.writeFileSync(`${FOTOS}/${parte}-${idade}${peso ? 'g' : ''}-${nome.replace(/[^\wà-ú]+/gi, '_')}-${i}.jpg`, Buffer.from(x.img.split(',')[1], 'base64'));
     });
     for (const x of r.pes) {
-      const pode = PODE.find(([q, cm]) => q.test(`${nome}|${x.nome}|BOIA|${x.em}`) && x.cm <= cm), passou = !pode && x.cm > LIMITE;
+      const pode = PODE.find(([q, cm, , gorda]) => q.test(`${nome}|${x.nome}|BOIA|${x.em}`) && x.cm <= cm && (!gorda || peso > 0)), passou = !pode && x.cm > LIMITE;
       if (passou) falhas++;
       if (passou || (!pode && x.cm > 6) || process.env.TUDO) console.log(`${passou ? 'FALHOU' : pode ? '  pode' : '      '} pés no ar: ${x.nome} ${x.cm} cm de ${x.de} a ${x.ate} s sobre ${x.em} @${x.onde}${pode ? ` (${pode[2]})` : ''}`);
     }
     todos.push(...r.l.map(({ img, ...x }) => ({ cena: nome, ...x })));
   };
   await cenas[parte].faz({ ...J, cena });
-  if (process.env.JSONL) fs.appendFileSync(process.env.JSONL, todos.map((x) => JSON.stringify({ parte, idade: nv, peso, ...x })).join('\n') + '\n');
+  if (process.env.JSONL && todos.length) fs.appendFileSync(process.env.JSONL, todos.map((x) => JSON.stringify({ parte, idade: nv, peso, ...x })).join('\n') + '\n');
   await p.close();
 }
 (async () => {
