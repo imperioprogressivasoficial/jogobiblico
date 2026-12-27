@@ -27,8 +27,11 @@ export function saco<T extends string>(nome: string, todas: readonly T[]): T {
   return x;
 }
 
+/** Esta fala já foi gravada? O que ainda não tem voz não entra nos sorteios (nos testes, tudo entra). */
+const CALADAS = new Set(/[?&]teste/.test(location.search) ? [] : __MUDAS__);
+export const temVoz = (quem: string, id: string): boolean => !CALADAS.has(`${quem}_${id}`) && !(quem === 'capi' && CALADAS.has(`capim_${id}`));
 const GRUPO: Record<string, string[]> = {};
-for (const k of Object.keys(FALAS.capi)) { const b = k.replace(/_v\d+$/, ''); if (b !== k) (GRUPO[b] ??= [b]).push(k); }
+for (const k of Object.keys(FALAS.capi)) { const b = k.replace(/_v\d+$/, ''); if (b !== k && temVoz('capi', k)) (GRUPO[b] ??= [b]).push(k); }
 /** Os testes conferem a fala pelo texto: com `?teste`, só varia se pedir `&varia`. */
 const FIXA = /[?&]teste/.test(location.search) && !/[?&]varia/.test(location.search);
 /** Outra maneira de dizer a mesma coisa (quem já vem escolhida, com `_v2`, fica como está). */
