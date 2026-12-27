@@ -1,6 +1,6 @@
 /* A horta: bolinhas em cima dos canteiros, a plaquinha que leva até lá e o cartão do passarinho */
 #hortinha { position: absolute; inset: 0; pointer-events: none; display: none; } #hortinha.on { display: block; } #hortinha.some { visibility: hidden; }
-.bolha { position: absolute; left: 0; top: 0; display: grid; place-items: center; width: 50px; height: 50px; padding: 4px; border: 3px solid var(--tinta); border-radius: 50%; background: #fff6dc; box-shadow: 0 3px 0 #4a2c1a66; pointer-events: auto; will-change: transform; }
+.bolha { position: absolute; left: 0; top: 0; display: grid; place-items: center; width: 50px; height: 50px; padding: 4px; border: 3px solid var(--tinta); border-radius: 50%; background: #fff6dc; box-shadow: 0 3px 0 #4a2c1a66; pointer-events: auto; will-change: transform; transition: none; }
 .bolha img { width: 36px; height: 36px; object-fit: contain; } .bolha b { font: 400 30px/1 'Lilita One'; color: #4f8f3a; } .bolha[data-q=semente] { border-style: dashed; background: #fff6dccc; }
 .bolha.quer img, .bolha.quer b { animation: quer .8s ease-in-out infinite; }
 .bolha[data-q=tranca] { width: auto; height: auto; padding: 1px 9px 2px; border-radius: 12px; background: #ffd24a; } .bolha[data-q=tranca] b { font-size: 15px; color: var(--tinta); }

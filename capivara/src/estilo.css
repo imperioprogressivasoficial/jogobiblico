@@ -185,7 +185,9 @@ body:has(#janela.on) #aviso { bottom: calc(env(safe-area-inset-bottom) + 18px); 
 #janela.on .cartao { animation: abre .34s cubic-bezier(.2,1.5,.4,1); } #janela.inicio .cartao { animation-name: sobe; }
 @keyframes abre { from { transform: scale(.7); opacity: 0 } } @keyframes sobe { from { transform: translateY(70px); opacity: 0 } }
 #bandeja > * { animation: sobe .3s cubic-bezier(.2,1.4,.4,1) backwards; } #bandeja > :nth-child(2) { animation-delay: 50ms } #bandeja > :nth-child(3) { animation-delay: 100ms } #bandeja > :nth-child(4) { animation-delay: 150ms } #bandeja > :nth-child(n+5) { animation-delay: 190ms }
-button { transition: transform .12s; } 
+button { transition: transform .12s; }
+/* quem acompanha uma coisa do cenário anda junto com ela, sem atraso */
+#placas [data-predio], #comodos button { transition: none; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; } #mao.arrasta, #mao.toca, #mao.esfrega { opacity: 1; } }
 .comecando #fala { top: calc(env(safe-area-inset-top) + 92px); }
 
