@@ -934,14 +934,17 @@ const vemAndando = (): number => { const q = Math.max(0, (entrando - 0.16) / 0.8
 let atras: Capivara | null = null, passada = 0;
 function atrasDela(dt: number): void {
   if (!entrando && !atras) return;
-  const comeca = entrando > 0.98, a = (atras ??= amigos.find((q) => { const l = LUGAR_AMIGO[q.especie]; return !!l && l[0] * lado > 0 && Math.abs(l[1]) < 0.6; }) ?? null);
+  const comeca = !atras || entrando > 0.98, a = (atras ??= amigos.find((q) => { const l = LUGAR_AMIGO[q.especie]; return !!l && l[0] * lado > 0 && Math.abs(l[1]) < 0.6; }) ?? null);
   if (!a) return;
-  const x = xAmigo(a.especie), r = a.raiz, dela = capi.raiz.position.x * lado + 0.62 * capi.tamanho * (1 + Math.max(0, e.peso) * 0.3) + 0.62 * r.scale.x;
-  const para = entrando ? Math.max(Math.abs(x), dela) * lado : x, v = comeca ? 0 : Math.abs(para - r.position.x) / Math.max(dt, 1e-3), giro = v > 0.05 ? -lado * 1.4 : -x * 0.22;
-  r.position.x = para; if (lugar === 'igreja') r.position.z = LUGAR_AMIGO[a.especie][1] + 0.75 * THREE.MathUtils.smoothstep(Math.abs(para) - Math.abs(x), 0, 0.4);
-  passada = Math.min(1, v / 0.5);
+  const casa = Math.abs(xAmigo(a.especie)), r = a.raiz, para = entrando ? Math.max(casa, capi.raiz.position.x * lado + 0.62 * capi.tamanho * (1 + Math.max(0, e.peso) * 0.3) + 0.62 * r.scale.x) : casa;
+  // perninha curta: vai no passo dele, sem correr para acompanhar
+  const x = comeca ? para : Math.abs(r.position.x), falta = Math.max(0, x - para), torto = (q: number) => (lugar === 'igreja' ? THREE.MathUtils.clamp((q - casa) / 1.1, 0, 1) : 0), t0 = torto(x);
+  const v = Math.min((2.8 * r.scale.x) / Math.hypot(1, 4.1 * t0 * (1 - t0)), Math.sqrt(9 * falta * falta + 1.2 * falta)), novo = Math.max(para, x - v * dt), t = torto(novo);
+  const giro = novo - casa > 0.03 ? -lado * (1.54 + Math.atan(4.1 * t * (1 - t))) : -casa * lado * 0.22;
+  r.position.x = novo * lado; r.position.z = LUGAR_AMIGO[a.especie][1] + 0.75 * t * t * (3 - 2 * t); // na igreja, pela frente dos bancos
+  passada = THREE.MathUtils.clamp((x - novo) / Math.max(dt, 1e-3) / 0.2, 0, 1);
   r.rotation.y += (giro - r.rotation.y) * (comeca ? 1 : 1 - Math.exp(-dt * 7));
-  if (!entrando && Math.abs(giro - r.rotation.y) < 0.01) atras = null;
+  if (!entrando && novo - casa < 1e-3 && Math.abs(giro - r.rotation.y) < 0.01) atras = null;
 }
 /** Na tina o bebê fica num banquinho, para o rosto aparecer. */
 const piso = (l: Lugar) => (l === 'banho' ? 0.1 + (1 - capi.tamanho) * 0.95 : 0);
@@ -971,7 +974,7 @@ function vai(l: Lugar): void {
   for (const q of bebendo.splice(0)) q.o.removeFromParent();
   lugar = l;
   giro.alvo = giro.k = 0;
-  for (const a of amigos) if (a.especie in LUGAR_AMIGO) a.raiz.position.x = xAmigo(a.especie);
+  for (const a of amigos) if (a.especie in LUGAR_AMIGO) { a.raiz.position.x = xAmigo(a.especie); a.raiz.position.z = LUGAR_AMIGO[a.especie][1]; }
   if (atras) { atras.raiz.rotation.y = -atras.raiz.position.x * 0.22; atras = null; }
   mexe.chega(l);
   rotina.larga();

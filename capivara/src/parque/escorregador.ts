@@ -69,7 +69,12 @@ export class Escorregador extends Base {
     r.rotation.set(0, r.rotation.y, 0);
   }
   /** Quem já está lá em cima escorrega, e quem está na calha termina de descer. */
-  protected async sossega(): Promise<void> { this.vez.forEach((v, i) => { if (v.e === SENTA) { this.troca(i, DESCE); v.v = 0.9; } }); for (let n = 0; n < 60 && this.vez.some((v) => v.e === DESCE || v.e === POUSA); n++) await this.m.faz(0.05); }
+  protected async sossega(): Promise<void> {
+    for (let n = 0; n < 75 && this.vez.some((v) => v.e === SENTA || v.e === DESCE || v.e === POUSA); n++) {
+      this.vez.forEach((v, i) => { if (v.e === SENTA && v.espera > 0.65) { this.troca(i, DESCE); v.v = 0.9; } }); // acaba de sentar antes de ir
+      await this.m.faz(0.05);
+    }
+  }
   larga(): void { super.larga(); this.vez = []; }
 
   impulso(i: 0 | 1): void {
@@ -202,13 +207,13 @@ export class Escorregador extends Base {
       const c = this.caminhos[i];
       const L = c.getLength();
       const ritmo = Math.min(1, v.k * 14 + 0.15) * Math.min(1, (1 - v.k) * 9 + 0.2);
-      v.k += (2.7 * ritmo * dt) / L;
+      v.k += (2.5 * ritmo * dt) / L;
       const q = c.getPointAt(Math.min(1, v.k), T);
       const y = 0.13 * (1 - suave(0.8, 1.3, Math.abs(q.x))) * (q.z > 1.5 ? 1 : 0); // desce do tapete só depois da beirada
       poe(q.x, y, q.z);
       const t = c.getTangentAt(Math.min(1, v.k), U);
       const alvo = v.k > 0.94 ? m0 : Math.atan2(t.x, t.z) + m0;
-      r.rotation.set(0, r.rotation.y + curva(alvo - r.rotation.y) * (1 - Math.exp(-dt * 9)), 0);
+      r.rotation.set(0, r.rotation.y + curva(alvo - r.rotation.y) * (1 - Math.exp(-dt * 16)), 0);
       anda = ritmo;
       segura(0);
       if (v.k >= 1) this.troca(i, FILA);
