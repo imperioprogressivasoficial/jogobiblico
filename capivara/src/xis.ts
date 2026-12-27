@@ -99,8 +99,10 @@ export function xis(m: Mesa) {
 
   /** `ja`: a festa de uma brincadeira pediu a foto, mesmo com ela ocupada. */
   async function tira(ja = false): Promise<void> {
-    if (tirando || (!ja && !m.livre())) return;
+    if (tirando) return;
     tirando = true;
+    // ela ainda está entrando ou terminando um gesto: a foto sai assim que der, sem precisar tocar de novo
+    for (let i = 0; !ja && !m.livre(); i++) { if (i > 40) { tirando = false; return; } await new Promise((r) => setTimeout(r, 120)); }
     document.body.classList.add('no-xis');
     const conta = $('#xis-conta'), todos = [m.capi, ...m.amigos], humor = todos.map((c) => c.humor);
     try {

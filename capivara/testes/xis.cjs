@@ -11,7 +11,7 @@ const { chromium } = require('playwright');
   await p.waitForFunction(() => !document.querySelector('[data-p]') && !document.querySelector('#cortina')); await p.waitForTimeout(300);
   const vai = async (l) => { await p.evaluate((l) => __capi.vai(l), l); await p.waitForFunction(() => !document.querySelector('#cortina')); await p.waitForTimeout(400); };
   const tela = async (n) => { if (!FOTO) return; await p.evaluate(() => __capi.desenha(true)); await p.waitForTimeout(500); await p.screenshot({ path: `${FOTO}/${n}.png` }); await p.evaluate(() => __capi.desenha(false)); };
-  const passa = () => p.evaluate(async () => { for (let i = 0; i < 90; i++) { __capi.passo(1 / 30); await new Promise((r) => setTimeout(r, 25)); } });
+  const passa = () => p.evaluate(async () => { for (let i = 0; i < 170; i++) { __capi.passo(1 / 30); await new Promise((r) => setTimeout(r, 25)); } });
   const inteiro = async (q) => p.evaluate((q) => [...document.querySelectorAll(q)].every((x) => { const r = x.getBoundingClientRect(); return r.width > 40 && r.left >= 0 && r.right <= innerWidth + 0.5 && r.top >= 0 && r.bottom <= innerHeight + 0.5; }), q);
   const lugares = parte === 'praia' ? ['praia', 'vila', 'parque'] : ['cozinha', 'quarto', 'quintal'];
   if (parte === 'casa' || parte === 'praia') for (const l of lugares) {

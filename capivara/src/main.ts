@@ -1796,7 +1796,7 @@ function solto(ev: PointerEvent): void {
   if (!nela) {
     // no quintal a borboleta vem na frente; no quarto, os brinquedos à mostra vêm antes da parede de estrelas
     const s = () => !!surpresas?.toca(raio.ray), c = () => !!caixote?.toca(raio);
-    if (lugar === 'shopping') compras?.toca(raio); else if (lugar === 'praia' && praia?.bichos.toca(raio.ray)) return; else if (!(lugar === 'quintal' ? s() || c() || tocaAmigo() : c() || tocaAmigo() || s()) && !festas?.toca(raio)) mexe.toca(raio.ray);
+    if (lugar === 'shopping') compras?.toca(raio); else if (lugar === 'praia' && ((!e.surpresas.includes('peixao') && s()) || praia?.bichos.toca(raio.ray))) return; else if (!(lugar === 'quintal' ? s() || c() || tocaAmigo() : c() || tocaAmigo() || s()) && !festas?.toca(raio)) mexe.toca(raio.ray);
   }
   else {
     giro.alvo = 0;
