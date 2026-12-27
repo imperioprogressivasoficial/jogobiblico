@@ -65,3 +65,9 @@
 @keyframes acena { 0%, 100% { transform: none; } 50% { transform: translateY(-7px) scale(1.05); } }
 @media (prefers-reduced-motion: reduce) { .escolhas .acena { animation: none; box-shadow: 0 0 0 5px #ffd45c; } }
 .escolhas img[src*=rostos] { border-radius: 18px; }
+
+/* os capítulos do álbum: quinze amigos em cada um */
+.capitulos { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; margin: 2px 0 10px; } .capitulos button { display: grid; justify-items: center; gap: 1px; padding: 6px 2px 7px; background: #fff; border: var(--traco); border-radius: 15px; } .capitulos b { font: 400 23px/1.1 'Lilita One'; height: 25px; } .capitulos svg { width: 21px; height: 21px; } .capitulos small { font: 400 14px/1.1 'Lilita One'; color: #8a6a4d; white-space: nowrap; }
+.capitulos [aria-selected=true] { background: #ffd873; } .capitulos [aria-selected=true] small { color: var(--tinta); } .capitulos .preso { background: #efe3cc; } .cap-nome { display: block; font: 400 22px/1.2 'Lilita One'; }
+.cap-barra { position: relative; height: 26px; margin: 5px 0 7px; background: #efe3cc; border: var(--traco); border-radius: 13px; overflow: hidden; } .cap-barra i { display: block; height: 100%; background: #7cc56a; } .cap-barra span { position: absolute; inset: 0; display: grid; place-items: center; font: 400 15px/1 'Lilita One'; }
+.album p svg, .album p img { width: 19px; height: 19px; vertical-align: -4px; margin-right: 2px; } .folha .presa { opacity: .62; } .folha .presa > span { background: #a08a72; } .cap-fim { display: block; margin: 8px 0 2px; font: 400 19px/1.2 'Lilita One'; color: #2f7d3a; } .cap-conta { display: block; margin-top: 6px; font: 400 16px/1.2 'Lilita One'; }

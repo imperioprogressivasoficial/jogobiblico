@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { brigar } from './brigas/briga'; // junto do programa: um pedaço à parte carregaria o jogo inteiro outra vez
 import { BRIGAS, textoDe, type Briga } from './brigas/lista';
 import type { Capivara } from './capivara';
+import { nivel } from './dados';
 import { paga } from './dinheiro';
 import { corrida } from './historias/corrida';
 import { jumento } from './historias/jumento';
@@ -28,11 +29,20 @@ export interface Historia {
   briga?: Briga;
 }
 const LONGAS: Historia[] = [ovelhas, corrida, leao, jumento];
-export const HISTORIAS_AJUDA: Historia[] = [...LONGAS, ...BRIGAS.map((b): Historia => ({
+const CURTAS = BRIGAS.map((b): Historia => ({
   id: b.id, nome: b.nome, quem: b.a, bichos: ['capi', b.a, b.b], fala: `bg_${b.id}`, briga: b,
   get licao(): [string, string] { return [textoDe(b.verso), b.verso]; },
   conta: (p) => brigar(p, b),
-}))];
+}));
+/** Quinze amigos em cada capítulo, com uma história comprida no meio; o primeiro capítulo tem duas. */
+export const HISTORIAS_AJUDA: Historia[] = LONGAS.reduce((l, h, i) => { l.splice([0, 6, 21, 36][i], 0, h); return l; }, [...CURTAS]);
+/** Os capítulos abrem ao longo dos níveis. O último fica com o que sobrar da lista. */
+export const CAPITULOS = [{ nome: 'Primeiros amigos', nivel: 1 }, { nome: 'Amigos do bairro', nivel: 8 }, { nome: 'Amigos da cidade', nivel: 20 }, { nome: 'Amigos para sempre', nivel: 35 }];
+export const POR_CAPITULO = 15;
+const capituloDe = (h: Historia): number => Math.min(CAPITULOS.length - 1, Math.floor(HISTORIAS_AJUDA.indexOf(h) / POR_CAPITULO));
+export const doCapitulo = (c: number): Historia[] => HISTORIAS_AJUDA.filter((h) => capituloDe(h) === c);
+/** Moedas de quem ajuda todos os amigos do capítulo. */
+const premioCapitulo = (c: number): number => 50 + c * 50;
 
 const CEU = 0x9fd9f2;
 /** Segundos de jogo entre uma visita e outra. */
@@ -86,11 +96,12 @@ export function ajudas(m: Mesa) {
   function fim(h: Historia): void {
     const nova = !e.ajudou.includes(h.id);
     if (nova) e.ajudou.push(h.id);
+    const cap = capituloDe(h), completou = nova && quantos(cap) === doCapitulo(cap).length;
     const dia = new Date().toLocaleDateString('pt-BR');
     if (e.hoje.dia !== dia) e.hoje = { dia, feitos: [] };
     const denovo = !nova && !e.hoje.feitos.includes(`ajuda_${h.id}`);
     if (!e.hoje.feitos.includes(`ajuda_${h.id}`)) e.hoje.feitos.push(`ajuda_${h.id}`);
-    const moedas = nova ? paga(e, h.briga ? 'briga' : 'amigonovo') : denovo ? paga(e, `ajuda_${h.id}`) : 0;
+    const moedas = (nova ? paga(e, h.briga ? 'briga' : 'amigonovo') : denovo ? paga(e, `ajuda_${h.id}`) : 0) + (completou ? premioCapitulo(cap) : 0);
     viu(h);
     m.premio(nova ? (h.briga ? 9 : 14) : 3, moedas, 'amigo'); // já é dela, mesmo que feche o jogo neste cartão
     m.salva();
@@ -98,7 +109,7 @@ export function ajudas(m: Mesa) {
     void m.fala(h.fala, 'capi', true);
     const j = $('#janela');
     j.className = 'on';
-    j.innerHTML = `<div class="cartao figurou"><h2>${nova ? 'Figurinha nova!' : 'Muito bem!'}</h2>${figurinha(h, 'grande')}<strong>${h.nome}</strong><blockquote>${h.licao[0]}</blockquote><cite>${h.licao[1]}</cite>${moedas ? `<div class="saldo">${I.moeda}<b>+${moedas}</b></div>` : ''}<button class="acao verde" id="b-oba"><span>Oba!</span></button></div>`;
+    j.innerHTML = `<div class="cartao figurou"><h2>${nova ? 'Figurinha nova!' : 'Muito bem!'}</h2>${figurinha(h, 'grande')}<strong>${h.nome}</strong><blockquote>${h.licao[0]}</blockquote><cite>${h.licao[1]}</cite>${completou ? `<strong class="cap-fim">${CAPITULOS[cap].nome}: você ajudou os ${doCapitulo(cap).length}!</strong>` : nova ? `<small class="cap-conta">${quantos(cap)} de ${doCapitulo(cap).length} amigos ajudados</small>` : ''}${moedas ? `<div class="saldo">${I.moeda}<b>+${moedas}</b></div>` : ''}<button class="acao verde" id="b-oba"><span>Oba!</span></button></div>`;
     $('#b-oba').onclick = () => {
       som.toque();
       m.fechaJanela();
@@ -106,18 +117,27 @@ export function ajudas(m: Mesa) {
     };
   }
 
+  const abriu = (c: number): boolean => nivel(e.xp) >= CAPITULOS[c].nivel;
+  const livres = (): Historia[] => HISTORIAS_AJUDA.filter((h) => abriu(capituloDe(h)) || e.ajudou.includes(h.id));
+  const quantos = (c: number): number => doCapitulo(c).filter((h) => e.ajudou.includes(h.id)).length;
+
   /* ---------- as figurinhas ---------- */
   const figurinha = (h: Historia, classe = '') => `<i class="figurinha ${classe}"><img src="./amigos/h_${h.id}.webp" loading="lazy" decoding="async" alt=""></i>`;
-  function album(): void {
-    const j = $('#janela');
+  function album(c = Math.max(0, CAPITULOS.findIndex((_, i) => abriu(i) && quantos(i) < doCapitulo(i).length))): void {
+    const j = $('#janela'), l = doCapitulo(c), n = quantos(c), aberto = abriu(c), falta = livres().some((h) => !e.ajudou.includes(h.id));
     j.className = 'on';
-    const n = HISTORIAS_AJUDA.filter((h) => e.ajudou.includes(h.id)).length;
-    j.innerHTML = `<div class="cartao album"><button class="redondo fechar" aria-label="Fechar">${I.fechar}</button><h2>Amigos ajudados</h2><p>${n ? `Você já ajudou ${n} de ${HISTORIAS_AJUDA.length}!` : 'Cada amigo ajudado vira uma figurinha.'}</p><button class="acao verde" id="b-agora"><span>${n < HISTORIAS_AJUDA.length ? 'Ajudar um amigo agora' : 'Ajudar de novo'}</span></button><div class="folha">${[...HISTORIAS_AJUDA].sort((a, b) => +e.ajudou.includes(b.id) - +e.ajudou.includes(a.id)).map((h) => {
-      const tem = e.ajudou.includes(h.id);
-      return `<button data-h="${h.id}" class="${tem ? 'tem' : 'falta'}">${figurinha(h)}<strong>${h.nome}</strong><span>${tem ? 'Ver de novo' : 'Ajudar'}</span></button>`;
+    j.innerHTML = `<div class="cartao album"><button class="redondo fechar" aria-label="Fechar">${I.fechar}</button><h2>Amigos ajudados</h2>
+      <div class="capitulos" role="tablist">${CAPITULOS.map((x, i) => `<button role="tab" data-c="${i}" aria-selected="${i === c}" class="${abriu(i) ? '' : 'preso'}" aria-label="${x.nome}"><b>${abriu(i) ? i + 1 : I.cadeado}</b><small>${abriu(i) ? `${quantos(i)}/${doCapitulo(i).length}` : `Nível ${x.nivel}`}</small></button>`).join('')}</div>
+      <strong class="cap-nome">${CAPITULOS[c].nome}</strong><div class="cap-barra"><i style="width:${Math.round((n / l.length) * 100)}%"></i><span>${n} de ${l.length} amigos</span></div>
+      <p>${n >= l.length ? 'Você ajudou todos! Que coração bonito!' : aberto ? `Ajude os ${l.length} e ganhe ${I.moeda}<b>${premioCapitulo(c)}</b>` : `Estes amigos chegam no nível ${CAPITULOS[c].nivel}.`}</p>
+      ${aberto ? `<button class="acao verde" id="b-agora"><span>${falta ? 'Ajudar um amigo agora' : 'Ajudar de novo'}</span></button>` : ''}<div class="folha">${[...l].sort((a, b) => +e.ajudou.includes(b.id) - +e.ajudou.includes(a.id)).map((h) => {
+      const tem = e.ajudou.includes(h.id), pode = tem || aberto;
+      return `<button data-h="${h.id}" class="${tem ? 'tem' : 'falta'}${pode ? '' : ' presa'}"${pode ? '' : ' disabled'}>${figurinha(h)}<strong>${pode ? h.nome : 'Surpresa'}</strong><span>${tem ? 'Ver de novo' : pode ? 'Ajudar' : `Nível ${CAPITULOS[c].nivel}`}</span></button>`;
     }).join('')}</div></div>`;
-    $('#b-agora').onclick = () => comeca(proxima());
+    const agora = j.querySelector<HTMLElement>('#b-agora');
+    if (agora) agora.onclick = () => comeca(proxima(falta && n < l.length ? l : undefined));
     j.querySelector<HTMLElement>('.fechar')!.onclick = () => { som.toque(); m.fechaJanela(); };
+    j.querySelectorAll<HTMLElement>('[data-c]').forEach((b) => { b.onclick = () => { som.toque(); album(+b.dataset.c!); }; });
     j.querySelectorAll<HTMLElement>('[data-h]').forEach((b) => { b.onclick = () => comeca(HISTORIAS_AJUDA.find((h) => h.id === b.dataset.h)!); });
   }
 
@@ -125,9 +145,9 @@ export function ajudas(m: Mesa) {
   /** Guarda o que apareceu por último, para não repetir. */
   const viu = (h: Historia): void => { e.vistas = [...e.vistas.filter((x) => x !== h.id), h.id].slice(-40); };
   /** Quem vem agora: primeiro as que faltam, trocando de bichos e de joguinho; uma história comprida a cada três ou quatro. */
-  function proxima(): Historia {
-    const faltam = HISTORIAS_AJUDA.filter((h) => !e.ajudou.includes(h.id));
-    const lista = faltam.length ? faltam : HISTORIAS_AJUDA;
+  function proxima(de = livres()): Historia {
+    const faltam = de.filter((h) => !e.ajudou.includes(h.id));
+    const lista = faltam.length ? faltam : livres();
     const achou = (id: string) => lista.find((h) => h.id === id);
     if (!e.vistas.length && !e.ajudou.length) return LONGAS[0];
     if (e.vistas.length <= 1 && achou('choco') && e.vistas[0] !== 'choco') return achou('choco')!;
