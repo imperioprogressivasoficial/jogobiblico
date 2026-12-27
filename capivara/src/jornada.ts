@@ -34,6 +34,7 @@ const MISSOES: Missao[] = [
   { id: 'lua', nome: 'Ir de foguete até a Lua', quantas: 1, foto: 'pr_foguete', conta: /^lua$/, desde: 25 },
   { id: 'doar', nome: 'Ajudar um lugar de todo mundo', quantas: 1, foto: 'pr_hospital', conta: /^doou_/, desde: 12 },
   { id: 'obra', nome: 'Trabalhar na obra da Rua Nova', quantas: 1, foto: 'cs_chale', conta: /^obra$/, desde: 14 },
+  { id: 'arrumar', nome: 'Deixar um cômodo brilhando', quantas: 1, foto: 'm_estrela', conta: /^arrumou_/, desde: 2 },
   { id: 'bonita', nome: 'Me maquiar', quantas: 1, foto: 'm_batom', conta: /^maquiou$/, desde: 4 },
 ];
 const dia = () => new Date().toLocaleDateString('pt-BR');
@@ -54,8 +55,10 @@ export function deHoje(e: Estado): Missao[] {
 const vistos = (e: Estado, m: Missao) => new Set([...(hoje(e).viu ?? []), ...hoje(e).feitos].filter((x) => m.conta.test(x))).size;
 export const feita = (e: Estado, m: Missao) => vistos(e, m) >= m.quantas;
 export const pegou = (e: Estado, m: Missao) => hoje(e).feitos.includes(`missao_${m.id}`);
+/** Quem quer saber de cada coisa que acontece, mesmo repetida no dia (a casa que suja). */
+export const aoVer: ((id: string) => void)[] = [];
 /** Anota um acontecimento do dia que ainda não fica guardado em `feitos`. */
-export function viu(e: Estado, id: string): void { const l = (hoje(e).viu ??= []); if (!l.includes(id)) l.push(id); }
+export function viu(e: Estado, id: string): void { for (const f of aoVer) f(id); const l = (hoje(e).viu ??= []); if (!l.includes(id)) l.push(id); }
 export const prontas = (e: Estado) => deHoje(e).filter((m) => feita(e, m));
 export const temPremio = (e: Estado) => prontas(e).some((m) => !pegou(e, m));
 
