@@ -1084,7 +1084,11 @@
     "mi_quase_v3": "Errar faz parte. De novo, com calma!",
     "mi_fim": "Missão cumprida! E a gente ganhou um prêmio enorme!",
     "mi_fim_v2": "A gente não desistiu! Olha quanta moeda!",
-    "mi_fim_v3": "Que missão! Ajudar é a melhor parte!"
+    "mi_fim_v3": "Que missão! Ajudar é a melhor parte!",
+    "so_blocos": "Que mundo é esse, todo de blocos? Toca na tela para eu pular e bater na letra certa!",
+    "so_blocos_f": "Conseguimos! Cada letrinha no seu lugar!",
+    "so_celeiro": "José guardou comida nos anos bons para não faltar nos anos difíceis! Pula e bate no saco certo!",
+    "so_celeiro_f": "Tudo guardado! Quem guarda um pouquinho sempre tem para dividir!"
   },
   "capim": {
     "ng_tchau": "Muito obrigado pela ajuda! Volte sempre!",

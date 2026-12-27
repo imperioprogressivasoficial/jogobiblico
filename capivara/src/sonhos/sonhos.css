@@ -21,3 +21,4 @@
 .so-placa i.cor { min-width: 34px; height: 34px; border-radius: 50%; padding: 0; } .so-placa .bolas { display: flex; gap: 6px; } .so-placa .bolas u { width: 26px; height: 26px; border-radius: 50%; background: #e8604f; border: 3px solid var(--tinta); }
 @media (max-width: 370px) { .so-placa i { min-width: 27px; height: 32px; font-size: 20px; padding: 0 3px; } .so-placa .so-virtude { font-size: 24px; } }
 @media (max-height: 640px) { .so-album i, .so-album img { width: 34px; height: 34px; } }
+.so-placa img { width: 54px; height: 54px; object-fit: contain; margin: -4px 0; } .so-placa .so-palavra { display: flex; align-items: center; gap: 1px; letter-spacing: 1px; } .so-placa .so-palavra i { min-width: 30px; height: 34px; margin: 0 2px; }
