@@ -32,6 +32,8 @@ const MISSOES: Missao[] = [
   { id: 'hospital', nome: 'Visitar os amigos no hospital', quantas: 1, foto: 'pr_hospital', conta: /^hospital$/, desde: 8 },
   { id: 'viagem', nome: 'Viajar de avião', quantas: 1, foto: 'pr_aeroporto', conta: /^viagem$/, desde: 15 },
   { id: 'lua', nome: 'Ir de foguete até a Lua', quantas: 1, foto: 'pr_foguete', conta: /^lua$/, desde: 25 },
+  { id: 'doar', nome: 'Ajudar um lugar de todo mundo', quantas: 1, foto: 'pr_hospital', conta: /^doou_/, desde: 12 },
+  { id: 'obra', nome: 'Trabalhar na obra da Rua Nova', quantas: 1, foto: 'cs_chale', conta: /^obra$/, desde: 14 },
   { id: 'bonita', nome: 'Me maquiar', quantas: 1, foto: 'm_batom', conta: /^maquiou$/, desde: 4 },
 ];
 const dia = () => new Date().toLocaleDateString('pt-BR');

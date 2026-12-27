@@ -116,7 +116,7 @@ export function passeio(m: Mesa) {
   function travas(): void {
     for (const p of Object.keys(PREDIOS) as Predio[]) {
       const n = trancado(e, p), b = $(`#placas [data-predio=${p}]`);
-      b.classList.toggle('preso', !!n);
+      b.classList.toggle('preso', !!n); b.classList.toggle('dela', p in e.casas.lugares);
       b.setAttribute('aria-label', n ? `${NOME_PREDIO[p]}, abre no nível ${n}` : NOME_PREDIO[p]);
       m.tranca(p, !!n);
     }
