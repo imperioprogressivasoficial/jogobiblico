@@ -84,7 +84,7 @@ async function pisca(t: Teatro, no: () => void | Promise<void>): Promise<void> {
 }
 const senta = async (t: Teatro, v: Voz, x: number, z: number) => { const a = await t.p.entra(v, x, z, Math.PI); a.c.raiz.position.y = 0.34; return a; };
 /** Esconde a clareira das histórias: aqui é tudo por dentro. */
-export function dentro(t: Teatro): void { const c = t.p.cenario.g; c.visible = false; t.desfaz.push(() => { c.visible = true; }); }
+export function dentro(t: Teatro): void { const c = t.p.cenario.g; c.visible = t.canteiro.visible = false; t.desfaz.push(() => { c.visible = true; }); }
 
 /** Antes do filme: pipoca no saguão, a turma senta, a cortina abre e a tela conta 3, 2, 1. */
 export async function entrada(t: Teatro, amigos: Voz[], fala: (id: string) => Promise<void>): Promise<void> {

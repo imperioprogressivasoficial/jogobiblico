@@ -1,19 +1,24 @@
 /** Escolhas do aparelho: o que aparece, o que treme, o jeito dos botões e o tempo de tela que os pais marcaram. */
 export interface Opcoes {
-  legenda: boolean; treme: boolean; leve: boolean;
-  /** Menos movimento na tela. */ calma: boolean; /** Letras maiores. */ letrona: boolean; /** Botões do lado trocados, para quem é canhoto. */ canhoto: boolean;
+  legenda: boolean; treme: boolean;
+  /** Gráficos: -1 automático, 0 baixo, 1 médio, 2 alto. O geral vale para todos; cada ajuste separado manda no seu. */ grafico: number; sombras: number; imagem: number; pelos: number; anima: number;
+  /** Menos movimento na tela: vem do ajuste das animações. */ readonly calma: boolean; /** Letras maiores. */ letrona: boolean; /** Botões do lado trocados, para quem é canhoto. */ canhoto: boolean;
   /** A tela não apaga sozinha. */ acesa: boolean; /** Som pela metade das 20h às 7h. */ baixinho: boolean;
   /** Pausa a cada tantos minutos. */ descanso: number; /** Minutos por dia, para cada criança. */ limite: number; /** Hora em que o jogo dorme (até as 5h). */ cama: number;
 }
-type Liga = { [K in keyof Opcoes]: Opcoes[K] extends boolean ? K : never }[keyof Opcoes];
+type Liga = Exclude<{ [K in keyof Opcoes]: Opcoes[K] extends boolean ? K : never }[keyof Opcoes], 'calma'>;
 const CHAVE = 'capivara.opcoes';
+export const GRAFICOS = ['grafico', 'sombras', 'imagem', 'pelos', 'anima'] as const;
 export const DESCANSOS = [0, 15, 30, 60], LIMITES = [0, 30, 60, 120], CAMAS = [0, 20, 21, 22];
 const menos = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
-export const opcoes: Opcoes = { legenda: true, treme: true, leve: false, calma: menos, letrona: false, canhoto: false, acesa: false, baixinho: false, descanso: 0, limite: 0, cama: 0 };
-const LIGAS: Liga[] = ['legenda', 'treme', 'leve', 'calma', 'letrona', 'canhoto', 'acesa', 'baixinho'];
+export const opcoes: Opcoes = { legenda: true, treme: true, grafico: -1, sombras: -1, imagem: -1, pelos: -1, anima: -1, calma: menos, letrona: false, canhoto: false, acesa: false, baixinho: false, descanso: 0, limite: 0, cama: 0 };
+const LIGAS: Liga[] = ['legenda', 'treme', 'letrona', 'canhoto', 'acesa', 'baixinho'];
 try {
-  const s = JSON.parse(localStorage.getItem(CHAVE) ?? '{}') as Partial<Opcoes>;
+  const s = JSON.parse(localStorage.getItem(CHAVE) ?? '{}') as Partial<Opcoes> & { leve?: boolean };
   for (const k of LIGAS) if (typeof s[k] === 'boolean') opcoes[k] = s[k];
+  for (const k of GRAFICOS) if ([-1, 0, 1, 2].includes(s[k] ?? 9)) opcoes[k] = s[k]!;
+  // antes havia duas chaves soltas: "Imagem leve" e "Menos movimento"
+  if (s.grafico === undefined) { if (s.leve) opcoes.grafico = 0; if (s.calma) opcoes.anima = 0; }
   for (const [k, l] of [['descanso', DESCANSOS], ['limite', LIMITES], ['cama', CAMAS]] as const) if (l.includes(s[k] ?? -1)) opcoes[k] = s[k]!;
 } catch { /* usa o padrão */ }
 let trava: { release(): Promise<void> } | null = null;
@@ -25,6 +30,8 @@ async function acende(): Promise<void> {
   } catch { /* o aparelho não deixa, ou a bateria está no fim */ }
 }
 const aplica = () => {
+  const a = opcoes.anima >= 0 ? opcoes.anima : opcoes.grafico;
+  (opcoes as { calma: boolean }).calma = a === 0 || (a < 0 && menos);
   const c = document.body.classList;
   c.toggle('semlegenda', !opcoes.legenda); c.toggle('letrona', opcoes.letrona); c.toggle('canhoto', opcoes.canhoto); c.toggle('calminha', opcoes.calma);
   void acende();

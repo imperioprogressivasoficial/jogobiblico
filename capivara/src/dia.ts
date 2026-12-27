@@ -4,6 +4,7 @@ import { Arrumar, faltaNoite, type Quarto } from './arrumar';
 import type { Lugar } from './cenarios';
 import type { Estado, Parte } from './dados';
 import type { Rumo } from './ganhar';
+import { trancado } from './estrada';
 import * as rel from './relogio';
 import type { Som } from './som';
 
@@ -66,7 +67,7 @@ export function ligaDia(m: Agenda) {
       if (q === 'escola') arruma.comeca();
       else if (q === 'dormir' && faltaNoite(e, m.bebe()).length) arruma.comeca('noite');
       else if (q === 'dormir') m.leva({ lugar: 'quarto', toca: '#b-dormir', ja: true });
-      else { e.rel.foi = true; m.leva({ lugar: q === 'igreja' ? 'igreja' : rel.semana(e) && e.rel.d % 2 ? 'praia' : 'parque' }); }
+      else { e.rel.foi = true; m.leva({ lugar: q === 'igreja' ? 'igreja' : rel.semana(e) && e.rel.d % 2 && !trancado(e, 'praia') ? 'praia' : 'parque' }); }
       m.salva();
     });
   }

@@ -23,11 +23,13 @@ const MISSOES: Missao[] = [
   { id: 'parque', nome: 'Ir em 2 brinquedos do parque', quantas: 2, foto: 'q_gangorra', conta: /^parque_/, desde: 2 },
   { id: 'horta', nome: 'Colher na horta', quantas: 1, foto: 'h_cesta', conta: /^horta_colheu$/ },
   { id: 'treino', nome: 'Treinar na academia', quantas: 1, foto: 'a_esteira', conta: /^academia_/, desde: 2 },
-  { id: 'praia', nome: 'Fazer 2 brincadeiras na praia', quantas: 2, foto: 'q_castelo', conta: /^praia_/, desde: 2 },
-  { id: 'sorvete', nome: 'Tomar sorvete no shopping', quantas: 1, foto: 's_sorvete', conta: /^sorvete$/, desde: 3 },
+  { id: 'praia', nome: 'Fazer 2 brincadeiras na praia', quantas: 2, foto: 'q_castelo', conta: /^praia_/, desde: 3 },
+  { id: 'sorvete', nome: 'Tomar sorvete no shopping', quantas: 1, foto: 's_sorvete', conta: /^sorvete$/, desde: 4 },
   { id: 'ajudar', nome: 'Ajudar um amigo', quantas: 1, foto: 'abraco', conta: /^ajuda_/, desde: 3 },
   { id: 'passear', nome: 'Visitar 3 lugares da cidade', quantas: 3, foto: 'vila', conta: /^foi_(?!cozinha|banho|quarto|quintal|horta|vila)/ },
   { id: 'barraca', nome: 'Vender na minha barraca', quantas: 1, foto: 'b_t1', conta: /^venda_/, desde: 5 },
+  { id: 'cinema', nome: 'Ver um filme no cinema', quantas: 1, foto: 'pr_cinema', conta: /^cinema$/, desde: 6 },
+  { id: 'hospital', nome: 'Visitar os amigos no hospital', quantas: 1, foto: 'pr_hospital', conta: /^hospital$/, desde: 8 },
   { id: 'bonita', nome: 'Me maquiar', quantas: 1, foto: 'm_batom', conta: /^maquiou$/, desde: 4 },
 ];
 const dia = () => new Date().toLocaleDateString('pt-BR');

@@ -807,7 +807,25 @@
     "ng_consertou": "Consertado! Ainda bem que a gente guardou moedas!",
     "ng_fora": "Enquanto você descansava, a nossa equipe trabalhou!",
     "ng_sem": "Agora não dá para pagar. Vamos juntar mais moedinhas?",
-    "ng_tchau": "Muito obrigada pela ajuda! Volte sempre!"
+    "ng_tchau": "Muito obrigada pela ajuda! Volte sempre!",
+    "cine_oi": "Oba, cinema! Que filme a gente vai ver?",
+    "cine_pipoca": "Segure o dedo para encher o balde de pipoca!",
+    "cine_xiu": "O filme vai começar! No cinema a gente fala bem baixinho.",
+    "cine_fim": "Que filme lindo! Bate palma comigo!",
+    "cine_sentiu": "E você, o que sentiu vendo o filme?",
+    "cine_alegre": "Eu também fiquei feliz! Coisa boa a gente conta para todo mundo.",
+    "cine_medo": "Eu também senti um friozinho na barriga. Com um amigo do lado, o medo fica pequenininho.",
+    "cine_amor": "Meu coração ficou quentinho. Deus cuida da gente!",
+    "cine_sono": "Deu soninho? O escurinho faz isso mesmo. Vamos descansar um pouquinho!",
+    "cine_moedas": "Ainda faltam moedinhas para o ingresso. Vamos ganhar mais?",
+    "hp_escolhe": "Quer visitar os amigos ou falar com o doutor?",
+    "hp_oi": "Oi, amigos! Viemos visitar vocês. Do que cada um precisa?",
+    "hp_fim": "Visitar quem está doente é um jeito de mostrar amor. Que dia bonito!",
+    "tranca1": "Esse lugar abre quando eu crescer mais um pouquinho!",
+    "tranca2": "Ainda não abriu! Vamos fazer as missões para chegar lá?",
+    "tranca3": "Falta pouco! Logo a gente vai conhecer esse lugar.",
+    "lugar_novo": "Olha só, abriu um lugar novo na cidade! Vamos conhecer?",
+    "estrada": "Essa é a estrada da minha vida! Olha quanta coisa ainda vai abrir."
   },
   "capim": {
     "ng_tchau": "Muito obrigado pela ajuda! Volte sempre!",
@@ -907,7 +925,11 @@
     "fe_te1": "Jesus, acorda! Ajuda a gente!",
     "fe_mo1": "E agora? Como a gente vai passar?",
     "vq": "Oi! Quero comprar da sua barraquinha!",
-    "vo": "Obrigada! Ficou lindo!"
+    "vo": "Obrigada! Ficou lindo!",
+    "hp_gripe": "Atchim! Eu estou com gripe. Uma sopinha quentinha ia me fazer tão bem!",
+    "hp_saudade": "Estou com saudade de casa. Eu queria uma coisa fofinha para abraçar.",
+    "hp_triste": "Hoje eu acordei triste. Uma coisa colorida e cheirosa ia me alegrar!",
+    "hp_obrigado": "Obrigada por vir me visitar! Já estou melhor!"
   },
   "coelho": {
     "oi": "Oi! Eu sou o Pulinho!",
@@ -956,7 +978,10 @@
     "fe_te5": "O mar ficou calminho! Com Jesus eu não tenho medo.",
     "fe_teq": "O que Jesus falou pro mar?",
     "vq": "Oba! Posso comprar?",
-    "vo": "Obrigado! Vou pular de alegria!"
+    "vo": "Obrigado! Vou pular de alegria!",
+    "hp_joelho": "Ai, ai! Pulei demais e ralei o joelho. Será que tem um curativo?",
+    "hp_sono": "Não consigo dormir aqui. Você lê uma historinha para mim?",
+    "hp_obrigado": "Que visita boa! Amigo também é remédio!"
   },
   "leao": {
     "oi": "Oi! Eu sou o Judá!",
@@ -1004,7 +1029,11 @@
     "fe_jn4": "Obrigado, peixão! Que viagem!",
     "salva_obrigado": "Obrigado! Toma um tesouro do fundo do mar!",
     "vq": "Que fome de leão! Quero comprar!",
-    "vo": "Obrigado! Você é demais!"
+    "vo": "Obrigado! Você é demais!",
+    "hp_dente": "Comi muito doce e não limpei os dentes. Agora está doendo! O que eu devia usar?",
+    "hp_garganta": "Minha garganta está arranhando. Nem consigo rugir! Eu queria uma coisa morninha com mel.",
+    "hp_fome": "Estou com fome! O doutor disse para eu comer uma fruta.",
+    "hp_obrigado": "Obrigado! Você me deu coragem!"
   },
   "jumento": {
     "oi": "Oi! Eu sou o Tobias!",
@@ -1052,7 +1081,10 @@
     "fe_pe6": "Olha quanto peixe! Como é bom ouvir Jesus!",
     "fe_peq": "O que encheu a rede do Pedro?",
     "vq": "Vim de longe só para comprar!",
-    "vo": "Obrigado! Valeu a viagem!"
+    "vo": "Obrigado! Valeu a viagem!",
+    "hp_sede": "Minha boca está sequinha! Eu queria beber água.",
+    "hp_febre": "Minha testa está quente, quente! Um paninho molhado ia refrescar.",
+    "hp_obrigado": "Muito obrigado! Vou ficar bom bem rapidinho!"
   },
   "noel": {
     "ho": "Ho, ho, ho! Feliz Natal, criançada!",

@@ -16,6 +16,8 @@ import { DO_MAR } from './mar';
 import { noe } from './noe';
 import { paes } from './paes';
 import { Teatro, filhote, type Conto } from './teatro';
+import { convidados, entrada, saida } from '../cinema/sala';
+import { visita, type Caso } from '../hospital/visita';
 
 export const CONTOS: Conto[] = [noe, paes, davi, belem, ...DO_MAR];
 const CEU = 0x9fd9f2;
@@ -75,6 +77,51 @@ export function fe(m: MesaFe) {
   function comeca(c: Conto): void {
     som.cuic();
     cena((t) => c.conta(t), () => Promise.all([...c.bichos.map((b) => bicho(m, b)), ...(c.pets ?? []).flatMap((x) => [filhote(x, 0), filhote(x, 1)])]), () => pergunta(c), c.id === 'belem' ? 'igreja' : 'quintal');
+  }
+
+  /* ---------- no cinema ---------- */
+  /** Joga fora o palco e monta outro no lugar, com a tela preta: do saguão para o filme e do filme para a sala. */
+  function troca(soVe: boolean): Teatro {
+    palco!.fecha(); teatro!.fecha();
+    const p = (palco = new Palco(m));
+    p.soVe = soVe;
+    teatro = new Teatro(p);
+    $('#palco .sai').onclick = () => { som.toque(); som.cala(); m.cortina(sai); };
+    p.enquadra();
+    return teatro;
+  }
+  const dorme = (ms: number) => new Promise((r) => setTimeout(r, ms));
+  /** Pipoca, a história inteira passando sozinha na tela grande, e palmas. `fim`: ela viu até o fim e já saiu da sala. */
+  function cinema(id: string, fim: () => void): void {
+    const c = CONTOS.find((x) => x.id === id)!, amigos = convidados(), fala = (x: string) => palco!.diz('capi', x);
+    const preto = document.createElement('div');
+    preto.className = 'cine-preto cine-corte';
+    const escuro = async (sim: boolean) => { if (sim) { document.body.append(preto); await dorme(30); } preto.classList.toggle('on', sim); await dorme(420); if (!sim) preto.remove(); if (!palco) { preto.remove(); throw new Saiu(); } };
+    cena(async (t) => {
+      try {
+        await entrada(t, amigos, fala);
+        await escuro(true);
+        const f = troca(true);
+        som.toca(c.id === 'belem' ? 'igreja' : 'quintal');
+        // a plateia de costas, embaixo da tela: elas estão vendo o filme com a criança
+        f.p.tela.insertAdjacentHTML('afterbegin', `<div class="cine-quadro">${[amigos[0], 'capi', amigos[1]].map((v) => `<img src="./cinema/${v}.webp" alt="">`).join('')}</div>`);
+        const filme = c.conta(f);
+        void escuro(false).catch(() => 0);
+        await filme;
+        await escuro(true);
+        const s = troca(false);
+        const palmas = saida(s, amigos, fala);
+        void escuro(false).catch(() => 0);
+        await palmas;
+      } finally { preto.remove(); }
+    }, () => Promise.all([...amigos.map((v) => bicho(m, v)), ...c.bichos.map((b) => bicho(m, b)), ...(c.pets ?? []).flatMap((x) => [filhote(x, 0), filhote(x, 1)])]), () => {
+      if (!e.fe.ouviu.includes(c.id)) e.fe.ouviu.push(c.id);
+      m.cortina(() => { sai(); fim(); });
+    });
+  }
+  /** Visita aos amigos no hospital. */
+  function hospital(casos: Caso[], fim: () => void): void {
+    cena((t) => visita(t, casos, e.idade > 1 ? 4 : e.idade === 1 ? 3 : 2), () => Promise.all(casos.map((c) => bicho(m, c.voz))), () => m.cortina(() => { sai(); fim(); }));
   }
 
   /* ---------- a pergunta: errar não castiga, a opção sai e a capibara ajuda ---------- */
@@ -161,6 +208,6 @@ export function fe(m: MesaFe) {
     enquadra(): void { palco?.enquadra(); },
     volta(): void { m.cortina(sai); },
     comeca: (id: string) => comeca(CONTOS.find((c) => c.id === id)!),
-    prateleira, depois, abre: (id: string) => abre[id](), certas: VERSOS.map((v) => v[3][0]),
+    cinema, hospital, prateleira, depois, abre: (id: string) => abre[id](), certas: VERSOS.map((v) => v[3][0]),
   };
 }

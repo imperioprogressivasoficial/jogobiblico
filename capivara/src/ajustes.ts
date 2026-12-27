@@ -1,11 +1,12 @@
 /** Configurações do aparelho (valem para todos os jogadores) e a área dos pais. */
+import { nivelDe, type Forca } from './forca';
 import { seguro } from './texto';
 import { I } from './icones';
 import { passe } from './compra';
 import { aprendido, rotinaNova, type Rotina } from './aprende';
 import { espiar, nivel, perfis } from './dados';
 import { carinha, salvoEm, telaContas } from './contas';
-import { CAMAS, DESCANSOS, LIMITES, mudaOpcao, opcoes, treme, zeraTempo, type Opcoes } from './opcoes';
+import { CAMAS, DESCANSOS, GRAFICOS, LIMITES, mudaOpcao, opcoes, treme, zeraTempo, type Opcoes } from './opcoes';
 import { criaSenha, painel, porta, temSenha, tiraSenha } from './pais';
 import type { Canal, Som } from './som';
 
@@ -28,13 +29,15 @@ const guarda = (a: Ajustes) => { try { localStorage.setItem(CHAVE, JSON.stringif
 
 /** Uma linha de ligar e desligar. */
 type Linha = readonly [k: keyof Opcoes, nome: string, diz: string];
-const TELA: Linha[] = [['legenda', 'Balão com o texto', 'Mostra o que ela fala'], ['letrona', 'Letras grandes', 'O balão e os textos crescem'], ['calma', 'Menos movimento', 'A tela fica mais tranquila'], ['leve', 'Imagem leve', 'Gasta menos bateria'], ['acesa', 'Tela sempre acesa', 'Não apaga durante o jogo']];
+const TELA: Linha[] = [['legenda', 'Balão com o texto', 'Mostra o que ela fala'], ['letrona', 'Letras grandes', 'O balão e os textos crescem'], ['acesa', 'Tela sempre acesa', 'Não apaga durante o jogo']];
+/** Os ajustes de gráficos, um por um. */
+const DESENHO: [k: (typeof GRAFICOS)[number], nome: string, diz: string][] = [['imagem', 'Imagem', 'Mais nítida ou mais leve'], ['sombras', 'Sombras', 'Mais finas ou mais simples'], ['pelos', 'Pelos', 'Mais fofinhos ou mais lisos'], ['anima', 'Animações', 'Brilhos e movimento']];
 const JEITO: Linha[] = [['treme', 'Tremidinha', 'O celular treme de leve'], ['canhoto', 'Sou canhoto', 'Troca os botões de lado'], ['baixinho', 'Baixinho à noite', 'Das 20h às 7h, metade do som']];
 
 export interface Mesa {
   som: Som; fecha(): void; prova(c: Canal): void; troca(): void; /** O adulto vê o passe lendário. */ passe(volta: () => void): void; apagou(id: string): void; mudouNome(id: string): void; temas(): void; nomeDoJogo(id: string): string;
   /** Muda o que ela aprendeu da rotina de uma criança. */ habitos(id: string, f: (e: { habitos: Rotina }) => void): void; /** Nome, figurinha e idade de quem está jogando. */ jogador(volta: () => void): void; /** Guarda o jogo antes de mostrar o resumo. */ salva(): void;
-  /** Quem está jogando agora. */ quem(): { id: string; jogador: string } | undefined; /** Mudou uma opção da tela. */ mudou(k: keyof Opcoes): void; /** Ver o filme de novo. */ filme(): void; /** Aprender a jogar outra vez. */ ensina(): void;
+  /** Quem está jogando agora. */ quem(): { id: string; jogador: string } | undefined; /** Mudou uma opção da tela. */ mudou(k: keyof Opcoes): void; /** O que o aparelho aguenta: mostra o nível que o automático está usando. */ forca(): Forca; /** Ver o filme de novo. */ filme(): void; /** Aprender a jogar outra vez. */ ensina(): void;
 }
 export function telaAjustes(m: Mesa): void {
   const { som } = m;
@@ -51,7 +54,7 @@ export function telaAjustes(m: Mesa): void {
     const p = m.quem(), s = p && espiar(p.id);
     cartao(`<h2>Configurações</h2>${p && s ? `<div class="ficha">${carinha(p.id, p.jogador)}<div><strong>${seguro(p.jogador)}</strong><span>${seguro(s.nome)}, nível ${nivel(s.xp)}</span><em>${salvoEm(s.quando)}</em></div><p><button id="b-eu">Mudar</button><button id="b-trocar">Trocar</button></p></div>` : ''}
       ${CANAIS.map(([c, nome, icone]) => `<div class="canal" data-canal="${c}"><span class="ic">${icone}</span><label for="v-${c}">${nome}</label>${c === 'musica' ? `<button class="outra" id="b-outra" aria-label="Outra música">${I.pula}</button>` : ''}<button class="chave" role="switch" aria-label="${nome}"><i></i></button><input id="v-${c}" type="range" min="5" max="100" step="5" aria-label="Volume: ${nome}"></div>`).join('')}
-      <div class="lado-a-lado"><button class="acao ouro" id="b-temas"><span>Temas</span></button><button class="acao verde" id="b-tela"><span>Tela</span></button><button class="acao verde" id="b-jeito"><span>Jeito de jogar</span></button><button class="acao azul" id="b-contas"><span>Contas</span></button></div><button class="acao azul larga" id="b-pais"><span>Área dos pais</span></button>`);
+      <div class="lado-a-lado"><button class="acao ouro" id="b-temas"><span>Temas</span></button><button class="acao ouro" id="b-grafico"><span>Gráficos</span></button><button class="acao verde" id="b-tela"><span>Tela</span></button><button class="acao verde" id="b-jeito"><span>Jeito de jogar</span></button><button class="acao azul" id="b-contas"><span>Contas</span></button><button class="acao azul" id="b-pais"><span>Área dos pais</span></button></div>`);
     for (const [c] of CANAIS) {
       const d = j.querySelector<HTMLElement>(`[data-canal=${c}]`)!;
       const chave = d.querySelector<HTMLElement>('.chave')!;
@@ -72,6 +75,7 @@ export function telaAjustes(m: Mesa): void {
     // desligada, o botão liga a música de novo
     clica('#b-outra', () => { if (!som.ajustes.musica.ligado) j.querySelector<HTMLElement>('[data-canal=musica] .chave')!.click(); else som.outra(); });
     clica('#b-temas', m.temas);
+    clica('#b-grafico', graficos);
     clica('#b-tela', () => ligas('Tela', TELA));
     clica('#b-jeito', () => ligas('Jeito de jogar', JEITO, '<div class="lado-a-lado"><button class="acao azul" id="b-filme"><span>Ver a abertura</span></button><button class="acao azul" id="b-ensina"><span>Como se joga</span></button></div>', () => { clica('#b-filme', m.filme); clica('#b-ensina', m.ensina); }));
     clica('#b-contas', () => porta({ som, titulo: 'Para adultos', segue: () => contas(principal), volta: principal }));
@@ -79,6 +83,21 @@ export function telaAjustes(m: Mesa): void {
     if (p) { clica('#b-trocar', m.troca); clica('#b-eu', () => m.jogador(principal)); }
   }
   const contas = (volta: () => void) => telaContas({ som, salva: m.salva, apagou: m.apagou, mudouNome: m.mudouNome, volta });
+  /** Gráficos: o geral muda tudo; embaixo, cada parte pode ficar no nível que a pessoa quiser. */
+  function graficos(): void {
+    const N = ['Baixo', 'Médio', 'Alto'], geral = GRAFICOS.slice(1).every((k) => opcoes[k] < 0);
+    const nivel = (k: string, n: number, nome: string, on: boolean) => `<button data-graf="${k}:${n}" aria-pressed="${on}">${nome}</button>`;
+    cartao(`<h2>Gráficos</h2><div class="trinca geral">${nivel('grafico', -1, 'Automático', geral && opcoes.grafico < 0)}${N.map((x, i) => nivel('grafico', i, x, geral && opcoes.grafico === i)).join('')}</div>
+      ${DESENHO.map(([k, nome, diz]) => `<div class="graf"><span><strong>${nome}</strong><em>${diz}</em></span><div class="trinca" role="group" aria-label="${nome}">${N.map((x, i) => nivel(k, i, x, nivelDe(k as 'sombras', m.forca()) === i)).join('')}</div></div>`).join('')}
+      <p class="menor">Se o jogo ficar lento, escolha Automático.</p>`, principal);
+    j.querySelectorAll<HTMLElement>('[data-graf]').forEach((b) => { b.onclick = () => {
+      som.toque();
+      const [k, n] = b.dataset.graf!.split(':') as [(typeof GRAFICOS)[number], string];
+      // o geral apaga os ajustes separados: volta tudo para o mesmo nível
+      if (k === 'grafico') GRAFICOS.forEach((x) => mudaOpcao(x, -1));
+      mudaOpcao(k, Number(n)); m.mudou(k); graficos();
+    }; });
+  }
   function ligas(titulo: string, l: Linha[], fim = '', liga?: () => void): void {
     cartao(`<h2>${titulo}</h2>${l.map(([k, n, d]) => `<div class="opcao"><span><strong>${n}</strong><em>${d}</em></span><button class="chave" role="switch" data-op="${k}" aria-label="${n}" aria-checked="${!!opcoes[k]}"><i></i></button></div>`).join('')}${fim}`, principal);
     j.querySelectorAll<HTMLElement>('[data-op]').forEach((b) => { b.onclick = () => { const k = b.dataset.op as 'legenda'; mudaOpcao(k, !opcoes[k]); b.setAttribute('aria-checked', String(opcoes[k])); som.toque(); if ((k as string) === 'treme') treme(40); m.mudou(k); }; });

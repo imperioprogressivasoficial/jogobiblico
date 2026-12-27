@@ -1,6 +1,6 @@
 /**
  * Visita no hospital: três amigos dodóis, cada um precisando de uma coisa. A criança leva do carrinho até a cama.
- * "Estive enfermo, e me visitastes." (Mateus 25:36)
+ * "Estive doente, e vocês me visitaram." (Mateus 25:36)
  */
 import * as THREE from 'three';
 import { azulejo, janela, listras, modelo } from '../cenarios';
@@ -10,7 +10,7 @@ import { Obra, coracao, estrela } from '../festas/obra';
 import { v3, type Voz } from '../palco';
 
 type Peca = 'sopa' | 'curativo' | 'escova' | 'agua' | 'urso' | 'livro' | 'cha' | 'pano' | 'flor' | 'maca';
-interface Caso { id: string; voz: Voz; item: Peca; fim: 'comer' | 'bebe' | 'ruge' | 'palmas' | 'comemora' | 'abraca' | 'danca' }
+export interface Caso { id: string; voz: Voz; item: Peca; fim: 'comer' | 'bebe' | 'ruge' | 'palmas' | 'comemora' | 'abraca' | 'danca' }
 /** O que cada um tem (a fala é `hp_<id>`) e do que ele precisa. */
 export const CASOS: Caso[] = [
   { id: 'gripe', voz: 'ovelha', item: 'sopa', fim: 'comer' }, { id: 'saudade', voz: 'ovelha', item: 'urso', fim: 'abraca' }, { id: 'triste', voz: 'ovelha', item: 'flor', fim: 'palmas' },

@@ -231,7 +231,15 @@ export function passeio(m: Mesa) {
   }
   const v = new THREE.Vector3();
   const tela = $('#tela');
+  /** Os botões da beirada (foto, relógio): a placa que cairia embaixo de um deles anda para o lado. */
+  let beira: { x0: number; x1: number; y0: number; y1: number; esq: boolean }[] = [], beiraT = 0;
+  function mede(): void {
+    if (performance.now() - beiraT < 400) return;
+    beiraT = performance.now();
+    beira = [...document.querySelectorAll<HTMLElement>('#lado button, #b-relogio, #b-surpresas, #b-xis')].filter((b) => b.offsetParent).map((b) => { const r = b.getBoundingClientRect(); return { x0: r.left, x1: r.right, y0: r.top, y1: r.bottom, esq: r.left + r.width / 2 < innerWidth / 2 }; }).filter((r) => r.x1 > r.x0);
+  }
   function placas(): void {
+    mede();
     const { left: borda, width: largura } = $('#placas').getBoundingClientRect(); // em tela larga os botões ficam numa coluna no meio
     for (const p of Object.keys(PREDIOS) as Predio[]) {
       if (bairroDe(p) !== bairro) continue;
@@ -240,8 +248,10 @@ export function passeio(m: Mesa) {
       const b = $(`#placas [data-predio=${p}]`);
       // em tela estreita a placa encosta na beirada, mas não sai
       const meia = b.offsetWidth / 2 + 6;
-      const px = Math.min(largura - meia, Math.max(meia, ((v.x + 1) / 2) * tela.clientWidth - borda));
-      b.style.transform = `translate(${px}px, ${((1 - v.y) / 2) * tela.clientHeight}px) translate(-50%, -50%)`;
+      const py = ((1 - v.y) / 2) * tela.clientHeight, alta = b.offsetHeight / 2 + 3;
+      let px = Math.min(largura - meia, Math.max(meia, ((v.x + 1) / 2) * tela.clientWidth - borda));
+      for (const r of beira) if (py + alta > r.y0 && py - alta < r.y1) px = r.esq ? Math.max(px, r.x1 - borda + meia) : Math.min(px, r.x0 - borda - meia);
+      b.style.transform = `translate(${px}px, ${py}px) translate(-50%, -50%)`;
     }
     $('#placas').style.setProperty('--rua', `${((1 - v.set(0, 0.35, 2.5).project(m.cam).y) / 2) * tela.clientHeight}px`);
   }
@@ -449,5 +459,5 @@ export function passeio(m: Mesa) {
   $('#placas .rumo.esq').onclick = () => viaja(bairro - 1);
   $('#placas .rumo.dir').onclick = () => viaja(bairro + 1);
   document.querySelectorAll<HTMLElement>('#placas [data-predio]').forEach((b) => { b.onclick = () => segue(b.dataset.predio as Predio); });
-  return { oficina, buzina, abreAula, materias: comIdade(materias), aulaDoDia: (dia: number, certos?: number) => comIdade(() => void doDia(dia, certos))(), anda, placas, chega, botoes, segue, travas, ganhou, conta, /** Arrastou a rua para o lado. */ vira: (d: number) => viaja(bairro + d), get longe() { return longe; }, /** Corpos por segundo: quem anda é a cidade, então o passo não sai da posição dela. */ get ritmo() { return ritmo; }, get bairro() { return bairro; }, some(sim: boolean) { if (carro) carro.obj.visible = !sim; }, get editando() { return editando; }, get andando() { return rota !== null; }, amigosDe: AMIGOS };
+  return { fechado, lojaDeCarros, oficina, buzina, abreAula, materias: comIdade(materias), aulaDoDia: (dia: number, certos?: number) => comIdade(() => void doDia(dia, certos))(), anda, placas, chega, botoes, segue, travas, ganhou, conta, /** Arrastou a rua para o lado. */ vira: (d: number) => viaja(bairro + d), get longe() { return longe; }, /** Corpos por segundo: quem anda é a cidade, então o passo não sai da posição dela. */ get ritmo() { return ritmo; }, get bairro() { return bairro; }, some(sim: boolean) { if (carro) carro.obj.visible = !sim; }, get editando() { return editando; }, get andando() { return rota !== null; }, amigosDe: AMIGOS };
 }

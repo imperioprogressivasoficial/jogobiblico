@@ -305,7 +305,9 @@ export function montar(): Record<Lugar, Cenario> & { vila: ReturnType<typeof Vil
     poe(['clover', 'flower_a', 'clover', 'flower_b', 'grass_b'][i % 5], [0.22, 0.17, 0.26, 0.16, 0.15][i % 5], x, z, i + 200);
   }
   let minha = casaPadrao();
-  const vila = depois(() => Vila.vila(minha), { trocaCasa: (c: Casa) => { minha = c; }, soCasa: () => {} });
+  // quem trancou uma porta antes de a cidade ficar pronta vê o cadeado assim que ela nasce
+  const portas = new Map<Vila.Predio, boolean>();
+  const vila = depois(() => { const v = Vila.vila(minha); portas.forEach((sim, p) => v.tranca(p, sim)); return v; }, { trocaCasa: (c: Casa) => { minha = c; }, soCasa: () => {}, tranca: (p: Vila.Predio, sim: boolean) => { portas.set(p, sim); } });
   return {
     cozinha: { grupo: coz, ceu: 0xf7bd55 },
     banho: { grupo: ban, ceu: 0x48b7c2, anima: (t) => boia.forEach((o, i) => { o.position.y = 0.68 + Math.sin(t * 1.6 + i * 2) * 0.03; o.rotation.z = Math.sin(t * 1.1 + i) * 0.2; }) },

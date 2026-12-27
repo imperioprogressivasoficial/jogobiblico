@@ -6,6 +6,7 @@ import { passe } from './compra';
 import { VEICULOS, fase, nivel, type Estado, type Parte } from './dados';
 import { BAUS, GRUPOS, VALE, abreBau, bauPronto, familia, fez, gruposFeitos, quanto, type Grupo } from './dinheiro';
 import { I } from './icones';
+import { trancado } from './estrada';
 import { aberta, programa } from './relogio';
 import type { Lugar } from './cenarios';
 import { PETS } from './mascote';
@@ -14,7 +15,7 @@ import { atalhos } from './premios';
 import type { Som } from './som';
 
 /** Para onde o botão leva: o lugar, o que mostrar lá (`toca`), se já abre direto (`ja`) e o que tocar na tela que abriu (`depois`). */
-export interface Rumo { lugar?: Lugar; toca?: string; ja?: boolean; depois?: string; /** Abre a lista dos filhotinhos. */ filhotes?: boolean }
+export interface Rumo { lugar?: Lugar; toca?: string; ja?: boolean; depois?: string; /** Abre a lista dos filhotinhos. */ filhotes?: boolean; /** Um prédio da rua que não é um lugar (cinema, hospital): conta para o cadeado. */ predio?: string }
 interface Atividade extends Rumo { id: string; nome: string; foto: string; /** Só rende uma vez por dia. */ uma?: boolean; /** Aparece quando… */ tem?(e: Estado): boolean; /** Ainda rende hoje (quando não segue a tabela das vezes). */ rende?(e: Estado): boolean }
 const arte = (id: string) => `./arte/i/${id}.webp`;
 const maior = (e: Estado) => e.idade > 0;
@@ -43,6 +44,7 @@ const LISTA: Record<Grupo, Atividade[]> = {
     { id: 'amigo', nome: 'Ajudar um amigo', foto: arte('dividir'), lugar: 'quintal', toca: '#b-album', ja: true },
     { id: 'mercado', nome: 'Fazer as compras', foto: '*p_cesta', lugar: 'mercado', toca: '#b-compras', ja: true },
     { id: 'povo', nome: 'Falar com o povo', foto: arte('conversar'), lugar: 'vila' },
+    { id: 'hospital', nome: 'Visitar no hospital', foto: '*pr_hospital', lugar: 'vila', toca: '#placas [data-predio=hospital]', ja: true, uma: true, predio: 'hospital' },
     { id: 'dupla', nome: 'Brincar em dupla', foto: arte('abraco'), lugar: 'quintal', toca: '#b-dupla', ja: true, uma: true },
   ],
   brincar: [
@@ -54,6 +56,7 @@ const LISTA: Record<Grupo, Atividade[]> = {
     { id: 'praia', nome: 'Praia', foto: '*q_castelo', lugar: 'praia' },
     { id: 'piratas', nome: 'Missão dos piratas', foto: '*q_pi_mapa', lugar: 'praia', toca: '#b-piratas', ja: true, tem: (e) => nivel(e.xp) >= 5 && e.piratas.fase < 7 },
     { id: 'academia', nome: 'Academia', foto: '*a_bici', lugar: 'academia' },
+    { id: 'cinema', nome: 'Ver um filme', foto: '*pr_cinema', lugar: 'vila', toca: '#placas [data-predio=cinema]', ja: true, uma: true, predio: 'cinema' },
     { id: 'sorvete', nome: 'Montar sorvete', foto: '*s_sorvete', lugar: 'shopping', toca: '[data-loja=sorvete]', ja: true, uma: true },
   ],
   fe: [
@@ -115,14 +118,14 @@ export function telaGanhar(m: Banca, aba?: Grupo): void {
   const cofre = alvo
     ? `<button class="cofre" id="b-meta" aria-label="Trocar o que eu quero comprar">${imagem(alvo.foto)}<span><strong>${alvo.nome}</strong><i><u style="width:${Math.max(4, Math.min(100, (e.moedas / alvo.preco) * 100))}%"></u></i><em>${falta > 0 ? `Faltam ${I.moeda}<b>${falta}</b>` : espera ? `No nível ${alvo.nivel} já pode!` : 'Já dá para comprar!'}</em></span></button>${falta <= 0 && !espera ? '<button class="acao verde" id="b-comprar"><span>Comprar</span></button>' : ''}`
     : `<button class="cofre vazio" id="b-meta"><img src="${m.fotos.d_cofre ?? ''}" alt=""><span><strong>O que você quer comprar?</strong><em>Toque e escolha</em></span></button>`;
-  const lista = LISTA[grupo].filter((a) => !a.tem || a.tem(e)).map((a) => { const ja = a.rende ? !a.rende(e) : fez(e, a.id), q = a.rende ? (ja ? 0 : VALE[a.id][1]) : a.uma && ja ? 0 : quanto(e, a.id); return { a, ja, q }; });
-  lista.sort((x, y) => Number(x.ja) - Number(y.ja));
+  const lista = LISTA[grupo].filter((a) => !a.tem || a.tem(e)).map((a) => { const ja = a.rende ? !a.rende(e) : fez(e, a.id), q = a.rende ? (ja ? 0 : VALE[a.id][1]) : a.uma && ja ? 0 : quanto(e, a.id); return { a, ja, q, falta: trancado(e, a.predio ?? a.lugar ?? '') }; });
+  lista.sort((x, y) => Number(!!x.falta) - Number(!!y.falta) || x.falta - y.falta || Number(x.ja) - Number(y.ja));
   const n = feitos.length, pronto = bauPronto(e), abertos = BAUS.filter((_, i) => e.hoje.feitos.includes(`bau_${i}`)).length, vem = BAUS[pronto >= 0 ? pronto : abertos];
   j.className = 'on';
   j.innerHTML = `<div class="cartao ganhar"><button class="redondo fechar" aria-label="Fechar">${I.fechar}</button><h2>Ganhar moedas</h2>
     <div class="topo">${cofre}</div>
     <div class="abas desenho" role="tablist">${GRUPOS.map((g) => `<button role="tab" data-aba="${g.id}" aria-label="${g.nome}" aria-selected="${g.id === grupo}"${feitos.includes(g.id) ? ' class="feita"' : ''}><img src="${ABA[g.id]}" alt=""><small>${g.nome}</small></button>`).join('')}</div>
-    <div class="fazer">${lista.map(({ a, ja, q }) => `<button data-faz="${a.id}" class="${ja ? 'ja' : ''}">${figura(a)}<strong>${a.nome}</strong>${ja ? `<b class="feito" aria-label="Feito">${I.certo}</b>` : ''}${q ? `<em>${I.moeda}${q}</em>` : ''}<span class="vai">Ir</span></button>`).join('')}</div>
+    <div class="fazer">${lista.map(({ a, ja, q, falta: n }) => n ? `<button data-faz="${a.id}" class="preso">${figura(a)}<strong>${a.nome}</strong><b class="nv">${I.cadeado}Nível ${n}</b></button>` : `<button data-faz="${a.id}" class="${ja ? 'ja' : ''}">${figura(a)}<strong>${a.nome}</strong>${ja ? `<b class="feito" aria-label="Feito">${I.certo}</b>` : ''}${q ? `<em>${I.moeda}${q}</em>` : ''}<span class="vai">Ir</span></button>`).join('')}</div>
     ${atalhos(e, m.fotos, passe.dono())}
     ${vem ? `<div class="bau${pronto >= 0 ? ' pronto' : ''}"><img src="${m.fotos.d_bau ?? ''}" alt=""><span><strong>Baú do dia</strong><i>${Array.from({ length: vem[0] }, (_, i) => `<u class="${i < n ? 'tem' : ''}"></u>`).join('')}</i></span>${pronto >= 0 ? '<button class="acao verde" id="b-bau"><span>Abrir</span></button>' : `<em>${I.moeda}${vem[1]}</em>`}</div>` : `<div class="bau"><img src="${m.fotos.d_bau2 ?? ''}" alt=""><span><strong>Você fez de tudo hoje!</strong></span></div>`}</div>`;
   veste(j);

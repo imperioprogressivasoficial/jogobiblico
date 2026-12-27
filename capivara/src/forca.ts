@@ -1,3 +1,5 @@
+import { GRAFICOS, opcoes } from './opcoes';
+
 /** Força do aparelho: escolhe a qualidade do desenho para o jogo correr liso em celular simples e ficar bonito em celular bom. */
 export type Forca = 0 | 1 | 2;
 export interface Perfil {
@@ -11,6 +13,20 @@ export const PERFIS: Record<Forca, Perfil> = {
   1: { nitidez: 1.5, sombra: 768, cada: 1, ela: 8, amigos: 5 },
   2: { nitidez: 2, sombra: 1024, cada: 1, ela: 15, amigos: 10 },
 };
+/** No "Alto" escolhido à mão o desenho passa do automático: mais pontos e sombra mais fina. */
+const ALTO = { nitidez: 2.6, sombra: 2048 };
+const escolhido = (k: 'sombras' | 'imagem' | 'pelos' | 'anima'): number => (opcoes[k] >= 0 ? opcoes[k] : opcoes.grafico);
+/** O nível de cada ajuste: o que foi escolhido nos Gráficos ou, no automático, o que este aparelho aguenta. */
+export const nivelDe = (k: 'sombras' | 'imagem' | 'pelos' | 'anima', f: Forca): Forca => (escolhido(k) >= 0 ? escolhido(k) : f) as Forca;
+/** Alguém escolheu os gráficos: o jogo para de subir e descer sozinho. */
+export const naMao = (): boolean => GRAFICOS.some((k) => opcoes[k] >= 0);
+/** Como desenhar agora, juntando a força do aparelho com os Gráficos escolhidos. */
+export function perfil(f: Forca): Perfil {
+  const im = PERFIS[nivelDe('imagem', f)], so = PERFIS[nivelDe('sombras', f)], pe = PERFIS[nivelDe('pelos', f)];
+  return { nitidez: escolhido('imagem') === 2 ? ALTO.nitidez : im.nitidez, sombra: escolhido('sombras') === 2 ? ALTO.sombra : so.sombra, cada: so.cada, ela: pe.ela, amigos: pe.amigos };
+}
+/** Brilhos, corações e confetes: menos no baixo, mais no alto. */
+export const festanca = (n: number): number => Math.max(1, Math.round(n * [0.6, 1, 1][nivelDe('anima', 1)] * (escolhido('anima') === 2 ? 1.7 : 1)));
 const CHAVE = 'capivara.forca2';
 const TRES_DIAS = 3 * 864e5;
 /** iPhone e iPad têm placa boa: se um dia ficaram lentos, foi calor ou bateria. No outro dia já começam bonitos de novo. */
@@ -30,6 +46,7 @@ export const apertoLembrado = (): number => { const g = lido(); return g && g.f 
 export function palpite(gl: WebGL2RenderingContext): Forca {
   const url = new URLSearchParams(location.search);
   if (url.has('forca')) return Math.min(2, Math.max(0, Number(url.get('forca')))) as Forca;
+  if (opcoes.grafico >= 0) return opcoes.grafico as Forca;
   if (url.has('teste')) return 2;
   const g = lido();
   if (g && !vencido(g)) return g.f;
