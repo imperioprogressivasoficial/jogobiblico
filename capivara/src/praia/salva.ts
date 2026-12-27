@@ -149,7 +149,10 @@ export class Salva extends Jogo {
     this.andando = 0; this.estado = 'fim';
     som.faz('pouso'); capi.agir('comemora'); j?.c.agir('comemora'); this.m.coracoes(5);
     if (!(await this.anima(0.7))) return;
-    await this.m.fala('salva_obrigado', 'leao');
+    // espera ele agradecer, mas a festa não depende da voz: se o som demorar, segue
+    let disse = false;
+    void Promise.resolve(this.m.fala('salva_obrigado', 'leao')).then(() => { disse = true; });
+    for (let i = 0; i < 12 && !disse; i++) if (!(await this.anima(0.4))) return;
     if (!(await this.anima(0.4))) return;
     this.r.acaba();
     this.m.achou('jonas', v3(0.2, 1.9, -0.4));
