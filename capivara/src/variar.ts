@@ -13,6 +13,7 @@ try { const d = JSON.parse(localStorage.getItem(GUARDA) ?? '{}'); if (d && typeo
 
 /** Sorteia sem repetir. `nome` diz qual saquinho; `todas` é tudo que cabe nele; `serve` pula o que não combina com a hora (fica para depois). */
 export function saco<T extends string>(nome: string, todas: readonly T[], serve?: (x: T) => boolean): T {
+  { const l = todas.filter((x) => temVoz('capi', x)); if (l.length) todas = l; } // o que ainda não foi gravado espera a vez
   if (todas.length < 2) return todas[0];
   const s = sacos[nome], u = typeof s?.u === 'string' ? s.u : '';
   let r = (Array.isArray(s?.r) ? s.r.filter((x) => todas.includes(x as T)) : []) as T[];
