@@ -17,7 +17,8 @@ const numeros = (certo: number, perto: number[] = []): string[] => {
 };
 const tres = (certo: string, errados: readonly string[]) => mistura([certo, ...mistura(errados).slice(0, 2)]);
 const bolinhas = (linhas: number, porLinha: number) => `<div class="grupos">${rep(`<p>${rep('<i></i>', porLinha)}</p>`, linhas)}</div>`;
-const fruta = () => um(COMIDAS.filter((c) => c.id !== 'agua'));
+/** De contar: só o que se conta um a um (prato, copo e maço de capim confundem). */
+const fruta = () => um(COMIDAS.filter((c) => !['agua', 'suco', 'capim', 'sopa', 'prato', 'ovo', 'tapioca'].includes(c.id)));
 const tamanho = (n: number) => (n > 6 ? 'g' : n > 3 ? 'm' : 'p');
 
 /* ---------- contas ---------- */
@@ -64,9 +65,10 @@ function conta(n: number, a: Ajudante): Pergunta {
 /** Palavras com figura, já separadas em sílabas. */
 const PALAVRAS: [string, string][] = [
   ['alface', 'al-fa-ce'], ['laranja', 'la-ran-ja'], ['cenoura', 'ce-nou-ra'], ['maca', 'ma-çã'], ['banana', 'ba-na-na'], ['melancia', 'me-lan-ci-a'], ['picole', 'pi-co-lé'], ['rosquinha', 'ros-qui-nha'], ['bolinho', 'bo-li-nho'],
+  ['uva', 'u-va'], ['bolo', 'bo-lo'], ['sopa', 'so-pa'], ['milho', 'mi-lho'], ['queijo', 'quei-jo'], ['pipoca', 'pi-po-ca'], ['morango', 'mo-ran-go'], ['tapioca', 'ta-pi-o-ca'], ['abacate', 'a-ba-ca-te'],
   ['@ovelha', 'o-ve-lha'], ['@coelho', 'co-e-lho'], ['@leao', 'le-ão'], ['@jumento', 'ju-men-to'], ['@tartaruga', 'tar-ta-ru-ga'], ['@capi', 'ca-pi-va-ra'],
 ];
-const PARECIDAS: Record<string, string> = { A: 'EO', B: 'PD', C: 'GQ', L: 'IT', M: 'NW', P: 'BR', R: 'PB', S: 'ZC', J: 'GI', T: 'FL', O: 'QC', D: 'BP' };
+const PARECIDAS: Record<string, string> = { A: 'EO', B: 'PD', C: 'GQ', L: 'IT', M: 'NW', P: 'BR', R: 'PB', S: 'ZC', J: 'GI', T: 'FL', O: 'QC', D: 'BP', U: 'OV', Q: 'OG' };
 const SILABAS = ['ba', 'ca', 'la', 'ma', 'pa', 'ra', 'ta', 'co', 'bo', 'lo', 'mo', 'le', 'me', 'pi', 'ju', 'tu', 'ran', 'lan', 'men', 'tar', 'ros', 'al', 'ce', 'ja', 've', 'fa', 'na', 'ru', 'lé', 'çã'];
 const CERTINHAS: [string, string, string][][] = [
   [['caixa', 'caicha', 'cacha'], ['xícara', 'chícara', 'sícara'], ['peixe', 'peiche', 'pexe'], ['chave', 'xave', 'chavi'], ['abacaxi', 'abacachi', 'abacassi'], ['chinelo', 'xinelo', 'chinélo'], ['lixo', 'licho', 'lisso'], ['mochila', 'moxila', 'muchila'], ['chuva', 'xuva', 'chuiva'], ['enxada', 'enchada', 'inxada'], ['cachorro', 'caxorro', 'cachoro'], ['bexiga', 'bechiga', 'bixiga']],

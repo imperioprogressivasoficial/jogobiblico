@@ -78,7 +78,15 @@ export class Som {
   constructor(readonly ajustes: Ajustes) {}
 
   /* ---------- ligar, desligar e volumes ---------- */
+  /** iPhone: sem isto, a chavinha do silencioso cala o jogo inteiro. Com o som todo desligado, devolve a vez para a música de outro app. */
+  private sessao(): void {
+    const s = (navigator as { audioSession?: { type: string } }).audioSession, a = this.ajustes;
+    const tipo = a.musica.ligado || a.efeitos.ligado || a.voz.ligado ? 'playback' : 'auto';
+    try { if (s && s.type !== tipo) s.type = tipo; } catch { /* aparelho antigo */ }
+  }
   private liga(): void {
+    this.sessao();
+    this.pulso = null;
     const c = (this.ctx = new AudioContext({ latencyHint: SIMPLES ? 'balanced' : 'interactive' }));
     const novo = (para: AudioNode, v = 1) => { const g = c.createGain(); g.gain.value = v; g.connect(para); return g; };
     this.rampas = new WeakMap();
@@ -97,7 +105,12 @@ export class Som {
     this.fundo = novo(this.canais.musica);
     this.ar = novo(this.canais.efeitos);
     this.leve = novo(this.canais.efeitos);
-    c.onstatechange = () => { if (c === this.ctx && c.state === 'running') { this.surdo = 0; this.religa(); } };
+    c.onstatechange = () => {
+      if (c !== this.ctx) return;
+      if (c.state === 'running') { this.surdo = 0; this.religa(); return; }
+      // ligação, alarme ou assistente de voz: acabou, o jogo tenta voltar sozinho; se o aparelho não deixar, o próximo toque resolve
+      if (c.state === 'suspended' && !this.parado && !document.hidden) void c.resume().catch(() => 0);
+    };
     this.volumes();
     setTimeout(() => { this.pacote(''); this.pacote(this.onde); }, 1200);
   }
@@ -109,10 +122,16 @@ export class Som {
   /** Desde quando o som não obedece, e se o relógio dele travou (iPhone, depois de uma ligação). */
   private surdo = 0;
   private morto = false;
+  /** O relógio do som no último toque: se ele não andou até o toque seguinte, o som travou mesmo dizendo que está ligado. */
+  private saiu = 0;
+  private pulso: { t: number; c: number } | null = null;
   /** Um toque na tela: o celular só deixa ter som depois dele. */
   destravar(): void {
     const agora = (this.tocou = performance.now());
     this.parado = false;
+    if (this.ctx?.state === 'running') {
+      if (this.pulso?.c === this.ctx.currentTime) { if (agora - this.pulso.t > 1000) this.morto = true; } else this.pulso = { t: agora, c: this.ctx.currentTime };
+    }
     if (this.ctx && (this.morto || this.ctx.state === 'closed' || (this.surdo && agora - this.surdo > 2500))) this.refaz();
     if (!this.ctx) this.liga();
     const c = this.ctx!;
@@ -128,7 +147,9 @@ export class Som {
   acorda(): void { if (this.ctx) this.destravar(); }
   /** Joga fora o som travado; o próximo monta tudo de novo e retoma a música e os sons contínuos. */
   private refaz(): void {
-    const c = this.ctx;
+    const c = this.ctx, m = this.tocando;
+    // a música continua de onde estava
+    if (c && m) { const [de, ate] = [m.fonte.loopStart, m.fonte.loopEnd]; this.marca.set(m.faixa, de + ((c.currentTime - m.desde + m.de - de) % (ate - de))); }
     this.ctx = null;
     this.morto = false;
     this.surdo = 0;
@@ -150,6 +171,9 @@ export class Som {
   /** App fora da tela: para tudo. Na volta, o som sobe devagarinho. */
   pausa(sim: boolean): void {
     this.parado = sim;
+    this.pulso = null;
+    // iPhone: depois de um tempo em outro app o som pode voltar mudo sem avisar. O primeiro toque monta tudo de novo
+    if (sim) this.saiu = performance.now(); else if ('audioSession' in navigator && this.ctx && performance.now() - this.saiu > 3000) this.morto = true;
     const c = this.ctx;
     if (!c) return;
     if (sim) {
@@ -189,6 +213,7 @@ export class Som {
   /** Aplica os volumes das configurações. */
   regula(): void {
     if (!this.ctx) return;
+    this.sessao();
     if (!this.ajustes.voz.ligado) this.cala();
     if (!this.ajustes.efeitos.ligado) {
       for (const n of [...this.lacos.keys()]) this.solta(n, 0.1);

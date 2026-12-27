@@ -11,16 +11,31 @@ import { lerOficina, oficinaNova, type Oficina } from './oficina/itens';
 
 export const COMIDAS = [
   { id: 'agua', nome: 'Água', preco: 0, fome: 0, alegria: 1, som: 'bebe' },
+  { id: 'suco', nome: 'Suco de laranja', preco: 4, fome: 3, alegria: 6, som: 'bebe' },
   { id: 'alface', nome: 'Alface', preco: 0, fome: 10, alegria: 0, som: 'folha' },
   { id: 'laranja', nome: 'Laranja', preco: 3, fome: 14, alegria: 4, som: 'suco' },
-  { id: 'suco', nome: 'Suco de laranja', preco: 4, fome: 3, alegria: 6, som: 'bebe' },
-  { id: 'cenoura', nome: 'Cenoura', preco: 3, fome: 16, alegria: 1, som: 'croc' },
-  { id: 'maca', nome: 'Maçã', preco: 4, fome: 16, alegria: 3, som: 'croc' },
   { id: 'banana', nome: 'Banana', preco: 4, fome: 18, alegria: 3, som: 'mole' },
+  { id: 'maca', nome: 'Maçã', preco: 4, fome: 16, alegria: 3, som: 'croc' },
+  { id: 'cenoura', nome: 'Cenoura', preco: 3, fome: 16, alegria: 1, som: 'croc' },
+  { id: 'pao', nome: 'Pão', preco: 2, fome: 15, alegria: 2, som: 'mole' },
+  { id: 'capim', nome: 'Capim', preco: 0, fome: 12, alegria: 0, som: 'folha' },
+  { id: 'ovo', nome: 'Ovo', preco: 3, fome: 16, alegria: 2, som: 'mole' },
+  { id: 'pera', nome: 'Pera', preco: 4, fome: 17, alegria: 3, som: 'croc' },
+  { id: 'uva', nome: 'Uva', preco: 5, fome: 15, alegria: 5, som: 'suco' },
+  { id: 'kiwi', nome: 'Kiwi', preco: 5, fome: 14, alegria: 5, som: 'suco' },
+  { id: 'morango', nome: 'Morango', preco: 5, fome: 12, alegria: 7, som: 'suco' },
   { id: 'melancia', nome: 'Melancia', preco: 8, fome: 30, alegria: 8, som: 'suco' },
+  { id: 'milho', nome: 'Milho', preco: 4, fome: 20, alegria: 3, som: 'croc' },
+  { id: 'abacate', nome: 'Abacate', preco: 6, fome: 24, alegria: 3, som: 'mole' },
+  { id: 'queijo', nome: 'Queijo', preco: 6, fome: 19, alegria: 4, som: 'mole' },
+  { id: 'sopa', nome: 'Sopa', preco: 7, fome: 32, alegria: 4, som: 'mole' },
+  { id: 'tapioca', nome: 'Tapioca', preco: 8, fome: 28, alegria: 7, som: 'mole' },
+  { id: 'prato', nome: 'Almoço', preco: 10, fome: 45, alegria: 5, som: 'mole' },
+  { id: 'pipoca', nome: 'Pipoca', preco: 6, fome: 9, alegria: 12, som: 'croc' },
   { id: 'picole', nome: 'Picolé', preco: 8, fome: 8, alegria: 16, som: 'gelo' },
   { id: 'rosquinha', nome: 'Rosquinha', preco: 10, fome: 14, alegria: 18, som: 'mole' },
   { id: 'bolinho', nome: 'Bolinho', preco: 12, fome: 18, alegria: 22, som: 'mole' },
+  { id: 'bolo', nome: 'Bolo', preco: 14, fome: 20, alegria: 24, som: 'mole' },
 ] as const;
 
 export type Parte = 'cabeca' | 'rosto' | 'pescoco' | 'corpo' | 'maos' | 'pes' | 'costas';
@@ -132,6 +147,8 @@ export interface Estado {
   escola: Partial<Record<Materia, Saber>>;
   /** As aulas da escola já feitas ('ciencias.agua') e as estrelas de cada uma, de 1 a 3. */
   aulas: Record<string, number>;
+  /** Quantas perguntas da escola ela já acertou na vida (medalhas em escola/momentos.ts). */
+  acertos: number;
   /** Segundos de jogo por dia, só para o adulto ver. */
   uso: Record<string, number>;
   quando: number;
@@ -245,7 +262,7 @@ export const fase = (xp: number) => (nivel(xp) >= FASES[2].nivel ? 2 : nivel(xp)
 export const MEDIDAS: Medida[] = ['fome', 'sede', 'banho', 'alegria', 'sono'];
 
 const feNova = (): Estado['fe'] => ({ ouviu: [], frutos: [], novos: [], dias: {}, sentidos: 0, cestas: 0, gratos: 0 });
-const novo = (): Estado => ({ fe: feNova(), surpresas: [], premios: { baus: 0, dias: 0, dia: '', roda: '' }, nome: '', sexo: 'menina', cor: '', aprendeu: false, habitos: rotinaNova(), moedas: 30, xp: 0, regua: 2, estrelas: 0, meta: '', mama: 0, rel: { d: 0, t: 0, foi: false, viu: [] }, fome: 45, sede: 55, banho: 40, alegria: 60, sono: 70, peso: 0, tem: [], repete: { id: '', n: 0 }, sentiu: {}, escolhas: {}, maquiagem: { folha: '', batom: '' }, usa: { cabeca: '', rosto: '', pescoco: '', corpo: '', maos: '', pes: '', costas: '' }, criadas: [], jogos: {}, orou: '', casa: casaPadrao(), brinquedos: [], garagem: [], veiculo: '', oficina: oficinaNova(), despensa: {}, ajudou: [], mascote: lerCanil(null), hoje: { dia: '', feitos: [] }, recorde: 0, idade: -1, foto: '', escola: {}, aulas: {}, uso: {}, quando: Date.now() });
+const novo = (): Estado => ({ acertos: 0, fe: feNova(), surpresas: [], premios: { baus: 0, dias: 0, dia: '', roda: '' }, nome: '', sexo: 'menina', cor: '', aprendeu: false, habitos: rotinaNova(), moedas: 30, xp: 0, regua: 2, estrelas: 0, meta: '', mama: 0, rel: { d: 0, t: 0, foi: false, viu: [] }, fome: 45, sede: 55, banho: 40, alegria: 60, sono: 70, peso: 0, tem: [], repete: { id: '', n: 0 }, sentiu: {}, escolhas: {}, maquiagem: { folha: '', batom: '' }, usa: { cabeca: '', rosto: '', pescoco: '', corpo: '', maos: '', pes: '', costas: '' }, criadas: [], jogos: {}, orou: '', casa: casaPadrao(), brinquedos: [], garagem: [], veiculo: '', oficina: oficinaNova(), despensa: {}, ajudou: [], mascote: lerCanil(null), hoje: { dia: '', feitos: [] }, recorde: 0, idade: -1, foto: '', escola: {}, aulas: {}, uso: {}, quando: Date.now() });
 
 const COPIA = 'capivara.copia';
 /** O que está guardado; se o arquivo estragou, a cópia de quando ela entrou da última vez. */
@@ -295,6 +312,7 @@ export function ler(): Estado {
     e.repete = { id: texto(r.id), n: conta(r.n) };
     e.maquiagem = { folha: texto(m.folha), batom: texto(m.batom) };
     e.sentiu = contas(e.sentiu);
+    e.acertos = conta(e.acertos);
     e.hoje = { dia: texto(h.dia), feitos: textos(h.feitos), xp: conta(h.xp), jogos: conta(h.jogos), viu: textos(h.viu), dicas: contas(h.dicas), vezes: contas(h.vezes), ganho: contas(h.ganho), ...(ms.length === 3 ? { missoes: ms } : {}) };
     const f = objeto(e.fe);
     e.fe = { ouviu: textos(f.ouviu), frutos: textos(f.frutos), novos: textos(f.novos), dias: soTextos(f.dias), sentidos: conta(f.sentidos), cestas: conta(f.cestas), gratos: conta(f.gratos) };

@@ -5,6 +5,8 @@ import type { Lugar } from './cenarios';
 export type Tema = Lugar | 'jogo';
 
 const anima = (el: Element, q: Keyframe[], o: KeyframeAnimationOptions) => el.animate(q, { fill: 'both', ...o }).finished.catch(() => 0);
+/** Espera, mas não para sempre: sinal parado ou celular engasgado não podem prender a tela. */
+const ate = (p: Promise<unknown>, ms: number) => Promise.race([p, new Promise((r) => setTimeout(r, ms))]);
 const acaso = (a: number, b: number) => a + Math.random() * (b - a);
 const caixa = (pai: Element, classe: string, estilo: Partial<CSSStyleDeclaration> = {}, dentro = ''): HTMLElement => {
   const d = document.createElement('div');
@@ -226,11 +228,12 @@ export async function passagem(tema: Tema, som: Som, fotos: Record<string, strin
     : tema === 'jogo' ? chuva(c, som, 'pomar', f('laranja'), 26)
     : chuva(c, som, 'mesa', f('laranja', 'melancia', 'maca', 'bolinho', 'cenoura', 'banana', 'rosquinha', 'picole', 'alface'));
   try {
-    await Promise.all([...c.querySelectorAll('img')].map((i) => i.decode().catch(() => 0)));
-    await p.entra();
-    await Promise.all([troca(), new Promise((r) => setTimeout(r, espera))]);
+    // a figura que ainda não chegou entra depois, já em movimento: quem cobre a tela é o pano de trás
+    await ate(Promise.all([...c.querySelectorAll('img')].map((i) => { i.onerror = () => { i.style.visibility = 'hidden'; }; return i.decode().catch(() => 0); })), 220);
+    await ate(p.entra(), 2200);
+    await ate(Promise.all([troca(), new Promise((r) => setTimeout(r, espera))]), 9000);
     // dois quadros para a cena nova aparecer pronta por baixo
-    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
-    await p.sai();
+    await ate(new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))), 900);
+    await ate(p.sai(), 2200);
   } finally { c.remove(); }
 }

@@ -47,6 +47,34 @@ export function sombreia<M extends THREE.Material>(m: M, tipo: keyof typeof TIPO
   return m;
 }
 
+/** As comidas que chegaram depois ficam num pacote à parte: o jogo abre sem esperar por elas. */
+let mais: Promise<void> | null = null;
+export function maisComidas(): Promise<void> {
+  return (mais ??= (async () => {
+    const g = (await new GLTFLoader().parseAsync(await baixa('./modelos/comidas2.glb'), './modelos/')).scene;
+    g.traverse((o) => {
+      if (!(o instanceof THREE.Mesh)) return;
+      o.castShadow = o.receiveShadow = true;
+      const s = o.material as THREE.MeshStandardMaterial;
+      s.metalness = 0; s.envMapIntensity = 1;
+      if (s.map) s.map.anisotropy = 4;
+    });
+    g.children.slice().forEach((o) => moldes.set(`c_${o.name}`, o));
+  })().catch(() => { mais = null; })); // sem sinal: tenta de novo na próxima vez
+}
+/** A comida para segurar. Se o pacote ainda não chegou, vai a figura dela: a criança nunca fica esperando. */
+export function comidaNaMao(id: string, figura: string, tam: number): THREE.Object3D {
+  if (moldes.has(`c_${id}`)) return modelo(`c_${id}`, tam);
+  void maisComidas();
+  const t = new THREE.TextureLoader().load(figura), g = new THREE.Group();
+  t.colorSpace = THREE.SRGBColorSpace;
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(1.15, 1.15), new THREE.MeshStandardMaterial({ map: t, alphaTest: 0.5, roughness: 0.6, side: THREE.DoubleSide }));
+  m.position.y = 0.5;
+  g.add(m);
+  g.scale.setScalar(tam);
+  return g;
+}
+
 export async function carregarModelos(): Promise<void> {
   const l = new GLTFLoader();
   const [m, c, n, k, w] = await Promise.all(['moveis', 'comidas', 'natureza', 'coroa', 'mundo'].map((x) => baixa(`./modelos/${x}.glb`).then((b) => l.parseAsync(b, './modelos/'))));

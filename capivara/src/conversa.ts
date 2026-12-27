@@ -2,6 +2,7 @@
    Quem aprende os horários e os gostos é aprende.ts; aqui fica só a conversa na tela. Tudo no aparelho, com falas já gravadas. */
 import './conversa.css';
 import { HABITOS, convida, convidou, pergunta, preferido, respondeu, type Habito, type Rotina } from './aprende';
+import { deixaPassar } from './educa';
 import { I } from './icones';
 import type { Som } from './som';
 
@@ -81,6 +82,7 @@ export class Conversa {
     d.innerHTML = `<div class="papo"><button class="redondo fechar" data-c="x" aria-label="Fechar">${I.fechar}</button><img src="${foto}" alt=""><h2 id="co-fala">${p.texto(fala)}</h2><button class="acao verde" data-c="sim"><span>${sim}</span></button><button class="acao azul" data-c="nao"><span>${nao}</span></button></div>`;
     document.body.append(d);
     document.body.classList.add('conversando');
+    deixaPassar(d);
     d.querySelectorAll<HTMLElement>('[data-c]').forEach((b) => {
       b.onclick = () => {
         if (!this.aberto) return;

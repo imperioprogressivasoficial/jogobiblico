@@ -21,9 +21,20 @@ export const CONSELHOS = {
   tarde: { fala: 'ed_tarde', porque: 'Quem dorme cedo cresce forte.', certo: 'Vou dormir', foto: 'sono', outro: 'Só mais um pouquinho', vezes: 1, nome: 'Dormir cedo', calada: true },
 } satisfies Record<string, Conselho>;
 export type Dica = keyof typeof CONSELHOS;
-export const DOCES = ['picole', 'rosquinha', 'bolinho', 'sorvete'];
+export const DOCES = ['picole', 'rosquinha', 'bolinho', 'bolo', 'sorvete'];
 const MEIA_HORA = 30 * 60, MAIS_UM_POUCO = 15 * 60;
 
+/** Cartão que o jogo abriu sozinho: fica acima da barra, e o toque num lugar passa por ele. Senão a criança toca no quintal e nada acontece. */
+export function deixaPassar(d: HTMLElement): void {
+  const alto = document.querySelector('nav')?.getBoundingClientRect();
+  if (!alto?.height) return;
+  d.classList.add('livre');
+  d.style.setProperty('--barra', `${Math.round(innerHeight - alto.top)}px`);
+  d.addEventListener('click', (ev) => {
+    if (ev.target !== d) return;
+    for (const x of document.elementsFromPoint(ev.clientX, ev.clientY)) { const b = x.closest<HTMLElement>('nav button'); if (b) { b.click(); return; } }
+  });
+}
 export interface Casa { e: Estado; som: Som; texto(id: string): string; fala(id: string): unknown; foto(id: string): string; elogia(): void; salva(): void }
 export class Educa {
   /** Está conversando: o resto do jogo espera a escolha. */
@@ -44,12 +55,15 @@ export class Educa {
       if (bom) p.elogia();
       p.salva();
       if (bom) { certo(); if (!c.calada) setTimeout(() => { if (!this.aberto) p.fala(Math.random() < 0.5 ? 'ed_boa1' : 'ed_boa2'); }, 900); } else segue?.();
-    });
+    }, id === 'pausa' || id === 'tarde');
     return true;
   }
   /** Um convite, que não é conselho (o relógio chamando para a escola): só os dois botões, sem contar escolha. */
-  convite(c: Papo, sim: () => void): void { if (!this.aberto) this.papo(c, (bom) => { if (bom) sim(); }); }
-  private papo(c: Papo, escolheu: (certo: boolean) => void): void {
+  convite(c: Papo, sim: () => void): void { if (!this.aberto) this.papo(c, (bom) => { if (bom) sim(); }, true); }
+  /** Foi para outro lugar com o cartão aberto: ele sai sem escolher nada. */
+  sai(): void { if (this.livre) { this.aberto = this.livre = false; document.body.classList.remove('conversando'); document.querySelector('#conselho')?.remove(); } }
+  private livre = false;
+  private papo(c: Papo, escolheu: (certo: boolean) => void, livre = false): void {
     const { p } = this;
     this.aberto = true;
     const d = document.createElement('div');
@@ -59,9 +73,11 @@ export class Educa {
     d.innerHTML = `<div class="papo"><img src="${c.foto}" alt=""><div><h2 id="ed-fala">${p.texto(c.fala)}</h2><p>${c.porque}</p></div><button class="acao verde" data-e="certo"><span>${c.certo}</span></button>${c.outro ? `<button class="texto" data-e="outro">${c.outro}</button>` : ''}</div>`;
     document.body.append(d);
     document.body.classList.add('conversando');
+    this.livre = livre;
+    if (livre) deixaPassar(d);
     const fim = (bom: boolean) => {
       if (!this.aberto) return;
-      this.aberto = false;
+      this.aberto = this.livre = false;
       document.body.classList.remove('conversando');
       d.remove();
       p.som.toque();

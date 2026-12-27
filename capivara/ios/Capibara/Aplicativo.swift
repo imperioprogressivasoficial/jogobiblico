@@ -4,8 +4,8 @@ import UIKit
 @main
 final class Aplicativo: UIResponder, UIApplicationDelegate {
     func application(_ app: UIApplication, didFinishLaunchingWithOptions opcoes: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
-        // "ambient": o botão de silencioso cala o jogo, e a música que a família já ouvia não para
-        try? AVAudioSession.sharedInstance().setCategory(.ambient)
+        // "playback": o jogo tem som mesmo com a chavinha do silencioso ligada (quem quer silêncio desliga nas Configurações)
+        try? AVAudioSession.sharedInstance().setCategory(.playback)
         // depois de escrever o nome, balançar o aparelho abriria a janela "Desfazer digitação"
         app.applicationSupportsShakeToEdit = false
         return true

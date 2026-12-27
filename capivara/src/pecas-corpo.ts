@@ -72,13 +72,13 @@ const botoes = (ys: number[], m: THREE.Material, r = 0.028, az = 0) => ys.map((y
 const bolso = (m: THREE.Material, az: number, y: number, w = 0.15, h = 0.15) => pregado(chapa(F.caixa(w, h, 0.03), 0.022), m, az, y, 0.05);
 const debrum = (t: Tinta) => pano({ a: t.b });
 /** Saia rodada: da cintura até a barra, abrindo; babado faz as ondas. */
-export function saia(o: { y0?: number; y1?: number; abre?: number; ondas?: number; alto?: number; fora?: number; ru?: number }): THREE.BufferGeometry {
+export function saia(o: { y0?: number; y1?: number; abre?: number; ondas?: number; alto?: number; fora?: number; ru?: number; /** Só este pedaço da mesma saia, um tiquinho para fora: a listra da barra acompanha cada prega. */ listra?: [number, number] }): THREE.BufferGeometry {
   const [y0, y1, ab, n, al] = [o.y0 ?? 0.56, o.y1 ?? 0.24, o.abre ?? 0.17, o.ondas ?? 13, o.alto ?? 0.03];
-  return sup(156, 16, (u, v) => {
-    const az = u * 2 * PI - PI; const j = Math.min(1, v * 1.07); const y = mistura(y0, y1, j) - (v > 0.94 ? 0.008 : 0);
+  return sup(156, o.listra ? 4 : 16, (u, w) => {
+    const v = o.listra ? mistura(o.listra[0], o.listra[1], w) : w, sai = o.listra ? 0.007 : 0; const az = u * 2 * PI - PI; const j = Math.min(1, v * 1.07); const y = mistura(y0, y1, j) - (v > 0.94 ? 0.008 : 0);
     const cheio = Math.max(tor(az, y0, 0).length() * 0 + Math.hypot(tor(az, y).x, tor(az, y).z), Math.hypot(tor(az, y0).x, tor(az, y0).z)) + (o.fora ?? 0.05);
     const r = cheio + ab * j ** 1.3 + al * cos(az * n) * j ** 0.8 - (v > 0.94 ? 0.012 : 0);
-    return v3(sin(az) * r, y, cos(az) * r);
+    return v3(sin(az) * (r + sai), y, cos(az) * (r + sai));
   }, { fecha: true, ru: o.ru ?? 16, rv: 2, vira: true });
 }
 export const cinto = (y: number, larg: number, fora = 0.06, esp = 0.03) => fita(roda(64, () => y, fora), larg, esp, { fecha: true, ru: 0.7, rv: 12 });
@@ -190,7 +190,7 @@ export const CORPO: Record<string, Faz> = {
     ];
     if (saiote) {
       const k = laco(0.1, { pontas: true });
-      l.push(T(saia({ y0: 0.5, y1: 0.225, abre: 0.125, ondas: 20, alto: 0.02, fora: 0.052, ru: 20 }), pano({ a: t.b, lado: THREE.DoubleSide })), T(saia({ y0: 0.292, y1: 0.262, abre: 0.022, ondas: 20, alto: 0.021, fora: 0.152, ru: 20 }), pano({ a: t.a, lado: THREE.DoubleSide })),
+      l.push(T(saia({ y0: 0.5, y1: 0.225, abre: 0.125, ondas: 20, alto: 0.02, fora: 0.052, ru: 20 }), pano({ a: t.b, lado: THREE.DoubleSide })), T(saia({ y0: 0.5, y1: 0.225, abre: 0.125, ondas: 20, alto: 0.02, fora: 0.052, ru: 20, listra: [0.72, 0.84] }), pano({ a: t.a, lado: THREE.DoubleSide })),
         T(cinto(0.505, 0.06), pano({ a: t.b, tec: 'cetim' })), pregado(k.fita, pano({ a: 'vermelho', tec: 'cetim', lado: THREE.DoubleSide }), 0, 0.875, 0.105), pregado(k.no, pano({ a: 'vermelho', tec: 'cetim' }), 0, 0.875, 0.105));
     } else {
       l.push(T(barraRolo(0.145, 0.045, 0.022), pano({ a: t.b })), T(cinto(cos + 0.005, 0.055, 0.052, 0.022), pano({ a: 'marrom', tec: 'couro' })), pregado(chapa(F.caixa(0.085, 0.065, 0.02), 0.02), metal(t.c, 0.28), 0, cos + 0.005, 0.066), bolso(pano({ a: t.b }), 0.62, 0.34, 0.13, 0.11), bolso(pano({ a: t.b }), -0.62, 0.34, 0.13, 0.11),
@@ -265,7 +265,7 @@ export const PESCOCO: Record<string, Faz> = {
 
 /* ---------- costas ---------- */
 /** Alças de mochila: saem de trás, passam no ombro e voltam por baixo do braço. */
-export const alcas = (m: THREE.Material, larg = 0.095, fora = 0): Pedaco => T(junta([1, -1].map((s) => fita(new THREE.CatmullRomCurve3([[158, 0.86], [138, 0.98], [108, 1.03], [78, 1.03], [54, 0.98], [41, 0.89], [40, 0.79], [47, 0.69], [62, 0.62], [84, 0.585], [112, 0.58], [140, 0.6]].map(([a, y]) => tor(s * a * G, y, (a > 55 && y < 0.7 ? 0.05 : 0.064) + fora))).getPoints(60).map((p) => ({ p, n: v3(p.x, p.y > 0.97 ? 0.6 : 0, p.z).normalize() })), larg, 0.034, { rv: 9, ru: 0.7 }))), m);
+export const alcas = (m: THREE.Material, larg = 0.095, fora = 0): Pedaco => T(junta([1, -1].map((s) => fita(new THREE.CatmullRomCurve3([[158, 0.86], [138, 0.98], [108, 1.03], [78, 1.03], [54, 0.98], [41, 0.89], [40, 0.79], [47, 0.69], [62, 0.62], [84, 0.585], [112, 0.58], [140, 0.6], [164, 0.62]].map(([a, y]) => tor(s * a * G, y, (a > 55 && y < 0.7 ? 0.05 : 0.064) + fora))).getPoints(60).map((p) => ({ p, n: v3(p.x, p.y > 0.97 ? 0.6 : 0, p.z).normalize() })), larg, 0.034, { rv: 9, ru: 0.7 }))), m);
 const ATRAS: P3 = [0, 0.62, -0.56];
 /** Põe nas costas o que foi feito de frente (a frente da peça olha para trás dela). */
 export const C = (g: THREE.BufferGeometry, m: THREE.Material, y = 0.64, fundo = 0.6): Pedaco => T(poe(g, { g: [0.04, PI, 0], p: [0, y, -fundo] }), m, ATRAS);

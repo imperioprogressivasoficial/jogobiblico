@@ -4,10 +4,8 @@
  * Tudo pode ser pulado: tocar noutro passo vai direto nele, a escolinha no fim da faixa leva do jeito que ela estiver.
  */
 import './arrumar.css';
-import { achaRoupa } from './catalogo';
 import type { Estado, Parte } from './dados';
 import { doDia } from './jornada';
-import { foto } from './foto';
 import type { Rumo } from './ganhar';
 import { I } from './icones';
 import type { Lugar } from './cenarios';
@@ -43,9 +41,9 @@ export class Arrumar {
     document.querySelector('#ui header')!.append(this.faixa);
   }
   private get roupa(): string { return this.m.e.sexo === 'menino' ? 'farda_menino' : 'farda_menina'; }
-  /** A farda e a mochila vão por cima do que ela estava usando. */
+  /** A farda fica no lugar da roupa; colar, asas e mochila de passeio também saem, senão atravessam a camisa. */
   traje(usa: Partial<Record<Parte, string>>): Partial<Record<Parte, string>> {
-    return { ...usa, ...(this.farda ? { corpo: this.roupa, pescoco: undefined } : {}), ...(this.mochila ? { costas: 'mochila_escola' } : {}) };
+    return { ...usa, ...(this.farda ? { corpo: this.roupa, pescoco: undefined, costas: undefined } : {}), ...(this.mochila ? { costas: 'mochila_escola' } : {}) };
   }
 
   comeca(): void {
@@ -56,8 +54,8 @@ export class Arrumar {
     if (!bebe && !doDia(e).viu?.includes(`dentes_${e.rel.d}`)) l.push({ id: 'dentes', nome: 'Dentes', foto: arte('escova'), fala: 'ar_dentes', rumo: { lugar: 'banho', toca: '#b-escovar', ja: true } });
     if (e.fome <= 88 && bebe) l.push({ id: 'cafe', nome: 'Mamadeira', foto: './fotos/d_mama.webp', fala: 'ar_mama', rumo: { lugar: 'cozinha', toca: '#b-mama' } });
     else if (e.fome <= 88) l.push({ id: 'cafe', nome: 'Café', foto: arte('fome'), fala: 'ar_cafe', rumo: { lugar: 'cozinha', toca: `[data-comida=${e.moedas < 6 ? 'alface' : 'banana'}]` } });
-    l.push({ id: 'farda', nome: 'Farda', foto: `peca:${this.roupa}`, fala: 'ar_farda', rumo: { lugar: 'quarto', toca: '#b-farda' } });
-    l.push({ id: 'mochila', nome: 'Mochila', foto: 'peca:mochila_escola', fala: 'ar_mochila', rumo: { lugar: 'quarto', toca: '#b-mochila' } });
+    l.push({ id: 'farda', nome: 'Farda', foto: this.retrato('farda'), fala: 'ar_farda', rumo: { lugar: 'quarto', toca: '#b-farda' } });
+    l.push({ id: 'mochila', nome: 'Mochila', foto: this.retrato('mochila'), fala: 'ar_mochila', rumo: { lugar: 'quarto', toca: '#b-mochila' } });
     this.passos = l.map((x) => ({ ...x, feito: false }));
     this.ativa = true;
     this.parada = this.espera = 0;
@@ -81,8 +79,7 @@ export class Arrumar {
   private get atual() { return this.passos.find((x) => !x.feito); }
 
   private monta(): void {
-    this.faixa.innerHTML = `${this.passos.map((x) => `<button data-passo="${x.id}" aria-label="${x.nome}">${x.foto.startsWith('peca:') ? `<img data-peca="${x.foto.slice(5)}" alt="">` : `<img src="${x.foto}" alt="">`}<i>${I.certo}</i></button>`).join('')}<button id="b-ir-escola" aria-label="Ir para a escola"><img src="./fotos/d_escola.webp" alt=""></button><button id="b-arruma-sai" aria-label="Deixar para depois">${I.fechar}</button>`;
-    this.faixa.querySelectorAll<HTMLImageElement>('[data-peca]').forEach((i) => foto(i, achaRoupa(i.dataset.peca!)!));
+    this.faixa.innerHTML = `${this.passos.map((x) => `<button data-passo="${x.id}" aria-label="${x.nome}"><img src="${x.foto}" alt=""><i>${I.certo}</i></button>`).join('')}<button id="b-ir-escola" aria-label="Ir para a escola"><img src="./fotos/d_escola.webp" alt=""></button><button id="b-arruma-sai" aria-label="Deixar para depois">${I.fechar}</button>`;
     this.faixa.querySelectorAll<HTMLElement>('[data-passo]').forEach((b) => { b.onclick = () => { this.m.som.toque(); const x = this.passos.find((q) => q.id === b.dataset.passo)!; if (!x.feito) this.mostra(x); }; });
     this.faixa.querySelector<HTMLElement>('#b-ir-escola')!.onclick = () => { this.m.som.toque(); this.vaiEscola(); };
     this.faixa.querySelector<HTMLElement>('#b-arruma-sai')!.onclick = () => { this.m.som.toque(); this.sai(); };
@@ -125,21 +122,34 @@ export class Arrumar {
     this.pinta();
     if (!this.atual) { void this.m.fala('ar_pronta'); this.segue(2.6); } else this.segue(q === 'comeu' || q === 'mamou' ? 2.4 : 1.4);
   }
-  /** No quarto, na hora de se vestir, a fila de baixo mostra a farda e a mochila. */
+  /** No quarto, na hora de se vestir, a fila de baixo mostra só o que falta pôr; com tudo pronto, o botão da escola. */
   botoes(l: Lugar): boolean {
-    if (!this.ativa || l !== 'quarto' || !this.passos.some((x) => !x.feito && (x.id === 'farda' || x.id === 'mochila'))) return false;
-    const b = document.querySelector<HTMLElement>('#bandeja')!, itens: ['farda' | 'mochila', string, string][] = [['farda', 'Farda', this.roupa], ['mochila', 'Mochila', 'mochila_escola']];
-    b.innerHTML = itens.map(([id, nome, peca]) => `<button class="item grande" id="b-${id}"${this[id] ? ' disabled' : ''}><img data-peca="${peca}" alt=""><span>${nome}</span></button>`).join('');
-    b.querySelectorAll<HTMLImageElement>('[data-peca]').forEach((i) => foto(i, achaRoupa(i.dataset.peca!)!));
-    for (const [id] of itens) b.querySelector<HTMLElement>(`#b-${id}`)!.onclick = () => {
-      if (this[id] || !this.m.calma()) return;
-      this[id] = true;
-      this.m.veste();
-      this.m.vestiu();
-      this.viu(id);
-      this.m.bandeja();
-    };
+    if (!this.ativa || l !== 'quarto') return false;
+    const b = document.querySelector<HTMLElement>('#bandeja')!, vestir = (['farda', 'mochila'] as const).filter((id) => !this[id]);
+    const quer = vestir.length ? vestir.map((id) => `b-${id}`) : this.atual ? [] : ['b-ja-vou'];
+    if (!quer.length) return false;
+    // os botões certos já estão na tela: ficam quietos (refazer a fila fazia tudo sumir e cair de novo, e o toque se perdia)
+    if ([...b.children].map((x) => x.id).join() === quer.join()) return true;
+    if (!vestir.length) {
+      b.innerHTML = '<button class="acao verde" id="b-ja-vou"><img src="./fotos/d_escola.webp" alt=""><span>Escola</span></button>';
+      b.querySelector<HTMLElement>('#b-ja-vou')!.onclick = () => { this.m.som.toque(); this.vaiEscola(); };
+      return true;
+    }
+    b.innerHTML = vestir.map((id) => `<button class="item grande" id="b-${id}"><img src="${this.retrato(id)}" alt="" draggable="false"><span>${id === 'farda' ? 'Farda' : 'Mochila'}</span></button>`).join('');
+    for (const id of vestir) b.querySelector<HTMLElement>(`#b-${id}`)!.onclick = () => this.poe(id);
     return true;
+  }
+  private retrato(id: 'farda' | 'mochila'): string { return `./fotos/d_${id === 'farda' ? this.roupa : 'mochila_escola'}.webp`; }
+  /** Veste no meio da voltinha, e o botão que já serviu sai. Tocou enquanto ela ainda chegava ou falava: espera um instante, não ignora. */
+  private poe(id: 'farda' | 'mochila', vez = 0): void {
+    if (this[id] || !this.ativa || this.m.onde() !== 'quarto') return;
+    if (!this.m.calma()) { if (vez < 20) setTimeout(() => this.poe(id, vez + 1), 150); return; }
+    this[id] = true;
+    document.querySelector(`#bandeja #b-${id}`)?.remove();
+    this.m.vestiu();
+    setTimeout(() => this.m.veste(), 240);
+    this.viu(id);
+    this.m.bandeja();
   }
   passo(dt: number): void {
     if (!this.ativa) return;

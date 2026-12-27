@@ -48,16 +48,16 @@ const junta = (raiz: THREE.Object3D, para: Set<Peca>): Set<Peca> => {
   return para;
 };
 /**
- * Aparelho simples: guarda na placa de vídeo só os últimos lugares. O que sai continua na memória comum e volta sozinho
+ * Guarda na placa de vídeo só os últimos lugares (`cabem`, pela força do aparelho). O que sai continua na memória comum e volta sozinho
  * na próxima visita, atrás da cortina. O que também aparece no que ficou nunca é solto.
  */
 export class Faxina {
   private fila: THREE.Object3D[] = [];
-  constructor(private cena: THREE.Object3D, private fixos: THREE.Object3D[], private cabem = 2) {}
-  chega(g: THREE.Object3D, ligada: boolean): number {
+  constructor(private cena: THREE.Object3D, private fixos: THREE.Object3D[]) {}
+  chega(g: THREE.Object3D, cabem: number): number {
     this.fila = [g, ...this.fila.filter((x) => x !== g)];
-    if (!ligada || this.fila.length <= this.cabem) return 0;
-    const saem = this.fila.splice(this.cabem);
+    if (this.fila.length <= cabem) return 0;
+    const saem = this.fila.splice(cabem);
     const usa = new Set<Peca>();
     for (const o of this.cena.children) if (!saem.includes(o)) junta(o, usa);
     for (const o of this.fixos) junta(o, usa);

@@ -12,6 +12,7 @@ import { AMIGOS, COMIDAS, HISTORIAS, VEICULOS, nivel, type Estado } from './dado
 import FALAS from './falas.json';
 import { I } from './icones';
 import type { Som } from './som';
+import type { Momentos } from './escola/momentos';
 import { veiculoDe } from './oficina/enfeita';
 import { buzinaDe, toca } from './oficina/itens';
 import { Oficina, type Bancada } from './oficina/oficina';
@@ -21,7 +22,7 @@ export interface Mesa extends Pick<Bancada, 'sol' | 'tela' | 'olha' | 'faisca' |
   e: Estado; som: Som; capi: Capivara; cena: THREE.Scene; cam: THREE.PerspectiveCamera; amigos: Capivara[]; fotos: Record<string, string>;
   fala(id: string, quem?: never | string, semBalao?: boolean): Promise<number>;
   premio(xp: number, moedas?: number, motivo?: string): void; alegra(q: number): void; /** Conversa antes de gastar quase tudo: devolve se parou para conversar. */ poupa(segue: () => void): boolean; /** Capacete ou cinto antes de sair: devolve se parou para pôr. */ protege(depois?: () => void): boolean; coracoes(n: number): void; aviso(t: string): void;
-  vai(l: Lugar): void; passa(troca: () => unknown, l: Lugar): void; onde(): Lugar; bandeja(): void; pinta(): void; salva(): void; fechaJanela(): void; enquadra(): void; soCasa(sim: boolean): void; cidade: THREE.Object3D; /** O painel da casinha, por fora e por dentro. */ arruma(fim: (dentro: boolean) => void): void; ora(): void; /** Terminou uma aula na hora da escola? */ formou(moedas: number, foto: string): boolean; abreLoja(parte?: undefined, naCortina?: boolean): void; criaRoupa(): void; minhasRoupas(): void;
+  vai(l: Lugar): void; passa(troca: () => unknown, l: Lugar): void; onde(): Lugar; bandeja(): void; pinta(): void; salva(): void; fechaJanela(): void; enquadra(): void; /** Abriu uma pergunta: a turma sobe para cima do cartão. */ estuda(): void; /** O cartão da aula descansa: a câmera mostra a turma inteira. */ respira(): void; momentos: Momentos; soCasa(sim: boolean): void; cidade: THREE.Object3D; /** O painel da casinha, por fora e por dentro. */ arruma(fim: (dentro: boolean) => void): void; ora(): void; /** Terminou uma aula na hora da escola? */ formou(moedas: number, foto: string): boolean; abreLoja(parte?: undefined, naCortina?: boolean): void; criaRoupa(): void; minhasRoupas(): void;
   /** A prateleira de histórias da igreja, e o que vem depois de uma das quatro antigas. */ historias(): void; contou(quem: string): void;
 }
 const $ = <T extends HTMLElement>(q: string) => document.querySelector<T>(q)!;
@@ -67,6 +68,7 @@ export function passeio(m: Mesa) {
     j.className = `on inicio ${classe}`;
     j.innerHTML = `<div class="cartao"><button class="redondo fechar" aria-label="Fechar">${I.fechar}</button>${html}</div>`;
     j.querySelector<HTMLElement>('.fechar')!.onclick = () => { som.toque(); som.cala(); m.fechaJanela(); };
+    if (classe.startsWith('aula')) m.estuda();
     return j;
   }
   const naTela = () => $('#janela').classList.contains('on');
@@ -348,7 +350,7 @@ export function passeio(m: Mesa) {
 
   /* ---------- escola ---------- */
   const foto = (id: string) => `<img src="${m.fotos[id]}" alt="" draggable="false">`;
-  const { aula, abre: abreAula, doDia, materias } = escola({ e, som, capi, fotos: m.fotos, fala: m.fala, onde: m.onde, fechaJanela: () => m.fechaJanela(), salva: () => m.salva(), coracoes: (n) => m.coracoes(n), cartao, fim, ganhou, aviso: m.aviso });
+  const { aula, abre: abreAula, doDia, materias } = escola({ e, som, capi, fotos: m.fotos, fala: m.fala, onde: m.onde, fechaJanela: () => m.fechaJanela(), salva: () => m.salva(), coracoes: (n) => m.coracoes(n), cartao, fim, ganhou, aviso: m.aviso, momentos: m.momentos, respira: () => m.respira() });
   /** Cada idade vê as matérias dela; quem ainda não disse a idade responde antes da primeira aula. */
   const comIdade = (faz: () => void) => () => { if (e.idade < 0) perguntaIdade(som, e, () => { m.salva(); m.pinta(); faz(); }, () => m.fechaJanela()); else faz(); };
   const estuda = (o: Materia, certos?: number) => comIdade(() => aula(o, certos));
@@ -357,7 +359,7 @@ export function passeio(m: Mesa) {
   function compras(): void {
     const lista = mistura(COMIDAS).slice(0, 3).map((c) => ({ c, q: 1 + Math.floor(Math.random() * 2), tem: 0 }));
     const linha = () => lista.map((l) => `<div class="${l.tem >= l.q ? 'ok' : ''}">${foto(l.c.id)}<b>${l.tem}/${l.q}</b></div>`).join('');
-    const j = cartao(`<h2>Lista de compras</h2><div class="lista">${linha()}</div><div class="prateleira">${mistura(COMIDAS).map((c) => `<button data-c="${c.id}" aria-label="${c.nome}">${foto(c.id)}<span>${c.nome}</span></button>`).join('')}</div>`, 'compras');
+    const j = cartao(`<h2>Lista de compras</h2><div class="lista">${linha()}</div><div class="prateleira">${mistura([...lista.map((x) => x.c), ...mistura(COMIDAS.filter((c) => !lista.some((x) => x.c === c))).slice(0, 9)]).map((c) => `<button data-c="${c.id}" aria-label="${c.nome}">${foto(c.id)}<span>${c.nome}</span></button>`).join('')}</div>`, 'compras');
     som.faz('carrinho');
     void m.fala('lista');
     j.querySelectorAll<HTMLElement>('[data-c]').forEach((b) => {

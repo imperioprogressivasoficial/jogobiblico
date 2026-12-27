@@ -1,0 +1,34 @@
+/* Durante a aula: o cartão fica preso embaixo, baixinho, e a turma inteira aparece acima dele. O alto da tela some para dar lugar a ela. */
+#ui header { transition: opacity .25s; }
+.estudando #ui :is(header, #lado, #b-relogio, #b-surpresas, #chama) { opacity: 0; pointer-events: none; } .estudando #ui header * { pointer-events: none !important; }
+.estudando #fala { top: calc(env(safe-area-inset-top) + 78px); max-width: min(420px, calc(100vw - 16px)); }
+#janela.aula { padding: 0 8px calc(env(safe-area-inset-bottom) + 10px); }
+.aula .cartao { width: min(100%, 520px); max-height: calc(100dvh - 210px); padding: 0 12px 13px; }
+.aula .cartao .bolinhas { height: 34px; align-items: center; margin: 5px 52px 3px; } .aula .cartao .bolinhas i { width: 16px; height: 16px; transition: scale .3s; } .aula .cartao .bolinhas .foi { box-shadow: 0 0 0 2px var(--tinta); }
+.aula .cartao .fechar { top: 5px; right: 6px; } .aula .cartao .ouvir { position: absolute; left: 8px; top: 5px; margin: 0; width: 44px; height: 44px; }
+.aula .cartao .pede { margin: 6px 6px 6px; } .aula .cartao .pede.longo { text-align: center; text-indent: 0; margin: 6px 0 6px; } .aula .cartao .pede.longo::before { display: none; }
+.aula .cartao .quadro-negro { min-height: 0; padding: 2px 0; } .aula .cartao .opcoes { margin-top: 6px; }
+.aula .conta { min-height: 76px; } .aula .letra { min-height: 0; } .aula .letra img { width: 78px; height: 78px; object-fit: contain; }
+.aula .cartao .problema { margin: 0; text-align: center; }
+/* figura de um lado, respostas do outro: metade da altura */
+.aula.ao-lado .cartao { display: grid; grid-template-columns: minmax(0, 40%) minmax(0, 1fr); column-gap: 12px; align-items: center; }
+.aula.ao-lado .cartao > :is(.bolinhas, .pede, .ajudinha) { grid-column: 1 / -1; } .aula.ao-lado .cartao .quadro-negro { grid-column: 1; } .aula.ao-lado .cartao .opcoes { grid-column: 2; margin: 0; }
+.aula.ao-lado .cartao .opcoes.emfila { gap: 8px; } .aula.ao-lado .relogio { width: 100% !important; max-width: 136px; height: auto !important; }
+.aula.ao-lado .cartao .figura img { width: 92px; height: 92px; }
+@media (max-height: 700px) {
+  .aula .cartao .opcoes button { height: 62px; } .aula .cartao .opcoes .desenho { height: 78px; } .aula .cartao .opcoes .desenho img { width: 62px; height: 62px; }
+  .aula .cartao .opcoes.emfila { gap: 7px; } .aula .cartao .opcoes.emfila button { height: 46px; min-height: 46px; padding-block: 3px; } .aula .cartao .continha { font-size: 38px; } .aula .cartao :is(.conta, .juntar) + .continha { font-size: 26px; }
+  .aula .conta { min-height: 60px; } .aula .cartao .letra img { width: 62px; height: 62px; } .aula .cartao .figura img { width: 58px; height: 58px; } .aula.ao-lado .cartao .figura img { width: 84px; height: 84px; }
+}
+.aula .cartao .relogio { width: 128px; height: 128px; flex: none; } .aula.ao-lado .cartao .relogio { width: 100%; max-width: 136px; height: auto; aspect-ratio: 1; }
+.aula .conta { flex-wrap: nowrap; } .aula .conta img { flex: 0 1 auto; min-width: 0; height: auto; object-fit: contain; } .aula .np img { width: 72px; } .aula .nm img { width: 56px; } .aula .ng { flex-wrap: wrap; } .aula .ng img { width: 44px; }
+/* celular bem baixinho: o cartão vira a parte de baixo da tela */
+@media (max-height: 600px) {
+  #janela.aula { padding: 0; } .aula .cartao { width: 100%; max-width: none; border-radius: 22px 22px 0 0; border-width: 4px 0 0; padding-bottom: calc(env(safe-area-inset-bottom) + 10px); box-shadow: none; }
+  .aula .cartao .pede { font-size: 19px; margin-block: 8px 4px; } .aula .cartao .opcoes button { height: 54px; } .aula .cartao .opcoes .desenho { height: 66px; } .aula .cartao .opcoes .desenho img { width: 52px; height: 52px; } .aula .cartao .continha { font-size: 30px; } .aula .cartao .letra img { width: 50px; height: 50px; }
+  .aula .cartao { max-height: calc(100dvh - 176px); } .aula .cartao :is(.fechar, .ouvir) { width: 40px; height: 38px; top: 4px; } .aula .cartao .pede.longo { font-size: 18px; line-height: 1.12; margin-block: 8px 3px; } .aula .cartao .opcoes.emfila .texto { min-height: 42px; font-size: 18px; line-height: 1.05; } .aula .cartao .opcoes.emfila { gap: 6px; }
+  .aula .cartao .relogio { width: 96px; height: 96px; } .estudando #fala { font-size: 18px; top: calc(env(safe-area-inset-top) + 58px); }
+}
+/* momento especial: o cartão desce, a turma faz festa, e a próxima pergunta sobe */
+#janela.aula { transition: background .3s; } .aula .cartao { transition: transform .38s cubic-bezier(.5, 0, .75, 0); } #janela.aula.descansa { background: none; pointer-events: none; } .aula.descansa .cartao { transform: translateY(calc(100% + 60px)); }
+.marco { display: flex; align-items: center; gap: 10px; margin: 0 0 14px; padding: 8px 12px; background: #fff3d2; border: 3px solid #ffb52e; border-radius: 16px; text-align: left; } .marco img { width: 54px; height: 54px; object-fit: contain; } .marco p { margin: 0 !important; font-size: 17px !important; line-height: 1.25; } .marco strong { display: block; font: 400 19px/1.2 'Lilita One'; }

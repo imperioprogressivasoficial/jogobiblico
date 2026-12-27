@@ -1,4 +1,6 @@
 #conselho { position: fixed; inset: 0; z-index: 7; display: grid; align-items: end; justify-items: center; padding: 0 12px calc(env(safe-area-inset-bottom) + 14px); background: linear-gradient(#2a140800 38%, #2a1408b0 78%); pointer-events: auto; animation: papo-luz .25s; }
+/* o cartão que apareceu sozinho não tapa a barra dos lugares */
+#conselho.livre { padding-bottom: calc(var(--barra) + 44px); background: linear-gradient(#2a140800 24%, #2a1408a0 58%, #2a1408a0 calc(100% - var(--barra) - 70px), #2a140800 calc(100% - var(--barra) - 30px)); }
 .papo { display: grid; grid-template-columns: 76px 1fr; gap: 4px 14px; align-items: center; width: min(100%, 420px); padding: 16px 16px 12px; background: var(--creme); border: 4px solid var(--tinta); border-radius: 26px; box-shadow: 0 6px 0 var(--tinta); animation: papo-sobe .36s cubic-bezier(.2, 1.4, .4, 1); }
 .papo img { width: 76px; height: 76px; padding: 9px; object-fit: contain; background: #fff; border: var(--traco); border-radius: 50%; }
 .papo h2 { font: 400 22px/1.15 'Lilita One'; color: var(--tinta); text-align: left; text-wrap: balance; }

@@ -12,13 +12,16 @@ import { DISCIPLINAS, desenho, perguntas, trilhaDe, type Aula, type Disciplina }
 import { trilhas } from './trilha';
 import { hoje, quanto } from '../dinheiro';
 import { I } from '../icones';
+import { marco, type Momentos } from './momentos';
 import './escola.css';
 import './trilha.css';
+import './turma-na-tela.css';
 
 export interface Sala {
   e: Estado; som: Som; capi: Capivara; fotos: Record<string, string>;
   fala(id: string, quem?: undefined, semBalao?: boolean): unknown; onde(): string; fechaJanela(): void; salva(): void; coracoes(n: number): void;
-  cartao(html: string, classe?: string): HTMLElement; fim(titulo: string, moedas: number, foto: string, denovo: () => void, rotulo?: string, volta?: () => void): void; ganhou(o: string, xp: number, moedas: number, piso?: number): number; aviso(t: string): void;
+  /** Com `aula` na classe, a câmera sobe a turma para cima do cartão. */ cartao(html: string, classe?: string): HTMLElement; fim(titulo: string, moedas: number, foto: string, denovo: () => void, rotulo?: string, volta?: () => void): void; ganhou(o: string, xp: number, moedas: number, piso?: number): number; aviso(t: string): void;
+  /** As festinhas de quem acerta. */ momentos: Momentos; /** O cartão descansa e a câmera mostra a turma inteira, até a próxima pergunta. */ respira(): void;
 }
 const um = <T>(l: readonly T[]) => l[Math.floor(Math.random() * l.length)];
 /** Perguntas de uma aula; a escolinha do bebê é mais curta (dia.ts). */
@@ -30,12 +33,15 @@ export function escola(m: Sala) {
 
   /** Qual aula está valendo: sair e abrir outra matéria depressa não pode trazer a pergunta da anterior. */
   let qual = 0;
+  /** A medalha desta aula, para o cartão do fim. */
+  let medalha = '';
   /** Uma aula inteira: `nova` traz a próxima pergunta, `conta` sabe se ela acertou de primeira, e `pronto` recebe as estrelas (1 a 3). */
   function roda(certos: number, nova: (ultima: string) => Pergunta, conta: (ok: boolean) => void, pronto: (estrelas: number) => void): void {
     const eu = ++qual;
     /** Erradas esperando a vez de voltar: [pergunta, quantas faltam para ela]. */
     const volta: [Pergunta, number][] = [];
-    let feitas = 0, dePrimeira = 0, ultima = '';
+    let feitas = 0, dePrimeira = 0, seguidas = 0, ultima = '';
+    const sabia = e.acertos;
     const ditas = new Set<string>();
     ajudante.nome = seguro(e.nome || 'A capibara');
 
@@ -50,7 +56,7 @@ export function escola(m: Sala) {
 
     const mostra = (q: Pergunta, repetida: boolean): void => {
       const opcoes = repetida ? q.opcoes.map((v) => [Math.random(), v] as const).sort((a, b) => a[0] - b[0]).map((x) => x[1]) : q.opcoes;
-      const j = m.cartao(`<div class="bolinhas">${Array.from({ length: certos }, (_, i) => `<i class="${i < feitas ? 'foi' : ''}"></i>`).join('')}</div>${q.titulo ? `<p class="pede ${q.titulo.length > 46 ? 'longo' : ''}">${q.titulo}</p>` : ''}${q.voz?.length ? `<button class="ouvir" aria-label="Ouvir de novo">${I.som}</button>` : ''}<div class="quadro-negro">${q.meio}</div><div class="ajudinha" hidden>${q.ajuda ?? ''}</div><div class="opcoes ${q.larga ? 'emfila' : ''}">${opcoes.map((o) => `<button data-o="${o}" class="${desenho(o) ? 'desenho' : q.voz && o.length > 3 ? 'texto' : o.length > 3 ? 'comprida' : ''}">${desenho(o) || o}</button>`).join('')}</div>`, 'aula');
+      const j = m.cartao(`<div class="bolinhas">${Array.from({ length: certos }, (_, i) => `<i class="${i < feitas ? 'foi' : ''}"></i>`).join('')}</div>${q.titulo ? `<p class="pede ${q.titulo.length > 46 ? 'longo' : ''}">${q.titulo}</p>` : ''}${q.voz?.length ? `<button class="ouvir" aria-label="Ouvir de novo">${I.som}</button>` : ''}<div class="quadro-negro">${q.meio}</div><div class="ajudinha" hidden>${q.ajuda ?? ''}</div><div class="opcoes ${q.larga ? 'emfila' : ''}">${opcoes.map((o) => `<button data-o="${o}" class="${desenho(o) ? 'desenho' : q.voz && o.length > 3 ? 'texto' : o.length > 3 ? 'comprida' : ''}">${desenho(o) || o}</button>`).join('')}</div>`, q.larga && /<(svg|img)/.test(q.meio) && opcoes.every((o) => o.length < 23) ? 'aula ao-lado' : 'aula');
       j.dataset.certo = q.certo;
       som.faz('giz');
       if (q.fala) void m.fala(q.fala);
@@ -74,19 +80,31 @@ export function escola(m: Sala) {
             // conta um erro por pergunta, e ela volta daqui a duas (só uma vez)
             if (primeira) { conta(false); if (!repetida) volta.push([q, 2]); }
             primeira = false;
+            seguidas = 0;
             return;
           }
           feito = true;
           feitas++;
-          if (primeira) { dePrimeira++; if (!repetida) conta(true); }
+          e.acertos++;
+          if (primeira) { dePrimeira++; seguidas++; if (!repetida) conta(true); }
           b.classList.add('acertou');
           const u = j.querySelector('.quadro-negro u');
           if (u) u.textContent = q.encaixa ?? q.certo;
           som.faz('certo', 1, [0, 2, 4, 7, 9][feitas - 1] ?? 0);
           capi.agir(um(['palmas', 'gira', 'comemora'] as const));
-          if (q.sabe?.length) diga(q.sabe, j); else void m.fala(um(['certo1', 'certo2']));
+          const tudo = dePrimeira === certos, tres = seguidas === 3 && feitas < certos, festa = tudo || tres;
+          if (q.sabe?.length) diga(q.sabe, j); else if (!festa) void m.fala(um(['certo1', 'certo2']));
+          if (seguidas === 2 && feitas < certos) m.momentos.palmas();
           m.salva();
-          setTimeout(() => { if (eu === qual && j.classList.contains('aula') && m.onde() === 'escola') proxima(); }, 1500);
+          const vale = () => eu === qual && j.classList.contains('aula') && m.onde() === 'escola';
+          setTimeout(() => {
+            if (!vale()) return;
+            if (!festa) { proxima(); return; }
+            // o cartão desce e a sala vira festa; quem fechar a aula no meio não é incomodado
+            j.classList.add('descansa');
+            m.respira();
+            setTimeout(() => { if (vale()) proxima(); }, (tudo ? m.momentos.final() : m.momentos.surpresa()) * 1000);
+          }, festa ? 1000 : 1500);
         };
       });
     };
@@ -96,6 +114,14 @@ export function escola(m: Sala) {
       som.esquece();
       capi.agir('comemora');
       m.coracoes(8);
+      // a conta de tudo o que ela já acertou: cada medalha vem com um agrado para a despensa
+      medalha = '';
+      for (let n = sabia + 1; n <= e.acertos; n++) {
+        const x = marco(n);
+        if (!x) continue;
+        e.despensa[x.ganha] = (e.despensa[x.ganha] ?? 0) + x.q;
+        medalha = `<div class="marco"><img src="${m.fotos[x.ganha]}" alt=""><p><strong>${n} respostas certas!</strong> Você ganhou ${x.nome}.</p></div>`;
+      }
       const estrelas = dePrimeira >= certos ? 3 : dePrimeira >= certos * 0.6 ? 2 : 1;
       pronto(estrelas);
       som.estrelinhas(estrelas);
@@ -117,7 +143,7 @@ export function escola(m: Sala) {
     const comecou = saber(e, tipo).n;
     roda(certos, (ultima) => pergunta(tipo, saber(e, tipo).n, ajudante, ultima), (ok) => { responde(e, tipo, ok); }, (estrelas) => {
       const s = saber(e, tipo), subiu = s.n > comecou;
-      m.fim(subiu ? 'Você avançou!' : 'Parabéns!', m.ganhou(tipo, 6, 2 + estrelas), `${premio(estrelas)}<p class="menor">${subiu ? `Agora vem: ${DEGRAUS[tipo][s.n]}.` : `Treinando: ${DEGRAUS[tipo][s.n]}.`}</p>`, () => aula(tipo));
+      m.fim(subiu ? 'Você avançou!' : 'Parabéns!', m.ganhou(tipo, 6, 2 + estrelas), `${premio(estrelas)}<p class="menor">${subiu ? `Agora vem: ${DEGRAUS[tipo][s.n]}.` : `Treinando: ${DEGRAUS[tipo][s.n]}.`}</p>${medalha}`, () => aula(tipo));
       if (subiu) som.faz('avanca');
       void m.fala(subiu ? 'esc_sobe' : 'licao', undefined, true);
     });
@@ -139,7 +165,7 @@ export function escola(m: Sala) {
       m.salva();
       void trilhaDe(a.d).then((l) => {
         const seguinte = l.slice(l.findIndex((x) => x.id === a.id) + 1).find((x) => !e.aulas[x.id]);
-        m.fim('Parabéns!', q, `${premio(estrelas)}<p class="menor">${a.nome}</p>`, () => licao(seguinte ?? a), seguinte ? 'Próxima aula' : 'De novo', () => void caminho.abre(a.d));
+        m.fim('Parabéns!', q, `${premio(estrelas)}<p class="menor">${a.nome}</p>${medalha}`, () => licao(seguinte ?? a), seguinte ? 'Próxima aula' : 'De novo', () => void caminho.abre(a.d));
         void m.fala('licao', undefined, true);
       });
     });

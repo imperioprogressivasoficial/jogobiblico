@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { some } from './surge';
 
 /** Cor de dentro de cada comida, a que aparece na mordida. */
-const POLPA: Record<string, number> = { alface: 0xcfe88a, laranja: 0xffa62b, cenoura: 0xffb25a, maca: 0xfff0c4, banana: 0xfff1bd, melancia: 0xff5a5f, picole: 0xffb3c8, rosquinha: 0xeec07c, bolinho: 0xf0c887 };
+const POLPA: Record<string, number> = { alface: 0xcfe88a, laranja: 0xffa62b, cenoura: 0xffb25a, maca: 0xfff0c4, banana: 0xfff1bd, melancia: 0xff5a5f, picole: 0xffb3c8, rosquinha: 0xeec07c, bolinho: 0xf0c887, capim: 0x8cc84f, pao: 0xfff0cf, ovo: 0xffc93f, milho: 0xffd75e, pera: 0xfff6d2, uva: 0xc79be8, kiwi: 0x9bd348, morango: 0xffa3a0, abacate: 0xe6ea8c, queijo: 0xffd45e, sopa: 0xffb03a, tapioca: 0xfffaf0, prato: 0xfff6e2, pipoca: 0xfff3cf, bolo: 0x7a3e20 };
 export const polpa = (id: string): number => POLPA[id] ?? 0xffe0a0;
 
 /** Quando cada dentada acontece e quando a comida acaba, em segundos. */
