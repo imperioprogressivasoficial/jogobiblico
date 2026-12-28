@@ -1,6 +1,7 @@
 import type { Parte } from './dados';
 import { CORES, PANOS } from './estampas';
 import { ROUPAS_FESTA } from './festas/temas';
+import { TEMAS, chapeuDe } from './niver/temas';
 import { LENDAS } from './lendas';
 
 /** Uma roupinha da loja (ou feita no ateliê). para: quem costuma usar (o filtro da loja), mas todo mundo pode vestir tudo. */
@@ -80,6 +81,7 @@ export const ROUPAS: Roupa[] = [
   ...DE_ANTES.map(([id, parte, nome, preco, nivel, forma, t]): Roupa => { const [c, est] = t.split('/'); const [a, b, d] = c.split('.'); return { id, parte, nome, preco, nivel, forma, a, b, c: d, est, para: /passadeira/.test(id) || id === 'bolinhas' || id === 'oculos' ? 'menina' : 'todos' }; }),
   ...(Object.keys(LINHAS) as Parte[]).flatMap((p) => LINHAS[p].flatMap((l, k) => faz(p, l, k))),
   ...ROUPAS_FESTA.map((r): Roupa => ({ ...r, para: 'todos', forma: 'objeto', a: 'amarelo', b: 'branco', c: 'vermelho', est: 'liso' })),
+  ...TEMAS.map(({ id, nome, chapeu: [a, b, c, est] }): Roupa => ({ id: chapeuDe(id), parte: 'cabeca', nome: `Chapéu: ${nome}`, preco: 0, nivel: 1, para: 'todos', forma: 'festa', a, b, c, est, festa: true })), // um de cada festa de aniversário
   ...LENDAS.map((l): Roupa => ({ id: l.roupa, parte: l.parte, nome: l.nome, forma: l.forma, preco: 0, nivel: 1, para: 'todos', a: 'ouro', b: 'branco', c: 'vermelho', est: 'liso', festa: true, lenda: true })),
 ];
 /**

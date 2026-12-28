@@ -1,4 +1,5 @@
 /** "Como eu estou": o que ela precisa agora, o que está sentindo e como está crescendo. */
+import { contaFesta } from './niver/aniver';
 import { energia } from './academia/energia';
 import { I } from './icones';
 import { EMOCOES, type Emocao } from './emocoes';
@@ -45,7 +46,7 @@ export function telaPainel(m: Mundo, aba: Aba = 'missoes', epoca?: number, rola?
   const corpo: Record<Aba, () => string> = {
     missoes: () => telaMissoes(m.jornada),
     mapa: () => telaMapa(m.jornada),
-    agora: () => `<div class="precisa">${MEDIDAS.map((k) => {
+    agora: () => `${contaFesta(e)}<div class="precisa">${MEDIDAS.map((k) => {
       const [v, p] = [Math.round(e[k]), PRECISA[k]];
       return `<button data-ir="${p.lugar}" class="${v < 30 ? 'ruim' : v < 65 ? 'meio' : 'bom'}"><img src="${m.foto(k)}" alt=""><span><strong>${p.nome}</strong><em>${genero(v < 30 ? p.ruim : v < 65 ? p.meio : p.bom)}</em><i><u style="width:${Math.max(6, v)}%"></u></i></span></button>`;
     }).join('')}</div><div class="balanca"><i style="left:${3 + energia(e) * 0.94}%"></i></div><div class="pesos"><span>Pouquinha</span><span>Minha energia</span><span>Muita</span></div><p>${{ 1: 'Vamos nos mexer? Na academia eu ganho energia!', '-1': 'Uma comidinha gostosa me dá energia!', 0: 'Toque para cuidar de mim.' }[Math.sign(faixa(e.peso)) as 0 | 1 | -1]}</p>`,

@@ -20,7 +20,7 @@ export interface Mesa {
   /** Pode tirar agora? */
   livre(): boolean;
   /** Desenha o que a câmera do jogo está vendo, neste tamanho. */
-  tira(l: number, a: number): HTMLCanvasElement;
+  tira(l: number, a: number, /** De ponta a ponta da tela, sem chegar mais perto. */ tudo?: boolean): HTMLCanvasElement;
   fala(id: string): void; aviso(t: string): void; fechaJanela(): void; umaVez(q: string): boolean; premio(q: number): void;
 }
 /** Onde ela está, para escrever na foto. */
@@ -58,7 +58,7 @@ export function maquininha(o: Obra): void {
 
 export function xis(m: Mesa) {
   const { e, som } = m;
-  let tirando = false, crua: HTMLCanvasElement | null = null, moldura = 0, pronta: Blob | null = null, atual = '';
+  let tirando = false, crua: HTMLCanvasElement | null = null, moldura = 0, pronta: Blob | null = null, atual = '', legenda = '';
   $('#ui').insertAdjacentHTML('beforeend', '<button class="redondo" id="b-xis" aria-label="Tirar foto"><img src="./fotos/q_camera.webp" alt=""></button><div id="xis-conta" aria-live="assertive"></div>');
   $('#b-xis').onclick = () => { som.toque(); void tira(); };
   const chave = (id = '') => `foto.${m.perfil()}.${id}`;
@@ -80,7 +80,7 @@ export function xis(m: Mesa) {
     redondo(c, M, M, L - M * 2, alto, 46); c.lineWidth = 9; c.strokeStyle = q.borda; c.stroke();
     for (const [x, y, tam, g] of [[M + 14, M + 18, 44, -0.4], [L - M - 12, M + 22, 36, 0.35], [L - M - 24, M + alto - 14, 46, 0.2], [M + 16, M + alto - 10, 34, -0.2]]) enfeite(c, q, x, y, tam, g);
     c.fillStyle = q.letra; c.textAlign = 'center'; c.textBaseline = 'middle';
-    const d = new Date(), nome = `${e.nome} ${ONDE[m.onde()] ?? ''}`.trim();
+    const d = new Date(), nome = legenda || `${e.nome} ${ONDE[m.onde()] ?? ''}`.trim();
     let f = 74; do { c.font = `400 ${f}px 'Lilita One'`; f -= 4; } while (c.measureText(nome).width > L - 130 && f > 34);
     c.fillText(nome, L / 2, A - 122);
     c.font = "400 36px 'Lilita One'"; c.globalAlpha = 0.8; c.fillText(`${d.getDate()} de ${MESES[d.getMonth()]} de ${d.getFullYear()}`, L / 2, A - 58);
@@ -100,7 +100,7 @@ export function xis(m: Mesa) {
   /** `ja`: a festa de uma brincadeira pediu a foto, mesmo com ela ocupada. */
   async function tira(ja = false): Promise<void> {
     if (tirando) return;
-    tirando = true;
+    tirando = true; legenda = '';
     // ela ainda está entrando ou terminando um gesto: a foto sai assim que der, sem precisar tocar de novo
     for (let i = 0; !ja && !m.livre(); i++) { if (i > 40) { tirando = false; return; } await new Promise((r) => setTimeout(r, 120)); }
     document.body.classList.add('no-xis');
@@ -177,5 +177,7 @@ export function xis(m: Mesa) {
     document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
     return true;
   }
-  return { tira, album, lista, get tirando() { return tirando; } };
+  /** A festa de aniversário já fez a pose: fotografa, guarda no álbum e devolve a figura para o cartão do fim. */
+  function festa(escrito: string): string { legenda = escrito; crua = m.tira(L - 92, A - 236, true); atual = ''; moldura = saco('moldura', ['0', '1', '2', '3']).charCodeAt(0) - 48; void guarda(); return revela().toDataURL('image/jpeg', 0.85); }
+  return { tira, festa, album, lista, get tirando() { return tirando; } };
 }
