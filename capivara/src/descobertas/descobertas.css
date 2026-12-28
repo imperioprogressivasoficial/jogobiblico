@@ -21,3 +21,6 @@ body.ds-achando :is(#ui, #menu, #lado, #aviso) { visibility: hidden; } body.ds-v
 .ds-pagina .sp-album { width: 100%; padding: 0; }
 @media (max-width: 340px) { .ds-hoje { font-size: 13.5px; } .ds-hoje b { font-size: 14px; padding: 6px 7px; } .ds-dica { font-size: 15px; min-height: 66px; } }
 @media (max-height: 600px) { .ds-carta { padding: 10px 14px 12px; } .ds-fato { margin: 5px 0 9px; } .ds-guarda { min-height: 46px; } }
+.ds-lugares { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; } .ds-lugares div { display: grid; justify-items: center; gap: 2px; min-width: 0; padding: 7px 6px 9px; border: 2.5px solid #e3cfa6; border-radius: 16px; background: #fffaf0; } .ds-lugares img { width: 52px; height: 46px; object-fit: contain; }
+.ds-lugares b { max-width: 100%; font: 400 16px/1.1 'Lilita One'; } .ds-lugares span { font: 400 13.5px/1.1 'Lilita One'; color: #8a5a34; text-align: center; } .ds-lugares i { width: 88%; height: 8px; margin-top: 2px; border-radius: 9px; background: linear-gradient(#6fb84a, #6fb84a) 0 0 / calc(var(--q) * 100%) 100% no-repeat #ecdcbc; }
+.ds-lugares .cheio { border-color: #f0b429; background: #fff0bd; } .ds-lugares .cheio i { background-image: linear-gradient(#f0b429, #f0b429); } .ds-lugares .preso { opacity: .6; } .ds-lugares .preso img { filter: grayscale(1); }

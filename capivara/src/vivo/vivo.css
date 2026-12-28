@@ -1,0 +1,18 @@
+/* o cenário vivo: a pergunta relâmpago, o selo da descoberta e o versículo */
+.vv-p { position: absolute; left: 50%; z-index: 3; display: none; grid-template-columns: repeat(3, auto); justify-content: center; gap: 8px 10px; width: max-content; max-width: calc(100% - 24px); padding: 9px 14px 12px; translate: -50% 0; background: var(--creme); border: var(--traco); border-radius: 22px; box-shadow: 0 5px 0 var(--tinta); }
+.vv-p.alto { top: calc(env(safe-area-inset-top) + 118px); } body:has(.vv-p.alto.on, .vv-verso.on) #fala { visibility: hidden; }
+.vv-p.on { display: grid; animation: vv-abre .34s cubic-bezier(.2, 1.5, .4, 1); }
+.vv-p p { grid-column: 1 / -1; margin: 0; text-align: center; color: var(--tinta); font: 400 19px/1.15 'Lilita One'; }
+.vv-p button { display: grid; place-items: center; width: 68px; height: 58px; padding: 0; border: var(--traco); border-radius: 18px; background: #ffd23f; color: var(--tinta); font: 400 31px/1 'Lilita One'; box-shadow: 0 4px 0 var(--tinta); pointer-events: auto; touch-action: manipulation; }
+.vv-p button:nth-of-type(2) { background: #8fd6ff; } .vv-p button:nth-of-type(3) { background: #a8e08a; }
+.vv-p button:active { translate: 0 3px; box-shadow: 0 1px 0 var(--tinta); }
+.vv-p button.nao { opacity: .45; animation: vv-nao .4s; } .vv-p button.dica { animation: vv-dica .8s ease-in-out infinite; } .vv-p button.sim { background: #ffe45c; animation: vv-sim .6s cubic-bezier(.2, 1.6, .4, 1); }
+.vv-p svg { width: 42px; height: 42px; overflow: visible; } .vv-p svg * { fill: var(--f); stroke: var(--tinta); stroke-width: .07; stroke-linejoin: round; }
+.vv-selo { position: absolute; right: -8px; top: 44%; z-index: 3; display: flex; align-items: center; gap: 5px; margin: 0; padding: 5px 20px 5px 8px; color: var(--tinta); background: #ffe9a8; border: var(--traco); border-radius: 18px 0 0 18px; box-shadow: 0 4px 0 var(--tinta); font: 400 18px/1 'Lilita One'; pointer-events: none; opacity: 0; translate: 110% 0; }
+.vv-selo.on { animation: vv-selo 2.7s both; } .vv-selo img { width: 28px; height: 28px; object-fit: contain; } .vv-selo b { font-weight: 400; font-size: 23px; }
+.vv-verso { position: absolute; left: 50%; top: calc(env(safe-area-inset-top) + 122px); z-index: 4; width: min(330px, calc(100% - 28px)); margin: 0; padding: 11px 16px; translate: -50% 0; text-align: center; color: var(--tinta); background: #fffaf0; border: var(--traco); border-radius: 18px; box-shadow: 0 4px 0 var(--tinta); font: 400 20px/1.2 'Lilita One'; pointer-events: none; opacity: 0; scale: .8; transition: opacity .25s, scale .3s cubic-bezier(.2, 1.5, .4, 1); }
+.vv-verso.on { opacity: 1; scale: 1; } .vv-verso small { display: block; margin-top: 4px; font-size: 15px; color: #9a5b2c; }
+@keyframes vv-abre { from { opacity: 0; scale: .7; } } @keyframes vv-nao { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } } @keyframes vv-dica { 50% { transform: scale(1.14); } } @keyframes vv-sim { 40% { transform: scale(1.28) rotate(-5deg); } }
+@keyframes vv-selo { 0% { opacity: 0; translate: 110% 0; } 14%, 80% { opacity: 1; translate: 0 0; } 100% { opacity: 0; translate: 110% 0; } }
+@media (max-height: 600px) { .vv-p { padding: 6px 12px 9px; } .vv-p p { font-size: 17px; } .vv-p button { width: 62px; height: 48px; font-size: 27px; } .vv-p svg { width: 34px; height: 34px; } }
+body:is(.orando, .ajudando, .jogando, .dormindo, .na-loja, .cuidando, .maquiando) :is(.vv-p, .vv-selo, .vv-verso) { display: none !important; }

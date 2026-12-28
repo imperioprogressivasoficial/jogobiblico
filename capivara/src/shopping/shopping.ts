@@ -131,11 +131,13 @@ export class Shopping {
     this.entra = id;
     this.pinta();
   }
-  toca(raio: THREE.Raycaster): void {
-    if (this.dentro) { this.salas[this.dentro]?.toca?.(raio); return; }
+  /** Devolve se o toque era de alguma loja. */
+  toca(raio: THREE.Raycaster): boolean {
+    if (this.dentro) { this.salas[this.dentro]?.toca?.(raio); return true; }
     this.m.cenario.salao.updateWorldMatrix(true, true);
     const p = raio.intersectObjects(this.m.cenario.portas, false)[0]?.object.userData.loja as IdLoja | 'fonte' | undefined;
     if (p === 'fonte') this.espirra(); else if (p) { this.m.som.toque(); this.visita(p); }
+    return !!p;
   }
   /** Tocar na fonte espirra água, e ela acha graça. */
   private espirra(): void {
