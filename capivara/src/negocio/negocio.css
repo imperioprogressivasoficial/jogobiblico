@@ -29,3 +29,4 @@
 @media (max-height: 700px) { .ng-elos { gap: 17px; } .ng-elos section { min-height: 68px; } .ng-prato { width: 104px; height: 104px; } .ng-receitas button > img { width: 52px; height: 52px; } .ng-time button > img { width: 52px; height: 52px; } }
 /* o botão Vender chama quando há moeda no caixa ou algo quebrado */
 #b-vender.ng-avisa { position: relative; } #b-vender.ng-avisa::after { content: '!'; position: absolute; right: -7px; top: -9px; width: 25px; height: 25px; border: 2.5px solid var(--tinta); border-radius: 50%; background: #ff5f57; color: #fff; font: 400 18px/21px 'Lilita One'; animation: ng-pula 1.4s ease-in-out infinite; }
+@media (max-width: 345px) { .ng-elos section { grid-template-columns: 42px minmax(0, 1fr) auto 42px; gap: 5px; } .ng-foto { width: 42px; height: 42px; } .ng-gente { width: 44px; height: 44px; } .ng-elos strong { font-size: 17px; } .negocio .acao { padding-inline: 8px; font-size: 16px !important; } }
