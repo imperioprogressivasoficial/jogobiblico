@@ -7,6 +7,7 @@ import './estrada.css';
 import { querMexer } from './academia/energia';
 import { CAPITULOS } from './ajudas';
 import { AMIGOS, FASES, VEICULOS, comeco, nivel, type Estado } from './dados';
+import { RECEITAS } from './receitas/dados';
 import { I } from './icones';
 import { JEITOS, LISTA_POSTOS, NOME_AJUDANTE, POSTOS } from './negocio/dados';
 import { CADA, TROFEUS_NIVEL, fotoTrofeu } from './premios';
@@ -39,6 +40,7 @@ export function marcos({ e, fotos, jogos }: Pick<MesaEstrada, 'e' | 'fotos' | 'j
     ...LISTA_LOTES.map((x) => ({ nivel: LOTES[x].nivel, nome: LOTES[x].nome, foto: fotos.cs_chale ?? '' })), ...LISTA_CASAS.slice(1).map((x) => ({ nivel: PLANTAS_CASA[x].nivel, nome: PLANTAS_CASA[x].nome, foto: fotos[`cs_${x}`] ?? '' })),
     ...LISTA_LUGARES.map((x) => ({ nivel: LUGARES[x].nivel, nome: `Comprar: ${LUGARES[x].nome}`, foto: fotos[`pr_${x}`] ?? '' })),
     ...CAPITULOS.slice(1).map((c) => ({ nivel: c.nivel, nome: c.nome, foto: './arte/i/abraco.webp' })),
+    ...RECEITAS.map((r) => ({ nivel: r.nivel, nome: `Receita: ${r.nome}`, foto: fotos[`rc_${r.id}`] ?? '' })),
     ...TROFEUS_NIVEL.map(([nome], i) => ({ nivel: (i + 1) * CADA, nome: `Troféu ${nome}`, foto: fotoTrofeu((i + 1) * CADA) })),
   ];
   for (let n = 2; n <= 12; n++) { const q = jogos?.(n) ?? []; if (q.length) l.push({ nivel: n, nome: q.length > 1 ? `${q.length} joguinhos` : q[0].nome, foto: q[0].foto }); }

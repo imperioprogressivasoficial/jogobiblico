@@ -29,6 +29,7 @@ export interface Palco {
   temSede(): boolean;
   bebeu(): void;
   escova(): void;
+  /** Adulta: o fogão abre o caderno de receitas. */ cozinhar?(): boolean;
 }
 interface Coisa { o: THREE.Object3D; acao: () => unknown; caixa: THREE.Box3; tocada: boolean }
 interface Passo { t: number; dur: number; f: (k: number, t: number) => void; fim: () => void }
@@ -270,7 +271,7 @@ export class Mexe {
     this.p.geladeira((k) => { this.porta.rotation.y = -k * 1.95; }, (sim) => { this.recheio.visible = sim; });
   }
   private fogao(): void {
-    if (this.fogo[0].visible) return;
+    if (this.fogo[0].visible || this.p.cozinhar?.()) return; // adulta: abre o caderno de receitas
     this.p.som.fx('sopro', 0.4, 1.5);
     void this.p.fala('fogao');
     this.fogo.forEach((f) => { f.visible = true; });
