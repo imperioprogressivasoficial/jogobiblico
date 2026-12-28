@@ -1,0 +1,21 @@
+/* As casas dela. Tudo começa com .la- para não encostar no resto do jogo. */
+.la-convite { width: 100%; display: flex; align-items: center; gap: 12px; margin: 9px 0 12px; padding: 6px 12px 6px 6px; border: var(--traco); border-radius: 20px; background: #ffe39a; color: var(--tinta); font: 400 19px/1.1 'Lilita One'; text-align: left; box-shadow: 0 4px 0 #d9ab4a; }
+.la-convite img { width: 76px; height: 57px; object-fit: cover; border-radius: 14px; border: 2.5px solid var(--tinta); flex: none; } .la-convite span { display: grid; gap: 2px; min-width: 0; } .la-convite strong { font-weight: 400; } .la-convite small { font-size: 15px; color: #7a5a22; }
+.porfora .modelos[hidden] { display: none; }
+.la-painel h2, .la-ficha h2 { margin-inline: 40px; }
+.la-casas { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 11px; }
+.la-casas button { position: relative; min-width: 0; padding: 0 0 8px; display: grid; gap: 3px; align-content: start; justify-items: center; border: 2.5px solid var(--tinta); border-radius: 18px; background: #fff; color: var(--tinta); font: 400 14px/1.1 'Lilita One'; overflow: hidden; box-shadow: 0 4px 0 #d8cbe2; }
+.la-casas img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; display: block; } .la-casas strong { font-weight: 400; font-size: 17px; margin-top: 3px; padding: 0 4px; text-wrap: balance; }
+.la-casas small { font-size: 16px; color: #6b5a78; display: flex; align-items: center; gap: 4px; } .la-casas small img { width: 20px; height: 20px; aspect-ratio: auto; } .la-casas svg { width: 16px; height: 16px; flex: none; }
+.la-casas .mora { background: #dff3c8; } .la-casas .mora small { color: #3f7a24; } .la-casas .preso { background: #ece4f1; box-shadow: none; } .la-casas .preso > img, .la-foto.preso { filter: grayscale(.8) brightness(.86); }
+.la-ficha { text-align: center; } .la-foto { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border: var(--traco); border-radius: 22px; } .la-ficha p { margin: 8px 0 8px; font: 400 20px/1.15 'Lilita One'; }
+.la-graus { list-style: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0; padding: 0; }
+.la-graus li { position: relative; display: grid; justify-items: center; align-content: start; gap: 2px; padding: 5px 3px 6px; border: 2.5px dashed #c5b5d2; border-radius: 16px; background: #faf5fd; font: 400 14px/1.05 'Lilita One'; color: #6b5a78; }
+.la-graus img { width: 52px; height: 52px; object-fit: contain; opacity: .55; } .la-graus .feita { border: 2.5px solid var(--tinta); background: #fff6dd; color: var(--tinta); } .la-graus .feita img { opacity: 1; }
+.la-graus i { position: absolute; right: -5px; top: -7px; width: 24px; height: 24px; display: grid; place-items: center; border-radius: 50%; border: 2px solid var(--tinta); background: #7cc84a; color: #fff; } .la-graus i svg { width: 15px; height: 15px; }
+.la-ficha blockquote { margin: 9px 0; font-size: 15px; line-height: 1.25; } .la-ficha cite { display: inline; white-space: nowrap; font-style: normal; color: #8a6a9a; }
+.la-ficha .acao { margin: 0; } .la-ficha .acao em { font-style: normal; display: inline-flex; align-items: center; gap: 4px; margin-left: 8px; } .la-ficha .acao em img { width: 24px; height: 24px; }
+.la-trava { display: inline-flex; align-items: center; gap: 8px; padding: 8px 18px; border-radius: 18px; background: #e8def0; font: 400 19px/1.1 'Lilita One'; } .la-trava b { font-weight: 400; } .la-trava svg { width: 24px; height: 24px; } .la-trava.ok { background: #dff3c8; }
+@media (max-height: 460px) { .la-ficha { display: grid; grid-template-columns: minmax(0, 210px) minmax(0, 1fr); gap: 0 18px; align-items: center; width: min(620px, 88vw); max-width: none; } .la-ficha > h2 { grid-column: 1 / -1; } .la-foto { grid-row: 2 / span 4; } }
+/* o nome do cômodo na caixa */
+#palco .etiqueta[data-et^="cx"] { font-size: 17px; }

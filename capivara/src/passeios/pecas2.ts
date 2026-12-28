@@ -24,11 +24,11 @@ export const ilhota = (): THREE.Group => faz((o) => {
 });
 export const rochedo = (r: number, i: number): THREE.Group => faz((o) => { for (let k = 0; k < 4; k++) { const a = k * 1.9 + i; o.cor(o.um([0x8d8a86, 0x77767a, 0x9a9690]), 0.98, 'pedra').bola(r * (k ? 0.55 : 0.92), k ? cos(a) * r * 0.55 : 0, k ? 0.02 : 0.1, k ? sin(a) * r * 0.5 : 0, 1.1, k ? 0.75 : 1, 1, 0, a, 0.1, 12); } o.cor(0xf2fbff, 0.9, 'liso', 0.1).aro(r * 1.12, 0.022, 0, 0.03, 0, PI / 2, 0, 0, PI * 2, 26, 1, 1, 0.5); });
 /** Barquinho pintado, de vela colorida. A proa aponta para x+. */
-export const barquinho = (cor: number, vela: number): THREE.Group => faz((o) => {
+export const barquinho = (cor: number, vela: number, luz = true): THREE.Group => faz((o) => {
   casco(o, 3.3, 0.66, 0.8, cor); o.cor(0xfaf0dc, 0.85).cubo(0.24, 0.05, 1.2, -0.95, 0.6, 0); o.cor(0x7d4f2b, 0.9, 'madeira').tubo(0.05, 0.07, 2.7, 0.35, 0.3, 0);
   const s = new THREE.Shape(); s.moveTo(0, 0); s.quadraticCurveTo(-1.05, 0.15, -1.25, 0.05); s.quadraticCurveTo(-0.65, 1.1, 0, 2.0); s.closePath(); o.cor(vela, 0.95, 'pano').forma(s, 0.04, 0.3, 0.98, 0, 0, 0.95, 0, 1, 0.02);
   const f = new THREE.Shape(); f.moveTo(0, 0); f.quadraticCurveTo(0.6, 0.08, 0.95, 0); f.quadraticCurveTo(0.4, 0.7, 0, 1.55); f.closePath(); o.cor(0xfffaf0, 0.95, 'pano').forma(f, 0.04, 0.42, 1.02, 0, 0, 0.95, 0, 1, 0.02);
-  o.cor(cor, 0.8).fio([[0.35, 3.0, 0], [0.1, 3.04, 0.02], [-0.12, 2.98, 0]], 0.05, 8).cor(0xffe2a0, 0.5, 'liso', 1).bola(0.1, 1.35, 1.12, 0).halo(1.4, 1.12, 0.1, 0xffd27a, 1.5, 0, 0.6);
+  o.cor(cor, 0.8).fio([[0.35, 3.0, 0], [0.1, 3.04, 0.02], [-0.12, 2.98, 0]], 0.05, 8); if (luz) o.cor(0xffe2a0, 0.5, 'liso', 1).bola(0.1, 1.35, 1.12, 0).halo(1.4, 1.12, 0.1, 0xffd27a, 1.5, 0, 0.6);
 });
 /** O facho: um cone de luz de 1 metro que se estica até onde ela aponta. */
 export function facho(): THREE.Mesh {

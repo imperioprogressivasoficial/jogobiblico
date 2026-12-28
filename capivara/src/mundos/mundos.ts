@@ -124,6 +124,8 @@ const VOA: Record<Mundo, { casa?: Voa; fora?: Voa; tam: number }> = { arca: { ta
 /** Do céu do quintal para o de cada lugar: tamanho e altura. */
 export const LONGE: Partial<Record<Lugar, [number, number]>> = { quintal: [1, 0], parque: [1.05, 1.5], academia: [1.05, 1.5], vila: [0.6, 0.3], praia: [1.3, -0.6] };
 
+/** O raio do chão grande (o redondo antigo ou o de anéis); 0 se não é chão. */
+const raioDoChao = (q: THREE.Mesh): number => { const g = q.geometry; return g.type === 'CircleGeometry' ? (g as THREE.CircleGeometry).parameters.radius : g.type === 'RingGeometry' ? (g as THREE.RingGeometry).parameters.outerRadius : 0; };
 /** O mundo montado num lugar. */
 export class Ambiente {
   readonly g = new THREE.Group();
@@ -132,15 +134,15 @@ export class Ambiente {
   private enfeites: THREE.Object3D | null = null;
   private nuvens: Nublado | null = null;
   private volta: (() => void)[] = [];
-  constructor(readonly mundo: Mundo, private l: Lugar, private grupo: THREE.Group, o: { leve: boolean; parado: boolean; sozinho: boolean; claro: { value: THREE.Color } }) {
+  constructor(readonly mundo: Mundo, private l: Lugar, private grupo: THREE.Group, o: { leve: boolean; parado: boolean; sozinho: boolean; /** Ela mora aqui: nada de peixe nem bolha voando dentro do quarto. */ calmo?: boolean; claro: { value: THREE.Color } }) {
     const fora = FORA(l), { g, fundo } = this;
     g.name = 'clima'; g.add(fundo);
     // os enfeites grandes dão lugar aos da festa, quando tem festa
     if (o.sozinho) { const q = new Obra(); q.soltos = []; q.poupa = o.leve || l === 'vila' ? 0.58 : 0.72; const chao = CHAO[mundo]; if (l === 'quintal' && chao !== undefined) q.cor(chao, 1).bola(4.66, 0, -2.85, -8.4, 1.25, 1, 0.8, 0, 0, 0, 40); arruma(miudo(CONJ[mundo]))(q, l); this.enfeites = q.fecha(); g.add(this.enfeites); }
     if (fora) this.longe(mundo, l);
     if (!o.parado) {
-      const v = VOA[mundo], qual = fora ? v.fora : v.casa; if (qual) fundo.add(meu(ar(qual, VAO(l), o.leve, (fora ? 1.6 : 1) * v.tam)));
-      if (mundo === 'mar' && l !== 'praia') fundo.add(fora ? cardume(o.leve ? 9 : 16, l === 'vila' ? [3.4, 1.9, 4.3, -6.5, -1.2] : [4.2, 1.6, 5.4, -7.5, -2.4], l === 'vila' ? 0.75 : 1) : cardume(o.leve ? 5 : 8, [2.3, 2.15, 3.75, -2.35, -1.7], 0.5));
+      const v = VOA[mundo], qual = fora ? v.fora : o.calmo ? undefined : v.casa; if (qual) fundo.add(meu(ar(qual, VAO(l), o.leve, (fora ? 1.6 : 1) * v.tam)));
+      if (mundo === 'mar' && l !== 'praia' && (fora || !o.calmo)) fundo.add(fora ? cardume(o.leve ? 9 : 16, l === 'vila' ? [3.4, 1.9, 4.3, -6.5, -1.2] : [4.2, 1.6, 5.4, -7.5, -2.4], l === 'vila' ? 0.75 : 1) : cardume(o.leve ? 5 : 8, [2.3, 2.15, 3.75, -2.35, -1.7], 0.5));
     }
     const vidro = grupo.getObjectByName('vidro') as THREE.Mesh | undefined;
     if (vidro) g.add(janela(vidro, mundo, o.claro));
@@ -155,7 +157,7 @@ export class Ambiente {
     if (m === 'neve' && l !== 'praia') pinta((o) => { for (const [x, z, t] of [[-6, -16, 3], [-1.8, -19, 2.6], [2.6, -18.5, 3], [7, -16, 3.2]]) monte(o, x, z, t, 0.5); });
     // o chão ganha a cor do mundo, e as plantas saem quando não combinam
     const cor = CHAO[m];
-    if (cor !== undefined && l !== 'praia') this.grupo.traverse((x) => { const q = x as THREE.Mesh, r = q.isMesh && q.geometry.type === 'CircleGeometry' ? (q.geometry as THREE.CircleGeometry).parameters.radius : 0; if (r < 39) return; const antes = q.material as THREE.MeshStandardMaterial, novo = antes.clone(); novo.color.set(cor); q.material = novo; this.volta.push(() => { q.material = antes; novo.dispose(); }); });
+    if (cor !== undefined && l !== 'praia') this.grupo.traverse((x) => { const q = x as THREE.Mesh, r = q.isMesh ? raioDoChao(q) : 0; if (r < 39) return; const antes = q.material as THREE.MeshStandardMaterial, novo = antes.clone(); novo.color.set(cor); q.material = novo; this.volta.push(() => { q.material = antes; novo.dispose(); }); });
     if (m === 'neve') this.neva();
     const sai = m === 'mar' || m === 'espaco' ? /^(tree|pine|bush|grass|flower|clover|plant|arvores$|mato$)/ : m === 'neve' ? /^(grass|flower|clover|mato$)/ : null;
     if (sai && l !== 'praia') this.grupo.traverse((x) => { if (x.visible && x.name && sai.test(x.name)) { x.visible = false; this.volta.push(() => { x.visible = true; }); } });
@@ -166,7 +168,7 @@ export class Ambiente {
     const olha = (x: THREE.Object3D): void => {
       if (/^(povo|clima|festa|asfalto|patinha|mundo)$/.test(x.name)) return;
       const q = x as THREE.Mesh, a = q.material as THREE.MeshStandardMaterial;
-      if (q.isMesh && !(q as THREE.SkinnedMesh).isSkinnedMesh && !Array.isArray(a) && a.isMeshStandardMaterial && a.name !== 'vidrocasa' && !a.transparent && q.geometry.type !== 'CircleGeometry') {
+      if (q.isMesh && !(q as THREE.SkinnedMesh).isSkinnedMesh && !Array.isArray(a) && a.isMeshStandardMaterial && a.name !== 'vidrocasa' && !a.transparent && q.geometry.type !== 'CircleGeometry' && raioDoChao(q) < 39) {
         let n = novos.get(a);
         if (!n) {
           n = a.clone();

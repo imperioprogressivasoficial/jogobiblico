@@ -9,7 +9,7 @@ const [ROSA, PESSEGO, LILAS, ALGA, ALGA2, AREIA] = [0xdc9a9b, 0xe9b38d, 0xb29cc9
 function alga(o: Obra, x: number, z: number, h: number, cor = ALGA, n = 3): void {
   for (let i = 0; i < n; i++) { const a = i * 2.2 + x * 3, dx = Math.cos(a) * 0.12, dz = Math.sin(a) * 0.08, q = h * (1 - i * 0.2); o.cor(cor, 0.8, 'liso', 0.05, 0, 0.9).varia(0.1); const g = new THREE.PlaneGeometry(0.13, q, 2, 9), p = g.attributes.position; for (let k = 0; k < p.count; k++) { const v = (p.getY(k) + q / 2) / q; p.setXYZ(k, p.getX(k) * (0.55 + Math.sin(v * 2.6) * 0.7) * (1 - v * 0.55) + Math.sin(v * 5 + a) * 0.07 * v, v * q, Math.abs(p.getX(k)) * 0.5 + Math.cos(v * 4 + a) * 0.05 * v); } g.computeVertexNormals(); const m = new THREE.Matrix4().makeRotationY(a).setPosition(x + dx, 0, z + dz); const v = g.clone(); { const i = v.index!; for (let k = 0; k < i.count; k += 3) { const t = i.getX(k); i.setX(k, i.getX(k + 1)); i.setX(k + 1, t); } v.computeVertexNormals(); } o.geo(g, m).geo(v, m); }
 }
-function coral(o: Obra, x: number, z: number, t: number, cor: number, tipo: number): void {
+export function coral(o: Obra, x: number, z: number, t: number, cor: number, tipo: number): void {
   o.em(x, 0, z, () => {
     o.cor(cor, 0.85, 'pedra', 0.05);
     if (tipo === 0) { const ramo = (a: P3, ang: number, h: number, r: number, n: number): void => { const b: P3 = [a[0] + Math.sin(ang) * h, a[1] + Math.cos(ang) * h, a[2] + Math.sin(ang * 3) * 0.05]; o.barra(a, b, r, r * 0.8, 9).bola(r * 0.8, ...b, 1, 1, 1, 0, 0, 0, 9); if (n) { ramo(b, ang - 0.42, h * 0.76, r * 0.78, n - 1); ramo(b, ang + 0.5, h * 0.7, r * 0.78, n - 1); } }; ramo([0, 0, 0], -0.12, 0.3, 0.075, 3); ramo([0.1, 0, 0.04], 0.55, 0.22, 0.06, 2); }
@@ -18,7 +18,7 @@ function coral(o: Obra, x: number, z: number, t: number, cor: number, tipo: numb
   }, x * 2, t);
 }
 const pedra = (o: Obra, x: number, z: number, t: number, y = 0): void => { o.cor(0x8e98a5, 0.95, 'pedra').varia(0.06).bola(0.4 * t, x, y + 0.14 * t, z, 1.2, 0.72, 0.95, 0, x, 0, 14); };
-const estrelaMar = (o: Obra, x: number, y: number, z: number, r: number, rx = 0, rz = 0, cor = PESSEGO): void => { o.cor(cor, 0.9, 'pedra', 0.05).forma(estrela(5, 0.46), 0.18, x, y, z, rx, 0, rz, r, 0.16, 4); for (let i = 0; i < 5; i++) { const a = rz + Math.PI / 2 + (i / 5) * 6.283; for (const q of [0.25, 0.5]) o.cor(0xf6dcc0, 0.9).bola(r * 0.06, x + Math.cos(a) * r * q, y + (rx ? 0.16 * r : Math.sin(a) * r * q), z + (rx ? -Math.sin(a) * r * q : 0.26 * r), 1, 1, 1, 0, 0, 0, 6); } };
+export const estrelaMar = (o: Obra, x: number, y: number, z: number, r: number, rx = 0, rz = 0, cor = PESSEGO): void => { o.cor(cor, 0.9, 'pedra', 0.05).forma(estrela(5, 0.46), 0.18, x, y, z, rx, 0, rz, r, 0.16, 4); for (let i = 0; i < 5; i++) { const a = rz + Math.PI / 2 + (i / 5) * 6.283; for (const q of [0.25, 0.5]) o.cor(0xf6dcc0, 0.9).bola(r * 0.06, x + Math.cos(a) * r * q, y + (rx ? 0.16 * r : Math.sin(a) * r * q), z + (rx ? -Math.sin(a) * r * q : 0.26 * r), 1, 1, 1, 0, 0, 0, 6); } };
 /** Vieira com a pérola, raio 0,5 mais ou menos. */
 function concha(o: Obra, perola = true): void {
   const casca = (ry: number, cor: number, clara: number) => o.em(0, 0.1, -0.18, () => { for (let i = 0; i < 9; i++) { const a = (i - 4) * 0.27; o.cor(i % 2 ? cor : clara, 0.5, 'liso', 0.05).em(0, 0, 0, () => o.bola(0.3, 0, 0.3, 0, 0.32, 1.1 - Math.abs(i - 4) * 0.05, 0.2, 0, 0, 0, 14), 0, 1, 0, -a); } o.cor(cor, 0.5).bola(0.09, 0, 0.03, 0, 2, 0.8, 0.9, 0, 0, 0, 12); }, 0, 1, ry);

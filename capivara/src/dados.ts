@@ -22,6 +22,7 @@ import { lerVisitas, visitasNovas, type EstadoVisitas } from './visitas/dados';
 import { lerNiver, niverNovo, type EstadoNiver } from './niver/dados';
 import { lerRaposa, raposaNova, type EstadoRaposa } from './raposa/dados';
 import { lerPasseios, type EstadoPasseios } from './passeios/dados';
+import { LARES, conforto, lerLar, type EstadoLar, type Lar } from './lar/dados';
 import { amigaNova, lerAmiga, type EstadoAmiga } from './amiga/dados';
 import { lerRadio, radioNovo, type EstadoRadio } from './radio/estacoes';
 import { lerTv, tvNova, type EstadoTv } from './tv/dados';
@@ -204,6 +205,7 @@ export interface Estado {
   /** Os aniversários dela: quantos anos, a próxima festa e a que está no meio (niver/dados.ts). */ niver: EstadoNiver;
   /** A história da Faísca, a raposa do susto (raposa/dados.ts). */ raposa: EstadoRaposa;
   /** Quantas vezes foi em cada passeio da ilha (passeios/dados.ts). */ passeios: EstadoPasseios;
+  /** As outras casas em que ela já morou ou pode morar. */ lar: EstadoLar;
   /** O que ela faz junto com a criança e como foi cada dia (amiga/dados.ts). */ amiga: EstadoAmiga;
   /** As missões grandes, uma por nível: quantas etapas ela já venceu. */ grandes: EstadoGrandes;
   saude: { mal: Mal | ''; dia: number; creme: number; passou: number; casaco: number; curas: number };
@@ -232,7 +234,7 @@ export interface Estado {
 /** O que a criança escolheu num cômodo; o que falta fica como veio. */
 export interface Comodo { parede?: string; piso?: string; quadro?: string; canto?: string; cores?: Record<string, string> }
 export type NomeComodo = 'cozinha' | 'banho' | 'quarto';
-export interface Casa { modelo: string; parede: string; telhado: string; porta?: string; janela?: string; cerca?: string; jardim?: string; comodos?: Partial<Record<NomeComodo, Comodo>>; /** papéis e pisos já comprados */ tenho?: string[] }
+export interface Casa { modelo: string; parede: string; telhado: string; porta?: string; janela?: string; cerca?: string; jardim?: string; comodos?: Partial<Record<NomeComodo, Comodo>>; /** papéis e pisos já comprados */ tenho?: string[]; /** Onde a casa fica (lar/dados.ts). */ lar?: Lar; /** Quantas melhorias já tem, de 0 a 3. */ grau?: number }
 export const casaPadrao = (): Casa => ({ modelo: 'casinha', parede: 'amarela', telhado: 'vermelho' });
 export const CASAS = [{ id: 'casinha', nome: 'Casinha' }, { id: 'sobrado', nome: 'Sobrado' }, { id: 'cogumelo', nome: 'Cogumelo' }, { id: 'castelo', nome: 'Castelo' }];
 export const PAREDES = [
@@ -373,7 +375,7 @@ const feNova = (): Estado['fe'] => ({ ouviu: [], frutos: [], novos: [], dias: {}
 /** O que já existia antes das travas: continua aberto para quem já jogava. */
 const ANTIGOS = ['atelie', 'roupas', 'academia', 'praia', 'shopping'];
 const LUGARES_CADERNO = ['cozinha', 'banho', 'quarto', 'quintal', 'vila', 'igreja', 'escola', 'mercado', 'parque', 'academia', 'atelie', 'praia', 'shopping', 'medico', 'horta'];
-const novo = (): Estado => ({ tv: tvNova(), caderno: cadernoNovo(), medalhas: {}, receitas: receitasNovas(), visitas: visitasNovas(), niver: niverNovo(), raposa: raposaNova(), passeios: {}, amiga: amigaNova(), grandes: {}, livres: [], passaporte: [], carinhos: {}, lacos: {}, viveu: {}, contos: { dia: '', n: 0 }, estrada: 0, horta: hortaNova(), barraca: barracaNova(), negocio: negocioNovo(), casas: casasNovas(), sonhos: {}, radio: radioNovo(), cuida: cuidaNova(), saude: lerSaude(null), anjo: 0, versos: 0, acertos: 0, diario: {}, fe: feNova(), surpresas: [], piratas: { fase: 0, dia: '', pago: false }, premios: { baus: 0, dias: 0, dia: '', roda: '' }, nome: '', sexo: 'menina', cor: '', aprendeu: false, habitos: rotinaNova(), moedas: 30, xp: 0, regua: 2, estrelas: 0, meta: '', mama: 0, rel: { d: 0, t: 0, foi: false, viu: [] }, fome: 45, sede: 55, banho: 40, alegria: 60, sono: 70, peso: 0, tem: [], repete: { id: '', n: 0 }, sentiu: {}, escolhas: {}, maquiagem: { folha: '', batom: '' }, usa: { cabeca: '', rosto: '', pescoco: '', corpo: '', maos: '', pes: '', costas: '' }, criadas: [], jogos: {}, orou: '', casa: casaPadrao(), brinquedos: [], garagem: [], veiculo: '', oficina: oficinaNova(), despensa: {}, ajudou: [], vistas: [], mascote: lerCanil(null), hoje: { dia: '', feitos: [] }, recorde: 0, idade: -1, foto: '', escola: {}, aulas: {}, uso: {}, quando: Date.now() });
+const novo = (): Estado => ({ tv: tvNova(), caderno: cadernoNovo(), medalhas: {}, receitas: receitasNovas(), visitas: visitasNovas(), niver: niverNovo(), raposa: raposaNova(), passeios: {}, lar: {}, amiga: amigaNova(), grandes: {}, livres: [], passaporte: [], carinhos: {}, lacos: {}, viveu: {}, contos: { dia: '', n: 0 }, estrada: 0, horta: hortaNova(), barraca: barracaNova(), negocio: negocioNovo(), casas: casasNovas(), sonhos: {}, radio: radioNovo(), cuida: cuidaNova(), saude: lerSaude(null), anjo: 0, versos: 0, acertos: 0, diario: {}, fe: feNova(), surpresas: [], piratas: { fase: 0, dia: '', pago: false }, premios: { baus: 0, dias: 0, dia: '', roda: '' }, nome: '', sexo: 'menina', cor: '', aprendeu: false, habitos: rotinaNova(), moedas: 30, xp: 0, regua: 2, estrelas: 0, meta: '', mama: 0, rel: { d: 0, t: 0, foi: false, viu: [] }, fome: 45, sede: 55, banho: 40, alegria: 60, sono: 70, peso: 0, tem: [], repete: { id: '', n: 0 }, sentiu: {}, escolhas: {}, maquiagem: { folha: '', batom: '' }, usa: { cabeca: '', rosto: '', pescoco: '', corpo: '', maos: '', pes: '', costas: '' }, criadas: [], jogos: {}, orou: '', casa: casaPadrao(), brinquedos: [], garagem: [], veiculo: '', oficina: oficinaNova(), despensa: {}, ajudou: [], vistas: [], mascote: lerCanil(null), hoje: { dia: '', feitos: [] }, recorde: 0, idade: -1, foto: '', escola: {}, aulas: {}, uso: {}, quando: Date.now() });
 
 const COPIA = 'capivara.copia';
 /** O que está guardado; se o arquivo estragou, a cópia de quando ela entrou da última vez. */
@@ -392,6 +394,8 @@ const daLista = (v: string, l: readonly { id: string }[], p: string): string => 
 function lerCasa(v: unknown): Casa {
   const o = objeto(v), c = { ...casaPadrao(), ...soTextos(o) } as Casa;
   c.modelo = daLista(c.modelo, CASAS, 'casinha'); c.parede = daLista(c.parede, PAREDES, 'amarela'); c.telhado = daLista(c.telhado, TELHADOS, 'vermelho');
+  if (!LARES.includes(c.lar as Lar)) delete c.lar;
+  c.grau = typeof o.grau === 'number' ? Math.floor(entre(o.grau, 0, 3)) : 0;
   if (o.tenho) c.tenho = textos(o.tenho);
   if (o.comodos) c.comodos = Object.fromEntries(Object.entries(objeto(o.comodos)).map(([k, x]) => [k, { ...soTextos(x), ...(objeto(x).cores ? { cores: soTextos(objeto(x).cores) } : {}) }]));
   return c;
@@ -415,7 +419,7 @@ export function ler(): Estado {
     e.tem = e.tem.filter((x) => x !== 'laranja');
     if (e.usa.cabeca === 'laranja') e.usa.cabeca = ''; // a laranja saiu da cabeça de vez
     e.criadas = e.criadas.filter((r) => r && typeof r.id === 'string' && r.forma === 'criada' && !!r.extra).slice(0, 40).map((r) => ({ ...r, nome: nomeLimpo(String(r.nome ?? ''), 16) || 'Minha roupa' }));
-    e.casa = lerCasa(e.casa);
+    e.casa = lerCasa(e.casa); e.lar = lerLar(e.lar, lerCasa);
     e.jogos = Object.fromEntries(Object.entries(e.jogos).filter(([, f]) => Array.isArray(f?.e) && Array.isArray(f.r)).map(([id, f]) => [id, { e: [0, 1, 2].map((k) => (Array.isArray(f.e[k]) ? f.e[k] : []).slice(0, 12).map((q) => Math.floor(entre(Number(q) || 0, 0, 3)))), r: [0, 1, 2].map((k) => Math.floor(entre(Number(f.r[k]) || 0, 0, 1e6))), n: entre(Math.floor(Number(f.n) || 0), 0, 2) as 0 | 1 | 2, viu: !!f.viu, s: entre(Number(f.s) || 0, -9, 9) }]));
     e.despensa = Object.fromEntries(Object.entries(e.despensa).filter(([, q]) => typeof q === 'number' && q > 0).map(([id, q]) => [id, Math.floor(Math.min(q, 999))]));
     e.mascote = lerCanil(e.mascote);
@@ -474,7 +478,7 @@ export function gastar(e: Estado, dt: number, dormindo: boolean): void {
   else if (e.peso > 0) e.peso = Math.max(0, e.peso - dt / 900);
   for (const m of MEDIDAS) {
     if (m === 'sono' && dormindo) e.sono = Math.min(100, e.sono + dt * 5);
-    else e[m] = Math.max(0, e[m] - ((QUEDA[m] * RITMO) / 3600) * dt * (dormindo ? 0.4 : 1));
+    else e[m] = Math.max(0, e[m] - ((QUEDA[m] * RITMO) / 3600) * dt * (dormindo ? 0.4 : 1) * conforto(e.casa));
   }
 }
 

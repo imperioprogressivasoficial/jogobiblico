@@ -2,6 +2,7 @@
  * A estrada da vida: em que nível cada lugar da cidade abre e o que chega em cada idade.
  * Casa, igreja, escola, mercado e parquinho estão sempre abertos. Quem já jogava antes das travas não perde nada (`livres`).
  */
+import { MORADIAS } from './lar/dados';
 import { PASSEIOS } from './passeios/dados';
 import { LISTA_CASAS, LISTA_LOTES, LISTA_LUGARES, LOTES, LUGARES, PLANTAS_CASA } from './casas/dados';
 import './estrada.css';
@@ -41,6 +42,7 @@ export function marcos({ e, fotos, jogos }: Pick<MesaEstrada, 'e' | 'fotos' | 'j
     ...LISTA_LOTES.map((x) => ({ nivel: LOTES[x].nivel, nome: LOTES[x].nome, foto: fotos.cs_chale ?? '' })), ...LISTA_CASAS.slice(1).map((x) => ({ nivel: PLANTAS_CASA[x].nivel, nome: PLANTAS_CASA[x].nome, foto: fotos[`cs_${x}`] ?? '' })),
     ...LISTA_LUGARES.map((x) => ({ nivel: LUGARES[x].nivel, nome: `Comprar: ${LUGARES[x].nome}`, foto: fotos[`pr_${x}`] ?? '' })),
     ...PASSEIOS.map((p) => ({ nivel: p.nivel, nome: `Passeio: ${p.nome}`, foto: `./passeios/${p.id}.webp` })),
+    ...MORADIAS.slice(1).map((m) => ({ nivel: m.nivel, nome: m.nome, foto: `./lar/${m.id}_0.webp` })),
     ...CAPITULOS.slice(1).map((c) => ({ nivel: c.nivel, nome: c.nome, foto: './arte/i/abraco.webp' })),
     ...RECEITAS.map((r) => ({ nivel: r.nivel, nome: `Receita: ${r.nome}`, foto: fotos[`rc_${r.id}`] ?? '' })),
     ...TROFEUS_NIVEL.map(([nome], i) => ({ nivel: (i + 1) * CADA, nome: `Troféu ${nome}`, foto: fotoTrofeu((i + 1) * CADA) })),
