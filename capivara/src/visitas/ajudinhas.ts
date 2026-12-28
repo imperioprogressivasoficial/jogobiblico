@@ -15,17 +15,18 @@ const CORES = [0xe0685a, 0xf4cf62, 0x6fae52, 0x4f86b8, 0xb79ad8, 0xf0a9bd, 0xf09
 const PAU = 0xa9743f, CREME = 0xfff4e4;
 const mexe = <T>(l: T[]): T[] => { const q = [...l]; for (let i = q.length; i-- > 1;) { const j = Math.floor(random() * (i + 1)); [q[i], q[j]] = [q[j], q[i]]; } return q; };
 const obra = (f: (o: Obra) => void): THREE.Group => { const o = new Obra(); f(o); return o.fecha(); };
-const DO = 523.25, tom = (s: number): number => DO * 2 ** (s / 12), ESCALA = [0, 2, 4, 5, 7, 9, 11, 12, 14, 16];
+const DO = 523.25, tom = (s: number): number => DO * 2 ** (s / 12);
 
 /** Qual destas coisas está debaixo do dedo. */
 function tocada(p: Palco, l: { o: THREE.Object3D; dy?: number; fora?: boolean }[], folga: number): number {
   let q = -1, m = folga; l.forEach((x, i) => { if (x.fora) return; const s = p.naTela(x.o.position.clone().add(v3(0, x.dy ?? 0, 0))), d = hypot(s.x - p.dedo.x, s.y - p.dedo.y); if (d < m) { m = d; q = i; } }); return q;
 }
-/** O canto livre da sala, com os dois embaixo olhando para a parede. */
-async function noCanto(l: Lar, y = 1.78, alto = 4.1, largo = 2.85): Promise<void> {
-  const { p, voz } = l; p.camera(X, y, 0, largo, alto, 1.3, 0.12);
-  const a = p.a('capi'), b = p.a(voz); a.c.raiz.position.x = X - 2.6; b.c.raiz.position.x = X + 2.6; a.c.raiz.position.z = b.c.raiz.position.z = 1.1;
-  await Promise.all([p.anda('capi', X - 0.66, 1.1, 0.35, 2.6), p.anda(voz, X + 0.66, 1.1, -0.35, 2.6)]);
+/** Os dois saem de cena por um lado, a câmera corre até o canto livre da sala e eles chegam lá. */
+async function noCanto(l: Lar, [y, z, largo, alto, inc]: [number, number, number, number, number] = [1.78, 0, 2.85, 4.1, 0.12], x = 0.72, em = 1.1): Promise<void> {
+  const { p, voz } = l; void p.anda(voz, 3.4, 0.9, 0, 2.8).catch(() => 0); void p.anda('capi', 2.6, 0.75, 0, 2.8).catch(() => 0); await p.espera(0.55);
+  p.camera(X, y, z, largo, alto, 1.3, inc); p.m.som.fx('swish', 0.25); await p.espera(0.62);
+  for (const [v, s] of [['capi', -1], [voz, 1]] as [Voz, number][]) { const r = p.a(v).c.raiz.position; r.set(X + s * 2.7, r.y, em); }
+  await Promise.all([p.anda('capi', X - x, em, 0.35, 2.6), p.anda(voz, X + x, em, -0.35, 2.6)]);
 }
 
 /* ---------- quadros tortos ---------- */
@@ -147,8 +148,8 @@ async function luzinhas(l: Lar): Promise<void> {
 
 /* ---------- enrolar o novelo ---------- */
 async function novelo(l: Lar, agora: Agora): Promise<void> {
-  const { p, c, idade, voz } = l, voltas = [6, 9, 12][idade], cor = CORES[Math.floor(random() * CORES.length)], esc = escurece(cor, 0.88), O = v3(X, 1.02, 1.25);
-  p.camera(X, 1.15, 0.6, 2.45, 3.7, 1.2, 0.2); const a = p.a('capi'), b = p.a(voz); a.c.raiz.position.set(X - 2.6, a.c.raiz.position.y, 0.55); b.c.raiz.position.set(X + 2.6, b.c.raiz.position.y, 0.55); await Promise.all([p.anda('capi', X - 0.72, 0.55, 0.5, 2.6), p.anda(voz, X + 0.72, 0.55, -0.5, 2.6)]);
+  const { p, c, idade } = l, voltas = [6, 9, 12][idade], cor = CORES[Math.floor(random() * CORES.length)], esc = escurece(cor, 0.88), O = v3(X, 1.02, 1.25);
+  await noCanto(l, [1.15, 0.6, 2.45, 3.7, 0.2], 0.72, 0.55);
   c.poe(obra((o) => { o.cor(PAU, 0.6, 'madeira').tubo(0.3, 0.28, 0.07, 0, 0.55, 0, 0, 0, 0, 34); for (let i = 0; i < 3; i++) o.barra([cos(i * 2.09 + 0.5) * 0.16, 0.56, sin(i * 2.09 + 0.5) * 0.16], [cos(i * 2.09 + 0.5) * 0.26, 0.02, sin(i * 2.09 + 0.5) * 0.24], 0.032); }), X, 0, 1.25);
   const bola = obra((o) => { o.cor(cor, 0.95, 'pano').bola(1, 0, 0, 0, 1, 1, 1, 0, 0, 0, 34).cor(esc, 0.95); for (let i = 0; i < 9; i++) o.aro(0.985, 0.045, 0, 0, 0, i * 0.7, i * 0.55, 0.4, 2 * PI, 50); }), monte = obra((o) => { o.cor(cor, 0.95, 'pano'); for (let i = 0; i < 12; i++) o.aro(0.16 + (i % 4) * 0.035, 0.02, cos(i * 2.4) * 0.12, 0.03 + i * 0.018, sin(i * 2.4) * 0.1, PI / 2 + sin(i * 1.7) * 0.35, sin(i * 2.3) * 0.35, 0, 2 * PI, 30); });
   c.poe(bola, O.x, O.y, O.z, 0.1); c.poe(monte, X + 0.62, 0.02, 1.35, 1.15);
@@ -166,8 +167,8 @@ async function novelo(l: Lar, agora: Agora): Promise<void> {
 /* ---------- ninar no ritmo ---------- */
 const NINA = [0, 0, 7, 7, 9, 9, 7, 5, 5, 4, 4, 2, 2, 0];
 async function ninar(l: Lar, agora: Agora): Promise<void> {
-  const { p, c, idade, voz } = l, n = [6, 8, 10][idade], per = [2.8, 2.35, 1.95][idade], larg = [0.4, 0.3, 0.22][idade];
-  p.camera(X, 1.12, 0.5, 2.6, 3.8, 1.2, 0.24); const a = p.a('capi'), b = p.a(voz); a.c.raiz.position.set(X - 2.6, a.c.raiz.position.y, 0.35); b.c.raiz.position.set(X + 2.6, b.c.raiz.position.y, 0.35); await Promise.all([p.anda('capi', X - 0.78, 0.35, 0.45, 2.6), p.anda(voz, X + 0.78, 0.35, -0.45, 2.6)]);
+  const { p, c, idade } = l, n = [6, 8, 10][idade], per = [2.8, 2.35, 1.95][idade], larg = [0.4, 0.3, 0.22][idade];
+  await noCanto(l, [1.12, 0.5, 2.6, 3.8, 0.24], 0.78, 0.35);
   const pano = l.casa.cores[1], berco = obra((o) => {
     o.cor(0xd9a565, 0.6, 'madeira').cubo(0.94, 0.05, 0.52, 0, 0.24, 0, 0, 0, 0, 0.015); for (const s of [-1, 1]) { o.cubo(0.05, 0.42 + (s < 0 ? 0.16 : 0), 0.56, s * 0.48, 0.2, 0, 0, 0, 0, 0.02).cubo(0.94, 0.05, 0.04, 0, 0.5, s * 0.27, 0, 0, 0, 0.015); for (let i = 0; i < 7; i++) o.barra([-0.4 + i * 0.133, 0.26, s * 0.27], [-0.4 + i * 0.133, 0.52, s * 0.27], 0.012); o.fio([[s * 0.42, 0.13, -0.4], [s * 0.42, 0.04, -0.2], [s * 0.42, 0.015, 0], [s * 0.42, 0.04, 0.2], [s * 0.42, 0.13, 0.4]], 0.03).barra([s * 0.42, 0.03, -0.14], [s * 0.46, 0.24, -0.14], 0.022).barra([s * 0.42, 0.03, 0.14], [s * 0.46, 0.24, 0.14], 0.022); }
     o.cor(CREME, 0.95, 'pano').cubo(0.86, 0.1, 0.46, 0, 0.28, 0, 0, 0, 0, 0.045).cubo(0.24, 0.11, 0.38, -0.3, 0.36, 0, 0, 0, 0.16, 0.05).cor(0xb98253, 0.95, 'pano').bola(0.135, -0.24, 0.52, 0).bola(0.05, -0.31, 0.6, 0.1).bola(0.05, -0.31, 0.6, -0.1).cor(0xf0d2ab, 0.9).bola(0.06, -0.13, 0.5, 0, 0.8, 0.75, 1).cor(0x3a2a20, 0.4).bola(0.02, -0.08, 0.52, 0).cor(pano, 0.95, 'pano').bola(0.3, 0.1, 0.38, 0, 1.15, 0.55, 0.78).cor(clareia(pano, 0.5), 0.95, 'pano').cubo(0.1, 0.05, 0.48, -0.15, 0.45, 0, 0, 0, 0, 0.022);
@@ -231,4 +232,3 @@ export async function ajuda(qual: Ajudinha, l: Lar, agora: Agora): Promise<void>
     l.barra(1);
   } finally { c.largou(); p.falaPe = false; }
 }
-void ESCALA;

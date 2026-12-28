@@ -30,7 +30,7 @@ export class Cena {
     });
     this.quadro?.(dt);
   }
-  poe<T extends THREE.Object3D>(o: T, x: number, y: number, z: number, tam = 1, giro = 0): T { o.position.set(x, y, z); o.scale.setScalar(tam); o.rotation.y = giro; this.p.grupo.add(o); this.coisas.push(o); return o; }
+  poe<T extends THREE.Object3D>(o: T, x: number, y: number, z: number, tam = 1, giro = 0): T { o.position.set(x, y, z); o.scale.setScalar(tam); o.rotation.y = giro; this.p.grupo.add(o); this.coisas.push(o); this.p.postas.push(o); return o; }
   tira(o: THREE.Object3D): void { o.removeFromParent(); }
   /** Uma animação de 0 a 1. */
   anima(seg: number, f: (k: number) => void): Promise<void> { let fim = false; this.levas.push({ t: 0, seg, f: (k) => { f(k); if (k >= 1) fim = true; } }); return this.p.ate(() => fim); }

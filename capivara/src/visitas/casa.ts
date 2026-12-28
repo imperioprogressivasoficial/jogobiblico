@@ -21,14 +21,14 @@ export function fachada(c: Casa, retrato: string): Fachada {
   const [a, b, d, e] = c.cores, g = new THREE.Group(), z = -1.05, muro = clareia(a, 0.62), x = PORTA_X, L = 1.9;
   g.add(junta((o) => {
     // a parede, com o vão da porta
-    o.cor(muro, 0.95); o.cubo(x - 0.55 + L, 3.1, 0.22, (x - 0.55 - L) / 2, 0, z); o.cubo(L - x - 0.55, 3.1, 0.22, (L + x + 0.55) / 2, 0, z); o.cubo(1.1, 0.98, 0.22, x, 2.12, z);
+    o.cor(muro, 0.95); o.cubo(x - 0.55 + L, 3.5, 0.22, (x - 0.55 - L) / 2, 0, z); o.cubo(L - x - 0.55, 3.5, 0.22, (L + x + 0.55) / 2, 0, z); o.cubo(1.1, 1.38, 0.22, x, 2.12, z);
     o.cor(escurece(muro, 0.9), 0.95, 'pedra').cubo(x - 0.55 + L, 0.34, 0.28, (x - 0.55 - L) / 2, 0, z).cubo(L - x - 0.55, 0.34, 0.28, (L + x + 0.55) / 2, 0, z);
-    o.cor(BRANCO, 0.7); for (const l of [-1, 1]) o.cubo(0.1, 2.16, 0.3, x + l * 0.56, 0, z).cubo(0.12, 3.1, 0.28, l * L, 0, z); o.cubo(1.26, 0.12, 0.32, x, 2.1, z);
+    o.cor(BRANCO, 0.7); for (const l of [-1, 1]) o.cubo(0.1, 2.16, 0.3, x + l * 0.56, 0, z).cubo(0.12, 3.5, 0.28, l * L, 0, z); o.cubo(1.26, 0.12, 0.32, x, 2.1, z);
     // lá dentro está claro e quentinho
     o.cor(0xffe2ad, 0.9, 'liso', 0.5).cubo(1.6, 2.6, 0.06, x, 0, z - 1.5); o.cor(0xf0c98c, 0.9).cubo(0.06, 2.4, 1.5, x - 0.62, 0, z - 0.8).cubo(0.06, 2.4, 1.5, x + 0.62, 0, z - 0.8); o.cor(CLARO, 0.8, 'madeira').cubo(1.2, 0.02, 1.5, x, 0, z - 0.8);
     // telhado de telhinhas redondas
-    for (let j = 0; j < 6; j++) for (let i = 0; i < 13; i++) { const k = i - 6 + (j % 2) * 0.5; if (Math.abs(k) > 6.4) continue; o.cor((i + j) % 3 ? e : escurece(e, 0.9), 0.8).bola(0.2, k * 0.335, 2.98 + j * 0.21, z + 0.42 - j * 0.12, 0.92, 0.9, 0.32, -0.5, 0, 0, 12); }
-    o.cor(escurece(e, 0.75), 0.8).cubo(4.5, 0.12, 0.2, 0, 4.12, z - 0.24, 0, 0, 0, 0.05); o.cor(escurece(muro, 0.85), 0.9, 'pedra').cubo(0.42, 0.75, 0.36, -1.25, 3.8, z - 0.35, 0, 0, 0, 0.03).cor(BRANCO, 0.8).cubo(0.5, 0.1, 0.44, -1.25, 4.5, z - 0.35, 0, 0, 0, 0.03);
+    for (let j = 0; j < 6; j++) for (let i = 0; i < 13; i++) { const k = i - 6 + (j % 2) * 0.5; if (Math.abs(k) > 6.4) continue; o.cor((i + j) % 3 ? e : escurece(e, 0.9), 0.8).bola(0.2, k * 0.335, 3.3 + j * 0.21, z + 0.42 - j * 0.12, 0.92, 0.9, 0.32, -0.5, 0, 0, 12); }
+    o.cor(escurece(e, 0.75), 0.8).cubo(4.5, 0.12, 0.2, 0, 4.44, z - 0.24, 0, 0, 0, 0.05); o.cor(escurece(muro, 0.85), 0.9, 'pedra').cubo(0.42, 0.75, 0.36, -1.25, 4.1, z - 0.35, 0, 0, 0, 0.03).cor(BRANCO, 0.8).cubo(0.5, 0.1, 0.44, -1.25, 4.8, z - 0.35, 0, 0, 0, 0.03);
     // janela com floreira
     o.em(-0.98, 1.72, z + 0.12, () => { o.cor(0xffe9b8, 0.5, 'liso', 0.35).cubo(0.8, 0.86, 0.02, 0, -0.43, 0).cor(d, 0.9, 'pano'); for (const l of [-1, 1]) for (let i = 0; i < 4; i++) o.capsula(0.04, 0.4 - i * 0.05, l * (0.36 - i * 0.07), 0.16 + i * 0.03, 0.02, 0, 0, l * i * 0.07); o.cor(BRANCO, 0.7); for (const l of [-1, 1]) o.cubo(0.07, 0.98, 0.08, l * 0.42, -0.49, 0.03).cubo(0.94, 0.07, 0.08, 0, l * 0.45 - 0.035, 0.03); o.cubo(0.04, 0.86, 0.05, 0, -0.43, 0.03).cubo(0.8, 0.04, 0.05, 0, -0.02, 0.03); o.cor(escurece(a, 0.9), 0.8, 'madeira').cubo(0.94, 0.2, 0.22, 0, -0.72, 0.13, 0, 0, 0, 0.03); for (let i = 0; i < 9; i++) { const u = -0.38 + i * 0.095; o.cor(0x5c9a3f, 0.85).bola(0.075, u, -0.5, 0.13 + (i % 2) * 0.05, 1, 0.9, 0.9, 0, 0, 0, 10); o.cor([b, CREME, 0xf4cf62][i % 3], 0.7).bola(0.05, u, -0.44 + (i % 2) * 0.04, 0.18, 1, 1, 0.8, 0, 0, 0, 10); } });
     // toldo listrado em cima da porta
@@ -38,7 +38,7 @@ export function fachada(c: Casa, retrato: string): Fachada {
     // capacho, degrau, campainha e caminho de pedras
     o.cor(0xd9c7a8, 0.95, 'pedra').cubo(1.5, 0.05, 0.62, x, 0, z + 0.36, 0, 0, 0, 0.025).cor(b, 0.98, 'palha').cubo(0.92, 0.025, 0.42, x, 0.05, z + 0.38, 0, 0, 0, 0.01).cor(CREME, 0.95).forma(coracao(), 0.006, x, 0.08, z + 0.38, -q, 0, 0, 0.12, 0.002);
     for (let i = 0; i < 5; i++) o.cor(0xd9c7a8, 0.95, 'pedra').tubo(0.34, 0.36, 0.03, x - 0.1 + (i % 2 ? 0.16 : -0.1), 0, z + 1.05 + i * 0.72, 0, i, 0, 9);
-    for (const l of [-1, 1]) { const u = x + l * 0.86; o.cor(d, 0.85, 'pedra').torno([[0.001, 0], [0.14, 0], [0.2, 0.3], [0.21, 0.34], [0.17, 0.34], [0.001, 0.3]], u, 0, z + 0.38, 26).cor(0x5c9a3f, 0.85).bola(0.24, u, 0.56, z + 0.38, 1, 1.05, 1).bola(0.17, u, 0.86, z + 0.38); for (let i = 0; i < 7; i++) o.cor([b, CREME][i % 2], 0.7).bola(0.04, u + cos(i * 0.9) * 0.2, 0.56 + sin(i * 2.1) * 0.16, z + 0.55, 1, 1, 0.8, 0, 0, 0, 8); }
+    for (const u of [-1.66, 1.4]) { o.cor(d, 0.85, 'pedra').torno([[0.001, 0], [0.14, 0], [0.2, 0.3], [0.21, 0.34], [0.17, 0.34], [0.001, 0.3]], u, 0, z + 0.38, 26).cor(0x5c9a3f, 0.85).bola(0.24, u, 0.56, z + 0.38, 1, 1.05, 1).bola(0.17, u, 0.86, z + 0.38); for (let i = 0; i < 7; i++) o.cor([b, CREME][i % 2], 0.7).bola(0.04, u + cos(i * 0.9) * 0.2, 0.56 + sin(i * 2.1) * 0.16, z + 0.55, 1, 1, 0.8, 0, 0, 0, 8); }
   }));
   const porta = junta((o) => {
     const p = escurece(a, 0.94); o.cor(p, 0.6, 'madeira').cubo(1.0, 2.06, 0.08, 0.5, 0.03, 0, 0, 0, 0, 0.03).cor(escurece(p, 0.85), 0.65, 'madeira'); for (const y of [0.18, 0.92]) o.cubo(0.72, 0.6, 0.03, 0.5, y, 0.04, 0, 0, 0, 0.02);
@@ -47,7 +47,7 @@ export function fachada(c: Casa, retrato: string): Fachada {
   porta.position.set(x - 0.5, 0.02, z + 0.03); g.add(porta);
   const t = new THREE.TextureLoader().load(retrato); t.colorSpace = THREE.SRGBColorSpace;
   const f = new THREE.Mesh(new THREE.CircleGeometry(0.245, 34), new THREE.MeshStandardMaterial({ map: t, transparent: true, roughness: 0.9 })); f.position.set(x, 2.72, z + 0.15); g.add(f);
-  for (const [n, s, u, w] of [['bush_a', 0.6, -1.95, -0.7], ['bush_b', 0.62, 1.95, -0.72], ['flower_a', 0.24, -1.35, -0.55], ['flower_b', 0.24, -0.62, -0.62], ['flower_a', 0.22, 1.62, -0.42]] as [string, number, number, number][]) g.add(modelo(`n_${n}`, s, u, 0, w, u * 3));
+  for (const [n, s, u, w] of [['bush_a', 0.6, -2.3, -0.7], ['bush_b', 0.62, 2.2, -0.72], ['flower_a', 0.24, -1.35, -0.55], ['flower_b', 0.24, -0.62, -0.62], ['flower_a', 0.22, 1.62, -0.42]] as [string, number, number, number][]) g.add(modelo(`n_${n}`, s, u, 0, w, u * 3));
   return { g, porta };
 }
 
@@ -102,10 +102,10 @@ export async function sala(c: Casa): Promise<Sala> {
 }
 
 /* ---------- o chá ---------- */
-export const MESA = v3(0, 0, 1.42), ALTO = 0.42;
+export const MESA = v3(0, 0, 1.42), ALTO = 0.56;
 export function mesinha(pano: number, borda: number): THREE.Group {
   return junta((o) => {
-    o.cor(PAU, 0.6, 'madeira').torno([[0.001, 0], [0.26, 0], [0.24, 0.05], [0.07, 0.1], [0.06, 0.34], [0.001, 0.34]], 0, 0.02, 0, 30).tubo(0.6, 0.57, 0.05, 0, ALTO - 0.075, 0, 0, 0, 0, 44);
+    o.cor(PAU, 0.6, 'madeira').torno([[0.001, 0], [0.26, 0], [0.24, 0.05], [0.07, 0.1], [0.06, ALTO - 0.08], [0.001, ALTO - 0.08]], 0, 0.02, 0, 30).tubo(0.6, 0.57, 0.05, 0, ALTO - 0.075, 0, 0, 0, 0, 44);
     o.cor(pano, 0.95, 'pano').tubo(0.63, 0.63, 0.022, 0, ALTO - 0.022, 0, 0, 0, 0, 48); for (let i = 0; i < 20; i++) o.cor(i % 2 ? pano : borda, 0.95, 'pano').bola(0.1, cos(i * 0.314) * 0.625, ALTO - 0.05, sin(i * 0.314) * 0.625, 1, 0.82, 1, 0, 0, 0, 12);
   });
 }
@@ -126,11 +126,11 @@ export function copo(c: number, linha: number): Copo {
   g.add(junta((o) => { o.cor(c, 0.35).torno([[0.001, 0], [0.1, 0], [0.19, 0.022], [0.19, 0.03], [0.1, 0.012], [0.001, 0.012]], 0, -0.012, 0, 36).aro(0.062, 0.014, R + 0.035, 0.11, 0, 0, 0, -q, PI, 18).aro(R * 1.0, 0.0065, 0, 0.02 + (H - 0.03) * linha, 0, q, 0, 0, 2 * PI, 34); }), cha, v);
   return { g, linha, enche: (k) => { const h = Math.max(0.001, (H - 0.03) * Math.min(1, k)); cha.visible = k > 0.01; cha.scale.y = h; cha.position.y = 0.018 + h / 2; } };
 }
-export const acucareiro = (c: number): THREE.Group => junta((o) => { o.cor(c, 0.35).torno([[0.001, 0], [0.09, 0], [0.13, 0.06], [0.125, 0.12], [0.113, 0.12], [0.11, 0.04], [0.001, 0.03]], 0, 0, 0, 32); for (let i = 0; i < 7; i++) o.cor(0xfffdf8, 0.7).cubo(0.052, 0.052, 0.052, cos(i * 1.05) * (i ? 0.055 : 0), 0.085 + (i % 2) * 0.022, sin(i * 1.05) * (i ? 0.055 : 0), i * 0.3, i, 0.2, 0.01); });
-export const cubinho = (): THREE.Group => junta((o) => o.cor(0xfffdf8, 0.7).cubo(0.06, 0.06, 0.06, 0, -0.03, 0, 0, 0, 0, 0.012));
+/** O vasinho de hortelã, e uma folhinha dela. */
+export const hortela = (c: number): THREE.Group => junta((o) => { o.cor(c, 0.8, 'pedra').torno([[0.001, 0], [0.08, 0], [0.115, 0.13], [0.12, 0.15], [0.1, 0.15], [0.001, 0.13]], 0, 0, 0, 30).cor(0x6b4a32, 0.95).tubo(0.1, 0.1, 0.01, 0, 0.13, 0, 0, 0, 0, 22); for (let i = 0; i < 16; i++) { const a = i * 2.4, d = 0.022 * Math.sqrt(i), y = 0.2 + (i % 4) * 0.034; o.cor(i % 3 ? 0x5fae5a : 0x7cc46a, 0.75).bola(0.042, cos(a) * d * 1.3, y, sin(a) * d * 1.3, 1, 0.3, 0.72, 0.3 * sin(a), a, 0.35 * cos(a), 10); } });
+export const folhinha = (): THREE.Group => junta((o) => o.cor(0x5fae5a, 0.7).bola(0.036, 0, 0, 0, 1.15, 0.22, 0.72, 0, 0, 0, 14).cor(0x9bd98a, 0.8).barra([-0.036, 0.006, 0], [0.036, 0.006, 0], 0.003));
 export const pratinho = (c: number, r = 0.2): THREE.Group => junta((o) => { o.cor(0xfffdf8, 0.3).torno([[0.001, 0], [r * 0.6, 0], [r, 0.024], [r, 0.032], [r * 0.6, 0.012], [0.001, 0.012]], 0, 0, 0, 40).cor(c, 0.4).aro(r * 0.95, 0.007, 0, 0.03, 0, q, 0, 0, 2 * PI, 40); });
 /** Biscoito de coração, de estrela ou redondo, com gotinhas. */
 export const biscoito = (i: number): THREE.Group => junta((o) => { o.cor(0xdba262, 0.85).tubo(0.062, 0.066, 0.024, 0, 0, 0, 0, 0, 0, 22).cor([0xf0a9bd, 0xfff4e4, 0x8a5a3a][i % 3], 0.6).tubo(0.048, 0.05, 0.008, 0, 0.022, 0, 0, 0, 0, 20); for (let k = 0; k < 4; k++) o.cor([0xe0685a, 0xf4cf62, 0x4f86b8, 0x6fae52][(i + k) % 4], 0.5).bola(0.008, cos(k * 1.7 + i) * 0.028, 0.032, sin(k * 1.7 + i) * 0.028, 1, 1, 1, 0, 0, 0, 6); });
-export const almofada = (c: number): THREE.Group => junta((o) => o.cor(c, 0.95, 'pano').tubo(0.34, 0.34, 0.1, 0, 0, 0, 0, 0, 0, 34).aro(0.34, 0.05, 0, 0.05, 0, q, 0, 0, 2 * PI, 34).cor(clareia(c, 0.4), 0.9, 'pano').bola(0.03, 0, 0.1, 0, 1, 0.5, 1));
 /** Argola que pulsa em volta do que dá para tocar. */
 export function argola(c = 0xffe9a0): THREE.Mesh { const m = new THREE.Mesh(new THREE.RingGeometry(0.86, 1, 48), new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.8, depthWrite: false, side: THREE.DoubleSide, toneMapped: false })); m.renderOrder = 4; return m; }
