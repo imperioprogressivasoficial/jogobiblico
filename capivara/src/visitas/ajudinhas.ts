@@ -101,7 +101,7 @@ async function padrao(l: Lar): Promise<void> {
 /* ---------- achados: frio, morno, quente ---------- */
 const PERDIDOS = ['oculos', 'chave', 'lapis', 'colher', 'sino', 'relogio', 'livro', 'peixinho'];
 async function achados(l: Lar): Promise<void> {
-  const { p, c, idade, sala, voz } = l; p.camera(0, 1.5, 0, 2.95, 4.2, 1.2, 0.25); await Promise.all([p.anda('capi', -0.5, 1.3, 0.3, 2), p.anda(voz, 0.5, 1.3, -0.3, 2)]);
+  const { p, c, idade, sala, voz } = l; p.camera(0, 1.5, 0, 2.95, 4.2, 1.2, 0.25); await Promise.all([p.anda('capi', -0.57, 1.3, 0.3, 2), p.anda(voz, 0.57, 1.3, -0.3, 2)]);
   const todos: { o: THREE.Object3D; em: THREE.Vector3 }[] = [{ o: sala.comoda, em: v3(LUGAR.a.x, 0.42, -0.8) }, { o: sala.coisas.b, em: LUGAR.b.clone().add(v3(0, 0.6, 0.2)) }, { o: sala.janela, em: v3(0.86, 2.4, FUNDO + 0.2) }, { o: sala.coisas.c, em: LUGAR.c.clone().add(v3(0, 0, 0.1)) }, { o: sala.coisas.a, em: LUGAR.a.clone().add(v3(0, 0.3, 0.1)) }, { o: sala.tapete, em: v3(0, 0.04, 1.62) }], q = todos.slice(0, [4, 5, 6][idade]);
   const alvos = q.map((x) => { const o = argola(); o.scale.setScalar(0.17); o.position.copy(x.em); p.grupo.add(o); c.coisas.push(o); return { o, foi: false }; });
   let certo = Math.floor(random() * q.length), n = 0, achou = false, ocupada = false; l.diz('vt_j_achados'); l.conta('Onde será que está?');
@@ -149,13 +149,13 @@ async function luzinhas(l: Lar): Promise<void> {
 /* ---------- enrolar o novelo ---------- */
 async function novelo(l: Lar, agora: Agora): Promise<void> {
   const { p, c, idade } = l, voltas = [6, 9, 12][idade], cor = CORES[Math.floor(random() * CORES.length)], esc = escurece(cor, 0.88), O = v3(X, 1.02, 1.25);
-  await noCanto(l, [1.15, 0.6, 2.45, 3.7, 0.2], 0.72, 0.55);
+  await noCanto(l, [1.15, 0.6, 2.62, 3.7, 0.2], 0.86, 0.4);
   c.poe(obra((o) => { o.cor(PAU, 0.6, 'madeira').tubo(0.3, 0.28, 0.07, 0, 0.55, 0, 0, 0, 0, 34); for (let i = 0; i < 3; i++) o.barra([cos(i * 2.09 + 0.5) * 0.16, 0.56, sin(i * 2.09 + 0.5) * 0.16], [cos(i * 2.09 + 0.5) * 0.26, 0.02, sin(i * 2.09 + 0.5) * 0.24], 0.032); }), X, 0, 1.25);
   const bola = obra((o) => { o.cor(cor, 0.95, 'pano').bola(1, 0, 0, 0, 1, 1, 1, 0, 0, 0, 34).cor(esc, 0.95); for (let i = 0; i < 9; i++) o.aro(0.985, 0.045, 0, 0, 0, i * 0.7, i * 0.55, 0.4, 2 * PI, 50); }), monte = obra((o) => { o.cor(cor, 0.95, 'pano'); for (let i = 0; i < 12; i++) o.aro(0.16 + (i % 4) * 0.035, 0.02, cos(i * 2.4) * 0.12, 0.03 + i * 0.018, sin(i * 2.4) * 0.1, PI / 2 + sin(i * 1.7) * 0.35, sin(i * 2.3) * 0.35, 0, 2 * PI, 30); });
   c.poe(bola, O.x, O.y, O.z, 0.1); c.poe(monte, X + 0.62, 0.02, 1.35, 1.15);
   const fio = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshStandardMaterial({ color: cor, roughness: 0.95 })); p.grupo.add(fio); c.coisas.push(fio);
   let k = 0, ang: number | null = null, giro = 0; l.diz('vt_j_novelo'); l.conta('Faça voltinhas com o dedo');
-  const raio = (): number => 0.1 + 0.24 * Math.cbrt(k);
+  const raio = (): number => 0.1 + 0.21 * Math.cbrt(k);
   c.quadro = () => { const r = raio(); bola.scale.setScalar(r); bola.position.y = 0.62 + r; bola.rotation.set(giro * 0.35, giro * 0.2, -giro); monte.scale.setScalar(max(0.05, 1.15 * (1 - k * 0.95))); const de = monte.position.clone().add(v3(-0.08, 0.2 * (1 - k), 0.02)), ate = bola.position.clone().add(v3(cos(giro) * r * 0.5, r * 0.9, r * 0.35)); fio.geometry.dispose(); fio.geometry = new THREE.TubeGeometry(new THREE.CatmullRomCurve3([de, de.clone().lerp(ate, 0.5).add(v3(0.12, 0.26 + 0.05 * sin(p.t * 8), 0.1)), ate]), 16, 0.012, 6); fio.visible = k < 0.99; };
   const angulo = (): number => { const s = p.naTela(bola.position); return Math.atan2(p.dedo.y - s.y, p.dedo.x - s.x); };
   p.aoPegar = () => { ang = angulo(); }; p.aoSoltar = () => { ang = null; };
@@ -168,14 +168,14 @@ async function novelo(l: Lar, agora: Agora): Promise<void> {
 const NINA = [0, 0, 7, 7, 9, 9, 7, 5, 5, 4, 4, 2, 2, 0];
 async function ninar(l: Lar, agora: Agora): Promise<void> {
   const { p, c, idade } = l, n = [6, 8, 10][idade], per = [2.8, 2.35, 1.95][idade], larg = [0.4, 0.3, 0.22][idade];
-  await noCanto(l, [1.12, 0.5, 2.6, 3.8, 0.24], 0.78, 0.35);
+  await noCanto(l, [1.12, 0.5, 2.6, 3.8, 0.24], 0.78, 0.35); p.falaPe = false;
   const pano = l.casa.cores[1], berco = obra((o) => {
     o.cor(0xd9a565, 0.6, 'madeira').cubo(0.94, 0.05, 0.52, 0, 0.24, 0, 0, 0, 0, 0.015); for (const s of [-1, 1]) { o.cubo(0.05, 0.42 + (s < 0 ? 0.16 : 0), 0.56, s * 0.48, 0.2, 0, 0, 0, 0, 0.02).cubo(0.94, 0.05, 0.04, 0, 0.5, s * 0.27, 0, 0, 0, 0.015); for (let i = 0; i < 7; i++) o.barra([-0.4 + i * 0.133, 0.26, s * 0.27], [-0.4 + i * 0.133, 0.52, s * 0.27], 0.012); o.fio([[s * 0.42, 0.13, -0.4], [s * 0.42, 0.04, -0.2], [s * 0.42, 0.015, 0], [s * 0.42, 0.04, 0.2], [s * 0.42, 0.13, 0.4]], 0.03).barra([s * 0.42, 0.03, -0.14], [s * 0.46, 0.24, -0.14], 0.022).barra([s * 0.42, 0.03, 0.14], [s * 0.46, 0.24, 0.14], 0.022); }
     o.cor(CREME, 0.95, 'pano').cubo(0.86, 0.1, 0.46, 0, 0.28, 0, 0, 0, 0, 0.045).cubo(0.24, 0.11, 0.38, -0.3, 0.36, 0, 0, 0, 0.16, 0.05).cor(0xb98253, 0.95, 'pano').bola(0.135, -0.24, 0.52, 0).bola(0.05, -0.31, 0.6, 0.1).bola(0.05, -0.31, 0.6, -0.1).cor(0xf0d2ab, 0.9).bola(0.06, -0.13, 0.5, 0, 0.8, 0.75, 1).cor(0x3a2a20, 0.4).bola(0.02, -0.08, 0.52, 0).cor(pano, 0.95, 'pano').bola(0.3, 0.1, 0.38, 0, 1.15, 0.55, 0.78).cor(clareia(pano, 0.5), 0.95, 'pano').cubo(0.1, 0.05, 0.48, -0.15, 0.45, 0, 0, 0, 0, 0.022);
   });
   const g = new THREE.Group(); berco.rotation.y = -0.25; g.add(berco); c.poe(g, X, 0.02, 1.15);
   const olhos = [-1, 1].map((s) => { const o = new THREE.Mesh(new THREE.SphereGeometry(0.016, 12, 10), new THREE.MeshStandardMaterial({ color: 0x2a1c14, roughness: 0.3 })); o.position.set(-0.125, 0.555, s * 0.05); berco.add(o); return o; });
-  let f = 0, forca = 0.03, bons = 0, susto = 0; agora.bom = [0.5 - larg / 2, 0.5 + larg / 2]; l.diz('vt_j_ninar'); l.conta('Aperte quando a bolinha passar no meio');
+  let f = 0, forca = 0.03, bons = 0, susto = 0; agora.bom = [0.5 - larg / 2, 0.5 + larg / 2]; l.diz('vt_j_ninar'); l.conta('Aperte no verde');
   const d = p.baixo(`<div class="vt-ritmo"><span class="vt-trilho"><i style="left:${agora.bom[0] * 100}%;width:${larg * 100}%"></i><b></b></span><button class="acao verde"><span>Balançar</span></button></div>`, 'com-conta'), pt = d.querySelector<HTMLElement>('b')!, bt = d.querySelector('button')!;
   let ultima = -9; bt.onclick = () => {
     if (bons >= n || p.t - ultima < 0.35) return; ultima = p.t; bt.animate([{ scale: 0.95 }, { scale: 1 }], 160);
@@ -189,17 +189,17 @@ async function ninar(l: Lar, agora: Agora): Promise<void> {
 /* ---------- janela embaçada ---------- */
 async function vidraca(l: Lar): Promise<void> {
   const { p, c, idade, casa } = l, E = 1.72, Y = 2.58, N = 14, falta = [0.8, 0.88, 0.93][idade];
-  c.poe(janela(casa.vista, casa.cores[3]), X, Y, PAREDE, E);
+  c.poe(janela(casa.vista, casa.cores[3], true), X, Y, PAREDE, E);
   const k = document.createElement('canvas'); k.width = k.height = 256; const g = k.getContext('2d')!, nev = g.createRadialGradient(128, 110, 20, 128, 128, 190); nev.addColorStop(0, 'rgba(238,246,250,.9)'); nev.addColorStop(1, 'rgba(206,226,238,.97)'); g.fillStyle = nev; g.fillRect(0, 0, 256, 256); g.fillStyle = 'rgba(255,255,255,.55)'; for (let i = 0; i < 90; i++) { g.beginPath(); g.arc(random() * 256, random() * 256, 1 + random() * 4, 0, 7); g.fill(); }
   g.globalCompositeOperation = 'destination-out'; const tx = new THREE.CanvasTexture(k); tx.colorSpace = THREE.SRGBColorSpace; const vd = new THREE.Mesh(new THREE.PlaneGeometry(0.92 * E, 0.94 * E), new THREE.MeshStandardMaterial({ map: tx, transparent: true, roughness: 0.6, depthWrite: false })); vd.position.set(X, Y, PAREDE + 0.09 * E); p.grupo.add(vd); c.coisas.push(vd);
-  const pano = c.poe(obra((o) => o.cor(casa.cores[1], 0.95, 'pano').cubo(0.34, 0.26, 0.09, 0, -0.13, 0, 0, 0, 0.1, 0.04).cubo(0.3, 0.2, 0.07, 0.02, -0.09, 0.05, 0, 0, -0.12, 0.03)), X + 0.5, 1.5, PAREDE + 0.5), limpo = new Set<number>(); let baixo = false, ux = 0, uy = 0, fim = false; l.diz('vt_j_janela'); l.conta('Esfregue o vidro todo');
+  const pano = c.poe(obra((o) => o.cor(casa.cores[1], 0.95, 'pano').cubo(0.34, 0.26, 0.09, 0, -0.13, 0, 0, 0, 0.1, 0.04).cubo(0.3, 0.2, 0.07, 0.02, -0.09, 0.05, 0, 0, -0.12, 0.03)), X + 0.52, 1.79, PAREDE + 0.26), limpo = new Set<number>(); let baixo = false, ux = 0, uy = 0, fim = false; l.diz('vt_j_janela'); l.conta('Esfregue o vidro todo');
   const lugar = (): [number, number] => { const q = p.naFrente(vd.position.z); return [(q.x - X) / (0.92 * E) + 0.5, 0.5 - (q.y - Y) / (0.94 * E)]; };
   const passa = (): void => {
     const [u, w] = lugar(), R = [34, 30, 26][idade]; g.lineWidth = R * 2; g.lineCap = 'round'; g.beginPath(); g.moveTo(ux * 256, uy * 256); g.lineTo(u * 256 + 0.1, w * 256); g.stroke(); const m = max(1, Math.ceil(hypot(u - ux, w - uy) * 24));
     for (let s = 0; s <= m; s++) { const a = ux + ((u - ux) * s) / m, b = uy + ((w - uy) * s) / m, r = R / 256; for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) if (hypot((i + 0.5) / N - a, (j + 0.5) / N - b) < r * 1.02) limpo.add(i * N + j); } [ux, uy] = [u, w]; tx.needsUpdate = true; l.barra(min(1, limpo.size / (N * N) / falta)); if (limpo.size / (N * N) >= falta) fim = true;
   };
   let som = 0; p.aoPegar = () => { if (fim) return; baixo = true; [ux, uy] = lugar(); passa(); }; p.aoMover = () => { if (!baixo || fim) return; passa(); if (p.t - som > 0.28) { som = p.t; p.m.som.fx('pano2', 0.16, 1.1 + random() * 0.3); } }; p.aoSoltar = () => { baixo = false; };
-  c.quadro = (dt) => { const q = baixo && !fim ? p.naFrente(PAREDE + 0.3) : v3(X + 0.62, 1.52, 0); pano.position.lerp(v3(q.x, q.y, PAREDE + (baixo ? 0.3 : 0.5)), 1 - Math.exp(-dt * 22)); pano.rotation.z = baixo ? sin(p.t * 14) * 0.18 : 0; };
+  c.quadro = (dt) => { const q = baixo && !fim ? p.naFrente(PAREDE + 0.3) : v3(X + 0.52, 1.79, 0); pano.position.lerp(v3(q.x, q.y, PAREDE + (baixo ? 0.3 : 0.26)), 1 - Math.exp(-dt * 22)); pano.rotation.z = baixo ? sin(p.t * 14) * 0.18 : 0; };
   p.certo = (): Gesto | null => { if (fim) return null; const v = (i: number): THREE.Vector3 => v3(X + ((Math.floor(i / N) + 0.5) / N - 0.5) * 0.92 * E, Y - (((i % N) + 0.5) / N - 0.5) * 0.94 * E, vd.position.z); let q = 0; while (limpo.has(q)) q++; const i = Math.floor(q / N), j = q % N; let j2 = j; while (j2 + 1 < N && !limpo.has(i * N + j2 + 1)) j2++; return { de: v(i * N + j), para: v(i * N + max(j2, min(N - 1, j + 1))) }; };
   await p.ate(() => fim); const m = vd.material as THREE.MeshStandardMaterial; await c.anima(0.5, (t) => { m.opacity = 1 - t; }); p.m.som.brilho(); p.brilhos(v3(X, Y, PAREDE + 0.4), 16);
 }

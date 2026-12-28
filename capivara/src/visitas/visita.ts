@@ -49,7 +49,7 @@ export class Visita {
     p.m.som.fx('chave', 0.35); await p.espera(0.25); p.m.som.fx('porta', 0.5); await c.anima(0.7, (k) => { f.porta.rotation.y = -1.9 * macio(k); });
     await p.anda(q.voz, PORTA_X + 0.04, -0.28, -0.35, 1.5); am.c.humor = 'feliz'; am.c.acenar(); ela.humor = 'feliz'; ela.acenar(); await p.diz(q.voz, 'vt_oi'); await p.diz('capi', q.fala('vt_lic'));
     void p.anda(q.voz, PORTA_X, -1.95, PI, 1.7).catch(() => 0); await p.espera(0.5); void p.anda('capi', PORTA_X, -0.9, PI, 1.7).catch(() => 0); await p.espera(0.55);
-    const s = await this.pronta; let dentro = false; const troca = (): void => { if (dentro) return; dentro = true; c.tira(f.g); p.cenario.g.visible = false; this.casa = s; c.poe(s.g, 0, 0, 0); for (const [v, x] of [['capi', -0.5], [q.voz, 0.5]] as [Voz, number][]) { const a = p.a(v); a.vai = null; a.c.raiz.position.set(x, 0.018, 1.3); a.giro = x < 0 ? 0.3 : -0.3; a.c.raiz.rotation.y = a.giro; } this.salaToda(0); };
+    const s = await this.pronta; let dentro = false; const troca = (): void => { if (dentro) return; dentro = true; c.tira(f.g); p.cenario.g.visible = false; this.casa = s; c.poe(s.g, 0, 0, 0); for (const [v, x] of [['capi', -0.57], [q.voz, 0.57]] as [Voz, number][]) { const a = p.a(v); a.vai = null; a.c.raiz.position.set(x, 0.018, 1.3); a.giro = x < 0 ? 0.3 : -0.3; a.c.raiz.rotation.y = a.giro; } this.salaToda(0); };
     p.m.cortina(troca); const t0 = p.t; await p.ate(() => dentro || p.t - t0 > 2.5); troca(); await p.espera(0.9);
   }
   private salaToda(seg = 0.9): void { this.p.camera(0, 1.5, 0, 2.95, 4.2, seg, 0.25); }
@@ -73,7 +73,7 @@ export class Visita {
       void (async () => {
         p.m.som.fx('pop1', 0.35); perto(qual); if (qual === 'b') { void p.anda('capi', -1.5, 1.2, 0.7).catch(() => 0); void p.anda(q.voz, -0.24, 1.0, 0.5).catch(() => 0); } else { void p.anda('capi', 0.62, 1.3, -0.9).catch(() => 0); void p.anda(q.voz, 1.55, 1.25, -0.9).catch(() => 0); }
         await p.espera(0.75); p.brilhos(this.meioDe(qual), 9); void this.reage(qual).catch(() => 0); c.nota(this.achou.length * 2); await p.diz(q.voz, `vt_${qual}`); this.achou += qual; this.barra(this.achou.length / 3);
-        this.salaToda(0.8); await Promise.all([p.anda('capi', -0.5, 1.3, 0.3, 1.9), p.anda(q.voz, 0.5, 1.3, -0.3, 1.9)]); vendo = ''; if (this.achou.length < 3) this.conta('Toque no que brilha');
+        this.salaToda(0.8); await Promise.all([p.anda('capi', -0.57, 1.3, 0.3, 1.9), p.anda(q.voz, 0.57, 1.3, -0.3, 1.9)]); vendo = ''; if (this.achou.length < 3) this.conta('Toque no que brilha');
       })().catch(() => 0);
     };
     await p.ate(() => this.achou.length >= 3 && !vendo); c.largou(); p.falaPe = false; this.conta(''); this.segue();

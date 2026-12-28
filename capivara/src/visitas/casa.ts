@@ -62,12 +62,12 @@ const vistas: Record<Vista, (o: Obra) => void> = {
   cidade: (o) => { [[-0.33, 0.42, 0xf0b9a0], [-0.14, 0.56, 0x9fc9d8], [0.06, 0.38, 0xf3d48a], [0.26, 0.5, 0xc9b3df]].forEach(([x, h, c], i) => { o.cor(c, 0.9, 'liso', 0.12).cubo(0.18, h, 0.01, x, -0.45, 0.004 + i * 0.001).cor(0xfff0b8, 0.6, 'liso', 0.5); for (let y = 0; y < Math.floor(h / 0.13) - 1; y++) for (const l of [-1, 1]) o.cubo(0.035, 0.05, 0.006, x + l * 0.04, -0.34 + y * 0.13, 0.012); }); o.cor(0xffffff, 0.9, 'liso', 0.3).bola(0.07, -0.16, 0.31, 0.006, 1.8, 0.7, 0.1).bola(0.05, 0.24, 0.25, 0.006, 1.8, 0.7, 0.1); },
   ceu: (o) => { o.cor(0xffffff, 0.9, 'liso', 0.35); for (const [x, y, r] of [[-0.26, -0.3, 0.13], [-0.08, -0.34, 0.12], [0.12, -0.3, 0.14], [0.29, -0.34, 0.11], [0.2, 0.2, 0.06], [-0.18, 0.08, 0.05]]) o.bola(r, x, y, 0.004, 1.2, 0.8, 0.08); [0xe0685a, 0xf4cf62, 0x6fae52, 0x4f86b8].forEach((c, i) => o.cor(c, 0.7, 'liso', 0.2).aro(0.3 - i * 0.035, 0.018, -0.02, -0.24, 0.004, 0, 0, 0, PI, 30)); },
 };
-/** Janela de madeira branca com cortina. O meio fica em (0, 0). */
-export function janela(v: Vista, cortina: number): THREE.Group {
+/** Janela de madeira branca com cortina (`aberta`: a cortina não tampa nada do vidro). O meio fica em (0, 0). */
+export function janela(v: Vista, cortina: number, aberta = false): THREE.Group {
   return junta((o) => {
     o.cor(0x9fd9f2, 0.6, 'liso', 0.35).cubo(0.92, 0.94, 0.01, 0, -0.47, -0.004); vistas[v](o);
     o.cor(BRANCO, 0.7, 'madeira'); for (const l of [-1, 1]) o.cubo(0.09, 1.1, 0.1, l * 0.5, -0.55, 0.04, 0, 0, 0, 0.02).cubo(1.09, 0.09, 0.1, 0, l * 0.5 - 0.045, 0.04, 0, 0, 0, 0.02); o.cubo(0.04, 0.94, 0.05, 0, -0.47, 0.04, 0, 0, 0, 0.012).cubo(0.94, 0.04, 0.05, 0, -0.02, 0.04, 0, 0, 0, 0.012).cubo(1.24, 0.06, 0.2, 0, -0.6, 0.08, 0, 0, 0, 0.02);
-    for (const l of [-1, 1]) for (let i = 0; i < 5; i++) o.cor(i % 2 ? clareia(cortina, 0.3) : cortina, 0.95, 'pano').capsula(0.052, 0.86 - i * 0.03, l * (0.62 - i * 0.075), 0.06 + i * 0.02, 0.13, 0, 0, l * i * 0.035);
+    for (const l of [-1, 1]) for (let i = 0; i < (aberta ? 4 : 5); i++) { o.cor(i % 2 ? clareia(cortina, 0.3) : cortina, 0.95, 'pano'); if (aberta) o.capsula(0.046, 0.98, l * (0.72 - i * 0.048), 0.03, 0.13); else o.capsula(0.052, 0.86 - i * 0.03, l * (0.62 - i * 0.075), 0.06 + i * 0.02, 0.13, 0, 0, l * i * 0.035); }
     o.cor(PAU, 0.6, 'madeira').barra([-0.76, 0.62, 0.13], [0.76, 0.62, 0.13], 0.026).bola(0.045, -0.78, 0.62, 0.13).bola(0.045, 0.78, 0.62, 0.13);
   });
 }
