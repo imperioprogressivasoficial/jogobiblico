@@ -132,9 +132,11 @@ const { chromium } = require('playwright');
     cidade: async () => { await p.evaluate(() => { __capi.e.fe.ouviu.push('noe'); }); await acha('pomba', 'vila', ['pomba']); await acha('vitral', 'igreja', [[-1.42, 2.6, -2.59], [1.42, 2.6, -2.59]]); await acha('laranjas', 'mercado', ['displayfruit', 'displayfruit', 'displayfruit']); await acha('novelo', 'atelie', ['novelo'], 30); },
     passeio: async () => { await acha('ovelha', 'parque', ['ovelha']); await acha('zaqueu', 'parque', ['zaqueu', 'zaqueu', 'zaqueu']); await acha('caracol', 'academia', ['caracol']); await p.evaluate(() => __capi.vai('praia')); await anda(1.6); await p.evaluate(() => __capi.praia().bichos.sai()); await acha('peixao', 'praia', [[0.4, 0, -7], [0.4, 0, -7], [0.4, 0, -7]]); },
   };
+  // aqui só as dezenove especiais: as descobertas do dia ficam para o descobertas.cjs
+  await p.evaluate(() => { __capi.e.caderno.hoje = []; });
   if (LUGAR[parte]) await LUGAR[parte]();
   if (parte === 'album') {
-    ok('botão em casa', await p.locator('#b-surpresas').isVisible()); await cl('#b-surpresas'); ok('dezenove figurinhas', await p.locator('.sp-grade [data-s]').count() === 19);
+    ok('botão em casa', await p.locator('#b-surpresas').isVisible()); await cl('#b-surpresas'); await cl('.ds-abas [data-p="especial"]'); ok('dezenove figurinhas', await p.locator('.sp-grade [data-s]').count() === 19);
     ok('figuras carregam', await p.evaluate(async () => { const l = [...document.querySelectorAll('.sp-grade img')]; await Promise.all(l.map((i) => i.decode().catch(() => 0))); return l.every((i) => i.naturalWidth > 0); }));
     await cl('[data-s="lua"]'); ok('a sombra dá a dica', (await p.locator('.sp-dica').textContent()).includes('quintal'), await p.locator('.sp-dica').textContent()); await cl('#janela .fechar'); await p.waitForTimeout(300);
     const m0 = (await est()).moedas; await p.evaluate(() => { __capi.surpresas().achou('lua', __capi.capi.raiz.position.clone()); __capi.surpresas().achou('lua', __capi.capi.raiz.position.clone()); }); ok('paga uma vez só', (await est()).moedas === m0 + 3);
