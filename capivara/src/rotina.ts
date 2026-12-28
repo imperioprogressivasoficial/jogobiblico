@@ -200,7 +200,7 @@ export class Rotina {
     som.mergulho();
     for (let i = 0; i < 14; i++) this.p.solta('agua', V((Math.random() - 0.5) * 1.2, 1, 0.3), 0.03, V((Math.random() - 0.5) * 1.6, 1.4 + Math.random(), 0.3), 0.8, 4);
     await this.m.faz(1.25, (k) => { const q = this.porCima(de, pia, k); r.rotation.y = 0.9 * Math.sin(k * Math.PI) - 0.2 * q; });
-    capi.freia();
+    capi.freia(0.6);
     void this.p.fala('escovar');
     this.limpeza = 0;
     this.espera = 0;

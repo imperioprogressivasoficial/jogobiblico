@@ -37,6 +37,7 @@ module.exports = [
   [/escorregador\|(ela|ovelha)\|(pé|cabeça|focinho)\|obra/, 20, 'no vão apertado lá do alto, encosta no corrimão'],
   [/ondas\|ela\|/, 75, 'gordinha, a boia é uma cinta em volta da barriga', true],
   [/surfe.*\|ela\|(pé|braço|barriga|peito)\|/, 70, 'gordinha, deitada ou caída por cima da prancha', true],
+  [/\|ela\|(mão|braço)\|tina/, 12, 'a mão descansa na borda da tina'],
   [/\|ela\|(mão|braço)\|tina/, 21, 'gordinha, a mão encosta na borda da tina', true],
   [/\|ela\|mão\|bedsingle/, 20, 'gordinha, a mão descansa na beirada da cama', true],
   [/acorda\|ela\|(braço|mão)\|bedsingle/, 18, 'empurra a coberta para sentar'],

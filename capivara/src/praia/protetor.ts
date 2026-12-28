@@ -65,8 +65,9 @@ export class Protetor extends Jogo {
     capi.raiz.position.set(0, 0, 0.7);
     capi.raiz.rotation.set(0, 0, 0);
     const lado = (0.98 + 0.17 * Math.max(0, capi.peso)) * s;
-    this.frasco.position.set(-lado, 0, 0.95); this.frasco.rotation.y = 0.25; this.frasco.scale.setScalar(s);
-    this.coco.position.set(lado, 0, 0.95); this.coco.rotation.set(0, 0, 0); this.coco.scale.setScalar(s);
+    const z = 0.95 + 0.4 * Math.max(0, capi.peso); // na frente da mão dela
+    this.frasco.position.set(-lado, 0, z); this.frasco.rotation.y = 0.25; this.frasco.scale.setScalar(s);
+    this.coco.position.set(lado, 0, z); this.coco.rotation.set(0, 0, 0); this.coco.scale.setScalar(s);
     this.frasco.visible = true;
     this.canudo.visible = false;
     this.poe();

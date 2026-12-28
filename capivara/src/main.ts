@@ -1656,6 +1656,16 @@ const encosta = () => {
   alvo.updateWorldMatrix(true, true);
   return raio.intersectObjects(alvo.children, false)[0]?.point ?? null;
 };
+/** Até onde trazer para a frente uma coisa de meia largura `l`, meia altura `a` e meio fundo `f`, para encostar no corpo dela sem entrar. */
+function porCima(p: THREE.Vector3, l: number, a: number, f: number): number {
+  const o = capi.raiz.position, t = capi.raiz.scale.x;
+  let z = p.z + f;
+  for (const { position: c, scale: r } of alvo.children) {
+    const q = 1 - ((p.x - o.x - c.x * t) / (r.x * t + l)) ** 2 - ((p.y - o.y - c.y * t) / (r.y * t + a)) ** 2;
+    if (q > 0) z = Math.max(z, o.z + c.z * t + (r.z * t + f) * Math.sqrt(q));
+  }
+  return z;
+}
 function larga(): void {
   if (segurando) some(segurando);
   segurando = null;
@@ -1983,7 +1993,7 @@ function banho(dt: number): void {
   somBanho -= dt;
   if (ferramenta === 'esponja') {
     if (!p) return;
-    segurando.position.copy(p).add(new THREE.Vector3(0, 0, 0.12));
+    segurando.position.set(p.x, p.y, porCima(p, 0.32, 0.24, 0.2));
     segurando.rotation.z = Math.sin(performance.now() / 70) * 0.25;
     if (!temEspuma() && e.aprendeu) void fala('sabao');
     if (espuma!.n > 26 && e.banho > 62) ensina('ensaboou');

@@ -145,7 +145,8 @@ export class Pula implements Partida {
     p.meta(0, this.total);
     p.grupo.add(clareira(2.0, 2.55, 0xd9b27c), this.corda.malha);
     this.ela = new Ator(m.capi, escalaDela(m.capi, 0.84), true).poe(0, 0, -0.12);
-    this.batem = BATEM[cena].map((id, i) => this.chama(id, 0.76).poe(meio[i].x, meio[i].z, 0));
+    const longe = 1 + 0.3 * (1 - m.capi.tamanho); // a bebê é cabeçuda: o cabo da corda não encosta na bochecha
+    this.batem = BATEM[cena].map((id, i) => this.chama(id, 0.76).poe(meio[i].x * longe, meio[i].z * longe, 0));
     this.batem.forEach((a, i) => {
       a.angulo = i ? -1.35 : 0.55;
       a.c.raiz.rotation.y = a.angulo;

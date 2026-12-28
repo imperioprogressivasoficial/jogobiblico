@@ -533,7 +533,9 @@ export class Mexe {
     this.ocupado = true;
     const { capi, som } = this.p;
     const r = capi.raiz;
-    const [y0, g] = [r.position.y, new THREE.Group()];
+    const [y0, g, gordo] = [r.position.y, new THREE.Group(), Math.max(0, capi.peso)];
+    // balança de um pé para o outro, sem afundar nenhum
+    const pende = (z: number) => { r.rotation.z = z; r.position.y = y0 + Math.abs(Math.sin(z)) * (0.3 + 0.26 * gordo) * capi.tamanho; };
     const estrelas = Array.from({ length: 5 }, () => { const e = estrela(); e.scale.setScalar(0.001); g.add(e); return e; });
     r.add(g); this.soltos.push(g);
     const roda = (t: number, q: number) => {
@@ -551,7 +553,8 @@ export class Mexe {
       this.zonza = true;
       await this.faz(3, (k, t) => {
         const q = suave(Math.min(1, t / 0.3)) * (1 - suave(Math.max(0, (k - 0.45) / 0.55)));
-        r.rotation.set(Math.sin(t * 2.7) * 0.06 * q, y1 * Math.exp(-3.2 * t) + Math.sin(t * 2.6) * 0.45 * q, Math.sin(t * 3.9) * 0.19 * q);
+        r.rotation.set(Math.sin(t * 2.7) * 0.06 * q, y1 * Math.exp(-3.2 * t) + Math.sin(t * 2.6) * 0.45 * q, 0);
+        pende(Math.sin(t * 3.9) * 0.19 * q);
         r.position.x = Math.sin(t * 1.95) * 0.2 * q;
         roda(t, mola(Math.min(1, t / 0.35)) * (1 - suave(Math.max(0, (k - 0.78) / 0.2))));
       });
@@ -563,11 +566,11 @@ export class Mexe {
       void this.p.fala('rodou');
       return;
     }
-    await this.faz(1.7, (k, t) => { T = t; const q = Math.sin(k * Math.PI); r.rotation.z = Math.sin(t * 4.4) * 0.17 * q; r.rotation.y = Math.sin(t * 3.1) * 0.4 * q; r.position.x = Math.sin(t * 4.4) * 0.12 * q; roda(t, mola(t / 0.35)); });
+    await this.faz(1.7, (k, t) => { T = t; const q = Math.sin(k * Math.PI); pende(Math.sin(t * 4.4) * 0.17 * q); r.rotation.y = Math.sin(t * 3.1) * 0.4 * q; r.position.x = Math.sin(t * 4.4) * 0.12 * q; roda(t, mola(t / 0.35)); });
     // cai de ladinho, macio, com um quique e uma poeirinha
     const s = capi.tamanho;
     const TOMBO = 1.38;
-    const cai = (q: number) => { r.rotation.z = TOMBO * q; r.position.set(0.98 * s * q, y0 + 0.47 * s * q, 0.1 * q); };
+    const cai = (q: number) => { r.rotation.z = TOMBO * q; r.position.set(0.98 * s * q, y0 + (0.47 + 0.28 * gordo) * s * q, 0.1 * q); };
     let caiu = false;
     await this.faz(0.8, (k, t) => { r.rotation.y = 0; cai(k < 0.6 ? (k / 0.6) ** 2 : 1 - Math.sin(((k - 0.6) / 0.4) * Math.PI) * 0.1); roda(T + t, 1); if (k > 0.6 && !caiu) { caiu = true; som.toing(); som.fx('mole1', 0.4, 0.7); this.solta('espuma', V(0, y0 + 0.12, 0.55), 9, 0.07, 0.45, 0.7, 0, 2.2); } });
     T += 0.8;
