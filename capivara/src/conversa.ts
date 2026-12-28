@@ -34,6 +34,8 @@ export interface Casa {
   oba(): void;
   bebe(): void;
   joga(id: string): void;
+  /** Ela tem uma coisa para fazer junto ou quer saber do dia: chama e devolve verdadeiro. */
+  amiga?(): boolean;
   salva(): void;
 }
 export class Conversa {
@@ -52,6 +54,7 @@ export class Conversa {
     if (!livre()) { this.falta = 3; return; }
     const h = pergunta(this.p.e);
     if (h) { this.falta = 9 * 60; this.habito(h); return; }
+    if (this.p.amiga?.()) { this.falta = 9 * 60; return; }
     const j = this.convidei ? '' : preferido(this.p.e, this.p.temJogo);
     this.falta = 60;
     if (!j) return;
@@ -71,6 +74,8 @@ export class Conversa {
     const { p } = this;
     this.cartao(p.fotoJogo(id), 'ro_preferido', 'Vamos!', 'Agora não', (v) => { convidou(p.e, v === true); if (v) p.joga(id); });
   }
+  /** Uma pergunta de fora daqui, no mesmo cartão. */
+  pede(foto: string, fala: string, sim: string, nao: string, deu: (v: boolean | null) => void): void { if (!this.aberto) this.cartao(foto, fala, sim, nao, deu); }
   private cartao(foto: string, fala: string, sim: string, nao: string, deu: (v: boolean | null) => void): void {
     const { p } = this;
     this.aberto = true;

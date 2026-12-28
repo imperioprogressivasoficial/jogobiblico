@@ -585,7 +585,9 @@ export class Capivara {
     this.fechados.forEach((a) => {
       a.visible = aberto <= 0.12;
       a.scale.y = dorme ? -0.7 : 0.75;
-      a.position.y = this.tr.olho[1] - PIVOS[1][1] + (dorme ? 0.03 : -0.035);
+      // dormindo, o pelo da bochecha dela cobria a linha do olho: sobe e vem um pouquinho para a frente
+      const fora = dorme && this.especie === 'capi'; a.userData.z ??= a.position.z;
+      a.position.y = this.tr.olho[1] - PIVOS[1][1] + (fora ? 0.11 : dorme ? 0.03 : -0.035); a.position.z = (a.userData.z as number) + (fora ? 0.05 : 0);
     });
     const cara = this.sente || this.careta;
     const alegre = !cara && (f.feliz > 0.4 || bocao > 0.3);
@@ -597,6 +599,7 @@ export class Capivara {
       const sobe = bravo ? -0.035 : susto ? 0.045 : triste || this.careta ? 0.012 : alegre ? 0.03 : f.recusa > 0.4 ? -0.02 : this.falando > 0 ? 0.014 * Math.sin(t * 5) : 0;
       const gira = (bravo ? 0.5 : susto ? -0.26 : triste || this.careta ? -0.32 : f.recusa > 0.4 ? 0.3 : alegre ? -0.06 : 0) * l;
       s.position.y += (s.userData.y + sobe - s.position.y) * k(12);
+      if (this.especie === 'capi') { s.userData.z ??= s.position.z; s.position.z = (s.userData.z as number) + (dorme ? 0.032 : 0.012); }
       s.rotation.z += (gira - s.rotation.z) * k(12);
     });
     const voz = this.falando > 0 ? Capivara.voz() : 0;

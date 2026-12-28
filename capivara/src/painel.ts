@@ -6,6 +6,7 @@ import { EMOCOES, type Emocao } from './emocoes';
 import type { Lugar } from './cenarios';
 import { epocaDe, telaEstrada } from './estrada';
 import { telaConversa } from './conversa';
+import { cartoesAmiga } from './amiga/amiga';
 import { telaMapa, telaMissoes, type MesaJornada } from './jornada';
 import { FASES, MEDIDAS, faixa, fase, type Estado, type Medida } from './dados';
 
@@ -50,7 +51,7 @@ export function telaPainel(m: Mundo, aba: Aba = 'missoes', epoca?: number, rola?
       const [v, p] = [Math.round(e[k]), PRECISA[k]];
       return `<button data-ir="${p.lugar}" class="${v < 30 ? 'ruim' : v < 65 ? 'meio' : 'bom'}"><img src="${m.foto(k)}" alt=""><span><strong>${p.nome}</strong><em>${genero(v < 30 ? p.ruim : v < 65 ? p.meio : p.bom)}</em><i><u style="width:${Math.max(6, v)}%"></u></i></span></button>`;
     }).join('')}</div><div class="balanca"><i style="left:${3 + energia(e) * 0.94}%"></i></div><div class="pesos"><span>Pouquinha</span><span>Minha energia</span><span>Muita</span></div><p>${{ 1: 'Vamos nos mexer? Na academia eu ganho energia!', '-1': 'Uma comidinha gostosa me dá energia!', 0: 'Toque para cuidar de mim.' }[Math.sign(faixa(e.peso)) as 0 | 1 | -1]}</p>`,
-    conversar: () => telaConversa(m.foto),
+    conversar: () => `${cartoesAmiga(e)}${telaConversa(m.foto)}`,
     sentir: () => `<div class="rostos">${EMOCOES.map((x) => `<button data-sente="${x.id}"><img src="${m.retratoEmocao(x.id)}" alt=""><strong>${x.nome}</strong><span>${'★'.repeat(Math.min(3, e.sentiu[x.id] ?? 0)).padEnd(3, '☆')}</span></button>`).join('')}</div><p>Todo mundo sente tudo isso. Toque em um rostinho e me ajude!</p>`,
     crescer: () => {
       const f = fase(e.xp), prox = FASES[f + 1];
