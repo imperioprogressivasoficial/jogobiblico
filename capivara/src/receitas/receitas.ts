@@ -59,12 +59,12 @@ export function cozinhaDeCasa(m: Mesa) {
     let ok = false, n = 1; m.pinta();
     m.palquinho(['capi', quem as Voz], async (p) => {
       fogao = new Fogao(p, { r, idade: faixaDe(e), quem: quem as Voz, ama, estreia, foto: foto(`rc_${r.id}`), fala: jeito });
-      try { await fogao.faz(); ok = true; n = fogao.estrelas; } finally { fogao = null; }
-    }, () => {
-      if (ok) { e.repete = { id: chave, n: vezes }; fim(r, n, quem, ama); return; }
-      // saiu no meio: tudo volta para a despensa, e a visita fica para depois
-      const d = e.despensa as Record<string, number>; for (const id of r.usa) d[id] = (d[id] ?? 0) + 1; e.receitas.quem = antes; m.salva(); m.pinta(); m.mexeu();
-    });
+      try { await fogao.faz(); ok = true; n = fogao.estrelas; } finally {
+        fogao = null;
+        // saiu no meio: tudo volta para a despensa, e a visita fica para depois
+        if (!ok) { const d = e.despensa as Record<string, number>; for (const id of r.usa) d[id] = (d[id] ?? 0) + 1; e.receitas.quem = antes; m.salva(); m.pinta(); m.mexeu(); }
+      }
+    }, () => { e.repete = { id: chave, n: vezes }; fim(r, n, quem, ama); });
   }
   function fim(r: Receita, n: number, quem: string, ama: boolean): void {
     const s = e.receitas, tinha = s.e[r.id] ?? 0, dobro = r.id === doDiaDeHoje(e) ? 2 : 1, novoFa = ama && !s.fas.includes(r.id);

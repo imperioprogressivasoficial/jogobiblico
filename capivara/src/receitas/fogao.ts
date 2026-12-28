@@ -317,9 +317,9 @@ export class Fogao {
 
   /* ---------- cozinhar sem derramar ---------- */
   private async cozinha(): Promise<void> {
-    await this.usa('panela'); const { p, c, q } = this, v = this.v!, tp = c.poe(tampaPanela(), 1, TAMPO + 0.7, FRENTE), esp = new THREE.Group(), branco = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9 });
+    await this.usa('panela'); const { p, c, q } = this, v = this.v!, tp = c.poe(tampaPanela(), 1, TAMPO + 0.7, FRENTE), esp = new THREE.Group(), branco = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9 }), vapor = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, transparent: true, opacity: 0.55, depthWrite: false });
     for (let i = 0; i < 26; i++) { const o = new THREE.Mesh(BOLA, branco), a = i * 2.4, r = 0.27 * Math.sqrt((i + 0.4) / 26); o.position.set(cos(a) * r, 0, sin(a) * r); o.scale.setScalar(0.05 + (i % 4) * 0.012); esp.add(o); } v.g.add(esp);
-    await c.leva(tp, v.g.position.clone().add(v3(0.1, 0.44, -0.02)), 0.4, 0.2); tp.rotation.z = -0.16; p.m.som.fx('toc', 0.4, 1.2);
+    await c.leva(tp, v3(0.8, TAMPO, FRENTE + 0.08), 0.4, 0.2); p.m.som.fx('toc', 0.4, 1.2);
     let fogo = 0.25, derrama = 0; const seg = [5.5, 7.5, 9][q.idade], sobe = [0.24, 0.3, 0.37][q.idade]; this.bom = [0.3, 0.86]; this.comeca('cozinha', 'rc_fogo');
     const d = p.baixo('<div class="nc-forno"><span class="nc-regua ferve"><i style="left:30%;width:56%"></i><b class="nc-ponto"></b></span><button class="acao azul"><span>Baixar o fogo</span></button></div>', 'com-conta'), m = d.querySelector<HTMLElement>('.nc-ponto')!, b = d.querySelector('button')!;
     b.onclick = () => { fogo = max(0.08, fogo - 0.42); p.m.som.fx('sopro', 0.3, 0.9); b.animate([{ scale: 0.95 }, { scale: 1 }], 160); };
@@ -327,7 +327,7 @@ export class Fogao {
       if (derrama > 0) derrama -= dt; else if (this.k < 1) fogo += dt * sobe * (0.8 + 0.35 * sin(p.t * 1.3)); this.ponteiro = min(1, fogo); m.style.left = `${this.ponteiro * 100}%`;
       if (fogo > this.bom[0] && fogo < this.bom[1] + 0.02) this.barra(this.k + dt / seg); this.conta(fogo < this.bom[0] ? 'Esperando ferver…' : fogo > 0.78 ? 'Vai derramar!' : 'Cozinhando…');
       esp.position.y = 0.2 + 0.2 * this.ponteiro; esp.children.forEach((o, i) => { const s = (0.05 + (i % 4) * 0.012) * (0.25 + 0.75 * this.ponteiro) * (1 + 0.16 * sin(p.t * 9 + i)); o.scale.setScalar(s); o.position.y = sin(p.t * 7 + i * 1.7) * 0.012; });
-      tp.position.y = v.g.position.y + 0.44 + 0.05 * this.ponteiro + sin(p.t * 23) * 0.006 * this.ponteiro; if (p.t - this.zumbe > 0.5 - 0.3 * this.ponteiro) { this.zumbe = p.t; p.m.som.fx('bolha', 0.12 + 0.1 * this.ponteiro, 0.8 + random() * 0.4); p.m.solta('brilho', this.boca(0.15), 0.04, v3((random() - 0.5) * 0.3, 0.7, 0), 0.8); }
+      if (p.t - this.zumbe > 0.5 - 0.3 * this.ponteiro) { this.zumbe = p.t; p.m.som.fx('bolha', 0.12 + 0.1 * this.ponteiro, 0.8 + random() * 0.4); const fuma = new THREE.Mesh(BOLA, vapor); fuma.scale.setScalar(0.035 + random() * 0.03); p.voa(fuma, this.boca(0.06).add(v3((random() - 0.5) * 0.4, 0, 0.1)), v3((random() - 0.5) * 0.15, 0.5, 0), 0.9, 0, 0); }
       if (fogo >= 1) { fogo = 0.32; derrama = 0.8; this.errou('rc_derramou'); for (let i = 0; i < 9; i++) { const o = new THREE.Mesh(BOLA, branco); o.scale.setScalar(0.03 + random() * 0.03); p.voa(o, this.boca(0.02).add(v3((random() - 0.5) * 0.5, 0, 0.2)), v3((random() - 0.5) * 0.9, 0.7, 0.6), 0.8, 4, 2); } }
     };
     await p.ate(() => this.k >= 1); this.acaba(); void c.some(esp, 0.3).catch(() => 0); await c.leva(tp, v3(1.9, TAMPO + 0.5, FRENTE), 0.4, 0.3); c.tira(tp);
