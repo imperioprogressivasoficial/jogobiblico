@@ -141,7 +141,7 @@ export class Protetor extends Jogo {
     void this.m.fala('praia_coco');
   }
   /** Onde o coco fica: no colo dela, embaixo do queixo. */
-  private colo(): THREE.Vector3 { const { capi } = this.m, s = capi.tamanho; return capi.raiz.position.clone().add(new THREE.Vector3(0, (0.4 + this.bebe.x * 0.05) * s, (0.86 + 0.14 * Math.max(0, capi.peso)) * s)); }
+  private colo(): THREE.Vector3 { const { capi } = this.m, s = capi.tamanho; return capi.raiz.position.clone().add(new THREE.Vector3(0, (0.4 + this.bebe.x * 0.05) * s, (0.86 + 0.14 * Math.max(0, capi.peso)) * s + (1 - s) * 0.12)); }
   private goleia(): void {
     if (this.gole > 0 || this.goles >= GOLES) return;
     this.gole = 1;

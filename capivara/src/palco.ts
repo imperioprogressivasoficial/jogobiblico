@@ -35,7 +35,7 @@ export const sorte = (a: number) => (Math.random() - 0.5) * a;
 export class Saiu extends Error {}
 
 /** Um bicho em cena. */
-export interface Ator { c: Capivara; voz: Voz; tam: number; vai: THREE.Vector3 | null; vel: number; /** Velocidade de agora. */ indo: number; giro: number; anda: number; ritmo: number; chegou: (() => void) | null; olha: THREE.Vector2 | null; /** A história cuida do giro. */ livre: boolean; antes: { p: THREE.Vector3; e: number; g: THREE.Euler; pai: THREE.Object3D | null; humor: Capivara['humor']; visivel: boolean } }
+export interface Ator { c: Capivara; voz: Voz; tam: number; vai: THREE.Vector3 | null; vel: number; /** Velocidade de agora. */ indo: number; /** Embalo da virada: começa macio depois que chega. */ vira: number; giro: number; anda: number; ritmo: number; chegou: (() => void) | null; olha: THREE.Vector2 | null; /** A história cuida do giro. */ livre: boolean; antes: { p: THREE.Vector3; e: number; g: THREE.Euler; pai: THREE.Object3D | null; humor: Capivara['humor']; visivel: boolean } }
 interface Espera { f: () => boolean; ok: () => void; nao: (e: Error) => void }
 /** Tocar num ponto, arrastar de um até outro ou segurar por uns segundos. `ja: false` quando ainda não é a hora de tocar. */
 export interface Gesto { de: THREE.Vector3; para?: THREE.Vector3; segura?: number; ja?: boolean }
@@ -217,7 +217,7 @@ export class Palco {
     let a = this.atores.get(voz);
     if (!a) {
       const r = c.raiz;
-      a = { c, voz, tam, vai: null, vel: 1.5, indo: 0, giro, anda: 0, ritmo: 0, chegou: null, olha: null, livre: false, antes: { p: r.position.clone(), e: r.scale.x, g: r.rotation.clone(), pai: r.parent, humor: c.humor, visivel: r.visible } };
+      a = { c, voz, tam, vai: null, vel: 1.5, indo: 0, vira: 1, giro, anda: 0, ritmo: 0, chegou: null, olha: null, livre: false, antes: { p: r.position.clone(), e: r.scale.x, g: r.rotation.clone(), pai: r.parent, humor: c.humor, visivel: r.visible } };
       this.atores.set(voz, a);
     }
     this.grupo.add(c.raiz);
@@ -357,10 +357,11 @@ export class Palco {
         const d = v3(a.vai.x - r.position.x, 0, a.vai.z - r.position.z);
         const falta = d.length();
         a.indo = embala(a.indo, a.vel, falta, dt);
-        if (falta < a.indo * dt + 0.015) { r.position.set(a.vai.x, r.position.y, a.vai.z); a.vai = null; a.c.freia(0.7); const f = a.chegou; a.chegou = null; f?.(); }
+        if (falta < a.indo * dt + 0.015) { r.position.set(a.vai.x, r.position.y, a.vai.z); a.vai = null; a.vira = 0; a.c.freia(0.7); const f = a.chegou; a.chegou = null; f?.(); }
         else { r.position.addScaledVector(d, (a.indo * dt) / falta); alvo = Math.atan2(d.x, d.z); mexe = Math.min(1, a.indo / 0.45); }
       } else a.indo = 0;
-      if (!a.livre) r.rotation.y += Math.atan2(Math.sin(alvo - r.rotation.y), Math.cos(alvo - r.rotation.y)) * (1 - Math.exp(-dt * 8));
+      a.vira = Math.min(1, a.vira + dt * 5);
+      if (!a.livre) r.rotation.y += Math.atan2(Math.sin(alvo - r.rotation.y), Math.cos(alvo - r.rotation.y)) * (1 - Math.exp(-dt * 8 * a.vira));
       const q = this.falando && this.falando.a !== a ? this.falando.a.c.raiz.position : null;
       // quem escuta olha para quem fala
       if (a.olha) a.c.olhar.copy(a.olha);

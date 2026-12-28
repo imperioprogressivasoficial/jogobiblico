@@ -163,13 +163,13 @@ function foge(p: Palco, v: Voz): void {
   const a = p.a(v), r = a.c.raiz.position;
   void p.anda(v, lado * 1.5, -2.62, -lado * 0.35, 3.6).then(() => p.poeira(r, 5), () => 0);
   // primeiro passa por dentro da ponta da moita, sem parar, e só então vira para trás dela
-  const fim = a.vai, meio = v3(lado * 0.86, 0, -2);
+  const fim = a.vai, meio = v3(lado * 0.74, 0, -2.05);
   a.vai = meio;
   void p.ate(() => a.vai !== meio || r.distanceTo(meio) < 0.3).then(() => { if (a.vai === meio) a.vai = fim; }, () => 0);
 }
 async function volta(p: Palco, v: Voz): Promise<void> {
   const lado = v === 'ovelha' ? -1 : 1;
-  await p.anda(v, lado * 0.86, -2, 0, 1.9);
+  await p.anda(v, lado * 0.74, -2.05, 0, 1.9);
   await p.anda(v, v === 'ovelha' ? -0.5 : 0.95, -1.05, -lado * 0.25, 1.9);
   p.alegres(v);
   p.a(v).c.pular();

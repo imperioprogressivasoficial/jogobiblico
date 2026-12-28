@@ -147,7 +147,7 @@ export class Monte implements Partida {
     this.ela = new Ator(m.capi, escalaDela(m.capi, 0.92), true).poe(-0.42, -2.02, 0.1);
     const c = m.turma.get(VIZINHO[fase % 6])!;
     c.raiz.visible = true; c.humor = 'feliz';
-    this.amigo = new Ator(c, 0.8).poe(1.12, -1.96, -0.25);
+    this.amigo = new Ator(c, 0.8).poe(1.18, -1.96, -0.25);
     if (nivel === 0 || fase > 2) { const q = m.turma.get(VIZINHO[(fase + 1) % 4])!; if (q !== c) { q.raiz.visible = true; q.humor = 'feliz'; this.outro = new Ator(q, 0.6).poe(-1.42, -1.35, 0.5); } }
     this.ela.pose = (q) => {
       const a = this.alcanca;

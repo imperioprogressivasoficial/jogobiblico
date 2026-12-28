@@ -19,6 +19,7 @@ module.exports = [
   [/(gangorra|roda|balan[cç]o).*\|(ela|ovelha|coelho|leao|jumento)\|(barriga|bumbum|pé|rabo)\|obra/, 28, 'sentada no brinquedo'],
   [/(gangorra|roda|balan[cç]o|escorregador|esteira|bici|peso|corda).*\|(ela|ovelha|coelho|leao|jumento)\|(mão|braço|peito)\|obra/, 16, 'segura no brinquedo'],
   [/bici.*\|ela\|(bumbum|barriga|rabo|pé)\|obra/, 26, 'sentada no selim, com os pés no pedal'],
+  [/pula-pula\|ela\|(cabeça|focinho|mão|braço)\|obra.*ffc939/, 60, 'pega as estrelinhas no ar'],
   [/consulta\|.*\|peito\|peça Tube/, 20, 'o estetoscópio no pescoço do médico'],
   [/encaixa.*\|ela\|/, 50, 'sentada dentro do trenó, atrás da borda'],
   [/barraca: vende\|ela\|BOIA/, 30, 'em cima do banquinho, atrás do balcão'],
