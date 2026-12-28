@@ -47,9 +47,13 @@ class DaCidade {
   freia(q = 1.3): void { this.b.freia(q); }
   osso(i: number): THREE.Object3D { return this.b.osso(i); }
   abrirBoca(): void { /* a boca dele abre sozinha quando fala */ }
+  /** Mastiga: a boquinha mexe por um tempo. */ comer(): void { this.b.falar(0.9); }
+  private reza = 0;
+  orar(seg: number): void { this.reza = seg; this.b.reza = true; }
+  pontoBoca(out: THREE.Vector3): THREE.Vector3 { return this.b.osso(1).localToWorld(out.set(0, 0.2, 0.68)); }
   pelagem(): void { /* o pelo da rua já vem no tamanho do aparelho */ }
   ajusta(): void { for (let i = 0; i < 6; i++) this.b.atualizar(0.05); }
-  atualizar(dt: number, andando = 0, ritmo = 0): void { this.b.atualizar(dt, andando, ritmo || 1.2); }
+  atualizar(dt: number, andando = 0, ritmo = 0): void { if (this.reza > 0 && (this.reza -= dt) <= 0) this.b.reza = false; this.b.atualizar(dt, andando, ritmo || 1.2); }
 }
 
 const prontos = new Map<Vizinho, Promise<Capivara>>();
