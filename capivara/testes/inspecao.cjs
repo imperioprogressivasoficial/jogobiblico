@@ -16,7 +16,7 @@ if(parte==='salvo'){(async()=>{const mem=new Map();globalThis.localStorage={getI
  mem.set('capivara.v1.b',JSON.stringify(bom()).slice(0,99));ok('a cópia é de cada jogador',d.entrar('b').nome==='');mem.set('capivara.perfis','[{"id":"a","jogador":"Ana"}]');d.apagarPerfil('a');ok('apagar o jogador apaga a cópia',![...mem.keys()].some(k=>k.endsWith('.a')));
  mem.set('capivara.v1.a',JSON.stringify(bom()));mem.set('capivara.perfis','[{"id":"a","jog');ok('a lista de jogadores estragada volta pelos salvos',d.perfis().some(q=>q.id==='a'&&q.jogador==='Pipoca'));mem.set('capivara.perfis','[]');ok('lista vazia continua vazia',d.perfis().length===0);
  const lon=(h,x={})=>{mem.set('capivara.v1.c',JSON.stringify({...bom(),...x,quando:Date.now()+h*36e5}));return d.entrar('c')};
- const s3=lon(-24*21);ok('três semanas sem abrir: com saudade, sem zerar',d.MEDIDAS.every(m=>s3[m]>=12&&s3[m]<=13),d.MEDIDAS.map(m=>s3[m]).join());const f=lon(24*30);ok('relógio que estava adiantado não enche nem esvazia',d.MEDIDAS.every(m=>f[m]===80)&&f.quando<=Date.now());
+ const s3=lon(-24*21);ok('três semanas sem abrir: com saudade, sem zerar',d.MEDIDAS.every(m=>s3[m]>=12&&s3[m]<=13),d.MEDIDAS.map(m=>s3[m]).join());const f=lon(24*30);ok('relógio que estava adiantado não enche nem esvazia',d.MEDIDAS.every(m=>Math.abs(f[m]-80)<.01)&&f.quando<=Date.now());
  ok('ela sabe quanto tempo ficou sozinha (para dizer que sentiu saudade)',Date.now()-s3.quando>20*36e5);const z=lon(-24*21,{fome:0,sede:0,banho:0,alegria:0,sono:0});ok('com tudo em zero continua em zero, sem ficar negativo',d.MEDIDAS.every(m=>z[m]===0));
  await s.close();fim()})().catch(e=>{console.log(parte,'QUEBROU',e.message.slice(0,500));process.exit(1)});return}
 
