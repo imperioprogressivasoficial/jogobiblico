@@ -35,7 +35,7 @@ export function marcos({ e, fotos, jogos }: Pick<MesaEstrada, 'e' | 'fotos' | 'j
     ...(Object.keys(ABRE) as Predio[]).map((p) => ({ nivel: ABRE[p]!, nome: LUGAR_ABERTO[p]![0], foto: foto(fotos, p), p })),
     ...AMIGOS.filter((a) => a.nivel > 1).map((a) => ({ nivel: a.nivel, nome: a.nome, foto: `./amigos/${a.id}.webp` })),
     ...VEICULOS.map((v) => ({ nivel: v.nivel, nome: v.nome, foto: fotos[`v_${v.id}`] ?? '' })),
-    { nivel: 5, nome: 'Minha barraca', foto: fotos.b_t1 ?? '' }, { nivel: 5, nome: 'Piratas', foto: fotos.q_pi_mapa ?? '' }, { nivel: 7, nome: 'Vender no parque', foto: fotos.b_pipoca ?? '' }, { nivel: 9, nome: 'Vender na praia', foto: fotos.b_coco ?? '' },
+    { nivel: 5, nome: 'Minha barraca', foto: fotos.b_t1 ?? '' }, { nivel: 5, nome: 'Piratas', foto: fotos.q_pi_mapa ?? '' }, { nivel: 7, nome: 'Visitar os amigos', foto: './amigos/ovelha.webp' }, { nivel: 7, nome: 'Vender no parque', foto: fotos.b_pipoca ?? '' }, { nivel: 9, nome: 'Vender na praia', foto: fotos.b_coco ?? '' },
     ...LISTA_POSTOS.flatMap((p) => POSTOS[p].gente.map((q, i) => ({ nivel: POSTOS[p].nivel + JEITOS[i].depois, nome: NOME_AJUDANTE[q], foto: `./amigos/g_${q}.webp` }))),
     ...LISTA_LOTES.map((x) => ({ nivel: LOTES[x].nivel, nome: LOTES[x].nome, foto: fotos.cs_chale ?? '' })), ...LISTA_CASAS.slice(1).map((x) => ({ nivel: PLANTAS_CASA[x].nivel, nome: PLANTAS_CASA[x].nome, foto: fotos[`cs_${x}`] ?? '' })),
     ...LISTA_LUGARES.map((x) => ({ nivel: LUGARES[x].nivel, nome: `Comprar: ${LUGARES[x].nome}`, foto: fotos[`pr_${x}`] ?? '' })),

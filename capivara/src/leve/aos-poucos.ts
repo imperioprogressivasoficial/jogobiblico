@@ -73,3 +73,11 @@ export class Faxina {
     return n;
   }
 }
+
+/** Uma cena acabou: solta da placa de vídeo as malhas e as figuras de `saem` que nada em `ficam` usa. */
+export function solta(saem: THREE.Object3D[], ficam: THREE.Object3D[]): number {
+  const sai = new Set<Peca>(), usa = new Set<Peca>(); for (const o of saem) junta(o, sai);
+  if (sai.size) for (const o of ficam) junta(o, usa);
+  let n = 0; for (const p of sai) if (!usa.has(p)) { p.dispose(); n++; }
+  return n;
+}

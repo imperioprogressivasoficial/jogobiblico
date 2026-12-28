@@ -58,7 +58,7 @@ export class Fogao {
   }
   private diz(id: string, seg = 3.4): void { if (this.p.t - this.falou > seg) { this.falou = this.p.t; void this.p.diz('capi', this.q.fala(id), false); } }
   /** A instrução escrita fica logo abaixo da barrinha; o balão da fala passa por cima dela. */
-  private conta(t: string): void { const o = this.p.tela.querySelector<HTMLElement>('.rc-diz'); if (o && o.textContent !== t) { o.textContent = t; o.classList.toggle('on', !!t); } }
+  private conta(t: string): void { const o = this.p.tela.querySelector<HTMLElement>('.rc-diz'); if (!o) return; if (t) o.textContent = t; o.classList.toggle('on', !!t); }
   private barra(k: number): void { this.k = min(1, k); const i = this.topo.querySelectorAll<HTMLElement>('i')[this.passo]; if (i) i.style.setProperty('--k', `${this.k * 100}%`); }
   private errou(fala = 'rc_cru'): void { this.erros++; this.p.m.som.nao(); this.falou = -9; this.diz(fala, 0); }
 
