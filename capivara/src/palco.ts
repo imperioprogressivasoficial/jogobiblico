@@ -47,6 +47,9 @@ export interface Dedo { baixo: boolean; x: number; y: number; dx: number; dy: nu
 /** As crianças da cidade são menores. */
 const pequeno = new Set<Voz>(['bia', 'teo', 'luli']);
 const extras = new Map<Voz, Promise<Capivara>>();
+/** Ator de uma história só (a TV): entra em cena pelo nome e depois vai embora. */
+export function contrata(voz: string, c: Capivara): void { extras.set(voz as Voz, Promise.resolve(c)); }
+export function dispensa(voz: string): void { extras.delete(voz as Voz); }
 /** Os quatro amigos já vieram com o jogo; a Filó e a Canela só são buscadas quando precisa. */
 export function bicho(m: Mesa, voz: Voz): Promise<Capivara> {
   const de = voz === 'capi' ? m.capi : m.turma.get(voz);

@@ -38,7 +38,7 @@ function saia(): THREE.BufferGeometry {
   return g;
 }
 /** O manto comprido: cobre os pés e balança com o corpo. */
-const manto = (cor: number, faixa: number): Peca => ({ osso: OSSO.corpo, faz: (o) => {
+export const manto = (cor: number, faixa: number): Peca => ({ osso: OSSO.corpo, faz: (o) => {
   const m = new THREE.Matrix4();
   o.cor(cor, 0.92, 'pano', 0.1).geo(saia(), m.clone().makeTranslation(0, 0, 0.02));
   o.cor(faixa, 0.85, 'pano').torno([[0.68, 0.47], [0.705, 0.5], [0.695, 0.57], [0.65, 0.62]], 0, 0, 0.02, 36);
@@ -59,7 +59,7 @@ const NA_MAO: Record<Objeto, (o: O) => void> = {
 };
 const abracado = (l: Objeto) => l === 'biblia';
 /** Uma asa: três fileiras de penas, da ponta para a raiz. Abre para +x. */
-function asa(barra: number): THREE.Group {
+export function asa(barra: number): THREE.Group {
   return faz((o) => {
     const fila = (n: number, r: number, a0: number, a1: number, larga: number, z: number, cor: number) => {
       o.cor(cor, 0.85, 'liso', 0.2);
@@ -74,7 +74,7 @@ function asa(barra: number): THREE.Group {
     o.cor(PENA, 0.85, 'liso', 0.2).fio([[0, 0, 0.01], [0.16, 0.12, 0.03], [0.34, 0.33, 0.02], [0.44, 0.52, 0]], 0.055, 14).bola(0.09, 0.05, 0.02, 0.01, 1, 1, 0.6, 0, 0, 0, 10);
   });
 }
-const aureola = (): THREE.Group => faz((o) => o.cor(OURO, 0.35, 'liso', 0.75).aro(0.3, 0.03, 0, 0, 0, Math.PI / 2, 0, 0, Math.PI * 2, 34).halo(0, 0, 0, 0xffe6a0, 1.5, 0, 0.32));
+export const aureola = (): THREE.Group => faz((o) => o.cor(OURO, 0.35, 'liso', 0.75).aro(0.3, 0.03, 0, 0, 0, Math.PI / 2, 0, 0, Math.PI * 2, 34).halo(0, 0, 0, 0xffe6a0, 1.5, 0, 0.32));
 
 /** O tamanho dele perto dela: um pouco menor, para a criança ver os dois na tela. */
 const TAM = 0.66;

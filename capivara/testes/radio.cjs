@@ -21,7 +21,7 @@ const { chromium } = require('playwright'); const fs = require('fs');
   await entra();
   if (parte === 'telas') {
     await vai('quarto'); await p.waitForTimeout(700); await cabe('os cinco botões do quarto cabem', '#bandeja > *', 50); await foto('quarto');
-    await clica('#b-radio'); await p.waitForTimeout(700); await cabe('as seis estações cabem', '[data-radio]', 70); await foto('desligado');
+    await clica('#b-tv'); await clica('[data-sala=radio]'); await p.waitForTimeout(700); await cabe('as seis estações cabem', '[data-radio]', 70); await foto('desligado');
     await clica('[data-radio=alegria]'); await p.waitForTimeout(900); await cabe('botões com o rádio ligado', '.rd button', 42); await foto('alegria');
     await clica('[data-radio=mundo]'); await p.waitForTimeout(900); await cabe('a rádio Mundo cabe inteira', '.rd button', 42); ok('o balão do Zeca não cobre a régua', await p.evaluate(() => { const b = document.querySelector('.rd-fala p')?.getBoundingClientRect(), s = document.querySelector('.rd-sintonia').getBoundingClientRect(); return !!b && b.bottom <= s.top + 1; })); await foto('mundo');
     await clica('#rd-quiz'); await p.waitForTimeout(900); await cabe('as três respostas cabem', '.rd-op button, #rd-volta', 44); await foto('quiz');
@@ -29,7 +29,7 @@ const { chromium } = require('playwright'); const fs = require('fs');
     await p.evaluate(() => { document.querySelector('header .redondo:last-child').click(); }); await p.waitForTimeout(800); if (await p.evaluate(() => !!document.querySelector('#b-ouve'))) { await cabe('configurações continuam inteiras', '.ajustes .lado-a-lado button, #b-ouve', 44); await foto('ajustes'); await clica('#b-ouve'); ok('configurações abrem o rádio', await p.evaluate(() => !!document.querySelector('.rd'))); } else ok('achei as configurações', false);
   }
   if (parte === 'estacoes') {
-    const antes = await r(); ok('desligado, cada lugar tem a sua música', !antes.no && antes.faixa === 'casa', antes.faixa); await vai('quarto'); await clica('#b-radio');
+    const antes = await r(); ok('desligado, cada lugar tem a sua música', !antes.no && antes.faixa === 'casa', antes.faixa); await vai('quarto'); await clica('#b-tv'); await clica('[data-sala=radio]');
     await clica('[data-radio=mundo]'); ok('rádio de nível maior não abre', (await r()).st.toca === ''); await clica('[data-radio=mar]'); let x = await r(); ok('ligou', x.st.toca === 'mar' && x.no && x.faixa === 'praia2', x.faixa);
     const f0 = x.faixa; await clica('#rd-pula'); x = await r(); ok('outra música da mesma rádio', x.faixa !== f0 && x.no, x.faixa); await clica('.rd .fechar');
     for (const l of ['cozinha', 'banho', 'quintal', 'vila', 'mercado', 'praia']) { await vai(l); const y = await r(); ok(`o rádio acompanha: ${l}`, y.faixa === x.faixa && y.no, y.faixa); }

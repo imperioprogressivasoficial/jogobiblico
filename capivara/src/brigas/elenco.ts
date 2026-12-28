@@ -1,6 +1,7 @@
 /** Os moradores da cidade no palco das brigas: a mesma pessoa da rua, com os mesmos comandos dos amigos de casa. */
 import * as THREE from 'three';
 import type { Capivara } from '../capivara';
+import type { Pose } from '../movimento';
 import type { Vizinho } from '../palco';
 import { Bicho, buscaPovo } from '../povo/bicho';
 import { GENTE } from '../povo/gente';
@@ -46,6 +47,9 @@ class DaCidade {
   acariciar(): void { this.b.acariciar(); }
   freia(q = 1.3): void { this.b.freia(q); }
   osso(i: number): THREE.Object3D { return this.b.osso(i); }
+  /** Pose da cena (braços, sentado) e o que some da memória. */ set pose(f: ((p: Pose) => void) | null) { this.b.jeito = f; }
+  senta(q: number): void { this.b.senta = q; }
+  dispose(): void { this.b.dispose(); }
   abrirBoca(): void { /* a boca dele abre sozinha quando fala */ }
   /** Mastiga: a boquinha mexe por um tempo. */ comer(): void { this.b.falar(0.9); }
   private reza = 0;
@@ -56,6 +60,8 @@ class DaCidade {
   atualizar(dt: number, andando = 0, ritmo = 0): void { if (this.reza > 0 && (this.reza -= dt) <= 0) this.b.reza = false; this.b.atualizar(dt, andando, ritmo || 1.2); }
 }
 
+/** Um morador (ou ator da TV) com os mesmos comandos dos amigos de casa. */
+export const emCena = (b: Bicho): Capivara => new DaCidade(b) as unknown as Capivara; // o palco só usa os comandos que os dois têm
 const prontos = new Map<Vizinho, Promise<Capivara>>();
 export function vizinho(v: Vizinho): Promise<Capivara> {
   let p = prontos.get(v);
@@ -64,7 +70,7 @@ export function vizinho(v: Vizinho): Promise<Capivara> {
       const g = GENTE.find((x) => x.id === v)!;
       const b = new Bicho(g.raca, g.cor, g.roupa, g.veste, g.tinge);
       b.cabeca = g.cabeca ?? 1;
-      return new DaCidade(b) as unknown as Capivara; // o palco só usa os comandos que os dois têm
+      return emCena(b);
     });
     p.catch(() => prontos.delete(v));
     prontos.set(v, p);
