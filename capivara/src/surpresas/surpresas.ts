@@ -10,7 +10,6 @@ import { solta3D } from '../festas/obra';
 import { belem as belemPeca, faz, pao, peixe, pomba } from '../fe/pecas';
 import { PIO, filhote, macio } from '../fe/teatro';
 import type { Filhote } from '../filhote';
-import { I } from '../icones';
 import { arcoIris } from '../mundinho';
 import { $, coisa, sorte, v3, type Mesa } from '../palco';
 import { peixao } from '../praia/pecas';
@@ -19,7 +18,7 @@ import * as P from './pecas';
 import { escolha } from '../festas/temas';
 import './surpresas.css';
 
-export interface MesaS extends Mesa { grupo(l: Lugar): THREE.Object3D; surpresa(p: THREE.Vector3, foto: string, texto: string): void }
+export interface MesaS extends Mesa { grupo(l: Lugar): THREE.Object3D; surpresa(p: THREE.Vector3, foto: string, texto: string): void; /** Acerta o número do botão do caderno. */ conta(): void }
 interface Cena { /** Tocou: devolve se o toque era só dela. */ toca?(raio: THREE.Ray): boolean; passo?(dt: number): void }
 const JESUS_ME_AMA = [784, 659, 659, 587, 659, 784, 784, 880, 880, 1047, 880, 880, 784, 784];
 const DO = [523, 587, 659, 698, 784, 880, 988, 1047];
@@ -30,10 +29,9 @@ export function surpresas(m: MesaS) {
   let lugar = '', cenas: Cena[] = [], pecas: THREE.Object3D[] = [], vez = 0, relogio = 0, quieto = 0, vistas: string[] | null = null;
   let levas: { t: number; seg: number; f: (k: number, t: number) => void; ok: () => void }[] = [];
   const botao = document.createElement('button');
-  botao.className = 'redondo'; botao.id = 'b-surpresas'; botao.setAttribute('aria-label', 'Álbum de surpresas');
+  botao.className = 'redondo'; botao.id = 'b-surpresas'; botao.setAttribute('aria-label', 'Caderno de descobertas');
   botao.innerHTML = '<img src="./surpresas/album.webp" alt=""><b></b>';
   $('#ui').append(botao);
-  botao.onclick = () => { if (!m.livre()) return; som.toque(); album(); };
 
   /* ---------- ajudantes ---------- */
   /** Uma parte da animação, de 0 a 1. Trocou de lugar: o resto não acontece. */
@@ -66,7 +64,7 @@ export function surpresas(m: MesaS) {
     pinta(true);
   }
   addEventListener('pointerdown', () => { quieto = 0; });
-  const pinta = (nova = false): void => { botao.querySelector('b')!.textContent = `${e.surpresas.length}/${FICHAS.length}`; if (nova) { botao.classList.remove('nova'); void botao.offsetWidth; botao.classList.add('nova'); } };
+  const pinta = (nova = false): void => { m.conta(); if (nova) { botao.classList.remove('nova'); void botao.offsetWidth; botao.classList.add('nova'); } };
 
   /* ---------- as cenas de cada lugar ---------- */
   const CENAS: Partial<Record<Lugar, (() => Cena)[]>> = {
@@ -442,11 +440,10 @@ export function surpresas(m: MesaS) {
   const tira = (o: THREE.Object3D): void => { pecas = pecas.filter((x) => x !== o); some(o); };
 
   /* ---------- álbum ---------- */
-  function album(): void {
-    const j = $('#janela'), tem = (id: string) => e.surpresas.includes(id);
-    j.className = 'on inicio';
-    j.innerHTML = `<div class="cartao sp-album"><button class="redondo fechar" aria-label="Fechar">${I.fechar}</button><h2>Surpresas</h2><p class="sp-dica">${e.surpresas.length ? `Você achou ${e.surpresas.length} de ${FICHAS.length}!` : 'Toque numa sombra para ouvir a dica'}</p><div class="sp-grade">${FICHAS.map((f) => `<button data-s="${f.id}" class="${tem(f.id) ? 'achou' : ''}" aria-label="${tem(f.id) ? f.nome : 'Surpresa que falta'}"><i><img src="./surpresas/${f.id}.webp" alt=""></i><span>${tem(f.id) ? f.nome : '?'}</span></button>`).join('')}</div></div>`;
-    j.querySelector<HTMLElement>('.fechar')!.onclick = () => { som.toque(); som.cala(); m.fechaJanela(); };
+  /** A página das surpresas especiais, dentro do caderno de descobertas. */
+  function album(): HTMLElement {
+    const j = document.createElement('div'), tem = (id: string) => e.surpresas.includes(id);
+    j.innerHTML = `<div class="sp-album"><p class="sp-dica">${e.surpresas.length ? `Você achou ${e.surpresas.length} de ${FICHAS.length}!` : 'Toque numa sombra para ouvir a dica'}</p><div class="sp-grade">${FICHAS.map((f) => `<button data-s="${f.id}" class="${tem(f.id) ? 'achou' : ''}" aria-label="${tem(f.id) ? f.nome : 'Surpresa que falta'}"><i><img src="./surpresas/${f.id}.webp" alt=""></i><span>${tem(f.id) ? f.nome : '?'}</span></button>`).join('')}</div></div>`;
     const d = j.querySelector<HTMLElement>('.sp-dica')!;
     j.querySelectorAll<HTMLElement>('[data-s]').forEach((b) => {
       b.onclick = () => {
@@ -458,6 +455,7 @@ export function surpresas(m: MesaS) {
         d.innerHTML = !tem(f.id) ? f.dica : f.verso ? `<q>${f.verso[0]}</q> <cite>${f.verso[1]}</cite>` : `${f.nome}: já é seu!`;
       };
     });
+    return j;
   }
 
   function limpa(): void {

@@ -193,7 +193,7 @@ export interface Peca {
 }
 
 export class Bicho {
-  readonly raiz = new THREE.Group();
+  readonly raiz = Object.assign(new THREE.Group(), { name: 'gente' });
   readonly olhar = new THREE.Vector2();
   feliz = true;
   triste = false;

@@ -43,7 +43,7 @@ export type Humor = 'normal' | 'feliz' | 'triste' | 'dormindo';
 
 /** A capivara: corpo com pelo em camadas, olhos que piscam, boca que abre e movimentos feitos por ossos. */
 export class Capivara {
-  readonly raiz = new THREE.Group();
+  readonly raiz = Object.assign(new THREE.Group(), { name: 'gente' });
   /** Quanto ela sobe ou recua para sentar num veículo. */
   readonly assento = new THREE.Vector3();
   /** 0 a 1: rindo alto no parquinho (boca aberta e olhinhos fechados). */

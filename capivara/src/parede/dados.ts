@@ -1,5 +1,6 @@
 /** As medalhas de desbloqueio: vinte jeitos de crescer, cada um de bronze, prata e ouro. A conta sai do que o salvo já guarda. */
 import type { Estado } from '../dados';
+import { total } from '../descobertas/plano';
 import { PAGO } from '../missoes/guarda';
 
 export interface Medalha { id: string; nome: string; /** O que fazer, em poucas palavras. */ como: string; /** O desenho do meio (missoes/coisas.ts). */ coisa: string; cor: number; fita: number; metas: [bronze: number, prata: number, ouro: number]; vale(e: Estado): number }
@@ -18,7 +19,7 @@ export const MEDALHAS: Medalha[] = [
   { id: 'limpa', nome: 'Casa brilhando', como: 'Deixar a casa toda limpa', coisa: 'cristal', cor: 0xd6f1f1, fita: 0x3fa7a0, metas: [3, 20, 80], vale: (e) => e.cuida.brilhou },
   { id: 'calma', nome: 'Calma no coração', como: 'Cuidar dos sentimentos', coisa: 'arcoiris', cor: 0xe3f0fb, fita: 0xf29ab6, metas: [5, 25, 80], vale: (e) => soma(e.sentiu) },
   { id: 'fe', nome: 'Coração de fé', como: 'Ouvir histórias da Bíblia', coisa: 'arca', cor: 0xfdf0cf, fita: 0x9a6fc4, metas: [3, 8, 15], vale: (e) => e.fe.ouviu.length },
-  { id: 'olho', nome: 'Olho esperto', como: 'Achar surpresas escondidas', coisa: 'telescopio', cor: 0xdfe3f8, fita: 0x5b6fc4, metas: [4, 10, 19], vale: (e) => e.surpresas.length },
+  { id: 'olho', nome: 'Olho esperto', como: 'Achar descobertas escondidas', coisa: 'telescopio', cor: 0xdfe3f8, fita: 0x5b6fc4, metas: [10, 100, 500], vale: (e) => e.surpresas.length + total(e.caderno) },
   { id: 'estilo', nome: 'Muito estilo', como: 'Juntar roupas no armário', coisa: 'vestido', cor: 0xfbe0ec, fita: 0xe0709e, metas: [10, 40, 100], vale: (e) => e.tem.length },
 
   { id: 'heroi', nome: 'Grande missão', como: 'Terminar as missões grandes', coisa: 'escudo', cor: 0xe3e8ee, fita: 0xc94b4b, metas: [2, 15, 50], vale: (e) => Object.values(e.grandes).filter((x) => x === PAGO).length },
