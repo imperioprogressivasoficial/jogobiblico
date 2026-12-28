@@ -27,7 +27,9 @@ export class Escorregador extends Base {
     escorregador(o);
     this.grupo.add(o.fecha());
   }
-  protected chao(i: 0 | 1): [number, number, number] { return i ? [...ESPERA, 0] : [0, DEGRAUS.z0 - 0.55, 0]; }
+  protected chao(i: 0 | 1): [number, number, number] { return i ? [...ESPERA, 0] : [0, this.pe0(0), 0]; }
+  /** Onde pisa antes do primeiro degrau: a bebê, cabeçuda, um pouco mais longe. */
+  private pe0(i: number): number { const c = this.gente[i]?.c; return DEGRAUS.z0 - 0.55 - (c?.especie === 'capi' ? 0.6 * (1 - c.tamanho) : 0); }
   estado(): number[] { return this.vez.length ? this.vez.flatMap((v) => [v.e + Math.min(0.999, v.k), v.v]) : [0, 0, 0, 0]; }
   espelha(s: number[]): number[] { return [s[2], s[3], s[0], s[1]]; }
   poe(s: number[]): void {
@@ -45,6 +47,7 @@ export class Escorregador extends Base {
   async senta(a: Capivara, b: Capivara): Promise<void> {
     this.vez = [];
     await super.senta(a, b);
+    this.caminhos = [0, 1].map((i) => new THREE.CatmullRomCurve3(this.rota(i), false, 'catmullrom', 0.35));
     this.vez = [0, 1].map((i) => ({ e: FILA, k: i ? 0 : 1, v: 0, pede: 0, espera: i ? 0.6 : 0, de: new THREE.Vector3(), ry: 0 }));
   }
   protected async sobe(): Promise<void> { /* começa em pé, na fila */ }
@@ -57,7 +60,7 @@ export class Escorregador extends Base {
     const [rx, rz, senta, segura] = [r.rotation.x, r.rotation.z, g.senta, g.segura[0]];
     const para = this.grupo.worldToLocal(de.clone());
     // da escada, pula para trás: do lado tem o corrimão
-    if (this.vez[i]?.e === SOBE) para.set(0, 0, DEGRAUS.z0 - 0.7); else para.set(i ? 1.45 : -1.45, 0, Math.min(2.6, para.z));
+    if (this.vez[i]?.e === SOBE) para.set(0, 0, this.pe0(i) - 0.15); else para.set(i ? 1.45 : -1.45, 0, Math.min(2.6, para.z));
     this.grupo.localToWorld(para);
     if (this.vez[i]) this.vez[i].e = SAIU;
     if (r.position.y > 0.05) {
@@ -96,9 +99,9 @@ export class Escorregador extends Base {
   /** Ponto da volta andando, por fora do brinquedo (por trás dele). */
   private rota(i: number): THREE.Vector3[] {
     const l = -1 - i * 0.14; // as duas voltam pelo lado de lá, sem passar na frente da câmera
-    return [[0, 3.05], [0.7 * l, 3.1], [1.6 * l, 2.55], [1.75 * l, 0.2], [1.6 * l, -2.3], [0.75 * l, -3.2], [0, DEGRAUS.z0 - 0.55]].map(([x, z]) => new THREE.Vector3(x, 0, z));
+    return [[0, 3.05], [0.7 * l, 3.1], [1.6 * l, 2.55], [1.75 * l, 0.2], [1.6 * l, -2.3], [0.75 * l, -3.2], [0, this.pe0(i)]].map(([x, z]) => new THREE.Vector3(x, 0, z));
   }
-  private caminhos = [0, 1].map((i) => new THREE.CatmullRomCurve3(this.rota(i), false, 'catmullrom', 0.35));
+  private caminhos: THREE.CatmullRomCurve3[] = [];
   private livre(i: number): boolean { const o = this.vez[1 - i]; return !(o.e === SOBE || o.e === SENTA || (o.e === DESCE && o.k < 0.35)); }
   private troca(i: number, e: number): void { const v = this.vez[i]; v.e = e; v.k = 0; v.espera = 0; }
 
@@ -119,7 +122,7 @@ export class Escorregador extends Base {
       segura(0);
       if (v.k < 1) {
         // a segunda chega mais perto da escada quando a primeira sobe
-        const vai = this.livre(i), [ax, az] = vai ? [0, DEGRAUS.z0 - 0.55] : ESPERA;
+        const vai = this.livre(i), [ax, az] = vai ? [0, this.pe0(i)] : ESPERA;
         const p = this.grupo.worldToLocal(T.copy(r.position));
         const [dx, dz] = [ax - p.x, az - p.z];
         const d = Math.hypot(dx, dz);
@@ -130,7 +133,7 @@ export class Escorregador extends Base {
       } else if (this.livre(i)) { this.troca(i, SOBE); }
     } else if (v.e === SOBE) {
       // degrau por degrau, segurando no corrimão
-      const { n, z0, z1, alto } = DEGRAUS;
+      const { n, z0, z1, alto } = DEGRAUS, de = this.pe0(i);
       v.k += dt / (2.1 - (v.pede ? 0.7 : 0));
       const q = Math.min(1, v.k) * (n + 1);
       const [d, f] = [Math.floor(q), q % 1];
@@ -139,12 +142,12 @@ export class Escorregador extends Base {
       const h = Math.sin(f * Math.PI) * 0.05;
       // sobe mais depressa do que avança: a barriga e o pezinho da frente passam por cima dos degraus
       const y = alto * Math.min(1, kk * 1.46);
-      poe(Math.sin(q * Math.PI) * 0.035, y + h, z0 - 0.55 + (z1 + 0.35 - (z0 - 0.55)) * kk);
+      poe(Math.sin(q * Math.PI) * 0.035, y + h, de + (z1 + 0.35 - de) * kk);
       r.rotation.set(0, m0, Math.sin(q * Math.PI) * 0.045);
       anda = 0.85;
       peito = 0.13;
       // as mãos correm pelo corrimão, um palmo à frente do corpo
-      const zm = Math.min(-0.5, z0 - 0.55 + (z1 + 0.35 - (z0 - 0.55)) * kk + 0.42);
+      const zm = Math.min(-0.5, de + (z1 + 0.35 - de) * kk + 0.42);
       const ym = zm > z1 ? 2.2 : zm < z0 + 0.1 ? 0.8 + (zm - z0) * 1.4 : 0.95 + ((zm - z0 - 0.1) / (z1 - z0 - 0.2)) * 1.35;
       for (const m of [0, 1]) pega(m, (m ? -1 : 1) * 0.69, Math.min(ym, y + 1.15 * me), zm);
       segura(0.96);

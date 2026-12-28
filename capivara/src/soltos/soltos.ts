@@ -34,7 +34,7 @@ const REGRAS: Record<Especie, Regra> = {
   gaivota: { jeito: 'plana', v: 0.6, tam: 0.8, alt: 0.4, raio: 0, noite: 'some', som: ['gaivota2', 0.2, 1], parado: [3, 6] },
   pato: { jeito: 'nada', v: 0.3, tam: 1, alt: 0.4, raio: 0, noite: 'dorme', chuva: true, som: [`${B}piu`, 0.3, 0.75], parado: [2, 5] },
   siri: { jeito: 'lado', v: 0.8, tam: 0.8, alt: 0.25, raio: 0.24, noite: 'igual', chuva: true, som: ['tique', 0.4, 1.4], parado: [1, 3] },
-  borboleta: { jeito: 'voa', v: 0.55, tam: 1.1, alt: 0.25, raio: 0.2, noite: 'some', som: ['folha1', 0.3, 1.5], parado: [1.5, 4] },
+  borboleta: { jeito: 'voa', v: 0.55, tam: 1.1, alt: 0.25, raio: 0.34, noite: 'some', som: ['folha1', 0.3, 1.5], parado: [1.5, 4] },
   beija: { jeito: 'voa', v: 1.5, tam: 1, alt: 0.2, raio: 0.12, noite: 'some', som: ['passaro3', 0.24, 1.35], parado: [1, 2.5] },
 };
 /** Quem mora onde: caminho [x, z] a partir do meio do bairro (ou do lugar). A lista vai do mais importante para o menos: celular simples mostra os primeiros. */
@@ -118,7 +118,7 @@ class Solto {
       const cx = capi.x + 0.37 * prosa, dentro = !!prosa && Math.abs(pos.x - cx) < 1.4 && pos.z > 2.6;
       if (dentro) { a = C.set(cx + (pos.x < cx ? -1.7 : 1.7), 0, Math.min(pos.z, 3)); this.espera = 0; } else if (prosa) this.espera = Math.max(this.espera, 0.4);
       const segue = solta && !prosa && r.amigavel && this.graca < 0 && (this.vem > 0 || (this.farejou <= 0 && longe < 2.6));
-      if (segue) { a = chao.vaga(this, capi.x, capi.z, dela + raio + 0.05, raio, pos.x < capi.x ? -1 : 1, C); chega = 0.12; if (this.vem <= 0) this.vem = 4.5; if (this.farejou <= 0) this.farejou = sorte(14, 26); }
+      if (segue) { a = chao.vaga(this, capi.x, capi.z, dela + raio + 0.13, raio, pos.x < capi.x ? -1 : 1, C); chega = 0.12; if (this.vem <= 0) this.vem = 4.5; if (this.farejou <= 0) this.farejou = sorte(14, 26); }
       else a = chao.livre(this, a.x, a.z, raio, C);
       const dx = a.x - pos.x, dz = a.z - pos.z, d = Math.hypot(dx, dz);
       if (this.graca >= 0) ry = Math.atan2(capi.x * 0.4 - pos.x * 0.4, 1.4);

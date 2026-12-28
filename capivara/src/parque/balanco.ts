@@ -175,7 +175,7 @@ export class Balanco extends Base {
     const A = Math.min(MAXIMO, Math.hypot(this.a, this.v / W));
     const costas = (a: number) => -BALANCO.corda * Math.sin(a) - 0.52 * ks;
     if (this.ativo && s.monta >= 1) {
-      const quer = costas(A * 0.96) - 0.98 * k;
+      const quer = costas(A * 0.96) - 0.98 * k - (p.c.especie === 'capi' ? 0.55 * (1 - p.c.tamanho) : 0);
       const d = quer - this.atras;
       if (Math.abs(d) > 0.02) { const v = Math.max(-0.7, Math.min(0.7, d * 2.4)); this.atras += v * dt; p.anda = Math.min(1, Math.abs(v) * 1.5); } else p.anda = 0;
       this.grupo.localToWorld(p.c.raiz.position.set(LADO, 0, this.atras)).setY(0);

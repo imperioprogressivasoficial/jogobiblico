@@ -101,7 +101,7 @@ export class Ondas extends Jogo {
     const base = agua + balanco - 0.56 * this.s;
     capi.raiz.position.set(0, base + this.alto, ONDE);
     capi.raiz.rotation.set(Math.sin(t * 1.3) * 0.03 - (this.pulo ? 0.06 : 0), Math.sin(t * 0.7) * 0.07, Math.sin(t * 1.1) * 0.035);
-    for (const i of [0, 1] as const) q.ergue[i].passo(this.pulo ? 1 : this.riso > 0.4 ? 0.55 : 0, dt);
+    for (const i of [0, 1] as const) q.ergue[i].passo(this.pulo ? 1 : this.riso > 0.4 ? 0.55 : 0.3, dt);
     q.riso.passo(this.riso > 0 || this.pulo > 0 ? 1 : 0, dt);
     q.aplica(dt);
     this.boia.position.copy(capi.raiz.position).y = base + this.alto * 0.93 + 0.58 * this.s;

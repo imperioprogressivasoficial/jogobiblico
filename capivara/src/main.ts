@@ -482,7 +482,7 @@ const turma = new Map<string, Capivara>();
 const chamando = new Set<string>();
 const LUGAR_AMIGO: Record<string, [number, number, number]> = { ovelha: [-1.44, -0.04, 0.55], coelho: [1.44, -0.04, 0.52], leao: [-1.78, -1.0, 0.72], jumento: [1.76, -1.0, 0.74] };
 /** Com ela gordinha eles ficam um pouco mais longe, por causa dos braços. */
-const xAmigo = (id: string): number => LUGAR_AMIGO[id][0] * (1 + 0.09 * Math.max(0, e.peso));
+const xAmigo = (id: string): number => LUGAR_AMIGO[id][0] * (1 + 0.09 * Math.max(0, e.peso)) * (lugar === 'igreja' ? 0.93 : lugar === 'escola' && id === 'jumento' ? 1.1 : 1); // longe do banco da igreja, e da professora
 async function trazAmigo(id: (typeof AMIGOS)[number]['id']): Promise<Capivara> {
   const b = new Capivara(id);
   await b.carregar(`./modelos/${id}.bin`);
@@ -926,7 +926,7 @@ let placa: PlacaHorta | null = null;
 let saude: Saude | null = null;
 let entrando = 0;
 /** Entrando, ela passa pela frente dos móveis [quanto vem para a frente, de que distância do lugar dela até qual]: da banca de frutas e dos bancos. */
-const POR_ONDE: Partial<Record<Lugar, [number, number, number]>> = { mercado: [0.78, 0, 1], igreja: [1, 0.2, 1.35] };
+const POR_ONDE: Partial<Record<Lugar, [number, number, number]>> = { mercado: [0.78, 0, 1], igreja: [1, 0.2, 1.35], escola: [0.3, 0.3, 1.6] };
 let lado = 1;
 /** Quanto as perninhas mexem na entrada: param junto com o corpo, não antes. */
 const vemAndando = (): number => { const q = Math.max(0, (entrando - 0.16) / 0.84); return Math.min(1, 5 * q * (3.2 - 1.8 * q)); };
@@ -938,9 +938,9 @@ function atrasDela(dt: number): void {
   if (!a) return;
   const casa = Math.abs(xAmigo(a.especie)), r = a.raiz, para = entrando ? Math.max(casa, capi.raiz.position.x * lado + 0.62 * capi.tamanho * (1 + Math.max(0, e.peso) * 0.3) + 0.62 * r.scale.x) : casa;
   // perninha curta: vai no passo dele, sem correr para acompanhar
-  const x = comeca ? para : Math.abs(r.position.x), falta = Math.max(0, x - para), torto = (q: number) => (lugar === 'igreja' ? THREE.MathUtils.clamp((q - casa) / 1.1, 0, 1) : 0), t0 = torto(x);
-  const v = Math.min((2.8 * r.scale.x) / Math.hypot(1, 4.1 * t0 * (1 - t0)), Math.sqrt(9 * falta * falta + 1.2 * falta)), novo = Math.max(para, x - v * dt), t = torto(novo);
-  const giro = novo - casa > 0.03 ? -lado * (1.54 + Math.atan(4.1 * t * (1 - t))) : -casa * lado * 0.22;
+  const x = comeca ? para : Math.abs(r.position.x), falta = Math.max(0, x - para), torto = (q: number) => (lugar === 'igreja' ? THREE.MathUtils.clamp((q - casa - 0.02) / 0.52, 0, 1) : 0), t0 = torto(x);
+  const v = Math.min((2.8 * r.scale.x) / Math.hypot(1, 8.65 * t0 * (1 - t0)), Math.sqrt(9 * falta * falta + 1.2 * falta)), novo = Math.max(para, x - v * dt), t = torto(novo);
+  const giro = novo - casa > 0.03 ? -lado * (1.54 + Math.atan(8.65 * t * (1 - t))) : -casa * lado * 0.22;
   r.position.x = novo * lado; r.position.z = LUGAR_AMIGO[a.especie][1] + 0.75 * t * t * (3 - 2 * t); // na igreja, pela frente dos bancos
   passada = THREE.MathUtils.clamp((x - novo) / Math.max(dt, 1e-3) / 0.2, 0, 1);
   r.rotation.y += (giro - r.rotation.y) * (comeca ? 1 : 1 - Math.exp(-dt * 7));

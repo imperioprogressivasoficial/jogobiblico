@@ -22,7 +22,7 @@ const PONTOS: Record<Tipo, number> = { laranja: 1, ouro: 5, melancia: 3, cacto: 
 const TAM: Record<Tipo, number> = { laranja: 0.33, ouro: 0.37, melancia: 0.5, cacto: 0.6 };
 const FRUTA = 0.245;
 /** Os amigos ficam um passo atrás dela. */
-const Z_AMIGO = -0.92;
+const Z_AMIGO = -1.0;
 
 let palha: THREE.Group | null = null;
 const ramos: THREE.Group[] = [];

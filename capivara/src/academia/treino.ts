@@ -170,7 +170,7 @@ export class Esteira extends Treino {
     this.grupo.add(peca(esteiraPe), this.lona, this.aqui);
   }
   protected chao(): [number, number, number] { return [1.42, 0.12, -Math.PI / 2]; }
-  desvio(): THREE.Vector3[] { return ([[1, 2.05], [1.75, 1.1]] as const).map(([x, z]) => this.grupo.localToWorld(V(x, 0, z))); }
+  desvio(): THREE.Vector3[] { return ([[0.41, 2.13], [1.27, 2.04], [1.95, 1.1]] as const).map(([x, z]) => this.grupo.localToWorld(V(x, 0, z))); }
   protected lugar(): THREE.Matrix4 { return this.aqui.matrixWorld; }
   vista(): Vista { return { alvo: this.grupo.localToWorld(V(0.05, 1.19, 0.05)), vira: this.grupo.rotation.y - 0.6, inclina: 0.1, largo: 3.5 * this.tam, alto: 3.05 * this.tam }; }
   /** Uma batida a cada duas passadas: calmo para a mãozinha da criança. */
@@ -350,9 +350,9 @@ export class Pesinho extends Treino {
     this.solta();
   }
   /** No chão eles ficam ao lado dela, fora do pezinho. */
-  private ladoDela = 0.84;
-  mede(tam: number, gordo = 0): void { super.mede(tam); this.ladoDela = 0.84 + 0.16 * Math.max(0, gordo); if (this.halter && !this.pegou) this.solta(); }
-  private solta(): void { this.halter.forEach((h, i) => { h.position.set(this.ladoDela * (i ? -1 : 1), 0.17, 0.34); h.rotation.set(0, i ? -0.5 : 0.5, 0); }); }
+  private ladoDela = 0.9;
+  mede(tam: number, gordo = 0): void { super.mede(tam); this.ladoDela = 0.9 + 0.14 * Math.max(0, gordo); if (this.halter && !this.pegou) this.solta(); }
+  private solta(): void { this.halter.forEach((h, i) => { h.position.set(this.ladoDela * (i ? -1 : 1), 0.17, 0.34); h.rotation.set(0, i ? -1.45 : 1.45, 0); }); }
   protected chao(): [number, number, number] { return [0, 0, 0]; }
   protected lugar(): null { return null; }
   vista(): Vista { return { alvo: this.grupo.localToWorld(V(0, 1.24, 0)), vira: this.grupo.rotation.y + 0.16, inclina: 0.08, largo: 3.2 * this.tam, alto: 2.9 * this.tam }; }
@@ -415,11 +415,11 @@ export class Pesinho extends Treino {
       const q = suave(0.42, 0.56, this.pegou);
       const h = this.halter[i];
       this.grupo.worldToLocal(p.palma(i, A));
-      A.x += (0.05 * Math.min(1, p.ergue[i].x) + 0.25 * (1 - p.braco) + 0.16 * gordo) * l; // braço curtinho: o peso não encosta na bochecha
+      A.x += (0.05 * Math.min(1, p.ergue[i].x) + 0.25 * (1 - p.braco) + 0.16 * gordo + 0.3 * (1 - p.tam)) * l; // braço curtinho: o peso não encosta na bochecha
       A.z += 0.02;
       B.set(this.ladoDela * l, 0.17, 0.34);
       h.position.lerpVectors(B, A, q);
-      h.rotation.set(0, mix(0.5, 0.12 + 1.6 * (1 - p.braco), q) * l, Math.sin(this.t * 1.7 + i) * 0.03 + 0.1 * l * Math.min(1, Math.max(0, p.ergue[i].x)));
+      h.rotation.set(0, mix(1.45, 0.12 + 1.6 * (1 - p.braco), q) * l, Math.sin(this.t * 1.7 + i) * 0.03 + 0.1 * l * Math.min(1, Math.max(0, p.ergue[i].x)));
     } else this.solta();
   }
 }

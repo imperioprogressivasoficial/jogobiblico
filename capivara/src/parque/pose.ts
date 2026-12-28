@@ -47,6 +47,8 @@ export class Passageiro {
   anda = 0;
   /** 0 no chão, 1 no brinquedo; no meio, o pulinho. */
   monta = 0;
+  /** Quanto o pulo até o banco sobe além do caminho reto. */
+  salto = 0;
   private de = { p: V(), q: new THREE.Quaternion() };
   private antesY = 0;
   private vy = 0;
@@ -68,7 +70,7 @@ export class Passageiro {
     m.decompose(p, q, ESC);
     if (this.monta >= 1) return;
     const k = suave(0, 1, this.monta);
-    p.lerpVectors(this.de.p, W.copy(p), k);
+    p.lerpVectors(this.de.p, W.copy(p), k).y += Math.sin(k * Math.PI) * this.salto;
     q.slerpQuaternions(this.de.q, Q.copy(q), k);
   }
   /** Vira o rosto para a câmera, até onde o pescoço deixa; de costas, olha para a frente. */

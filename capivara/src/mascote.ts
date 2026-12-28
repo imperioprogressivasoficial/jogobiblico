@@ -101,7 +101,7 @@ export function mascote(m: Mesa & { rumo(): Rumo; forca(): number; /** Conversa 
   function cantinho(outro = false): THREE.Vector3 {
     const [esq, dir] = [!cena.getObjectByName('presente'), !$('#chama').className];
     // no quintal tem a turma dos lados e o laguinho na frente
-    if (m.onde() === 'quintal') return v3(outro ? 0.95 : -0.95, 0, 0.92);
+    if (m.onde() === 'quintal') return v3(outro ? 1.04 : -1.04, 0, 0.92);
     const z = 0.3 + sorte(0.12);
     const [noDir, quarto] = [outro ? dir : !esq, m.onde() === 'quarto'];
     // no quarto a cama fica à direita: ele senta na frente dela
