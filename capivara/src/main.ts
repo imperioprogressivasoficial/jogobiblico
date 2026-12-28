@@ -72,6 +72,7 @@ import { FOTOS_MISSOES, retratosMissoes } from './missoes/coisas';
 import { FOTOS_MEDALHAS, retratosMedalhas } from './parede/arte';
 import { cozinhaDeCasa } from './receitas/receitas';
 import { FOTOS_RECEITAS, retratosReceitas } from './receitas/pecas';
+import { FOTOS_AMIGOS, retratosAmigos } from './visitas/coisas';
 import * as receitasRegras from './receitas/dados';
 import { paredeDoQuarto } from './parede/parede';
 import { FOTOS_VISITAS, retratosVisitas } from './cuida/visitas';
@@ -395,6 +396,7 @@ function fotografa(lista?: [string, THREE.Object3D, number][], so?: string[]): v
   for (const [id, o, ry, rx] of [...retratosMedico(), ...retratosHorta(), ...retratosBarraca()]) if (!so || so.includes(id)) tira(id, o, rx, ry, justa(o, rx, ry, id.startsWith('h_a_') ? 1.3 : undefined));
   if (!so || so.some((x) => FOTOS_VISITAS.includes(x))) for (const [id, o, ry, rx] of retratosVisitas(so)) tira(id, o, rx, ry, justa(o, rx, ry));
   if (!so || so.some((x) => FOTOS_CUIDA.includes(x))) for (const [id, o, ry, rx] of retratosCuida(so)) tira(id, o, rx, ry, justa(o, rx, ry));
+  if (!so || so.some((x) => FOTOS_AMIGOS.includes(x))) for (const [id, o, ry, rx] of retratosAmigos(so)) tira(id, o, rx, ry, justa(o, rx, ry));
   if (!so || so.some((x) => FOTOS_RECEITAS.includes(x))) for (const [id, o, ry, rx] of retratosReceitas(receitasRegras.enfeitesDe, so)) tira(id, o, rx, ry, justa(o, rx, ry));
   if (!so || so.some((x) => FOTOS_MEDALHAS.includes(x))) for (const [id, o, ry, rx] of retratosMedalhas(so)) tira(id, o, rx, ry, justa(o, rx, ry));
   if (!so || so.some((x) => FOTOS_MISSOES.includes(x))) for (const [id, o, ry, rx] of retratosMissoes(so)) tira(id, o, rx, ry, justa(o, rx, ry));
