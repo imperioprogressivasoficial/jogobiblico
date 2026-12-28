@@ -10,6 +10,8 @@ import { folha, flor } from '../festas/pecas';
 import { festaAtual } from '../festas/temas';
 import { I } from '../icones';
 import type { Som } from '../som';
+import { conviteLar } from '../lar/lar';
+import { mora } from '../lar/dados';
 import { arranja, canto, CANTOS, desarranja, quadro, QUADROS } from './arranjo';
 import { COMODOS, TINTAS, alvoDe, alvos, corOriginal, padrao, pintaComodo, pintaMoveis, type Alvo, type Movel } from './cores';
 import { CERCAS, JANELAS, JARDINS, PORTAS, cerca, jardim } from './fora';
@@ -48,7 +50,7 @@ export class Casinha {
   private arranjos = new Map<NomeComodo, { g: THREE.Group; k: string }>();
   private pulos: { o: THREE.Object3D; t: number; s: THREE.Vector3; y: number }[] = [];
   private raio = new THREE.Raycaster();
-  private fim: (dentro: boolean) => void = () => {};
+  private fim: (dentro: boolean, quieto?: boolean) => void = () => {};
   /** Mexeu em algum cômodo desta vez? */
   private mexeu = false;
   private festa = festaAtual();
@@ -86,7 +88,7 @@ export class Casinha {
   }
 
   /* ---------- abrir e fechar ---------- */
-  abre(fim: (dentro: boolean) => void): void {
+  abre(fim: (dentro: boolean, quieto?: boolean) => void): void {
     this.fim = fim;
     this.mexeu = false;
     this.onde = 'fora';
@@ -139,12 +141,14 @@ export class Casinha {
     const j = document.querySelector('#janela.obra');
     if (j) { j.className = ''; j.innerHTML = ''; }
   }
-  private pronto(): void {
+  private pronto(quieto = false): void {
     if (this.aberta) this.saiDaCasa();
     this.m.soCasa(false);
     this.m.salva();
-    this.fim(this.mexeu);
+    this.fim(this.mexeu, quieto);
   }
+  /** Vai para outra tela sem festa (o painel das casas). */
+  deixa(): void { if (document.querySelector('#janela.obra')) this.pronto(true); }
 
   /* ---------- a maquete ---------- */
   private monta(): void {
@@ -451,7 +455,7 @@ export class Casinha {
     const c = this.casa, { fotos } = this.m;
     const bolas = (campo: string, l: { id: string; nome: string; tom: string }[], atual: string) => `<div class="bolas" data-rola="${campo}">${l.map((x) => `<button data-${campo}="${x.id}" class="${atual === x.id ? 'ativo' : ''}" aria-label="${x.nome}"><i style="--c:${x.tom}"></i></button>`).join('')}</div>`;
     const figs = (campo: string, l: { id: string; nome: string }[], atual: string) => `<div class="figuras" data-rola="${campo}">${l.map((x) => `<button data-${campo}="${x.id}" class="${atual === x.id ? 'ativo' : ''}"><img src="${this.foto(campo, x.id)}" alt=""><span>${x.nome}</span></button>`).join('')}</div>`;
-    const j = this.janela('casinha porfora', `${this.lados(false)}<div class="rola"><div class="modelos">${CASAS.map((x) => `<button data-modelo="${x.id}" class="${c.modelo === x.id ? 'ativo' : ''}"><img src="${fotos[`casa_${x.id}`]}" alt=""><span>${x.nome}</span></button>`).join('')}</div><h3>Parede</h3>${bolas('parede', PAREDES, c.parede)}<h3>Telhado</h3>${bolas('telhado', TELHADOS, c.telhado)}<h3>Porta</h3>${bolas('porta', PORTAS.map((x) => (x.id || !['casinha', 'sobrado'].includes(c.modelo) ? x : { ...x, tom: TELHADOS.find((t) => t.id === c.telhado)?.tom ?? x.tom })), c.porta ?? '')}<h3>Janelas</h3>${bolas('janela', JANELAS, c.janela ?? '')}<h3>Cerca</h3>${figs('cerca', CERCAS, c.cerca ?? '')}<h3>Jardim</h3>${figs('jardim', JARDINS, c.jardim ?? '')}</div><button class="acao verde" id="b-pronta"><span>Pronto</span></button>`);
+    const j = this.janela('casinha porfora', `${this.lados(false)}<div class="rola">${conviteLar(this.m.e)}<div class="modelos"${mora(c) === 'cidade' ? '' : ' hidden'}>${CASAS.map((x) => `<button data-modelo="${x.id}" class="${c.modelo === x.id ? 'ativo' : ''}"><img src="${fotos[`casa_${x.id}`]}" alt=""><span>${x.nome}</span></button>`).join('')}</div><h3>Parede</h3>${bolas('parede', PAREDES, c.parede)}<h3>Telhado</h3>${bolas('telhado', TELHADOS, c.telhado)}<h3>Porta</h3>${bolas('porta', PORTAS.map((x) => (x.id || !['casinha', 'sobrado'].includes(c.modelo) ? x : { ...x, tom: TELHADOS.find((t) => t.id === c.telhado)?.tom ?? x.tom })), c.porta ?? '')}${mora(c) === 'cidade' ? `<h3>Janelas</h3>${bolas('janela', JANELAS, c.janela ?? '')}` : ''}<h3>Cerca</h3>${figs('cerca', CERCAS, c.cerca ?? '')}<h3>Jardim</h3>${figs('jardim', JARDINS, c.jardim ?? '')}</div><button class="acao verde" id="b-pronta"><span>Pronto</span></button>`);
     for (const k of ['modelo', 'parede', 'telhado', 'porta', 'janela', 'cerca', 'jardim'] as const) j.querySelectorAll<HTMLElement>(`[data-${k}]`).forEach((b) => { b.onclick = () => { c[k] = b.dataset[k]!; this.m.som.toque(); this.m.trocaCasa(); for (let i = 0; i < 8; i++) this.m.faisca(V(-1.72 + (Math.random() - 0.5) * 1.8, 0.4 + Math.random() * 1.3, 1.1)); this.painelFora(); }; });
     this.ligaLados(j);
   }

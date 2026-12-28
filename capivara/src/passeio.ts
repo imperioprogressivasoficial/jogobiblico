@@ -26,7 +26,7 @@ export interface Mesa extends Pick<Bancada, 'sol' | 'tela' | 'olha' | 'faisca' |
   fala(id: string, quem?: never | string, semBalao?: boolean): Promise<number>;
   premio(xp: number, moedas?: number, motivo?: string): void; alegra(q: number): void; /** Conversa antes de gastar quase tudo: devolve se parou para conversar. */ poupa(segue: () => void): boolean; /** Capacete ou cinto antes de sair: devolve se parou para pôr. */ protege(depois?: () => void): boolean; coracoes(n: number): void; aviso(t: string): void;
   /** Prédios que abrem direto uma cena, sem virar um lugar. */ entra(p: 'cinema' | 'hospital' | 'aeroporto' | 'foguete'): void; missoes(): void; tranca(p: Predio, sim: boolean): void;
-  vai(l: Lugar): void; passa(troca: () => unknown, l: Lugar): void; onde(): Lugar; bandeja(): void; pinta(): void; salva(): void; fechaJanela(): void; enquadra(): void; /** Abriu uma pergunta: a turma sobe para cima do cartão. */ estuda(): void; /** O cartão da aula descansa: a câmera mostra a turma inteira. */ respira(): void; momentos: Momentos; soCasa(sim: boolean): void; cidade: THREE.Object3D; /** O painel da casinha, por fora e por dentro. */ arruma(fim: (dentro: boolean) => void): void; ora(): void; /** Terminou uma aula na hora da escola? */ formou(moedas: number, foto: string): boolean; abreLoja(parte?: undefined, naCortina?: boolean): void; criaRoupa(): void; minhasRoupas(): void;
+  vai(l: Lugar): void; passa(troca: () => unknown, l: Lugar): void; onde(): Lugar; bandeja(): void; pinta(): void; salva(): void; fechaJanela(): void; enquadra(): void; /** Abriu uma pergunta: a turma sobe para cima do cartão. */ estuda(): void; /** O cartão da aula descansa: a câmera mostra a turma inteira. */ respira(): void; momentos: Momentos; soCasa(sim: boolean): void; cidade: THREE.Object3D; /** O painel da casinha, por fora e por dentro. */ arruma(fim: (dentro: boolean, quieto?: boolean) => void): void; ora(): void; /** Terminou uma aula na hora da escola? */ formou(moedas: number, foto: string): boolean; abreLoja(parte?: undefined, naCortina?: boolean): void; criaRoupa(): void; minhasRoupas(): void;
   /** A prateleira de histórias da igreja, e o que vem depois de uma das quatro antigas. */ historias(): void; contou(quem: string): void; /** A barraquinha dela. */ vende(): void;
 }
 const $ = <T extends HTMLElement>(q: string) => document.querySelector<T>(q)!;
@@ -333,12 +333,13 @@ export function passeio(m: Mesa) {
     $('#placas').className = '';
     m.enquadra();
     void m.fala('casa');
-    m.arruma((dentro) => {
+    m.arruma((dentro, quieto) => {
       editando = false;
       document.body.classList.remove('comecando');
       m.fechaJanela();
       m.enquadra();
       $('#placas').className = 'on';
+      if (quieto) return;
       som.festa();
       void m.fala(dentro ? 'casa_obrigada' : 'casa2');
       ganhou('casa', 6, 5);

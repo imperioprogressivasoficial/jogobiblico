@@ -157,23 +157,23 @@ export function vidroMolhado(v: THREE.Mesh, claro: { value: THREE.Color }, roxa 
 export interface CeuNaJanela { malha: THREE.Mesh; poe(topo: THREE.Color, base: THREE.Color, estrelas: number, claro: number): void }
 export function vidroCeu(v: THREE.Mesh): CeuNaJanela {
   const { width: w, height: h } = (v.geometry as THREE.PlaneGeometry).parameters;
-  const u = { uT: tempo, uR: { value: w / h }, a: { value: new THREE.Color() }, b: { value: new THREE.Color() }, uL: { value: new THREE.Vector3(1, 0, 0) } };
+  const u = { uT: tempo, uR: { value: w / h }, a: { value: new THREE.Color() }, b: { value: new THREE.Color() }, uL: { value: new THREE.Vector3(1, 0, 0) }, uP: { value: null as THREE.Texture | null }, uK: { value: 0 } };
   const m = new THREE.Mesh(v.geometry, new THREE.ShaderMaterial({
     uniforms: u, transparent: true, vertexShader: 'varying vec2 u; void main() { u = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
-    fragmentShader: `varying vec2 u; uniform float uT, uR; uniform vec3 a, b, uL;
+    fragmentShader: `varying vec2 u; uniform float uT, uR, uK; uniform vec3 a, b, uL; uniform sampler2D uP;
       float h(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 45758.5453); }
       void main() { vec2 p = vec2(u.x * uR, u.y); vec3 c = mix(b, a, smoothstep(.15, .95, u.y));
         vec2 g = p * 11., id = floor(g), f = fract(g) - .5; float r = h(id); vec2 o = (vec2(h(id + 3.1), h(id + 8.7)) - .5) * .6;
         c += uL.y * step(.66, r) * smoothstep(.02 + .1 * fract(r * 9.), .0, length(f - o)) * (.6 + .4 * sin(uT * (1. + r * 2.) + r * 50.)) * vec3(1., .95, .8);
         vec2 q = (p - vec2(uR * .76, .7)) / .1; float k = length(q), m = .1 * (smoothstep(.34, .2, length(q - vec2(-.3, .25))) + smoothstep(.24, .12, length(q - vec2(.34, -.1))));
         c += uL.y * vec3(1., .97, .86) * .3 * exp(-k * k * .3); c = mix(c, vec3(1., .97, .86) * (1. - m), uL.y * smoothstep(1.04, .96, k));
-        float t = .2 + .05 * sin(p.x * 3.2 + .5) + .02 * sin(p.x * 8.); c = mix(mix(vec3(.16, .25, .22), vec3(.47, .66, .33), uL.x), c, smoothstep(t - .01, t + .012, u.y));
+        float t = .2 + .05 * sin(p.x * 3.2 + .5) + .02 * sin(p.x * 8.); vec4 q4 = texture2D(uP, u); c = uK > .5 ? mix(c, q4.rgb * mix(vec3(.2, .27, .42), vec3(1.), uL.x), q4.a) : mix(mix(vec3(.16, .25, .22), vec3(.47, .66, .33), uL.x), c, smoothstep(t - .01, t + .012, u.y));
         gl_FragColor = vec4(c, uL.z); \n${cs}\n }`,
   }));
   m.position.copy(v.position);
   m.position.z += 0.006;
   m.raycast = () => {};
-  return { malha: m, poe: (topo, base, estrelas, claro) => { u.a.value.copy(topo); u.b.value.copy(base); u.uL.value.set(claro, estrelas, THREE.MathUtils.smoothstep(1 - claro, 0.005, 0.06)); m.visible = claro < 0.995; } };
+  return { malha: m, poe: (topo, base, estrelas, claro) => { u.uP.value = (v.userData.terra as THREE.Texture) ?? null; u.uK.value = +!!u.uP.value; u.a.value.copy(topo); u.b.value.copy(base); u.uL.value.set(claro, estrelas, THREE.MathUtils.smoothstep(1 - claro, 0.005, 0.06)); m.visible = claro < 0.995; } };
 }
 /** Papel de parede do clima: um degradê suave do chão para o alto. */
 export function paredeClima(c: Clima): THREE.Texture {

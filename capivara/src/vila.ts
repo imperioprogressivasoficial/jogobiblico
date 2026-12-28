@@ -18,6 +18,8 @@ import { cadeadao, carrosFora, cinemaFora, hospitalFora, verdeDaAvenida } from '
 import { aeroportoFora, fogueteFora, pistaFora, verdeDaViagem } from './viagem/fora';
 import { QUIOSQUE, orla } from './praia/cidade';
 import { carroNovo, ehDaLoja } from './carros/modelos';
+import { casaInteira } from './lar/quintal';
+import { vive } from './lar/fora';
 
 const mat = (color: number | string, roughness = 0.85) => new THREE.MeshStandardMaterial({ color, roughness });
 const CREME = mat(0xfff6e6), MADEIRA = mat(0x9a5c2e), ESCURA = mat(0x6b3f22), VIDRO = mat(0x8fd4f2, 0.25), OURO = mat(0xf2b632, 0.4), PEDRA = mat(0xc9bfb2), PRETO = mat(0x2b2b33, 0.7);
@@ -336,7 +338,7 @@ export function vila(c: Casa): Cenario & { trocaCasa(c: Casa): void; soCasa(sim:
   let minha: THREE.Group | null = null, chaoDela: THREE.Group | null = null;
   const trocaCasa = (nova: Casa) => {
     if (minha) { g.remove(minha); minha.traverse((o) => { if (o instanceof THREE.Mesh) o.geometry.dispose(); }); }
-    minha = casa(nova);
+    minha = casaInteira(nova);
     minha.position.set(PREDIOS.casa[0], 0, PREDIOS.casa[1]);
     minha.rotation.y = 0.15;
     g.add(minha);
@@ -352,7 +354,7 @@ export function vila(c: Casa): Cenario & { trocaCasa(c: Casa): void; soCasa(sim:
   // o que mais tem gente andando perto: o parquinho, a academia e o canteiro da igreja
   ocupa.fixo('vila', PREDIOS.parque[0], PREDIOS.parque[1], 1.3); ocupa.fixo('vila', PREDIOS.academia[0], PREDIOS.academia[1], 0.05, 2, 1.6, -0.12); ocupa.fixo('vila', BAIRROS[CENTRO].x - 0.98, -2.68, 0.02, 0.74, 0.26, 0.25);
   const mar = orla(g, PRAIA, [PREDIOS.praia[0], PREDIOS.praia[1]]);
-  const anima = (t: number) => { mar?.(t); let i = 0; for (const c of cadeados.values()) { i++; if (c.visible) { c.rotation.z = Math.sin(t * 1.7 + i) * 0.09; c.rotation.y = Math.sin(t * 0.9 + i * 2) * 0.28; } } };
+  const anima = (t: number) => { mar?.(t); if (minha) vive(minha, t); let i = 0; for (const c of cadeados.values()) { i++; if (c.visible) { c.rotation.z = Math.sin(t * 1.7 + i) * 0.09; c.rotation.y = Math.sin(t * 0.9 + i * 2) * 0.28; } } };
   return { grupo: g, ceu: 0x7fcdf6, anima, trocaCasa, tranca, soCasa: (sim) => outros.forEach((o) => { o.visible = !sim; }) };
 }
 

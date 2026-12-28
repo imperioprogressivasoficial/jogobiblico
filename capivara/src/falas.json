@@ -1567,7 +1567,30 @@
     "ps_arc_parou": "Escuta só. A chuva parou!",
     "ps_arc_pomba": "Olha a pombinha! Ela trouxe um raminho. Já tem terra seca!",
     "ps_arc_pinta": "Agora passa o dedo no céu e pinta o arco-íris!",
-    "ps_arc_fim": "O arco-íris é a promessa de Deus. Ele cuida da gente!"
+    "ps_arc_fim": "O arco-íris é a promessa de Deus. Ele cuida da gente!",
+    "la_oi": "Dia de mudança! Vamos guardar tudo nas caixas?",
+    "la_sep": "Cada coisa na caixa certa!",
+    "la_caminhao": "A caixa maior vai primeiro!",
+    "la_vamos": "Tudo pronto! Lá vamos nós!",
+    "la_porta": "Chegamos! Toque na porta para abrir!",
+    "la_obrigada": "Obrigada, Deus, pela minha casa nova!",
+    "la_volta": "Que saudade desta casinha!",
+    "la_flor": "Qual é a próxima flor? Olhe a sequência!",
+    "la_flor_fim": "Que jardim cheiroso!",
+    "la_luz": "Acenda as luzinhas na ordem dos números!",
+    "la_luz_fim": "Olha como a casa brilha!",
+    "la_obra": "Vamos construir! Encaixe cada forma no lugar.",
+    "la_bate": "Agora bata o martelo!",
+    "la_obra_fim": "Ficou linda! Quem trabalha com calma constrói bem.",
+    "la_poupa": "Casa nova custa caro. Vamos juntar moedinhas!",
+    "la_cidade": "De volta à cidade, perto dos amigos!",
+    "la_campo": "O sítio! Que cheirinho de mato!",
+    "la_praia": "Dá para ouvir o mar daqui!",
+    "la_floresta": "Vou morar pertinho dos passarinhos!",
+    "la_neve": "Que frio! Mas lá dentro é quentinho.",
+    "la_castelo": "Um castelo de verdade! Eu nem acredito!",
+    "la_mar": "Os peixinhos são meus vizinhos!",
+    "la_lua": "Eu moro na lua! Dá para ver a Terra!"
   },
   "capim": {
     "ng_tchau": "Muito obrigado pela ajuda! Volte sempre!",
@@ -1640,7 +1663,8 @@
     "am_tresfim": "Quanta coisa boa! Obrigado, Deus!",
     "am_fim2": "Obrigado por me contar! Amigo é para isso!",
     "ps_leite_fim": "O balde ficou cheinho! Obrigado, dona vaca!",
-    "ps_cas_fim": "O medo foi embora! Com Deus eu sou forte e corajoso."
+    "ps_cas_fim": "O medo foi embora! Com Deus eu sou forte e corajoso.",
+    "la_obrigada": "Obrigado, Deus, pela minha casa nova!"
   },
   "ovelha": {
     "oi": "Oi! Eu sou a Lãzinha!",
@@ -1707,7 +1731,8 @@
     "rp_5k": "Meu ursinho! Que saudade!",
     "rp_5z": "Eu te perdoo, Faísca. Vem me dar um abraço!",
     "rp_7p": "Surpresa!",
-    "rp_7k": "Ninguém me vê aqui!"
+    "rp_7k": "Ninguém me vê aqui!",
+    "la_bem": "Que casa bonita! Eu trouxe um pão quentinho!"
   },
   "coelho": {
     "oi": "Oi! Eu sou o Pulinho!",

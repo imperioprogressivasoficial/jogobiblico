@@ -21,20 +21,20 @@ const tom = (cor: number) => CORES_CASA[cor % CORES_CASA.length];
 
 /* ---------- pedaços ---------- */
 /** Janelinha de madeira com vidro. */
-function janela(o: O, x: number, y: number, z: number, w = 0.3, h = 0.34, flores = false): void {
+export function janela(o: O, x: number, y: number, z: number, w = 0.3, h = 0.34, flores = false): void {
   o.cor(0xfff6e6, 0.7, 'madeira').cubo(w + 0.09, h + 0.09, 0.05, x, y - 0.045, z, 0, 0, 0, 0.018).cor(0x8fd4f2, 0.25).cubo(w, h, 0.05, x, y, z + 0.014, 0, 0, 0, 0.01).cor(0xffffff, 0.2, 'liso', 0.25).cubo(0.03, h * 0.55, 0.01, x - w * 0.27, y + h * 0.25, z + 0.041, 0, 0, -0.35, 0.004);
   o.cor(0xfff6e6, 0.7, 'madeira').cubo(0.028, h, 0.045, x, y, z + 0.026, 0, 0, 0, 0.008).cubo(w, 0.028, 0.045, x, y + h / 2 - 0.014, z + 0.026, 0, 0, 0, 0.008);
   if (!flores) return;
   o.cor(0x9a5c2e, 0.85, 'madeira').cubo(w + 0.12, 0.09, 0.12, x, y - 0.14, z + 0.07, 0, 0, 0, 0.02);
   for (let i = 0; i < 4; i++) flor(o, x - w * 0.42 + (i * w * 0.84) / 3, y - 0.02 + (i % 2) * 0.02, z + 0.09, 0.036, [0xf06f8f, 0xffffff, 0xf4cf66, 0xc58be0][i], 0xf2b632, 5);
 }
-function portinha(o: O, x: number, y: number, z: number, w = 0.36, h = 0.62, cor = 0xb5623a): void {
+export function portinha(o: O, x: number, y: number, z: number, w = 0.36, h = 0.62, cor = 0xb5623a): void {
   o.cor(0xfff6e6, 0.7, 'madeira').cubo(w + 0.1, h + 0.05, 0.05, x, y, z, 0, 0, 0, 0.02).cor(cor, 0.75, 'madeira').cubo(w, h, 0.05, x, y, z + 0.02, 0, 0, 0, 0.02);
   for (let i = 0; i < 2; i++) o.varia(0.06).cubo(w * 0.72, h * 0.34, 0.02, x, y + 0.07 + i * h * 0.46, z + 0.042, 0, 0, 0, 0.012);
   o.cor(0xf2b632, 0.35).bola(0.028, x + w * 0.34, y + h * 0.46, z + 0.06, 1, 1, 1, 0, 0, 0, 12);
 }
 /** Uma água de telhado com fileiras de telhas. `a`: beirada de baixo, `b`: cumeeira, nos eixos y e z (ou x, girando depois). */
-function telhas(o: O, larg: number, dy: number, dz: number, y: number, z: number, cor: number, linhas = 6): void {
+export function telhas(o: O, larg: number, dy: number, dz: number, y: number, z: number, cor: number, linhas = 6): void {
   const longo = Math.hypot(dy, dz), rx = Math.atan2(dy, -dz) - PI / 2, col = Math.round(larg / 0.17);
   o.cor(cor, 0.85).cubo(larg, longo, 0.06, 0, y, z, rx, 0, 0, 0.01);
   for (let l = 0; l < linhas; l++) for (let i = 0; i < col; i++) { const k = (l + 0.42) / linhas; o.cor(cor, 0.75).varia(0.09).capsula(larg / col / 2.15, longo / linhas * 0.66, -larg / 2 + ((i + 0.5 + (l % 2 ? 0 : 0)) * larg) / col, y + dy * k + 0.022, z + dz * k + 0.026, rx, 0, 0, 1, 1, 0.42); }
@@ -87,7 +87,7 @@ export function tronco(o: O): void {
   for (let i = 0; i < 6; i++) o.cor(0xb98450, 0.85, 'madeira').barra([0.27, 0.1 + i * 0.155, 0.975 - i * 0.019], [0.57, 0.1 + i * 0.155, 0.975 - i * 0.019], 0.02, 0.02, 8);
 }
 /** A copa da árvore em volta do telhado. */
-function copa(o: O): void {
+export function copa(o: O): void {
   for (const [x, y, z, r] of [[-0.86, 1.7, -0.5, 0.42], [0.88, 1.75, -0.46, 0.44], [0, 2.3, -0.72, 0.5], [-0.62, 2.18, -0.62, 0.42], [0.64, 2.2, -0.6, 0.42], [-1.0, 1.32, -0.1, 0.26], [1.02, 1.36, -0.06, 0.26]]) {
     o.cor(FOLHA[Math.abs(Math.round(x * 10)) % FOLHA.length], 0.95).varia(0.06).bola(r, x, y, z, 1, 0.86, 0.9, 0, 0, 0, 18);
     for (let i = 0; i < 9; i++) { const a = o.s(0, 6.28), h = o.s(-0.2, 0.9); folha(o, x + cos(a) * r * 0.92, y + h * r * 0.7, z + sin(a) * r * 0.85, 0.13, -cos(a) * 0.9, -a); }

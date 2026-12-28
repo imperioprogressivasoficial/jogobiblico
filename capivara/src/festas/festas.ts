@@ -25,6 +25,7 @@ import { CLIMAS, escolha, festaAtual, tema, type Clima, type Festa } from './tem
 export interface Mundo {
   cena: THREE.Scene; tela: HTMLCanvasElement; cenarios: Record<Lugar, Cenario>; capi: Capivara; e: Estado; som: Som; sol: THREE.DirectionalLight; ceu: THREE.HemisphereLight; fotos: Record<string, string>;
   fala(id: string, quem?: 'noel'): Promise<number>; camera(): THREE.PerspectiveCamera; brilhos(n: number): void; faisca(p: THREE.Vector3): void; veste(): void; salva(): void; bandeja(): void; fecha(): void; leve(): boolean; ocupado(): boolean;
+  /** O mundo da casa em que ela mora (neve, mar, espaço), se for um deles. */ lar(): NomeMundo | ''; /** A casinha na colina do quintal pode aparecer? */ colina(sim: boolean): void;
   /** A hora e o tempo lá fora; `null` quando ela não está jogando de verdade (menu, filme). */ tempo(): Agora | null;
   /** Presente aberto hoje? E marca o que abriu. */
   feito(id: string): boolean; umaVez(id: string): boolean; /** As luzes das casas da cidade (0 a 1). */ acende(k: number): void; ganhaMoedas(n: number): void; ganhaComida(id: string): void; surpresa(p: THREE.Vector3, foto: string, texto: string): void;
@@ -88,6 +89,9 @@ export function roupaFesta(id: string): THREE.Object3D {
   return o.fecha();
 }
 
+const TEMPO = { chuva: 'chuva', nublado: 'nuvens', neve: 'neve', sol: 'normal', limpo: 'normal' } as const;
+const EM_CASA: Lugar[] = ['cozinha', 'banho', 'quarto', 'quintal'];
+
 export class Festas {
   private lugar: Lugar = 'cozinha';
   private festa: Festa | '' = festaAtual();
@@ -128,9 +132,11 @@ export class Festas {
   get enfeitada(): boolean { return !!this.kit; }
   private get kit(): Kit | undefined { return this.festa ? KITS[this.festa] : undefined; }
   /** O que a criança escolheu no painel ou, no normal, o tempo que faz hoje. */
-  private get clima(): Clima { return this.natural ? ({ chuva: 'chuva', nublado: 'nuvens', neve: 'neve', sol: 'normal', limpo: 'normal' } as const)[this.agora!.tempo] : escolha.clima; }
+  private get clima(): Clima { return this.doLar || (this.natural ? TEMPO[this.agora!.tempo] : escolha.clima); }
+  /** Em casa, o mundo é o do lugar onde ela mora. */
+  private get doLar(): NomeMundo | '' { return this.agora && escolha.clima === 'normal' && EM_CASA.includes(this.lugar) ? this.m.lar() : ''; }
   /** O céu segue o relógio dela (nenhum mundo escolhido no painel). */
-  private get natural(): boolean { return escolha.clima === 'normal' && !!this.agora; }
+  private get natural(): boolean { return escolha.clima === 'normal' && !!this.agora && !(this.lugar === 'quintal' && this.doLar && this.doLar !== 'neve'); }
   private agora: Agora | null = null;
   /** As cores de agora e as que estão chegando. */
   private cor = cores();
@@ -140,7 +146,7 @@ export class Festas {
   /** O que está montado lá fora: mudou, monta de novo. */
   private montado = '';
   get nevando(): boolean { return this.clima === 'neve'; }
-  private get chaveTempo(): string { return this.natural ? `${this.clima}|${this.agora!.arco}` : ''; }
+  private get chaveTempo(): string { return escolha.clima === 'normal' && this.agora ? `${TEMPO[this.agora.tempo]}|${this.agora.arco}|${this.m.lar()}` : ''; }
   /** Arca, espaço, mar ou neve: o ambiente inteiro muda. */
   private get mundo(): NomeMundo | '' { return eMundo(this.clima) ? this.clima : ''; }
   private mundos = new Map<Lugar, Ambiente>();
@@ -154,6 +160,7 @@ export class Festas {
   /** Chamado toda vez que ela chega num lugar. */
   chega(l: Lugar): void {
     this.lugar = l;
+    if (l === 'quintal') this.m.colina(!this.kit && !eMundo(escolha.clima));
     this.folga = false;
     this.agora = this.m.tempo();
     if (this.montado !== this.chaveTempo) { this.limpaClima(); this.montado = this.chaveTempo; }
@@ -194,7 +201,7 @@ export class Festas {
     if (!FORA(l) && v && !this.janelas.has(l)) { const j = vidroCeu(v); v.parent!.add(j.malha); this.janelas.set(l, j); }
     this.ceuJanela = this.janelas.get(l) ?? null;
     // na chuva e na neve a janela já é outra
-    if (this.ceuJanela && !(this.natural && !['chuva', 'neve'].includes(this.clima))) { this.ceuJanela.malha.visible = false; this.ceuJanela = null; }
+    if (this.ceuJanela && !(this.natural && !['chuva', 'neve', 'mar', 'espaco'].includes(this.clima))) { this.ceuJanela.malha.visible = false; this.ceuJanela = null; }
   }
   /** Os rojões do Ano Novo: só de noite. */
   private rojoes: THREE.Object3D | null = null;
@@ -231,7 +238,7 @@ export class Festas {
       if (this.chaveTempo !== this.montado && !this.m.ocupado() && !document.querySelector('#janela.on, #cortina, #conselho')) this.viraTempo();
       this.miraCores();
     }
-    if (!this.agora) return;
+    if (!this.natural) return;
     vai(this.cor, this.alvo, 1 - Math.exp(-dt * 0.9));
     this.poeCores();
   }
@@ -251,7 +258,7 @@ export class Festas {
     if (natural && !fora && c === 'nuvens') return;
     if (eMundo(c)) {
       if (!fora && !natural) climaNaParede(grupo, { map: (this.papel ??= paredeMundo(c)), tinta: TINTA[c] });
-      if (!this.mundos.has(l)) this.mundos.set(l, new Ambiente(c, l, grupo, { leve: this.m.leve(), parado: this.parado, sozinho: !this.kit && (fora || !natural), claro: this.claro }));
+      if (!this.mundos.has(l)) this.mundos.set(l, new Ambiente(c, l, grupo, { leve: this.m.leve(), parado: this.parado, sozinho: !this.kit && !this.doLar && (fora || !natural), calmo: !!this.doLar, claro: this.claro }));
       return;
     }
     if (!fora && !natural) {
@@ -317,6 +324,8 @@ export class Festas {
     cena.background = new THREE.Color(c);
     if (FORA(this.lugar)) cena.fog?.color.set(c); else cena.fog = null;
   }
+  /** Muda alguma coisa por baixo do tempo e do mundo (ela mudou de casa) e monta tudo de novo na próxima chegada. */
+  porBaixo(muda: () => void): void { this.limpaClima(); this.montado = '?'; muda(); }
   /** Troca o tema na hora, sem recarregar. */
   troca(): void {
     this.festa = festaAtual();
