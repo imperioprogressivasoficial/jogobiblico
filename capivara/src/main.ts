@@ -95,6 +95,7 @@ import { TRILHAS } from './cuida/trilhas';
 import * as cuidaDados from './cuida/dados';
 import { sonhos as mundoDosSonhos } from './sonhos/sonhos';
 import { radioDaCasa } from './radio/radio';
+import { tvDoQuarto } from './tv/tv';
 import { missoesGrandes } from './missoes/missoes';
 import * as grandesDados from './missoes/dados';
 import { convite } from './missoes/dados';
@@ -927,8 +928,8 @@ function bandeja(): void {
   } else if (lugar === 'quarto' && vigilia.botoes()) {
     return;
   } else if (lugar === 'quarto') {
-    b.innerHTML = `${dormindo ? `<div class="energia descanso" role="img" aria-label="Energia"><img src="${fotos.a_energia}" alt=""><span>Energia</span><i><u style="width:${e.sono}%"></u></i></div>` : `<button class="item grande" id="b-orar"><img src="${arte('orar')}" alt=""><span>Orar</span></button>`}<button class="item grande" id="b-dormir"><img src="${arte('sono')}" alt=""><span>${dormindo ? 'Acordar' : 'Dormir'}</span></button>${dormindo ? '' : `<button class="item grande" id="b-brinquedos"><img src="./brinquedos/caixa.webp" alt=""><span>Brincar</span></button>${botaoMaquia(arte('m_batom'))}<button class="item grande" id="b-radio"><img src="./fotos/gr_radio.webp" alt=""><span>Rádio</span></button>`}`; b.classList.toggle('cinco', !dormindo);
-    if (!dormindo) { $('#b-brinquedos').onclick = () => { if (mexe.ocupado) return; som.toque(); if (!caixote?.abre('quarto')) descansada(() => caixa!.abre()); }; $('#b-orar').onclick = ora; $('#b-radio').onclick = () => { if (mexe.ocupado) return; som.toque(); radio!.abre(); }; $('#b-maquia').onclick = () => { if (!mexe.ocupado) { giro.alvo = 0; mexe.ocupado = true; camarim.abre(); } }; }
+    b.innerHTML = `${dormindo ? `<div class="energia descanso" role="img" aria-label="Energia"><img src="${fotos.a_energia}" alt=""><span>Energia</span><i><u style="width:${e.sono}%"></u></i></div>` : `<button class="item grande" id="b-orar"><img src="${arte('orar')}" alt=""><span>Orar</span></button>`}<button class="item grande" id="b-dormir"><img src="${arte('sono')}" alt=""><span>${dormindo ? 'Acordar' : 'Dormir'}</span></button>${dormindo ? '' : `<button class="item grande" id="b-brinquedos"><img src="./brinquedos/caixa.webp" alt=""><span>Brincar</span></button>${botaoMaquia(arte('m_batom'))}<button class="item grande" id="b-tv"><img src="./tv/tv.webp" alt=""><span>TV e rádio</span></button>`}`; b.classList.toggle('cinco', !dormindo);
+    if (!dormindo) { $('#b-brinquedos').onclick = () => { if (mexe.ocupado) return; som.toque(); if (!caixote?.abre('quarto')) descansada(() => caixa!.abre()); }; $('#b-orar').onclick = ora; $('#b-tv').onclick = () => { if (mexe.ocupado) return; som.toque(); televisao!.sala(); }; $('#b-maquia').onclick = () => { if (!mexe.ocupado) { giro.alvo = 0; mexe.ocupado = true; camarim.abre(); } }; }
     $('#b-dormir').onclick = () => (dormindo ? acorda() : dorme());
   } else {
     b.innerHTML = `<button class="item grande" id="b-jogar"><img class="capinha" src="./jogos/jogar.webp" alt=""><span>Jogar</span></button><button class="item grande" id="b-beber"><img src="${arte('agua')}" alt=""><span>Beber</span></button>${caixote?.botao('quintal') ?? ''}`;
@@ -948,6 +949,7 @@ let casas: ReturnType<typeof ruaNova> | null = null;
 let cuida: ReturnType<typeof casaCuidada> | null = null;
 let sonhos: ReturnType<typeof mundoDosSonhos> | null = null;
 let radio: ReturnType<typeof radioDaCasa> | null = null;
+let televisao: ReturnType<typeof tvDoQuarto> | null = null;
 let parede: ReturnType<typeof paredeDoQuarto> | null = null;
 let caderno: ReturnType<typeof cozinhaDeCasa> | null = null;
 let visitas: ReturnType<typeof casasDosAmigos> | null = null;
@@ -1062,7 +1064,7 @@ function vai(l: Lugar): void {
   compras?.chega(l);
   festas?.chega(l);
   caixote?.chega(l);
-  surpresas?.chega(l); achados?.chega(l); cuida?.chega(l); radio?.chega(l); parede?.chega(l);
+  surpresas?.chega(l); achados?.chega(l); cuida?.chega(l); radio?.chega(l); televisao?.chega(l); parede?.chega(l);
   if (l === 'banho' && entrando) capi.raiz.position.y = 2.6;
   capi.molhado = 0;
   const recebida = dia.chega(l);
@@ -2008,7 +2010,7 @@ function solto(ev: PointerEvent): void {
   if (mexe.ocupado || consulta?.toca()) return;
   const nela = encosta();
   // os presentes ficam na frente de todo mundo
-  if (festas?.tocaPresente(raio) || cuida?.toca(raio.ray, !!nela) || (!nela && (radio?.toca(raio.ray) || parede?.toca(raio.ray)))) return;
+  if (festas?.tocaPresente(raio) || cuida?.toca(raio.ray, !!nela) || (!nela && (radio?.toca(raio.ray) || televisao?.toca(raio.ray) || parede?.toca(raio.ray)))) return;
   if (!nela) {
     if (soltos?.toca(raio.ray)) return;
     // no quintal a borboleta vem na frente; no quarto, os brinquedos à mostra vêm antes da parede de estrelas
@@ -2157,6 +2159,25 @@ function fotografaCena(l: number, a: number, tudo = false): HTMLCanvasElement {
   t.getContext('2d')!.drawImage(tela, 0, 0);
   rend.setPixelRatio(nitidez); enquadra();
   return t;
+}
+/** Retrato de costas com o fundo recortado: quem está assistindo TV com a criança. Tira duas fotos, no preto e no branco, e a diferença é o fundo. */
+function deCostas(c: Capivara, lado = 320): string {
+  const r = c.raiz, pai = r.parent, antes = { p: r.position.clone(), g: r.rotation.clone(), e: r.scale.clone(), v: r.visible }, [fundo, nevoa] = [cena.background, cena.fog], cor = rend.getClearColor(new THREE.Color()), via = cena.children.map((x) => [x, x.visible] as const);
+  const olho = new THREE.PerspectiveCamera(26, 1, 0.1, 40), t = document.createElement('canvas'), x = t.getContext('2d', { willReadFrequently: true })!; t.width = t.height = lado;
+  try {
+    for (const [o] of via) if (!(o as THREE.Light).isLight && o !== sol.target) o.visible = false;
+    cena.add(r); r.visible = true; r.position.set(0, 0, 0); r.rotation.set(0, Math.PI, 0); r.scale.setScalar(1 / c.tamanho); r.updateMatrixWorld(true);
+    olho.position.set(0, 1.5, 5.1); olho.lookAt(0, 1.32, 0); cena.background = cena.fog = null;
+    rend.setPixelRatio(1); rend.setSize(lado, lado, false);
+    const foto = (q: number) => { rend.setClearColor(q, 1); rend.shadowMap.needsUpdate = true; rend.render(cena, olho); x.drawImage(tela, 0, 0); return x.getImageData(0, 0, lado, lado); };
+    const p = foto(0x000000), b = foto(0xffffff), d = p.data;
+    for (let i = 0; i < d.length; i += 4) { const a = Math.min(1, Math.max(0, 1 - (b.data[i] + b.data[i + 1] + b.data[i + 2] - d[i] - d[i + 1] - d[i + 2]) / 765)); if (a > 0.02) { d[i] /= a; d[i + 1] /= a; d[i + 2] /= a; } d[i + 3] = a * 255; }
+    x.putImageData(p, 0, 0); return t.toDataURL('image/webp', 0.9);
+  } finally {
+    rend.setClearColor(cor); cena.background = fundo; cena.fog = nevoa; for (const [o, v] of via) o.visible = v;
+    if (pai) pai.add(r); else r.removeFromParent(); r.position.copy(antes.p); r.rotation.copy(antes.g); r.scale.copy(antes.e); r.visible = antes.v;
+    rend.setPixelRatio(nitidez); rend.setSize(medida.l, medida.a, false);
+  }
 }
 /** O sol e o tamanho do pedaço que recebe sombra; `x` é para onde a câmera foi. */
 function solDe(k: number, x = 0): void {
@@ -2427,7 +2448,7 @@ function passo(dt: number): void {
   historia?.vigia(dt); surpresas?.passo(dt); achados?.passo(dt); cuida?.passo(dt); niver?.passo(dt);
   pet?.passo(dt);
 
-  sonhos?.passo(dt); grandes?.passo(dt); radio?.dormiu(dormindo); radio?.passo(dt); parede?.passo(dt);
+  sonhos?.passo(dt); grandes?.passo(dt); radio?.dormiu(dormindo); radio?.passo(dt); televisao?.dormiu(dormindo); televisao?.passo(dt); parede?.passo(dt);
   mexe.noite = (dormindo && !jogo) || vigilia.ativa;
   escuro += ((dormindo && !jogo ? 1 : vigilia.ativa ? 0.45 : 0) - escuro) * (1 - Math.exp(-dt * 3));
   sol.intensity = 2.5 - escuro * 2.2;
@@ -2812,6 +2833,11 @@ async function inicia(): Promise<void> {
   cuida = casaCuidada({ ...banca, grupo: (l) => cenarios[l].grupo, calma: () => mesa.livre() && aulaLivre() && !papeando() && !capi.ocupada });
   aoVer.push((id) => cuida!.fez(id));
   radio = radioDaCasa({ ...banca, grupo: (l) => cenarios[l].grupo, calma: () => mesa.livre() && aulaLivre() && !papeando() && !capi.ocupada && naCasa(lugar), comMusica: () => ligaMusica(som), solto: !TESTE });
+  televisao = tvDoQuarto({
+    ...banca, deCostas, grupo: (l) => cenarios[l].grupo, calma: () => mesa.livre() && aulaLivre() && !papeando() && !capi.ocupada && !segurando, solto: !TESTE || new URLSearchParams(location.search).has('tv'), radio: () => radio!.abre(), pergunta: (...x) => conversa.pede(...x),
+    amigo: () => { const l = ['ovelha', 'coelho', 'leao', 'jumento'].filter((_, i) => nivel(e.xp) >= [1, 3, 5, 8][i]); return l[Math.floor(Math.random() * l.length)] ?? ''; },
+    recorta: (r) => { if (r) { const a = rend.getSize(new THREE.Vector2()).y; rend.setScissor(r.x - 2, a - r.y - r.a - 2, r.l + 4, r.a + 4); } rend.setScissorTest(!!r); },
+  });
   caderno = cozinhaDeCasa({ ...banca, alimenta: (q) => { sobe('fome', q); ganha('fome', q); }, calma: () => mesa.livre() && aulaLivre() && !papeando() && lugar === 'cozinha', mexeu: () => { if (lugar === 'cozinha') bandeja(); } });
   visitas = casasDosAmigos(banca);
   parede = paredeDoQuarto({
@@ -2939,4 +2965,4 @@ function retrato(id: string | Capivara, tom = 0xffefcf, lado = 420, alto = 1.3, 
   return url;
 }
 if (import.meta.env.DEV || new URLSearchParams(location.search).has('teste')) Object.assign(window, { __capi: { pedeTempo, diz: (id: string) => void fala(id), versos: () => { const x = { ...e }, l = Array.from({ length: totalVersos }, () => proximoVerso(x)); return { total: totalVersos, diferentes: new Set(l.map((v) => v[1])).size, ruins: l.filter((v) => !/^\S.{3,}[.!?”]$/.test(v[0]) || !/^[1-3]? ?[A-ZÊ][a-zà-ü]+ \d+:\d+$/.test(v[1])).map((v) => v.join('|')) }; }, vidro, rosto: retratoEmocao, xis: () => camera3x4, Anjinho, ANJOS, buscaAnjos, vigilia, maos, dia, orar: ora, mama, ajuda: () => ajuda, pet: () => pet, fotos, cortina, aula: (n: number) => aula.comeca(n), preso: () => [!!segurando, entrando, mordidas.length, bebendo.length, mexe.ocupado, dormindo, inicio, e.aprendeu], get mexe() { return mexe; }, festas: () => festas, casinha: () => casinha, get cenarios() { return cenarios; }, festaDoDia, get emocoes() { return emocoes; }, get camarim() { return camarim; }, raioEm: (x: number, y: number) => { mira({ clientX: x, clientY: y } as PointerEvent); return raio.ray; }, giro, anda: avanca, comeJa: (id: string) => { comida = COMIDAS.find((c) => c.id === id)!; segurando = modelo(`c_${id}`, 0.42); segurando.rotation.set(0.25, -0.4, 0); cena.add(segurando); come(); }, som, e, capi, cam, passo, vai, amigos, agir: (a: Ato) => capi.agir(a), fala, veste, lojinha, atelie, armario: () => armario, ROUPAS, achaRoupa, daParte, tiraRoupa, chamaAmigos, premio, rua: () => rua, desenha: (v: boolean) => { semDesenho = !v; }, retrato, jogo: () => jogo?.partida, brinca: () => brinca, solta, filme: () => filme, rend, cena } });
-if ('__capi' in window) Object.assign(window.__capi as object, { achados: () => achados, achadosRegras: { ...achadosLista, folha, figura, plano: achadosPlano }, grandes: () => grandes, parede: () => parede, receitas: () => caderno, receitasRegras, visitas: () => visitas, visitasRegras, niver: () => niver, amiga: () => companheira, amigaRegras, telaPais, coisaDaMissao, metades, niverRegras, radio: () => radio, porta: () => calcada, trancado: (p: string) => trancado(e, p), saude: () => saude, consulta: () => consulta, horta: () => horta, barraca: () => barraca, negocio: () => negocio, casas: () => casas, cuida: () => cuida, sonhos: () => sonhos, variar, cuidaDados: { ...cuidaDados, TRILHAS }, casasDados, negocios, ceuAgora: () => ceuDeAgora(e), momentos, respira, maisComidas, aulas: { ...aulas, TAMANHO }, licao: (id: string) => rua!.abreAula(id), dinheiro: { ...dinheiro, grandes: { ...grandesDados, GRANDES }, JOGOS: JOGOS.map(({ id, abre, natal }) => ({ id, abre, natal })), PETS, VEICULOS, COMIDAS, ROUPAS, nivel, fase, rende, TROFEUS, relogio: horario }, premios: { ...premios, mesa: mesaPremios, abreRoda, telaPasse, telaAdulto, passe, comeco, NIVEL_MAX }, dia, lili: () => lili, mama, ganhos, leva, historia: () => historia, surpresas: () => surpresas, educa, conversa, aprende, cofre, pausa, veste, dupla, pergunta, saber, DEGRAUS, parque: () => parque, academia: () => academia, praia: () => praia, compras: () => compras, caixote: () => caixote, povo: () => povo, soltos: () => soltos, pinca: () => pinca, onde: () => lugar, predios: PREDIOS, retrata: fotografa, vivas: () => { for (const k in fotos) if (fotos[k].startsWith('./fotos/')) delete fotos[k]; fotografa(); fotografa([...retratosSorvete(), ...retratosBrinquedos()]); return { ...fotos, ...Object.fromEntries(ROUPAS.filter((r) => r.lenda).map((r) => [r.id, traca(tiraRoupa(r)).toDataURL()])) }; } });
+if ('__capi' in window) Object.assign(window.__capi as object, { achados: () => achados, achadosRegras: { ...achadosLista, folha, figura, plano: achadosPlano }, grandes: () => grandes, televisao: () => televisao, parede: () => parede, receitas: () => caderno, receitasRegras, visitas: () => visitas, visitasRegras, niver: () => niver, amiga: () => companheira, amigaRegras, telaPais, coisaDaMissao, metades, niverRegras, radio: () => radio, porta: () => calcada, trancado: (p: string) => trancado(e, p), saude: () => saude, consulta: () => consulta, horta: () => horta, barraca: () => barraca, negocio: () => negocio, casas: () => casas, cuida: () => cuida, sonhos: () => sonhos, variar, cuidaDados: { ...cuidaDados, TRILHAS }, casasDados, negocios, ceuAgora: () => ceuDeAgora(e), momentos, respira, maisComidas, aulas: { ...aulas, TAMANHO }, licao: (id: string) => rua!.abreAula(id), dinheiro: { ...dinheiro, grandes: { ...grandesDados, GRANDES }, JOGOS: JOGOS.map(({ id, abre, natal }) => ({ id, abre, natal })), PETS, VEICULOS, COMIDAS, ROUPAS, nivel, fase, rende, TROFEUS, relogio: horario }, premios: { ...premios, mesa: mesaPremios, abreRoda, telaPasse, telaAdulto, passe, comeco, NIVEL_MAX }, dia, lili: () => lili, mama, ganhos, leva, historia: () => historia, surpresas: () => surpresas, educa, conversa, aprende, cofre, pausa, veste, dupla, pergunta, saber, DEGRAUS, parque: () => parque, academia: () => academia, praia: () => praia, compras: () => compras, caixote: () => caixote, povo: () => povo, soltos: () => soltos, pinca: () => pinca, onde: () => lugar, predios: PREDIOS, retrata: fotografa, vivas: () => { for (const k in fotos) if (fotos[k].startsWith('./fotos/')) delete fotos[k]; fotografa(); fotografa([...retratosSorvete(), ...retratosBrinquedos()]); return { ...fotos, ...Object.fromEntries(ROUPAS.filter((r) => r.lenda).map((r) => [r.id, traca(tiraRoupa(r)).toDataURL()])) }; } });

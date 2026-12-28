@@ -20,7 +20,7 @@ export const VALE: Record<string, [Grupo, number]> = {
   passo: ['escola', 1], pronta: ['escola', 4], escola: ['escola', 6], aula: ['escola', 5], leu: ['escola', 2], atelie: ['escola', 6],
   amigo: ['ajudar', 5], amigonovo: ['ajudar', 12], briga: ['ajudar', 8], povo: ['ajudar', 5], conto: ['ajudar', 6], mercado: ['ajudar', 6], venda: ['escola', 12], conselho: ['ajudar', 1], conversa: ['ajudar', 8], caso: ['ajudar', 4], desafio: ['ajudar', 10], dupla: ['ajudar', 5], hospital: ['ajudar', 8], visitar: ['ajudar', 14],
   jogo: ['brincar', 5], niver: ['brincar', 40], sonho: ['brincar', 7], brinquedo: ['brincar', 3], parque: ['brincar', 5], praia: ['brincar', 5], academia: ['brincar', 5], sorvete: ['brincar', 4], pula: ['brincar', 5], surpresa: ['brincar', 3], radio: ['brincar', 2], cinema: ['brincar', 0], viagem: ['brincar', 0], lua: ['brincar', 0],
-  orou: ['fe', 6], historia: ['fe', 5], musica: ['fe', 6], gratidao: ['fe', 3], oracao: ['fe', 3], versos: ['fe', 5], colheita: ['fe', 5],
+  orou: ['fe', 6], tvnova: ['fe', 15], tv: ['fe', 4], historia: ['fe', 5], musica: ['fe', 6], gratidao: ['fe', 3], oracao: ['fe', 3], versos: ['fe', 5], colheita: ['fe', 5],
 };
 /** O que precisa sobrar depois de uma compra para a comidinha do dia: com menos que isso, ela conversa antes de gastar. */
 export const LANCHE = 20;
