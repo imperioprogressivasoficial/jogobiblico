@@ -1,5 +1,6 @@
 /** "Ganhar moedas": o que fazer para ganhar, quanto vale, o cofrinho com o que a criança quer comprar e o baú do dia. */
 import { convite } from './missoes/dados';
+import { conviteFesta } from './niver/aniver';
 import './ganhar.css';
 import { foto as fotoRoupa } from './foto';
 import { achaRoupa, daParte } from './catalogo';
@@ -70,7 +71,7 @@ const LISTA: Record<Grupo, Atividade[]> = {
 };
 /** O que aparece no selinho da moeda para o que não tem cartão. */
 const OUTROS: Record<string, [string, string]> = {
-  medalha: ['Medalha', './fotos/md_nota_3.webp'], cozinhar: ['Cozinhando', './fotos/rc_panqueca.webp'], radio: ['Rádio', './fotos/gr_radio.webp'], missao: ['Missão', arte('m_estrela')], grande: ['Missão cumprida', './fotos/gr_trofeu.webp'], imovel: ['Casa vendida', './fotos/cs_chale.webp'], passo: ['Arrumando', './fotos/d_relogio.webp'], faxina: ['Casa limpa', './fotos/cu_rato.webp'], noite: ['Rotina da noite', arte('sono')], sonho: ['Sonho', arte('sono')], maos: ['Mãos limpas', arte('m_limpa')], pronta: ['Toda arrumada', arte('m_brilho')], amigonovo: ['Amigo novo', arte('abraco')], emocao: ['Carinho', arte('alegria')], casa: ['Casinha', arte('vila')], leu: ['Leitura', './fe/biblia.webp'], conselho: ['Boa escolha', arte('m_estrela')],
+  niver: ['Aniversário', './fotos/nv_bolo.webp'],   medalha: ['Medalha', './fotos/md_nota_3.webp'], cozinhar: ['Cozinhando', './fotos/rc_panqueca.webp'], radio: ['Rádio', './fotos/gr_radio.webp'], missao: ['Missão', arte('m_estrela')], grande: ['Missão cumprida', './fotos/gr_trofeu.webp'], imovel: ['Casa vendida', './fotos/cs_chale.webp'], passo: ['Arrumando', './fotos/d_relogio.webp'], faxina: ['Casa limpa', './fotos/cu_rato.webp'], noite: ['Rotina da noite', arte('sono')], sonho: ['Sonho', arte('sono')], maos: ['Mãos limpas', arte('m_limpa')], pronta: ['Toda arrumada', arte('m_brilho')], amigonovo: ['Amigo novo', arte('abraco')], emocao: ['Carinho', arte('alegria')], casa: ['Casinha', arte('vila')], leu: ['Leitura', './fe/biblia.webp'], conselho: ['Boa escolha', arte('m_estrela')],
   surpresa: ['Descoberta', arte('m_brilho')], colecao: ['Coleção', './surpresas/album.webp'], oracao: ['Oração', arte('orar')], versos: ['Versículo', './fe/biblia.webp'], colheita: ['Colheita', './fe/arvore.webp'], festa: ['Presente', './fotos/r_festa_natal.webp'], bau: ['Baú do dia', './fotos/d_bau2.webp'], presente: ['Presente do dia', './fotos/d_presente.webp'], roda: ['Roda do dia', './fotos/d_presente.webp'], bau_nivel: ['Baú do nível', './fotos/d_bau2.webp'],
 };
 const CURTO: Record<string, string> = { venda: 'Venda', escola: 'Escola', mamou: 'Mamadeira', limpou: 'Banho', escovou: 'Dentes', pet: 'Filhotinho', dormiu: 'Soninho', maquiou: 'Pintura', atelie: 'Costura', amigo: 'Ajuda', mercado: 'Compras', povo: 'Conversa', visitar: 'Visita', dupla: 'Dupla', jogo: 'Joguinho', brinquedo: 'Brinquedo', parque: 'Parquinho', sorvete: 'Sorvete', orou: 'Oração', historia: 'História', musica: 'Canto', gratidao: 'Gratidão', aula: 'Aula' };
@@ -125,7 +126,7 @@ export function telaGanhar(m: Banca, aba?: Grupo): void {
   const n = feitos.length, pronto = bauPronto(e), abertos = BAUS.filter((_, i) => e.hoje.feitos.includes(`bau_${i}`)).length, vem = BAUS[pronto >= 0 ? pronto : abertos];
   j.className = 'on';
   j.innerHTML = `<div class="cartao ganhar"><button class="redondo fechar" aria-label="Fechar">${I.fechar}</button><h2>Ganhar moedas</h2>
-    <div class="topo">${cofre}</div>${convite(e)}
+    <div class="topo">${cofre}</div>${conviteFesta(e)}${convite(e)}
     <div class="abas desenho" role="tablist">${GRUPOS.map((g) => `<button role="tab" data-aba="${g.id}" aria-label="${g.nome}" aria-selected="${g.id === grupo}"${feitos.includes(g.id) ? ' class="feita"' : ''}><img src="${ABA[g.id]}" alt=""><small>${g.nome}</small></button>`).join('')}</div>
     <div class="fazer">${lista.map(({ a, ja, q, falta: n }) => n ? `<button data-faz="${a.id}" class="preso">${figura(a)}<strong>${a.nome}</strong><b class="nv">${I.cadeado}Nível ${n}</b></button>` : `<button data-faz="${a.id}" class="${ja ? 'ja' : ''}">${figura(a)}<strong>${a.nome}</strong>${ja ? `<b class="feito" aria-label="Feito">${I.certo}</b>` : ''}${q ? `<em>${I.moeda}${q}</em>` : ''}<span class="vai">Ir</span></button>`).join('')}</div>
     ${atalhos(e, m.fotos, passe.dono())}

@@ -1201,7 +1201,72 @@
     "ds_completa4": "Coleção completa! Mostra para alguém da sua família!",
     "ds_fim1": "Achamos todas de hoje! Amanhã tem mais!",
     "ds_fim2": "Por hoje acabou! O que será que vem amanhã?",
-    "ds_fim3": "Você achou tudo! Agora é só esperar amanhã!"
+    "ds_fim3": "Você achou tudo! Agora é só esperar amanhã!",
+    "nv_hoje1": "Hoje é o meu aniversário! Vamos fazer uma festa?",
+    "nv_hoje2": "Adivinha que dia é hoje? O dia do meu aniversário!",
+    "nv_hoje3": "Chegou o meu dia! Hoje eu faço mais um aninho!",
+    "nv_vem1": "Falta só um dia para o meu aniversário! Nem vou conseguir dormir!",
+    "nv_vem2": "Amanhã tem bolo, tem balão e tem amigo! É o meu aniversário!",
+    "nv_tema1": "A festa pode ser de muitos jeitos! Qual você escolhe?",
+    "nv_tema2": "Como vai ser a festa deste ano? Escolhe para mim!",
+    "nv_balao1": "Segura para encher o balão e solta quando ele chegar no aro!",
+    "nv_balao2": "Vamos encher os balões? Solta quando ele ficar do tamanho do aro!",
+    "nv_pof1": "Ploft! Estourou! Que susto engraçado!",
+    "nv_pof2": "Eita, encheu demais! Vamos encher outro!",
+    "nv_fita1": "Agora as bandeirinhas! Olha a fila e descobre qual vem depois!",
+    "nv_fita2": "As bandeirinhas seguem uma ordem. Qual é a próxima?",
+    "nv_lindo1": "Uau! Ficou lindo demais!",
+    "nv_lindo2": "Olha a nossa festa! Eu amei!",
+    "nv_massa1": "Agora o bolo! De que vai ser a massa?",
+    "nv_massa2": "Hora de fazer o bolo! Escolhe a massa!",
+    "nv_andar": "E o andar de cima, vai ser de quê?",
+    "nv_cobre": "Que cobertura você quer?",
+    "nv_enfeita1": "Enfeita do seu jeito! É só tocar no bolo!",
+    "nv_enfeita2": "Agora capricha! Coloca os enfeites onde você quiser!",
+    "nv_velas1": "Uma velinha para cada aninho! Conta comigo!",
+    "nv_velas2": "Quantos anos eu faço? Coloca as velinhas certas!",
+    "nv_numero": "Já tenho muitos anos! Vamos montar o número com as velas!",
+    "nv_quase1": "Hum, ainda não. Vamos contar de novo?",
+    "nv_quase2": "Quase! Olha com calma e tenta outra vez.",
+    "nv_quase3": "Tudo bem errar! Tenta de novo comigo.",
+    "nv_porta1": "Os amigos estão chegando! Toca neles para dar as boas-vindas!",
+    "nv_porta2": "Olha quem veio! Toca para dizer oi!",
+    "nv_veio1": "Que bom que você veio!",
+    "nv_veio2": "Obrigada pelo presente! Pode entrar!",
+    "nv_veio3": "Entra, a festa é nossa!",
+    "nv_canta1": "Hora do parabéns! Bate palma comigo!",
+    "nv_canta2": "Todo mundo junto! Palmas no ritmo da música!",
+    "nv_deus1": "Obrigada, Deus, por mais um ano e por estes amigos!",
+    "nv_deus2": "Senhor, obrigada pela minha vida e por esta festa tão feliz!",
+    "nv_deus3": "Obrigada, Deus, porque o Senhor cuidou de mim o ano todinho!",
+    "nv_pede1": "Agora um desejo! O que vamos pedir este ano?",
+    "nv_pede2": "Fecha os olhinhos e faz um pedido comigo!",
+    "nv_lembra": "Lembra do meu pedido do ano passado? Deus ouviu!",
+    "nv_sopra1": "Passa o dedo nas velinhas e sopra comigo! Fuuu!",
+    "nv_sopra2": "Respira fundo e vamos soprar! Passa o dedo nas velinhas!",
+    "nv_viva1": "Viva! Mais um aninho!",
+    "nv_viva2": "Êêê! Apagou tudo! Viva!",
+    "nv_fatias1": "Um pedaço para cada um. Quantos pedaços vamos cortar?",
+    "nv_fatias2": "Todo mundo come igual! Conta quantos somos!",
+    "nv_primeiro1": "Para quem vai o primeiro pedaço?",
+    "nv_primeiro2": "O primeiro pedaço é para alguém especial. Quem?",
+    "nv_hum1": "Hum! Bolo dividido fica mais gostoso!",
+    "nv_hum2": "Que delícia! E deu para todo mundo!",
+    "nv_estatua": "Brincadeira da estátua! Quando a música parar, descobre quem se mexeu!",
+    "nv_achou1": "Achou! Que olho esperto!",
+    "nv_achou2": "Rá! Mexeu, eu vi também!",
+    "nv_pote": "Olha a estrela surpresa! Toca nela até ela abrir!",
+    "nv_fruta": "Caiu fruta do céu! Pega todas!",
+    "nv_ar": "Não deixa o balão cair! Toca nele para subir!",
+    "nv_abre1": "Hora dos presentes! Qual vamos abrir primeiro?",
+    "nv_abre2": "O que será que tem aqui dentro? Toca num presente!",
+    "nv_chapeu": "Um chapéu de festa! Vou guardar para sempre!",
+    "nv_moedas": "Moedinhas! Vou guardar uma parte no cofrinho.",
+    "nv_cartao": "Um cartão com carinho! Escuta só!",
+    "nv_bolo": "Um pedaço de bolo para comer amanhã!",
+    "nv_foto": "Todo mundo junto para a foto! Digam capibara!",
+    "nv_fim1": "Foi a melhor festa do mundo! Obrigada por cuidar de mim!",
+    "nv_fim2": "Eu fiquei tão feliz! O melhor presente é ter você!"
   },
   "capim": {
     "ng_tchau": "Muito obrigado pela ajuda! Volte sempre!",
@@ -1263,7 +1328,12 @@
     "rc_graca2": "Senhor, obrigado pela comida. Que não falte na mesa de ninguém!",
     "vt_lic2": "Com licença! Obrigado pelo convite!",
     "vt_ouviu1": "Obrigado por me contar! Eu guardo no coração.",
-    "vt_volta1": "Tchau! Obrigado pelo chá!"
+    "vt_volta1": "Tchau! Obrigado pelo chá!",
+    "nv_veio2": "Obrigado pelo presente! Pode entrar!",
+    "nv_deus1": "Obrigado, Deus, por mais um ano e por estes amigos!",
+    "nv_deus2": "Senhor, obrigado pela minha vida e por esta festa tão feliz!",
+    "nv_deus3": "Obrigado, Deus, porque o Senhor cuidou de mim o ano todinho!",
+    "nv_fim1": "Foi a melhor festa do mundo! Obrigado por cuidar de mim!"
   },
   "ovelha": {
     "oi": "Oi! Eu sou a Lãzinha!",
@@ -1321,7 +1391,9 @@
     "vt_b": "A roda gira e a lã vira fio. Devagar, senão embola!",
     "vt_c": "Cada quadradinho desta colcha lembra um dia feliz.",
     "vt_papo": "Quando eu fico com medo, eu abraço a minha colcha e oro baixinho.",
-    "vt_tchau": "Volta logo! Vou tricotar pensando em você."
+    "vt_tchau": "Volta logo! Vou tricotar pensando em você.",
+    "nv_chega": "Parabéns! Eu fiz o laço do presente com a minha lã!",
+    "nv_card": "Você tem o abraço mais quentinho do quintal!"
   },
   "coelho": {
     "oi": "Oi! Eu sou o Pulinho!",
@@ -1385,7 +1457,9 @@
     "vt_b": "Aqui em casa todo mundo pula! Sempre no meio, para não cair.",
     "vt_c": "Este relógio corre igual a mim! Com ele eu aprendo a esperar.",
     "vt_papo": "Eu falo muito rápido, né? Quando eu respiro fundo, todo mundo me entende.",
-    "vt_tchau": "Tchau, tchau, tchau! Já estou com saudade!"
+    "vt_tchau": "Tchau, tchau, tchau! Já estou com saudade!",
+    "nv_chega": "Cheguei, cheguei! Parabéns! Eu vim pulando!",
+    "nv_card": "Você sempre espera por mim. Isso é amizade!"
   },
   "leao": {
     "oi": "Oi! Eu sou o Judá!",
@@ -1453,7 +1527,9 @@
     "vt_b": "Este trono é macio. Senta quem estiver mais cansado!",
     "vt_c": "O escudo me lembra que Deus me protege em todo lugar.",
     "vt_papo": "Eu tenho voz grossa, mas também choro. Chorar não tira a coragem.",
-    "vt_tchau": "Vá em paz! A minha porta está sempre aberta."
+    "vt_tchau": "Vá em paz! A minha porta está sempre aberta.",
+    "nv_chega": "Feliz aniversário! Trouxe um presente de rei!",
+    "nv_card": "Você tem coragem e um coração bom!"
   },
   "jumento": {
     "oi": "Oi! Eu sou o Tobias!",
@@ -1518,7 +1594,9 @@
     "vt_b": "Eu puxo a carroça sem reclamar. Quem ajuda dorme feliz!",
     "vt_c": "O meu bisavô contava desta estrela. Ela mostrou onde Jesus nasceu!",
     "vt_papo": "Às vezes eu empaco. Não é teimosia: eu só preciso pensar um pouquinho.",
-    "vt_tchau": "Boa viagem! Vai com calma e olha o caminho."
+    "vt_tchau": "Boa viagem! Vai com calma e olha o caminho.",
+    "nv_chega": "Parabéns! Eu carreguei o presente com todo cuidado!",
+    "nv_card": "Quando você ajuda, a carga fica mais leve."
   },
   "noel": {
     "ho": "Ho, ho, ho! Feliz Natal, criançada!",
@@ -1551,7 +1629,9 @@
     "bg_desculpa": "Desculpa, viu? Eu exagerei.",
     "bg_perdoa": "Já passou! Vamos brincar!",
     "mi5": "A minha irmãzinha saiu andando e não voltou! Já está ficando tarde!",
-    "mi5f": "Você não desistiu dela! Igualzinho ao bom pastor!"
+    "mi5f": "Você não desistiu dela! Igualzinho ao bom pastor!",
+    "nv_chega": "Oi! Feliz aniversário! Este é para você!",
+    "nv_card": "Você divide tudo com a gente. Eu amo isso!"
   },
   "tartaruga": {
     "oi": "Oi! Eu sou a Filó!",
@@ -1587,7 +1667,9 @@
     "vq": "Esperei na fila direitinho! Quero comprar!",
     "vo": "Obrigada! Que capricho!",
     "mi32": "Uma rede velha prendeu os peixinhos! Eu ando devagar, e não vou chegar a tempo!",
-    "mi32f": "Todos soltos! Devagar a gente chega. Com ajuda, a gente chega antes!"
+    "mi32f": "Todos soltos! Devagar a gente chega. Com ajuda, a gente chega antes!",
+    "nv_chega": "Saí cedo para chegar na hora! Parabéns!",
+    "nv_card": "Com você, até devagar é divertido."
   },
   "povo": {
     "iris_casa": "Do alto do avião eu já vi muitas casas. Esta é a mais bonita!",
