@@ -10,7 +10,7 @@ const FAIXAS: Record<string, [number, number]> = {
   igreja: [0.45, 57.05], igreja2: [0.39819, 56.42], quarto: [0.42, 76.42], quarto2: [0.42, 58.02], quarto3: [0.41943, 66.5], banho: [0.42, 37.7751], banho2: [0.42, 48.42],
   praia: [0.4201, 64.42], praia2: [0.42, 67.62], academia: [0.4084, 46.86], academia2: [0.42005, 64.42],
   r_sol: [0.42, 58.42], r_estrelas: [0.41116, 48.42], r_cidade: [0.42943, 56.9], r_foco: [0.42385, 65.34], r_feliz: [0.42, 47.2314], r_aventura: [0.41982, 48.42], r_festa: [0.42, 48.42],
-  r_danca: [0.42336, 51.14], r_esperanca: [0.4683, 75.82], r_india: [0.42, 48.42], r_eua: [0.42, 24.42], r_noruega: [0.43426, 51.54], r_marujo: [0.39054, 48.26], r_egito: [0.42, 38.82], r_fogueira: [0.40179, 54.42],
+  r_danca: [0.42336, 51.14], r_esperanca: [0.4683, 75.82], r_india: [0.57, 48.57], r_eua: [0.42, 24.42], r_noruega: [0.43426, 51.54], r_marujo: [0.39054, 48.26], r_egito: [0.42, 38.82], r_fogueira: [0.40179, 54.42],
 };
 /** Tom de cada música, em semitons a partir do dó (medido na gravação): as notinhas dos efeitos combinam com ela. */
 const TOM: Record<string, number> = { escola: -5, igreja: -5, quarto: -5, mercado: -3, quintal: -3, jogo: -1, banho: -2, casa2: 2, vila2: -5, quintal2: -3, jogo2: -3, jogo3: 2, quarto2: 2, quarto3: -7, mercado2: -3, praia2: -5, academia2: -5, igreja2: -3, r_sol: -2, r_estrelas: -7, r_foco: -5, r_feliz: 4, r_aventura: -2, r_festa: -5, r_danca: 2, r_esperanca: -7, r_india: -5, r_eua: 4, r_noruega: -5, r_marujo: -5, r_egito: -4, r_fogueira: 2 };
