@@ -400,7 +400,7 @@ export class Pesinho extends Treino {
     p.cotovelo.set(0.75, -0.7, -0.2);
     const gordo = Math.max(0, c.peso);
     const chega = suave(0.42, 0.95, this.pegou);
-    for (const i of [0, 1]) p.pega[i].set(mix(0.72, 0.6 + 0.06 * gordo, chega) * (i ? -1 : 1), mix(0.02, 0.5, chega), mix(0.42, 0.46 + 0.08 * gordo, chega));
+    for (const i of [0, 1]) p.pega[i].set(mix(0.72, 0.6 + 0.14 * gordo, chega) * (i ? -1 : 1), mix(0.02, 0.5, chega), mix(0.42, 0.46 + 0.08 * gordo, chega));
     p.peito.passo(0.3 * pega + (r >= 0 && r < 0.26 ? 0.1 : sobe ? -0.07 : 0), dt);
     p.cabeca.passo(-0.16 * pega + (sobe ? -0.1 : 0), dt);
     p.riso.passo(sobe ? 0.8 : 0.08, dt);
@@ -415,7 +415,7 @@ export class Pesinho extends Treino {
       const q = suave(0.42, 0.56, this.pegou);
       const h = this.halter[i];
       this.grupo.worldToLocal(p.palma(i, A));
-      A.x += (0.05 * Math.min(1, p.ergue[i].x) + 0.25 * (1 - p.braco) + 0.16 * gordo + 0.3 * (1 - p.tam)) * l; // braço curtinho: o peso não encosta na bochecha
+      A.x += (0.05 * Math.min(1, p.ergue[i].x) + 0.25 * (1 - p.braco) + 0.05 * gordo + 0.18 * (1 - p.tam)) * l; // braço curtinho: o peso não encosta na bochecha
       A.z += 0.02;
       B.set(this.ladoDela * l, 0.17, 0.34);
       h.position.lerpVectors(B, A, q);

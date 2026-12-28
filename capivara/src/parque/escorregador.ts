@@ -210,13 +210,14 @@ export class Escorregador extends Base {
       const c = this.caminhos[i];
       const L = c.getLength();
       const ritmo = Math.min(1, v.k * 14 + 0.15) * Math.min(1, (1 - v.k) * 9 + 0.2);
+      v.espera += dt;
       v.k += (2.5 * ritmo * dt) / L;
       const q = c.getPointAt(Math.min(1, v.k), T);
       const y = 0.13 * (1 - suave(0.8, 1.3, Math.abs(q.x))) * (q.z > 1.5 ? 1 : 0); // desce do tapete só depois da beirada
       poe(q.x, y, q.z);
       const t = c.getTangentAt(Math.min(1, v.k), U);
       const alvo = v.k > 0.94 ? m0 : Math.atan2(t.x, t.z) + m0;
-      r.rotation.set(0, r.rotation.y + curva(alvo - r.rotation.y) * (1 - Math.exp(-dt * 16)), 0);
+      r.rotation.set(0, r.rotation.y + curva(alvo - r.rotation.y) * (1 - Math.exp(-dt * Math.min(16, v.espera * 80))), 0); // começa a virar macio
       anda = ritmo;
       segura(0);
       if (v.k >= 1) this.troca(i, FILA);

@@ -199,7 +199,7 @@ export class Rotina {
     this.p.olha(V(1.7, alto + 0.42, 4.0), V(1.94, alto - 0.2, -0.95), 1.25);
     som.mergulho();
     for (let i = 0; i < 14; i++) this.p.solta('agua', V((Math.random() - 0.5) * 1.2, 1, 0.3), 0.03, V((Math.random() - 0.5) * 1.6, 1.4 + Math.random(), 0.3), 0.8, 4);
-    await this.m.faz(1.15, (k) => { const q = this.porCima(de, pia, k); r.rotation.y = 0.9 * Math.sin(k * Math.PI) - 0.2 * q; });
+    await this.m.faz(1.25, (k) => { const q = this.porCima(de, pia, k); r.rotation.y = 0.9 * Math.sin(k * Math.PI) - 0.2 * q; });
     capi.freia();
     void this.p.fala('escovar');
     this.limpeza = 0;
@@ -230,7 +230,7 @@ export class Rotina {
     await this.m.faz(1.9);
     capi.abrirBoca(0);
     this.p.enquadra(1);
-    await this.m.faz(1.15, (k) => { const q = this.porCima(pia, de, k); r.rotation.y = -0.9 * Math.sin(k * Math.PI) - 0.2 * (1 - q); });
+    await this.m.faz(1.25, (k) => { const q = this.porCima(pia, de, k); r.rotation.y = -0.9 * Math.sin(k * Math.PI) - 0.2 * (1 - q); });
     som.mergulho();
     r.position.copy(de);
     r.rotation.set(0, 0, 0);
@@ -238,9 +238,9 @@ export class Rotina {
   }
   /** Pula por cima da borda da tina: sobe antes de sair do lugar e só desce do outro lado. Devolve quanto já andou. */
   private porCima(a: THREE.Vector3, b: THREE.Vector3, k: number): number {
-    const p = this.p.capi.raiz.position, q = suave((k - 0.1) / 0.8);
+    const p = this.p.capi.raiz.position, q = suave((k - 0.1) / 0.74);
     p.lerpVectors(a, b, q);
-    p.y += Math.min(suave(k / 0.32), suave((1 - k) / 0.32)) * (1.04 - Math.min(a.y, b.y) * 0.5);
+    p.y += Math.min(suave(k / 0.32), suave((1 - k) / 0.4)) * (1.04 - Math.min(a.y, b.y) * 0.5);
     return q;
   }
   private boca(): THREE.Vector3 { return this.p.capi.pontoBoca(V()); }
