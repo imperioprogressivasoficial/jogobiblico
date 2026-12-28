@@ -159,6 +159,11 @@ export class Mexe {
     this.coisas.get(l)!.push({ o, acao, caixa: new THREE.Box3().setFromObject(o).expandByScalar(0.07), tocada: false });
     o.userData.casa = { p: o.position.clone(), r: o.rotation.clone(), s: o.scale.clone() };
   }
+  /** O dedo está bem em cima de alguma coisa, e não só perto dela. */
+  pega(raio: THREE.Ray): boolean {
+    this.raio.ray.copy(raio); const p = V();
+    return this.ocupado || (this.coisas.get(this.lugar) ?? []).some((c) => raio.intersectBox(c.caixa, p) && this.raio.intersectObject(c.o, true).length > 0);
+  }
   /** A criança tocou no fundo: acha a coisa mais perto do dedo. */
   toca(raio: THREE.Ray): boolean {
     if (this.ocupado) return true;

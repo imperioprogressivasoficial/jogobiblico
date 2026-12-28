@@ -306,6 +306,8 @@ export function montar(): Record<Lugar, Cenario> & { vila: ReturnType<typeof Vil
     const x = (semente(i + 50) - 0.5) * (4.5 - z * 0.9);
     if (Math.abs(x) < 2.6 && z > -1.7) continue;
     poe(['clover', 'flower_a', 'clover', 'flower_b', 'grass_b'][i % 5], [0.22, 0.17, 0.26, 0.16, 0.15][i % 5], x, z, i + 200);
+    // trevo e florzinha lá de trás são tão pequenos que a sombra deles nem aparece, e custava um desenho cada
+    if (z < -2.5) qui.children[qui.children.length - 1].traverse((o) => { o.castShadow = false; });
   }
   let minha = casaPadrao();
   // quem trancou uma porta antes de a cidade ficar pronta vê o cadeado assim que ela nasce

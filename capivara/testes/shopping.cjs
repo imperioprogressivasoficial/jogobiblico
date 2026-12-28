@@ -22,7 +22,7 @@ if(parte==='rua'){
  await clica('[data-predio=shopping]');for(let i=0;i<12&&await onde()!=='shopping';i++){await anda(1);await p.waitForTimeout(150)}await seca();ok('entrou no shopping',await onde()==='shopping');
  await anda(3);ok('para na fonte',(await parada())[0]===2);ok('4 lojas nos botões',await p.locator('#bandeja [data-loja]').count()===4);ok('setas com os nomes',await rumos()==='Beleza|Sorvetes',await rumos());
  ok('ela no meio, de frente',await p.evaluate(()=>{const r=__capi.capi.raiz;return Math.abs(r.position.x)<.01&&Math.abs(r.position.z)<.01&&Math.abs(r.rotation.y)<.1}));
- await clica('nav [data-lugar=vila]');await seca();await anda(.5);ok('Passear volta para a rua, no bairro do Shopping',await onde()==='vila'&&await p.evaluate(()=>__capi.rua().bairro)===0)}
+ await clica('nav [data-lugar=vila]');await seca();await anda(.5);ok('Passear volta para a rua, no bairro do Shopping',await onde()==='vila'&&await p.evaluate(()=>__capi.rua().bairro)===2)}
 if(parte==='corredor'){await vai('shopping');
  await clica('#corredor .rumo.dir');await anda(4);ok('seta leva para Sorvetes',(await parada())[0]===3&&await rumos()==='Fonte|Brinquedos',await rumos());
  await arrasta(-160);await anda(4);ok('arrastar leva para Brinquedos',(await parada())[0]===4,await rumos());ok('na ponta só tem uma seta',await rumos()==='Sorvetes');await arrasta(-160);await anda(1);ok('não passa da ponta',(await parada())[0]===4);
