@@ -343,3 +343,6 @@ body:has(#janela.on.inicio) footer { visibility: hidden; }
 nav button.caiu { transform: translateY(14px) rotate(24deg); transition: transform .5s cubic-bezier(.3, 1.9, .6, 1); }
 nav button.caiu.volta { transform: none; }
 @media (prefers-reduced-motion: reduce) { #vidro, #toca-aqui, #fiz-junto { animation: none; } }
+/* cinco botões no quarto: cabem lado a lado até no celular estreito */
+#bandeja.cinco { gap: clamp(4px, 1.6vw, 9px); padding-inline: 6px; } #bandeja.cinco .item.grande { grid-template-columns: 100%; } #bandeja.cinco .item.grande img { width: min(100%, 84px); height: auto; aspect-ratio: 1; padding: clamp(6px, 2vw, 10px) !important; } #bandeja.cinco .item.grande span { justify-self: center; padding-inline: clamp(2px, 1.3vw, 8px); font-size: clamp(12.5px, 3.5vw, 15.5px); white-space: nowrap; }
+.canal .outra img { width: 36px; height: 36px; object-fit: contain; }

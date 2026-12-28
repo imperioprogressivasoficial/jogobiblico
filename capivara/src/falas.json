@@ -1077,6 +1077,9 @@
     "so_arcoiris": "Um escorregador de arco-íris! Vamos pegar as cores na ordem!",
     "so_arcoiris_f": "O arco-íris está completo! Ele lembra que Deus cumpre as promessas!",
     "mi_nova": "Tem missão nova! Alguém precisa muito da gente!",
+    "rd_oi": "Eu amo o rádio! Escolhe uma música para a gente dançar!",
+    "rd_oi_v2": "Que música a gente vai ouvir hoje?",
+    "rd_oi_v3": "Liga o rádio! Eu quero dançar com você!",
     "mi_nova_v2": "Olha! Um amigo está chamando para uma missão!",
     "mi_nova_v3": "Missão grande chegando! Vamos ver quem é?",
     "mi_vamos": "Pode contar com a gente! Vamos lá!",
@@ -2289,6 +2292,22 @@
     "bento_mi97": "Vou fazer um museu com a história de todos nós. Cada um trouxe uma lembrança!",
     "bento_mi97f": "Este quadro é você, no meio de todo mundo. É o meu preferido.",
     "nuvem_mi98": "Vamos acender mil luzes para quem está longe de casa, meu bem. Faltam novecentas!",
-    "nuvem_mi98f": "De longe, parecia um céu no chão. Alguém viu e achou o caminho de casa!"
+    "nuvem_mi98f": "De longe, parecia um céu no chão. Alguém viu e achou o caminho de casa!",
+    "zeca_rd_alegria": "Rádio Alegria no ar! Agora só toca música para pular!",
+    "zeca_rd_soninho": "Shhh! Rádio Soninho no ar. Respira fundo e relaxa.",
+    "zeca_rd_louvor": "Rádio Louvor no ar! Deus gosta quando a gente canta para Ele!",
+    "zeca_rd_mar": "Rádio Sol e Mar no ar! Fecha os olhos e escuta a brisa!",
+    "zeca_rd_aventura": "Rádio Aventura no ar! Segura o chapéu e vem!",
+    "zeca_rd_mundo": "Rádio Mundo no ar! Hoje a gente viaja pelo planeta sem sair de casa!",
+    "zeca_rp_italia": "Essa é a tarantela. Ela nasceu na Itália, a terra da pizza!",
+    "zeca_rp_colombia": "Essa lembra a cúmbia, um ritmo que nasceu na Colômbia!",
+    "zeca_rp_india": "Essa lembra a Índia! Lá até as mãos dançam!",
+    "zeca_rp_eua": "Esse som é do banjo. Ele é muito tocado nos Estados Unidos!",
+    "zeca_rp_noruega": "Essa lembra a Noruega! No inverno, luzes verdes dançam no céu de lá!",
+    "zeca_rp_inglaterra": "Essa lembra os marinheiros da Inglaterra. Eles cantavam para o trabalho ficar leve!",
+    "zeca_rp_egito": "Essa lembra o Egito! Foi lá que José guardou o trigo nos celeiros!",
+    "zeca_rq": "Escuta bem! De que país é essa música?",
+    "zeca_rq_nao": "Quase! Escuta mais um pouquinho!",
+    "zeca_rq_fim": "Uau! Você conhece as músicas do mundo todo! Toma este prêmio!"
   }
 }

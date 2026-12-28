@@ -1,3 +1,4 @@
+import { ESTACOES } from './radio/estacoes';
 /** Uma camada de um som: gravações de public/som/fx (sorteia uma), volume, afinação, atraso e tempo entre as notas, em segundos.
  *  Afinação em número é a velocidade da gravação (varia um tiquinho sozinha); em lista são notas, em semitons, no tom da música que toca. */
 export type Camada = [grav: string, vol: number, tom?: number | number[], atraso?: number, passo?: number];
@@ -117,8 +118,11 @@ export const LUGARES: Record<string, [musica: string, fundo: string, piso: Piso]
 /** Cada lugar tem mais de uma música: elas se revezam. A primeira é a que abre o jogo. */
 export const MUSICAS: Record<string, string[]> = {
   casa: ['casa', 'casa2', 'quintal2'], vila: ['vila', 'vila2', 'praia2'], quintal: ['quintal', 'quintal2', 'casa2'], jogo: ['jogo', 'jogo2', 'jogo3'], quarto: ['quarto', 'quarto2', 'quarto3'],
+  ...Object.fromEntries(ESTACOES.map((x) => [`radio_${x.id}`, x.toca])),
   banho: ['banho', 'banho2'], igreja: ['igreja', 'igreja2'], mercado: ['mercado', 'mercado2', 'casa2'], escola: ['escola', 'mercado2', 'quintal2'], academia: ['academia', 'academia2'], praia: ['praia', 'praia2'],
 };
+/** Onde o rádio acompanha ela. Na igreja, na escola e dentro dos jogos vale a música de lá. */
+export const COM_RADIO = new Set(['casa', 'vila', 'quintal', 'quarto', 'banho', 'mercado', 'academia', 'praia']);
 /** De vez em quando, sem ninguém pedir: que som, e o intervalo em segundos (nunca enquanto alguém fala). */
 export const SOLTOS: Record<string, [Nome, number, number]> = { praia: ['gaivota', 9, 20] };
 

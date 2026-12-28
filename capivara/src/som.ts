@@ -1,6 +1,6 @@
 import { abafa, opcoes } from './opcoes';
 import type { Ajustes } from './ajustes';
-import { AFINADOS, ESCALA, GRANDES, GRAVACOES, IMPORTANTE, IRMAS, LUGARES, MIUDOS, MUSICAS, NA_HORA, OUTRAS, PACOTES, PAUSA, RODANDO, SOLTA, SOLTOS, SONS, type Camada, type Nome } from './sons';
+import { AFINADOS, COM_RADIO, ESCALA, GRANDES, GRAVACOES, IMPORTANTE, IRMAS, LUGARES, MIUDOS, MUSICAS, NA_HORA, OUTRAS, PACOTES, PAUSA, RODANDO, SOLTA, SOLTOS, SONS, type Camada, type Nome } from './sons';
 
 export type Canal = 'musica' | 'efeitos' | 'voz';
 /** Trecho que se repete em cada música, em segundos. Os dois pontos ficam uns 0,12 s depois da emenda, onde o fim e o começo são iguais: o MP3 atrasa uns 35 ms ao abrir, e antes disso o pulo estalava. */
@@ -9,9 +9,11 @@ const FAIXAS: Record<string, [number, number]> = {
   mercado: [0.42, 60.42], mercado2: [0.39179, 51.82], escola: [0.42, 32.42], jogo: [0.52167, 45.855], jogo2: [0.34587, 40.07], jogo3: [0.41429, 34.7],
   igreja: [0.45, 57.05], igreja2: [0.39819, 56.42], quarto: [0.42, 76.42], quarto2: [0.42, 58.02], quarto3: [0.41943, 66.5], banho: [0.42, 37.7751], banho2: [0.42, 48.42],
   praia: [0.4201, 64.42], praia2: [0.42, 67.62], academia: [0.4084, 46.86], academia2: [0.42005, 64.42],
+  r_sol: [0.42, 58.42], r_estrelas: [0.41116, 48.42], r_cidade: [0.42943, 56.9], r_foco: [0.42385, 65.34], r_feliz: [0.42, 47.2314], r_aventura: [0.41982, 48.42], r_festa: [0.42, 48.42],
+  r_danca: [0.42336, 51.14], r_esperanca: [0.4683, 75.82], r_india: [0.42, 48.42], r_eua: [0.42, 24.42], r_noruega: [0.43426, 51.54], r_marujo: [0.39054, 48.26], r_egito: [0.42, 38.82], r_fogueira: [0.40179, 54.42],
 };
 /** Tom de cada música, em semitons a partir do dó (medido na gravação): as notinhas dos efeitos combinam com ela. */
-const TOM: Record<string, number> = { escola: -5, igreja: -5, quarto: -5, mercado: -3, quintal: -3, jogo: -1, banho: -2, casa2: 2, vila2: -5, quintal2: -3, jogo2: -3, jogo3: 2, quarto2: 2, quarto3: -7, mercado2: -3, praia2: -5, academia2: -5, igreja2: -3 };
+const TOM: Record<string, number> = { escola: -5, igreja: -5, quarto: -5, mercado: -3, quintal: -3, jogo: -1, banho: -2, casa2: 2, vila2: -5, quintal2: -3, jogo2: -3, jogo3: 2, quarto2: 2, quarto3: -7, mercado2: -3, praia2: -5, academia2: -5, igreja2: -3, r_sol: -2, r_estrelas: -7, r_foco: -5, r_feliz: 4, r_aventura: -2, r_festa: -5, r_danca: 2, r_esperanca: -7, r_india: -5, r_eua: 4, r_noruega: -5, r_marujo: -5, r_egito: -4, r_fogueira: 2 };
 /** Quanto cada parte abaixa enquanto alguém fala: música, som de fundo do lugar e efeitos. */
 const FALA = { fundo: 0.3, ar: 0.35, leve: 0.7 };
 /** Nos testes a ordem das músicas é sempre a mesma. */
@@ -248,8 +250,9 @@ export class Som {
   toca(faixa: string): void { this.lugar(faixa === 'casa' ? 'cozinha' : faixa); }
 
   /** A música da vez nesta lista. Se já toca uma dela, continua a mesma; se a da vez já tocou bastante, passa. */
-  private daVez(lista: string): string {
-    this.lista = lista;
+  private daVez(pedida: string): string {
+    this.pedida = pedida;
+    const lista = this.lista = this.estacao && COM_RADIO.has(pedida) ? `radio_${this.estacao}` : pedida;
     const l = MUSICAS[lista] ?? [lista];
     if (l.includes(this.tocando?.faixa ?? '')) return this.tocando!.faixa;
     // cada dia começa por uma música diferente
@@ -258,6 +261,30 @@ export class Som {
     this.vezDe.set(lista, n);
     return l[n];
   }
+  private pedida = '';
+  private estacao = '';
+  /** Liga uma estação do rádio ('' desliga: cada lugar volta a ter a sua música). */
+  sintoniza(id: string): void {
+    const nova = MUSICAS[`radio_${id}`] ? id : '';
+    if (nova === this.estacao) return;
+    this.estacao = nova;
+    if (this.noFilme || !this.pedida) return;
+    const f = this.daVez(this.pedida);
+    if (f === this.faixa) return;
+    this.faixa = f; void this.troca();
+  }
+  /** Toca já esta música da estação ligada. */
+  escolhe(faixa: string): void {
+    const l = MUSICAS[this.lista] ?? [], n = l.indexOf(faixa);
+    if (n < 0 || this.noFilme || faixa === this.faixa) return;
+    this.vezDe.set(this.lista, n); this.ouviu.delete(this.faixa); this.marca.delete(faixa);
+    this.faixa = faixa; void this.troca();
+  }
+  /** O rádio está tocando agora, aqui neste lugar? */
+  get noRadio(): boolean { return !!this.estacao && this.lista === `radio_${this.estacao}` && !this.noFilme && !this.calada; }
+  get faixaDeAgora(): string { return this.faixa; }
+  /** Avisa quando a música passa sozinha para a próxima. */
+  aoVirar: ((faixa: string) => void) | null = null;
   /** Quantos segundos de cada música já tocaram desde que chegou a vez dela. */
   private ouviu = new Map<string, number>();
   /** Passa para a próxima música deste lugar. Falso se ele só tem uma. */
@@ -286,7 +313,7 @@ export class Som {
       const falta = fim - (this.ctx!.currentTime - m.desde);
       // com o app fora da tela o relógio do som para, e a conta continua certa
       if (falta > 0.05) { this.vira = window.setTimeout(olha, Math.min(falta * 1000, 20000)); return; }
-      if (!this.outra()) { fim += volta; this.vira = window.setTimeout(olha, 1000); }
+      if (this.outra()) this.aoVirar?.(this.faixa); else { fim += volta; this.vira = window.setTimeout(olha, 1000); }
     };
     olha();
   }
