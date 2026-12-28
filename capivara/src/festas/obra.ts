@@ -173,6 +173,15 @@ export class Obra {
     return this;
   }
 
+  /** Desenha uma coisa pronta do tamanho certo para caber num círculo de raio `r`, de frente e meio achatada (medalha, plaquinha). Sem brilhos. */
+  encaixa(x: number, y: number, z: number, r: number, f: (o: Obra) => void, ry = 0, chato = 0.55): this {
+    const o = new Obra(); o.poupa = this.poupa; o.quina = this.quina; f(o); const c = new THREE.Box3(), gira = new THREE.Matrix4().makeRotationY(ry);
+    for (const g of o.partes) { g.applyMatrix4(gira); g.computeBoundingBox(); c.union(g.boundingBox!); }
+    const t = c.getSize(new THREE.Vector3()), k = (r * 2) / Math.hypot(t.x, t.y), m = c.getCenter(new THREE.Vector3());
+    const p = new THREE.Matrix4().makeTranslation(x, y, z).multiply(new THREE.Matrix4().makeScale(k, k, k * chato)).multiply(new THREE.Matrix4().makeTranslation(-m.x, -m.y, -c.min.z));
+    for (const g of o.partes) { g.applyMatrix4(p); this.partes.push(g); }
+    return this;
+  }
   fecha(): THREE.Group {
     const g = new THREE.Group();
     if (this.partes.length) {
