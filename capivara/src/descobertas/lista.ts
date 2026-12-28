@@ -14,6 +14,8 @@ export const CAPS: Cap[] = [
   { id: 'ceu', nome: 'Céu', abre: 24, cor: '#cfdcff', onde: ['quintal', 'vila', 'praia', 'escola'], l: [c('ast', 'Planetas e estrelas', 'um planeta ou uma estrela'), c('nuv', 'Tempo e clima', 'uma coisa do tempo'), c('pas', 'Passarinhos do Brasil', 'um passarinho'), c('voa', 'Coisas que voam', 'uma coisa que voa'), c('esp', 'Aventura no espaço', 'uma coisa do espaço')] },
   { id: 'terra', nome: 'Terra', abre: 60, cor: '#dff0c4', onde: ['parque', 'horta', 'quintal', 'escola'], l: [c('din', 'Dinossauros', 'um dinossauro'), c('ped', 'Pedras e cristais', 'uma pedra'), c('mam', 'Bichos do Brasil', 'um bicho do Brasil'), c('arv', 'Árvores do Brasil', 'uma árvore'), c('sav', 'Bichos do mundo', 'um bicho do mundo')] },
   { id: 'mundo', nome: 'Mundo', abre: 85, cor: '#ffe3c2', onde: ['vila', 'shopping', 'escola'], l: [c('mon', 'Monumentos', 'um monumento'), c('bra', 'Lugares do Brasil', 'um lugar do Brasil'), c('cas', 'Casas do mundo', 'uma casa'), c('ban', 'Bandeiras', 'uma bandeira'), c('cha', 'Chapéus', 'um chapéu')] },
+  { id: 'saber', nome: 'Saber', abre: 110, cor: '#d5e6ff', onde: ['escola', 'quarto', 'igreja'], l: [c('inv', 'Invenções', 'uma invenção'), c('crp', 'Corpo humano', 'uma parte do corpo'), c('pro', 'Profissões', 'uma profissão'), c('his', 'Coisas de antigamente', 'uma coisa de antigamente'), c('for', 'Formas e números', 'uma forma ou um número')] },
+  { id: 'coisas', nome: 'Coisas', abre: 140, cor: '#e6dcff', onde: ['cozinha', 'quarto', 'banho', 'mercado', 'atelie', 'medico', 'academia'], l: [c('vei', 'Carros e máquinas', 'um carro ou uma máquina'), c('fer', 'Ferramentas', 'uma ferramenta'), c('fes', 'Festas do ano', 'uma festa do ano'), c('tes', 'Joias e tesouros', 'um tesouro'), c('lar', 'Coisas da casa', 'uma coisa da casa')] },
   { id: 'brincar', nome: 'Brincar', abre: 40, cor: '#ffd3df', onde: ['quarto', 'parque', 'quintal', 'shopping'], l: [c('bri', 'Brinquedos de antigamente', 'um brinquedo'), c('mus', 'Instrumentos', 'um instrumento'), c('esq', 'Esportes', 'um esporte'), c('cir', 'Circo', 'uma coisa do circo'), c('jog', 'Jogos', 'um jogo')] },
 ];
 export const COLECOES: (Ficha & { cap: Cap })[] = CAPS.flatMap((cap) => cap.l.map((f) => ({ ...f, cap })));
@@ -29,6 +31,8 @@ const CHEGA: Record<string, () => Promise<{ default: Capitulo }>> = {
   terra: () => import('./colecoes/terra'),
   brincar: () => import('./colecoes/brincar'),
   mundo: () => import('./colecoes/mundo'),
+  saber: () => import('./colecoes/saber'),
+  coisas: () => import('./colecoes/coisas'),
 };
 const feitos = new Map<string, Promise<Capitulo>>();
 /** As coleções de um capítulo, com textos e modelos. Sem sinal: tenta de novo da próxima vez. */
