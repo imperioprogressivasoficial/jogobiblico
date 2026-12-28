@@ -25,8 +25,8 @@ const JEITOS: Record<string, Jeito> = {
   grande: { alto: 1.85, total: 10, vel: 2.4, cada: 1.3, volta: 0.6, rajada: 1.45, puxa: 0.42, tomba: 1, ima: 0.15, raio: 0.48, longe: 1 },
 };
 type Fase = 'areia' | 'escolhe' | 'rema' | 'surfa' | 'cai' | 'fim';
-/** e: 0 guardada, 1 vindo, 2 pega. */
-interface Coisa { o: THREE.Object3D; argola: boolean; e: 0 | 1 | 2; x: number; z: number; t: number; de: THREE.Vector3 }
+/** e: 0 guardada, 1 vindo, 2 pega, 3 afundando. */
+interface Coisa { o: THREE.Object3D; argola: boolean; e: 0 | 1 | 2 | 3; x: number; z: number; t: number; de: THREE.Vector3 }
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const [P, Q] = [V(), V()];
 const [QB, QC, QD] = [new THREE.Quaternion(), new THREE.Quaternion(), new THREE.Quaternion()];
@@ -221,6 +221,7 @@ export class Surfe extends Jogo {
     this.toquinho = null;
     this.riso = 3;
     this.muda('cai');
+    for (const c of this.coisas) this.afunda(c); // a onda leva o que vinha vindo
     this.m.som.fx('sopro', 0.2, 1.2);
     void this.anima(0.5).then((ok) => {
       if (!ok) return;
@@ -264,13 +265,15 @@ export class Surfe extends Jogo {
     if (this.n === Math.ceil(this.total / 2)) void this.m.fala('praia_surfando');
     if (this.n >= this.total) { this.muda('fim'); this.riso = 9; void this.anima(1.7).then((ok) => { if (ok) this.r.acaba(); }); }
   }
+  /** Some para dentro da água, com um respingo. */
+  private afunda(c: Coisa): void { if (c.e !== 1) return; c.e = 3; c.t = 0; if (c.z < ONDE + 4) this.espirra(P.set(c.x, 0.05, c.z).clone(), 6, 0.6); }
   private move(c: Coisa, dt: number, t: number): void {
     if (!c.e) return;
     const { s } = this, o = c.o;
     c.t += dt;
     if (c.e === 2) {
       const k = Math.min(1, c.t / (c.argola ? 0.55 : 0.7));
-      if (c.argola) { o.scale.setScalar(1.36 * s * (1 + 0.22 * Math.sin(k * Math.PI)) * (1 - suave(0.55, 1, k))); o.rotation.z += dt * 7; o.position.y += dt * 0.5; o.position.z -= dt * 3.4; /* fica para trás antes de sumir */ } else {
+      if (c.argola) { o.scale.setScalar(1.46 * s * (1 + 0.22 * Math.sin(k * Math.PI)) * (1 - suave(0.55, 1, k))); o.rotation.z += dt * 7; o.position.y += dt * 0.5; o.position.z -= dt * 3.4; /* fica para trás antes de sumir */ } else {
         // a estrelinha sobe rodando pela frente dela até o alto da cabeça
         Q.set(this.x.x, mar.nivel(0, ONDE) + 2.7 * s, ONDE);
         o.position.lerpVectors(c.de, Q, suave(0, 0.75, k)).y += Math.sin(k * Math.PI) * 0.5 * s;
@@ -281,19 +284,24 @@ export class Surfe extends Jogo {
       if (k >= 1) this.guarda(c);
       return;
     }
+    if (c.e === 3) { const k = Math.min(1, c.t / 0.32); o.position.y -= dt * 2.2 * s; o.scale.multiplyScalar(Math.max(0.01, 1 - dt * 9)); if (k >= 1) this.guarda(c); return; }
     const antes = c.z, perto = c.z - ONDE;
     c.z -= this.jeito.vel * dt * (this.fase === 'fim' ? 1.4 : 1);
     if (this.fase === 'surfa' && perto > 0 && perto < 2.6) c.x += preso(this.x.x - c.x, -1, 1) * this.jeito.ima * dt * 1.2;
+    // a argola que ela vai atravessar chega bem no meio
+    if (c.argola && this.fase === 'surfa' && perto > 0 && perto < 1.7 && Math.abs(c.x - this.x.x) < this.jeito.raio * (0.55 + 0.45 * s) * 1.2) c.x += (this.x.x - c.x) * (1 - Math.exp(-dt * 9));
     mar.naOnda(c.x, c.z, o.position);
     // brota da água lá na frente e some por trás da crista
     const nasce = suave(ONDE + LONGE, ONDE + LONGE - 0.7, c.z) * suave(ONDE - ATRAS - 1.3, ONDE - ATRAS - 0.3, c.z);
-    if (c.argola) { o.scale.setScalar(1.36 * s * nasce); o.position.y += (0.98 - 1.5 * (1 - nasce)) * s; o.rotation.set(Math.sin(t * 1.4 + c.t) * 0.04, RUMO * 0.4, Math.sin(t * 1.1) * 0.05); } else {
+    if (c.argola) { o.scale.setScalar(1.46 * s * nasce); o.position.y += (0.95 - 1.5 * (1 - nasce)) * s; o.rotation.set(Math.sin(t * 1.4 + c.t) * 0.04, RUMO * 0.4, Math.sin(t * 1.1) * 0.05); } else {
       o.scale.setScalar(s * nasce);
       o.position.y += (0.42 - 0.7 * (1 - nasce)) * s + Math.sin(t * 2.6 + c.x * 3) * 0.05;
       o.rotation.set(-0.12, FRENTE + Math.sin(t * 1.9 + c.x) * 0.55, Math.sin(t * 2.3 + c.x * 2) * 0.12);
     }
     const bate = ONDE + (c.argola ? 0.1 : 0.9 * s + 0.42);
     if (this.fase === 'surfa' && antes > bate && c.z <= bate && Math.abs(c.x - this.x.x) < this.jeito.raio * (0.55 + 0.45 * s) * (c.argola ? 1.2 : 1)) { this.pega(c); return; }
+    // a argola que ela perdeu por pouco some na água: não passa por dentro dela
+    if (this.fase === 'surfa' && c.argola && antes > bate + 0.35 && c.z <= bate + 0.35 && Math.abs(c.x - this.x.x) > this.jeito.raio * (0.55 + 0.45 * s) * 1.2 && Math.abs(c.x - this.x.x) < 2.3 * s) { this.afunda(c); return; }
     // o que ela não pegou é levado pela água da prancha e passa ao lado
     const fim = this.fase !== 'surfa';
     if (fim || (this.fase === 'surfa' && c.z <= bate)) {
@@ -404,7 +412,7 @@ export class Surfe extends Jogo {
       Q.set(px, mar.nivel(px, pz) - 0.66 * s + Math.sin(t * 2.4) * 0.03, pz);
       const arco = Math.sin(k * Math.PI) * 0.22 * s * (this.t < 0.6 ? 1 : 0) + Math.sin(sai * Math.PI) * 0.75 * s;
       const w = k * (1 - sai);
-      P.lerp(Q, w).y += arco;
+      const seco = P.y; P.lerp(Q, w).y = mix(seco, Q.y, w * k * k) + arco; // primeiro sai de cima da prancha, depois desce: o pé não fura a prancha
       QB.setFromEuler(EU.set(Math.sin(t * 1.9) * 0.05, FRENTE, Math.sin(t * 1.5) * 0.06 - l * Math.sin(k * Math.PI) * 0.95 * (this.t < 0.6 ? 1 : 0), 'YXZ'));
       r.quaternion.slerp(QB, w);
       if (this.t > 2.3 && this.t - dt <= 2.3) { this.m.som.pulo(); this.espirra(V(px, 0.05, pz), 9, 0.8); }

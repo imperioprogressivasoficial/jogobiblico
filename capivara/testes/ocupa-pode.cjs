@@ -10,7 +10,7 @@ module.exports = [
   [/(ondas|areia|boia|colete|conchas|castelo|protetor).*\|(areia|água|mar)/, 60, 'na areia fofa e na água'],
   [/ondas\|ela\|(peito|barriga|braço|focinho|cabeça|pé)\|/, 40, 'veste a boia e apoia os braços e o queixo nela'],
   [/chamin[eé]s.*\|ela\|(braço|mão)\|noel/, 30, 'vai em pé no patim, segurando na traseira do trenó'],
-  [/surfe.*\|ela\|pé\|areia/, 60, 'caiu no mar: os pés ficam debaixo da água, que não deixa ver'],
+  [/surfe.*\|ela\|(pé|barriga|bumbum)\|areia/, 60, 'caiu no mar: da barriga para baixo fica debaixo da água, que não deixa ver'],
   [/(moto|carro|carretinha|bicicleta|viaja|garagem|corrida: dirige).*\|(ela|leao|ovelha|coelho|mascote)\|(peito|barriga|bumbum|pé|cabeça|braço|mão|focinho|BOIA)\|(?!bicho|mascote|solto)/, 95, 'sentada dentro do veículo'],
   [/história: (jonas|tempestade|pesca)\|.*\|(barriga|bumbum|rabo|pé|peito|BOIA)\|/, 500, 'sentados dentro do barco, com o casco na frente'],
   [/surfe.*\|ela\|(peito|barriga|focinho|cabeça|mão|braço)\|.*(dfa236|f4e5c9|39948f)/, 32, 'deitada de barriga na prancha'],
