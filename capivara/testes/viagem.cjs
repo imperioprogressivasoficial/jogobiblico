@@ -49,7 +49,7 @@ const { chromium } = require('playwright');
       return { t: 0, gestos, fora };
     };
     if (parte === 'cidade') {
-      await vai('vila'); for (let i = 0; i < 3; i++) await bairro(-1); ok('chega nas Viagens', await daqui() === 'aeroporto,foguete', await daqui()); await foto('bairro'); await cabe('placas inteiras', '#placas [data-predio]:not([hidden]), #placas .rumo:not([hidden])', 34);
+      await vai('vila'); for (let i = 0; i < 3; i++) await bairro(-1); ok('chega nas Viagens', await daqui() === 'aeroporto,foguete,tempo', await daqui()); await foto('bairro'); await cabe('placas inteiras', '#placas [data-predio]:not([hidden]), #placas .rumo:not([hidden])', 34);
       ok('sem placa para a esquerda (acabou a rua)', await p.evaluate(() => { const b = document.querySelector('#placas .rumo.esq'); return !b || b.hidden || getComputedStyle(b).display === 'none' || getComputedStyle(b).visibility === 'hidden'; }));
       ok('foguete com cadeado no nível 20', /foguete/.test(await presos()), await presos()); await clica('#placas [data-predio=foguete]'); await p.waitForTimeout(500); await foto('cadeado'); ok('o cartão diz o nível', /25/.test(await p.textContent('#janela')), (await p.textContent('#janela')).slice(0, 120)); await clica('#janela .fechar');
       await clica('#placas [data-predio=aeroporto]'); await anda(6); await p.waitForTimeout(700); await foto('passaporte'); ok('seis lugares no passaporte', await p.locator('[data-voo]').count() === 6); ok('os lugares longe têm cadeado', await p.locator('[data-voo].preso').count() === 2, await p.locator('[data-voo].preso').count()); await cabe('fechar', '#janela .fechar');

@@ -4,6 +4,7 @@
  */
 import { MORADIAS } from './lar/dados';
 import { PASSEIOS } from './passeios/dados';
+import { EPOCAS as VIAGENS_TEMPO } from './tempo/dados';
 import { LISTA_CASAS, LISTA_LOTES, LISTA_LUGARES, LOTES, LUGARES, PLANTAS_CASA } from './casas/dados';
 import './estrada.css';
 import { querMexer } from './academia/energia';
@@ -16,13 +17,14 @@ import { CADA, TROFEUS_NIVEL, fotoTrofeu } from './premios';
 import type { Predio } from './vila';
 
 /** O nível em que cada lugar abre. Quem não está aqui nunca fecha. */
-export const ABRE: Partial<Record<Predio, number>> = { atelie: 2, roupas: 2, academia: 2, praia: 3, shopping: 4, cinema: 6, hospital: 8, carros: 10, aeroporto: 15, foguete: 25 };
+export const ABRE: Partial<Record<Predio, number>> = { atelie: 2, roupas: 2, academia: 2, praia: 3, shopping: 4, cinema: 6, hospital: 8, carros: 10, tempo: 13, aeroporto: 15, foguete: 25 };
 /** O nome do lugar numa frase ("O cinema abriu!"). */
 export const LUGAR_ABERTO: Partial<Record<Predio, [nome: string, frase: string, oque: string]>> = {
   atelie: ['Ateliê', 'O ateliê', 'Criar as minhas roupas'], roupas: ['Loja de Roupas', 'A loja de roupas', 'Provar roupas novas'], academia: ['Academia', 'A academia', 'Correr, pedalar e pular corda'],
   praia: ['Praia', 'A praia', 'Fazer castelo e surfar'], shopping: ['Shopping', 'O shopping', 'Sorvete, brinquedos e lojas'], cinema: ['Cinema', 'O cinema', 'Ver filme com pipoca'],
   hospital: ['Hospital', 'O hospital', 'Visitar os amigos doentinhos'], carros: ['Loja de Carros', 'A loja de carros', 'Escolher um carro só meu'],
   aeroporto: ['Aeroporto', 'O aeroporto', 'Viajar de avião pelo mundo'], foguete: ['Estação de Foguete', 'A estação de foguete', 'Ir de foguete até a Lua'],
+  tempo: ['Máquina do Tempo', 'A máquina do tempo', 'Viajar para outras épocas'],
 };
 /** As épocas da vida, do nível 1 ao 100. As três primeiras são as idades em que o corpo dela muda (FASES). */
 export const EPOCAS: { nivel: number; menina: string; menino: string }[] = [
@@ -42,6 +44,7 @@ export function marcos({ e, fotos, jogos }: Pick<MesaEstrada, 'e' | 'fotos' | 'j
     ...LISTA_LOTES.map((x) => ({ nivel: LOTES[x].nivel, nome: LOTES[x].nome, foto: fotos.cs_chale ?? '' })), ...LISTA_CASAS.slice(1).map((x) => ({ nivel: PLANTAS_CASA[x].nivel, nome: PLANTAS_CASA[x].nome, foto: fotos[`cs_${x}`] ?? '' })),
     ...LISTA_LUGARES.map((x) => ({ nivel: LUGARES[x].nivel, nome: `Comprar: ${LUGARES[x].nome}`, foto: fotos[`pr_${x}`] ?? '' })),
     ...PASSEIOS.map((p) => ({ nivel: p.nivel, nome: `Passeio: ${p.nome}`, foto: `./passeios/${p.id}.webp` })),
+    ...VIAGENS_TEMPO.map((p) => ({ nivel: p.nivel, nome: `Viagem no tempo: ${p.nome}`, foto: `./tempo/${p.id}.webp` })),
     ...MORADIAS.slice(1).map((m) => ({ nivel: m.nivel, nome: m.nome, foto: `./lar/${m.id}_0.webp` })),
     ...CAPITULOS.slice(1).map((c) => ({ nivel: c.nivel, nome: c.nome, foto: './arte/i/abraco.webp' })),
     ...RECEITAS.map((r) => ({ nivel: r.nivel, nome: `Receita: ${r.nome}`, foto: fotos[`rc_${r.id}`] ?? '' })),
