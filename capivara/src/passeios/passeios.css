@@ -1,0 +1,22 @@
+/* Os passeios da ilha. Tudo começa com .ps- para não encostar no resto do jogo. */
+.ps-painel h2, .ps-ficha h2 { margin-inline: 40px; }
+.ps-lugares { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 11px; }
+.ps-lugares button { position: relative; min-width: 0; padding: 0 0 8px; display: grid; gap: 3px; align-content: start; justify-items: center; border: 2.5px solid var(--tinta); border-radius: 18px; background: #fff; color: var(--tinta); font: 400 14px/1.1 'Lilita One'; text-align: center; overflow: hidden; box-shadow: 0 4px 0 #d3bfe0; }
+.ps-lugares img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; display: block; }
+.ps-lugares strong { font-weight: 400; font-size: 18px; margin-top: 3px; } .ps-lugares small { padding: 0 6px; font-size: 14px; color: #6b5a78; text-wrap: balance; display: flex; align-items: center; gap: 4px; }
+.ps-lugares em { position: absolute; right: 6px; top: 6px; display: flex; align-items: center; gap: 3px; padding: 2px 8px 2px 3px; border: 2px solid var(--tinta); border-radius: 14px; background: #fff6dd; font-style: normal; font-size: 16px; } .ps-lugares em img { width: 22px; height: 22px; aspect-ratio: auto; }
+.ps-lugares .preso { background: #ece4f1; box-shadow: none; } .ps-lugares .preso > img, .ps-capa.preso { filter: grayscale(.85) brightness(.82); } .ps-lugares svg { width: 16px; height: 16px; flex: none; }
+.ps-ficha { text-align: center; } .ps-capa { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border: var(--traco); border-radius: 22px; } .ps-ficha p { margin: 9px 0 6px; font: 400 21px/1.15 'Lilita One'; } .ps-ficha .acao { margin-top: 10px; }
+.ps-trava { display: inline-flex; align-items: center; gap: 8px; padding: 8px 18px; border-radius: 18px; background: #e8def0; font: 400 20px/1.1 'Lilita One'; } .ps-trava b { font-weight: 400; } .ps-trava svg { width: 24px; height: 24px; }
+/* no mapa: a plaquinha dos passeios é verde */
+#mapa .passeio { background: #bfe8a0; } #mapa .passeio.preso { background: #d9d0c4; } #mapa.longe .passeio { min-height: 26px; padding: 2px 7px; font-size: 13px; }
+/* tirar o leite */
+#palco .baixo.ps-ordenha { gap: 30px; } .ps-aperta { width: 96px; height: 96px; border-radius: 50%; border: var(--traco); background: #fff; opacity: .6; display: grid; place-items: center; box-shadow: 0 5px 0 #b7a6c4; transition: scale .1s; }
+.ps-aperta i { width: 34px; height: 46px; background: #f4b9b0; border: 3px solid var(--tinta); border-radius: 40% 40% 50% 50% / 30% 30% 60% 60%; } .ps-aperta.vez { opacity: 1; background: #ffe08a; animation: ps-pede .7s infinite alternate ease-in-out; } .ps-aperta.foi { scale: .88; } .ps-aperta.foi i { height: 58px; }
+@keyframes ps-pede { to { transform: scale(1.07); } }
+/* assar o marshmallow */
+.ps-assa { position: absolute; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 40px); translate: -50% 0; width: min(300px, 76vw); height: 34px; border: var(--traco); border-radius: 18px; background: linear-gradient(90deg, #fffaf0 0 46%, #f4b942 48% 73%, #6a4030 75%); pointer-events: none; } .ps-assa i { position: absolute; left: 48%; width: 25.6%; inset-block: -7px; border: 4px solid #57b24c; border-radius: 13px; } .ps-assa u { position: absolute; left: 0; top: 50%; width: 22px; height: 46px; translate: -50% -50%; border: 3px solid var(--tinta); border-radius: 11px; background: #fff; } .ps-assa.bom i { background: #8be07a88; scale: 1.05; }
+/* as palmas da plateia */
+.ps-palmas { position: absolute; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 34px); translate: -50% 0; width: min(300px, 78vw); display: flex; align-items: center; gap: 8px; opacity: 0; transition: opacity .3s; pointer-events: none; } .ps-palmas.on { opacity: 1; } .ps-palmas img { width: 44px; height: 44px; object-fit: contain; } .ps-palmas i { flex: 1; height: 26px; border: var(--traco); border-radius: 15px; background: #fff; overflow: hidden; } .ps-palmas u { display: block; height: 100%; width: 0; background: #ffc93c; }
+@media (max-height: 460px) { .ps-ficha { display: grid; grid-template-columns: minmax(0, 210px) minmax(0, 1fr); gap: 0 18px; align-items: center; width: min(600px, 86vw); max-width: none; } .ps-ficha > h2 { grid-column: 1 / -1; } .ps-capa { grid-row: 2 / span 3; } .ps-ficha > :not(h2, .ps-capa, .fechar) { grid-column: 2; justify-self: center; } #palco .baixo.ps-ordenha { left: auto; right: 24px; } .ps-aperta { width: 78px; height: 78px; } }
+@media (prefers-reduced-motion: reduce) { .ps-aperta.vez { animation: none; } }

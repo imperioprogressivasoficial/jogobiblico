@@ -5,8 +5,9 @@ import type { Lugar } from '../cenarios';
 import { Obra, coracao } from '../festas/obra';
 import type { Som } from '../som';
 import { trancado } from '../estrada';
-import type { Estado } from '../dados';
+import { nivel, type Estado } from '../dados';
 import { BAIRROS, PREDIOS, type Predio } from '../vila';
+import { PASSEIOS, presoAte } from '../passeios/dados';
 import { Mundo } from './mundo';
 
 interface Rua { longe: number; bairro: number; andando: boolean; editando: boolean; segue(p: Predio): void; vai(k: number): void; placas(): void }
@@ -14,7 +15,7 @@ export interface MesaPinca {
   e: Estado; cam: THREE.PerspectiveCamera; cena: THREE.Scene; cidade: THREE.Object3D; capi: Capivara; som: Som; tela: HTMLCanvasElement; nomes: Record<Predio, string>;
   medida(): { l: number; a: number }; onde(): Lugar; rua(): Rua | null; /** Pode mexer na câmera agora? */ livre(): boolean; /** O dedo que já estava na tela não vale mais para o jogo. */ larga(): void;
   olha(p: THREE.Vector3, a: THREE.Vector3): void; /** O sol acompanha o que aparece: tamanho da sombra e para onde ela anda. */ sol(k: number, x: number): void; sombra(): void; /** De longe o pelo dela não aparece: menos camadas. */ pelo(longe: boolean): void; /** Volta a câmera e o sol do lugar. */ volta(): void;
-  fala(id: string): void; vista(id: string): boolean; viu(id: string): void; aviso(t: string): void; leve(): boolean; /** Está nevando na cidade? */ neve(): boolean;
+  fala(id: string): void; vista(id: string): boolean; viu(id: string): void; aviso(t: string): void; leve(): boolean; /** Está nevando na cidade? */ neve(): boolean; /** Tocou num passeio da ilha. */ passeio(id: string): void;
 }
 /** Até quanto dá para chegar perto dela, e quanto o botão aproxima. */
 const PERTO = Math.log(2.6), BOTAO = Math.log(1.9);
@@ -43,6 +44,7 @@ export class Pinca {
     this.botao.onclick = () => this.aperta();
     for (const p of Object.keys(PREDIOS) as Predio[]) this.placa(`p_${p}`, m.nomes[p], 'lugar', () => this.leva(p));
     BAIRROS.forEach((b, k) => this.placa(`b_${k}`, b.nome, 'bairro', () => { this.fecha(); this.m.rua()?.vai(k); }));
+    for (const q of PASSEIOS) this.placa(`i_${q.id}`, q.nome, 'passeio', () => this.passeia(q.id));
     const o = { capture: true } as const;
     addEventListener('pointerdown', (ev) => this.desce(ev), o); addEventListener('pointermove', (ev) => this.anda(ev), o);
     for (const n of ['pointerup', 'pointercancel'] as const) addEventListener(n, (ev) => this.sobe(ev), o);
@@ -162,11 +164,13 @@ export class Pinca {
       return { p, d: q ? r.distanceSqToPoint(new THREE.Vector3(px - rua.longe, py / 2, pz)) : 1e9 };
     }).sort((a, b) => a.d - b.d)[0];
     if (cai.d < 1e9) { this.m.som.toque(); this.leva(cai.p); return; }
+    if (this.mundo?.pronto) { const q = PASSEIOS.map(({ id, mapa: [X, Z, Y] }) => ({ id, d: Math.sqrt(r.distanceSqToPoint(new THREE.Vector3(X - rua.longe, Y * 0.4, Z))) })).sort((a, b) => a.d - b.d)[0]; if (q.d < 1.6 + this.subiu * 1.4) { this.m.som.toque(); this.passeia(q.id); return; } }
     const c = this.chao(x, y); if (!c) return;
     const k = BAIRROS.findIndex((b) => Math.abs(b.x - rua.longe - c.x) < 4.2);
     if (k < 0 || c.z < -9 || c.z > 4 || k === rua.bairro) return;
     this.m.som.toque(); this.fecha(); rua.vai(k);
   }
+  private passeia(id: string): void { const rua = this.m.rua(); if (!rua || rua.andando) return; this.m.passeio(id); }
   private leva(p: Predio): void { const rua = this.m.rua(); if (!rua || rua.andando) return; this.fecha(); rua.segue(p); }
 
   /* ---------- a câmera ---------- */
@@ -205,6 +209,7 @@ export class Pinca {
     const larga = (Math.max(9.2, 7.2 / (l / a)) * Math.exp(-this.u) * l) / a / 2, perto = l / larga > 62; this.camada.classList.toggle('longe', l / larga < 26);
     const poe = (el: HTMLElement, x: number, y: number, z: number, sim: boolean) => { v.set(x - longe, y, z).project(this.m.cam); const px = ((v.x + 1) / 2) * l - b.left, py = ((1 - v.y) / 2) * a; el.classList.toggle('on', sim && px > -20 && px < b.width + 20); el.style.transform = `translate(${px}px, ${py}px) translate(-50%, -50%)`; };
     for (const p of Object.keys(PREDIOS) as Predio[]) { const [x, z, y] = PREDIOS[p], el = this.placas.get(`p_${p}`)!; el.classList.toggle('preso', !!trancado(this.m.e, p)); poe(el, x, y + 0.25, z, m > 0.12 && perto); }
+    const n = nivel(this.m.e.xp); for (const q of PASSEIOS) { const el = this.placas.get(`i_${q.id}`)!, [X, Z, Y] = q.mapa; el.classList.toggle('preso', !!presoAte(q, n, this.m.e.passeios)); poe(el, X, Y, Z, m > 0.3 && !!this.mundo?.pronto); }
     BAIRROS.forEach((q, k) => { const el = this.placas.get(`b_${k}`)!; el.classList.toggle('aqui', k === this.m.rua()!.bairro); poe(el, q.x, 0, 4.2, m > 0.12 && !perto); });
   }
   private semCeu = false; private deLonge = false; private povo: THREE.Object3D | null = null;
