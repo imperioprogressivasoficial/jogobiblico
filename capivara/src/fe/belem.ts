@@ -44,7 +44,7 @@ export const belem: Conto = {
 
     /* os pastores e as ovelhinhas: a criança acorda cada um */
     void p.diz('jumento', 'fe_be3', false).catch(() => 0);
-    const vagas: [number, number, number][] = [[1.05, -0.25, -0.55], [-0.62, 0.35, 0.25], [0.62, 0.35, -0.25]];
+    const vagas: [number, number, number][] = [[1.13, -0.25, -0.55], [-0.62, 0.35, 0.25], [0.58, 0.37, -0.25]];
     const dorme = longe.map(([v]) => v);
     for (let n = 0; n < 3; n++) {
       const i = await t.toca(() => dorme.map((v) => { const a = p.a(v), s = a.c.raiz.scale.y; return { p: a.c.raiz.position.clone().add(v3(0, 1.05 * s, 0)), r: 1.15 * s }; }), 0, 'Acorde os amigos para verem o bebê');

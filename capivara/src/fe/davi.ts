@@ -104,7 +104,7 @@ export const davi: Conto = {
     await p.diz('jumento', 'fe_da2');
     p.camera(0, 1.35, -0.3, 3.4, 4.8, 0.9, 0.17);
     p.alegres('coelho', 'ovelha', 'ovelha2');
-    void p.anda('coelho', -0.6, 0.45, 0.15, 1.2).catch(() => 0);
+    void p.anda('coelho', -0.6, 0.35, 0.15, 1.2).catch(() => 0);
     await p.diz('coelho', 'fe_da3');
     p.faz('comemora', 'coelho', 'ovelha', 'ovelha2');
     p.confete(); som.festa();
