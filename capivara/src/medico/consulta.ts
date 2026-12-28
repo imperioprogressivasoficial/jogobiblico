@@ -56,7 +56,7 @@ export class Consulta {
   constructor(private m: MesaConsulta) {
     this.esteto = faz((o) => campanula(o));
     for (const o of [this.esteto, this.coracao, this.termo]) { o.visible = false; m.sala.add(o); }
-    this.chip.className = 'leitura';
+    this.chip.className = 'termo-leu';
     document.querySelector('#ui')!.append(this.chip);
     void buscaPovo().then(() => {
       const tubo = { osso: OSSO.peito, faz: (o: import('../festas/obra').Obra) => { o.cor(0x37506e, 0.55).aro(0.45, 0.033, 0, 1.0, 0.03, Math.PI / 2 - 0.18, 0, 0, 6.283, 30, 1, 0.92, 1.1).fio([[0.2, 0.93, 0.42], [0.17, 0.74, 0.54], [0.1, 0.58, 0.58]], 0.03, 14).cor(COR.prata, 0.3).bola(0.06, 0.1, 0.55, 0.59, 1, 1, 0.6); } };

@@ -36,10 +36,12 @@ const DESENHO: [k: (typeof GRAFICOS)[number], nome: string, diz: string][] = [['
 const JEITO: Linha[] = [['treme', 'Tremidinha', 'O celular treme de leve'], ['canhoto', 'Sou canhoto', 'Troca os botões de lado'], ['baixinho', 'Baixinho à noite', 'Das 20h às 7h, metade do som']];
 
 export interface Mesa {
-  som: Som; fecha(): void; prova(c: Canal): void; troca(): void; /** O adulto vê o passe lendário. */ passe(volta: () => void): void; apagou(id: string): void; mudouNome(id: string): void; temas(): void; nomeDoJogo(id: string): string;
+  som: Som; fecha(): void; prova(c: Canal): void; troca(): void; /** O adulto vê o passe lendário. */ passe(volta: () => void): void; apagou(id: string): void; mudouNome(id: string): void; temas(): void; radio(): void; nomeDoJogo(id: string): string;
   /** Muda o que ela aprendeu da rotina de uma criança. */ habitos(id: string, f: (e: { habitos: Rotina }) => void): void; /** Nome, figurinha e idade de quem está jogando. */ jogador(volta: () => void): void; /** Guarda o jogo antes de mostrar o resumo. */ salva(): void;
   /** Quem está jogando agora. */ quem(): { id: string; jogador: string } | undefined; /** Mudou uma opção da tela. */ mudou(k: keyof Opcoes): void; /** O que o aparelho aguenta: mostra o nível que o automático está usando. */ forca(): Forca; /** Ver o filme de novo. */ filme(): void; /** Aprender a jogar outra vez. */ ensina(): void;
 }
+/** O rádio foi ligado com a música desligada: ela volta. */
+export function ligaMusica(som: Som): void { const a = som.ajustes.musica; if (a.ligado) return; som.ajustes.musica = { ...a, ligado: true }; som.regula(); guarda(som.ajustes); }
 export function telaAjustes(m: Mesa): void {
   const { som } = m;
   const j = document.querySelector<HTMLElement>('#janela')!;
@@ -54,7 +56,7 @@ export function telaAjustes(m: Mesa): void {
     m.salva();
     const p = m.quem(), s = p && espiar(p.id);
     cartao(`<h2>Configurações</h2>${p && s ? `<div class="ficha">${carinha(p.id, p.jogador)}<div><strong>${seguro(p.jogador)}</strong><span>${seguro(s.nome)}, nível ${nivel(s.xp)}</span><em>${salvoEm(s.quando)}</em></div><p><button id="b-eu">Mudar</button><button id="b-trocar">Trocar</button></p></div>` : ''}
-      ${CANAIS.map(([c, nome, icone]) => `<div class="canal" data-canal="${c}"><span class="ic">${icone}</span><label for="v-${c}">${nome}</label>${c === 'musica' ? `<button class="outra" id="b-outra" aria-label="Outra música">${I.pula}</button>` : ''}<button class="chave" role="switch" aria-label="${nome}"><i></i></button><input id="v-${c}" type="range" min="5" max="100" step="5" aria-label="Volume: ${nome}"></div>`).join('')}
+      ${CANAIS.map(([c, nome, icone]) => `<div class="canal" data-canal="${c}"><span class="ic">${icone}</span><label for="v-${c}">${nome}</label>${c === 'musica' ? `<button class="outra" id="b-ouve" aria-label="Rádio"><img src="./fotos/gr_radio.webp" alt=""></button>` : ''}<button class="chave" role="switch" aria-label="${nome}"><i></i></button><input id="v-${c}" type="range" min="5" max="100" step="5" aria-label="Volume: ${nome}"></div>`).join('')}
       <div class="lado-a-lado"><button class="acao ouro" id="b-temas"><span>Temas</span></button><button class="acao ouro" id="b-grafico"><span>Gráficos</span></button><button class="acao verde" id="b-tela"><span>Tela</span></button><button class="acao verde" id="b-jeito"><span>Jeito de jogar</span></button><button class="acao azul" id="b-contas"><span>Contas</span></button><button class="acao azul" id="b-pais"><span>Área dos pais</span></button></div>`);
     for (const [c] of CANAIS) {
       const d = j.querySelector<HTMLElement>(`[data-canal=${c}]`)!;
@@ -74,7 +76,7 @@ export function telaAjustes(m: Mesa): void {
       pinta();
     }
     // desligada, o botão liga a música de novo
-    clica('#b-outra', () => { if (!som.ajustes.musica.ligado) j.querySelector<HTMLElement>('[data-canal=musica] .chave')!.click(); else som.outra(); });
+    clica('#b-ouve', m.radio);
     clica('#b-temas', m.temas);
     clica('#b-grafico', graficos);
     clica('#b-tela', () => ligas('Tela', TELA));
