@@ -8,7 +8,7 @@ const MAD = 0x9a6a3c, MAD2 = 0x7c5230, FERRO = 0x5c646c, METAL = 0xb4bcc2, OURO 
 
 /* ---------- a oficina e a prensa ---------- */
 export const oficina = (): THREE.Group => faz((o) => {
-  o.cor(0xb98d5e, 0.95, 'madeira').cubo(9, 0.05, 7, 0, -0.05, 0, 0, 0, 0, 0.01); for (let i = 0; i < 9; i++) o.cor(i % 2 ? 0xb08455 : 0xc19766, 0.95, 'madeira').cubo(0.98, 0.012, 7, -4 + i, 0, 0, 0, 0, 0, 0.004);
+  o.cor(0xb98d5e, 0.95, 'madeira').cubo(9, 0.05, 13, 0, -0.05, 3, 0, 0, 0, 0.01); for (let i = 0; i < 9; i++) o.cor(i % 2 ? 0xb08455 : 0xc19766, 0.95, 'madeira').cubo(0.98, 0.012, 13, -4 + i, 0, 3, 0, 0, 0, 0.004);
   o.cor(0xeadbc0, 1, 'pedra').cubo(9, 6.4, 0.16, 0, 0, -2.6, 0, 0, 0, 0.02); for (const x of [-4, -1.95, 1.95, 4]) o.cor(MAD2, 0.95, 'madeira').cubo(0.2, 6.4, 0.24, x, 0, -2.5, 0, 0, 0, 0.03); for (const y of [0.0, 3.0, 5.6]) o.cor(MAD2, 0.95, 'madeira').cubo(9, 0.2, 0.24, 0, y, -2.5, 0, 0, 0, 0.03);
   // janela com luz do dia e a estante de livros
   o.em(-1.05, 1.55, -2.46, () => { o.cor(MAD2, 0.9, 'madeira').cubo(1.2, 1.25, 0.08, 0, 0, 0, 0, 0, 0, 0.04).cor(0xfff0c4, 0.6, 'liso', 0.55).cubo(1.02, 1.07, 0.09, 0, 0.09, 0, 0, 0, 0, 0.02).cor(MAD2, 0.9, 'madeira').cubo(0.05, 1.07, 0.11, 0, 0.09, 0, 0, 0, 0, 0.01).cubo(1.02, 0.05, 0.11, 0, 0.6, 0, 0, 0, 0, 0.01); });

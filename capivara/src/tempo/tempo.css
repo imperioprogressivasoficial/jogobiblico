@@ -28,8 +28,10 @@
 /* o nome comprido cabe em duas linhas */ .cartao.tm-fim > h2 { font-size: 27px; margin-inline: 0; } .tm-fim .tm-museu > div { grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 3px; } .tm-fim .tm-museu { margin-top: 9px; padding: 6px 8px 7px; } .tm-fim .tm-museu h3 { font-size: 16px; margin-bottom: 4px; }
 @media (max-height: 640px) { .tm-lembranca img { width: 92px; height: 92px; } .cartao.tm-fim > h2 { font-size: 23px; } .tm-hora b { font-size: 42px; } .tm-setas { grid-template: repeat(2, 58px) / repeat(3, 58px); } .tm-seta { width: 58px; height: 58px; } .tm-ano { top: calc(env(safe-area-inset-top) + 70px); } }
 @media (max-height: 460px) {
-  .tm-hora { left: auto; right: 24px; translate: 0 20px; } .tm-hora.on { translate: 0 0; } .tm-ano { top: 12px; } .tm-ano b { font-size: 56px; } .tm-dia, .tm-conta, .tm-metros { bottom: 12px; } .tm-conta { left: auto; right: 24px; translate: 0; } .tm-chave { left: 14px; translate: 0 0; top: 70px; width: 146px; } #palco .baixo.tm-robo { left: auto; right: 14px; width: auto; } .tm-prog { width: 270px; }
-  .tm-lembranca { grid-column: 1; grid-row: 2 / span 5; } .tm-fim .tm-museu { display: none; } .tm-painel-j .tm-museu > div { grid-template-columns: repeat(8, minmax(0, 1fr)); }
+  .tm-hora { left: auto; right: 24px; translate: 0 20px; } .tm-hora.on { translate: 0 0; } .tm-ano { left: 25%; top: 50%; translate: -50% -50%; width: 38%; } .tm-ano b { font-size: 60px; } .tm-dia, .tm-conta, .tm-metros { bottom: 12px; } .tm-conta { left: auto; right: 24px; translate: 0; } .tm-chave { left: 14px; translate: 0 0; top: 70px; width: 146px; } #palco .baixo.tm-robo { left: auto; right: 14px; width: auto; } .tm-prog { width: 270px; }
+  .cartao.tm-fim > .tm-lembranca { grid-column: 1; grid-row: 2 / span 5; } .cartao.tm-fim > .tm-museu { display: none; } .tm-painel-j .tm-museu > div { grid-template-columns: repeat(8, minmax(0, 1fr)); }
 }
 @media (min-width: 620px) { .tm-museu > div { grid-template-columns: repeat(8, minmax(0, 1fr)); } }
 @media (prefers-reduced-motion: reduce) { .tm-dia.on, .tm-conta.foi, .tm-lembranca img { animation: none; } }
+.tm-fim .tm-museu { margin-bottom: 10px; }
+@media (max-height: 600px) and (orientation: portrait) { .tm-lembranca img { width: 70px; height: 70px; } .tm-lembranca b { margin-top: 3px; font-size: 19px; } .cartao.tm-fim > h2 { font-size: 21px; } .tm-fim > strong { font-size: 18px; } .tm-fim .tm-museu { margin: 6px 0; padding: 5px 8px 6px; } }
