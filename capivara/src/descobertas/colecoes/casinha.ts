@@ -1,0 +1,20 @@
+/** Pedaços de construção: paredes, telhados, portas, janelas e chão. */
+import type { Kit, P2 } from '../kit';
+import { copa } from './bichos';
+
+/** Chão redondo embaixo da construção. */
+export const chao = (k: Kit, y: number, r = 0.62, c = 0x8fbf5a, sz = 0.8): void => { k.o.cor(c, 0.95, 'palha').tubo(r, r * 0.94, 0.06, 0, y - 0.06, 0, 0, 0, 0, 40); void sz; };
+export const mar = (k: Kit, y: number, r = 0.64): void => { k.o.cor(0x4fb0dc, 0.15).tubo(r, r * 0.95, 0.07, 0, y - 0.07, 0, 0, 0, 0, 40); for (let i = 0; i < 9; i++) { const a = i * 0.7; k.o.cor(0xe6f6fc, 0.4).bola(0.05, Math.cos(a) * r * 0.86, y, Math.sin(a) * r * 0.86, 1.6, 0.2, 0.6, 0, -a, 0, 9); } };
+/** Telhado de duas águas, com a cumeeira no sentido z. */
+export const duasAguas = (k: Kit, c: number, w: number, d: number, h: number, y: number, b = 0.06, t = 0.05, x = 0, z = 0): void => { const l = w / 2 + b, e = (b * h) / (w / 2); k.o.cor(c, 0.7).forma(k.pts([[-l, -e], [0, h], [l, -e], [l, -e + t], [0, h + t * 1.3], [-l, -e + t]], false), d + b * 1.4, x, y, z, 0, 0, 0, 1, 0.008); };
+/** Empena: o triângulo da parede embaixo do telhado. */
+export const empena = (k: Kit, c: number, w: number, d: number, h: number, y: number, x = 0, z = 0): void => { k.o.cor(c, 0.8).forma(k.pts([[-w / 2, 0], [w / 2, 0], [0, h]], false), d, x, y, z, 0, 0, 0, 1, 0); };
+/** Telhado de quatro águas. */
+export const quatroAguas = (k: Kit, c: number, w: number, h: number, y: number, x = 0, z = 0, b = 0.06, topo = 0.004, asp = 0.7): void => { k.o.cor(c, asp).tubo(topo * 1.414, (w / 2 + b) * 1.414, h, x, y, z, 0, Math.PI / 4, 0, 4); };
+export const porta = (k: Kit, x: number, y: number, z: number, w: number, h: number, c: number, arco = false, moldura = 0xfdf6e6): void => { const f = (q: number, g: number, cc: number, zz: number): void => { k.o.cor(cc, 0.6).forma(arco ? k.pts([[-w / 2 - q, 0], [w / 2 + q, 0], [w / 2 + q, h - w / 2], ...Array.from({ length: 7 }, (_, i): P2 => [Math.cos(((i + 1) / 8) * Math.PI) * (w / 2 + q), h - w / 2 + Math.sin(((i + 1) / 8) * Math.PI) * (w / 2 + q)]), [-w / 2 - q, h - w / 2]], false) : k.pts([[-w / 2 - q, 0], [w / 2 + q, 0], [w / 2 + q, h + q], [-w / 2 - q, h + q]], false), g, x, y, zz, 0, 0, 0, 1, 0.003); }; f(w * 0.12, 0.02, moldura, z); f(0, 0.03, c, z + 0.004); k.o.cor(0xf5cc5a, 0.3).bola(w * 0.07, x + w * 0.3, y + h * 0.45, z + 0.024); };
+export const janela = (k: Kit, x: number, y: number, z: number, w: number, h: number, vidro = 0xbfe6f5, moldura = 0xfdf6e6, cruz = true): void => { k.o.cor(moldura, 0.6).cubo(w * 1.24, h * 1.2, 0.02, x, y - h * 0.6, z, 0, 0, 0, 0.004).cor(vidro, 0.2).cubo(w, h, 0.03, x, y - h / 2, z + 0.002, 0, 0, 0, 0.003); if (cruz) k.o.cor(moldura, 0.6).cubo(w * 0.09, h, 0.036, x, y - h / 2, z + 0.003, 0, 0, 0, 0.002).cubo(w, h * 0.08, 0.036, x, y - h * 0.04, z + 0.003, 0, 0, 0, 0.002); };
+/** Janela numa parede do lado (olhando para +x). */
+export const janelaLado = (k: Kit, x: number, y: number, z: number, w: number, h: number, vidro = 0xbfe6f5, moldura = 0xfdf6e6): void => { k.o.em(x, y, z, () => janela(k, 0, 0, 0, w, h, vidro, moldura), Math.PI / 2); };
+export const arvorezinha = (k: Kit, x: number, y: number, z: number, t = 0.14, c = 0x5fa848): void => { k.o.cor(0x7a5434, 0.9).tubo(t * 0.14, t * 0.2, t * 0.9, x, y, z, 0, 0, 0, 8); copa(k, x, y + t * 1.35, z, t * 0.72, c, 1, 9); };
+export const pinheirinho = (k: Kit, x: number, y: number, z: number, t = 0.2, c = 0x3a7a4c): void => { k.o.cor(0x7a5434, 0.9).tubo(t * 0.09, t * 0.1, t * 0.3, x, y, z, 0, 0, 0, 8); for (let i = 0; i < 3; i++) k.o.cor(c, 0.9, 'pano').tubo(0.002, t * (0.42 - i * 0.09), t * 0.5, x, y + t * (0.22 + i * 0.3), z, 0, i, 0, 10); };
+export const palmeirinha = (k: Kit, x: number, y: number, z: number, h = 0.36): void => { k.o.cor(0x9a7a54, 0.9).barra([x, y, z], [x + h * 0.12, y + h, z], h * 0.055, h * 0.04); for (let i = 0; i < 7; i++) k.o.em(x + h * 0.12, y + h, z, () => k.o.cor(i % 2 ? 0x4fae48 : 0x3f9440, 0.65).forma(k.fuso(h * 0.17, h * 0.5, 0.5), 0.008, 0, 0, 0, 1.75, 0, 0, 1, 0.003), i * 0.9); };
