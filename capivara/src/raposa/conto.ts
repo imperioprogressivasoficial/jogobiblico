@@ -16,16 +16,16 @@ export const segura = (w: Pose): void => { w.cala(1); for (const s of [1, -1] as
 export const CORACAO = '<i><img src="./arte/i/m_coracao.webp" alt=""></i>';
 export type Dificil = 0 | 1 | 2;
 
-export class Conto {
+/** O que toda cena com brincadeira usa, seja qual for a história. */
+export class Roda {
   readonly c: Cena;
   /** 0 para os pequenos, 2 para os maiores. */
   readonly n: Dificil;
   private lacos = new Set<(dt: number) => boolean | void>();
   private desfaz: (() => void)[] = [];
-  constructor(readonly p: Palco, readonly f: Faisca) {
+  constructor(readonly p: Palco) {
     this.c = new Cena(p, { a: 'capi', b: 'capi', jeito: 'conversa' } as unknown as Briga);
     this.n = Math.max(0, Math.min(2, Math.floor(p.m.e.idade ?? 1))) as Dificil;
-    f.c.raiz.visible = true;
     const passo = p.jogo!;
     p.jogo = (dt) => {
       tempo.value = (tempo.value + dt) % 3600; medeHalo(p.m.medida.a * Math.min(2, devicePixelRatio));
@@ -80,11 +80,17 @@ export class Conto {
   maos(a: Ator, pose: ((w: Pose) => void) | null = null): void { if ('pose' in a.c) (a.c as unknown as { pose: unknown }).pose = pose; else a.c.jeito = pose; }
   senta(a: Ator, q: number): void { const c = a.c as unknown as { senta?(q: number): void }; if (!c.senta) return; let k = 0; const de = q ? 0 : 1; this.cada((dt) => { k = Math.min(1, k + dt / 0.45); c.senta!(de + (q - de) * suave(k)); return k >= 1; }); }
   /** Uma fala diferente a cada vez. */
-  varia(id: string, l: string[]): string { return saco(`rp_${id}`, l); }
+  varia(id: string, l: string[]): string { return saco(id, l); }
   comemora(...v: Voz[]): void { this.p.alegres(...v); this.p.faz('comemora', ...v); }
   /** Pula do chão, como quem sai de dentro da moita. */
   async salta(a: Ator, de = -1.15, alto = 0.55, seg = 0.6): Promise<void> { const r = a.c.raiz; await this.c.anima(seg, (k) => { r.position.y = k < 0.45 ? de + (alto - de) * Math.sin((k / 0.45) * Math.PI * 0.5) : alto * Math.cos(((k - 0.45) / 0.55) * Math.PI * 0.5); }); r.position.y = 0; a.c.freia(1.1); }
   /** O passo de pulo, para lá e para cá. */
   frente(a: Ator, d = 0.5): THREE.Vector3 { const r = a.c.raiz; return r.position.clone().add(v3(Math.sin(r.rotation.y) * d, 0, Math.cos(r.rotation.y) * d)); }
-  fecha(): void { this.lacos.clear(); this.desfaz.splice(0).forEach((x) => x()); this.f.c.raiz.position.y = 0; const s = this.f.c as unknown as { senta(q: number): void; pose: unknown }; s.senta(0); s.pose = null; this.p.m.capi.jeito = null; this.c.fecha(); }
+  fecha(): void { this.lacos.clear(); this.desfaz.splice(0).forEach((x) => x()); this.p.m.capi.jeito = null; this.c.fecha(); }
+}
+/** Um capítulo da Faísca. */
+export class Conto extends Roda {
+  constructor(p: Palco, readonly f: Faisca) { super(p); f.c.raiz.visible = true; }
+  override varia(id: string, l: string[]): string { return super.varia(`rp_${id}`, l); }
+  override fecha(): void { super.fecha(); const c = this.f.c, s = c as unknown as { senta(q: number): void; pose: unknown }; c.raiz.position.y = 0; s.senta(0); s.pose = null; }
 }

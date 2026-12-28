@@ -10,11 +10,11 @@ const M = Math.PI;
 /** Na cidade eles aparecem pequenininhos: menos lados em cada bolinha. */
 let detalhe = 1;
 const peca = (pai: THREE.Object3D, f: (o: Obra) => void, x = 0, y = 0, z = 0): THREE.Group => { const o = new Obra(); o.poupa *= detalhe; f(o); const g = o.fecha(); g.position.set(x, y, z); pai.add(g); return g; };
-const olho = (o: Obra, x: number, y: number, z: number, r: number) => { o.cor(0x241c1a, 0.15).bola(r, x, y, z, 1, 1.1, 0.6, 0, 0, 0, 10).cor(0xffffff, 0.2).bola(r * 0.34, x + r * 0.25, y + r * 0.4, z + r * 0.45, 1, 1, 0.6, 0, 0, 0, 6); };
+export const olho = (o: Obra, x: number, y: number, z: number, r: number) => { o.cor(0x241c1a, 0.15).bola(r, x, y, z, 1, 1.1, 0.6, 0, 0, 0, 10).cor(0xffffff, 0.2).bola(r * 0.34, x + r * 0.25, y + r * 0.4, z + r * 0.45, 1, 1, 0.6, 0, 0, 0, 6); };
 /** Olhinhos fechados por cima dos abertos. */
 function fecha(c: Corpo, cor: number, x: number, y: number, z: number, r: number): Corpo { c.sono = peca(c.cabeca!, (o) => { for (const l of [-1, 1]) o.cor(cor, 0.95).bola(r * 1.3, x * l, y, z, 1, 1.1, 0.75, 0, 0, 0, 12).cor(0x3b2a22, 0.6).fio([[x * l - r, y, z + r * 0.8], [x * l, y - r * 0.55, z + r * 1.05], [x * l + r, y, z + r * 0.8]], r * 0.16, 8); }); c.sono.visible = false; return c; }
 /** Bicho de quatro patas, virado para a frente (+z). */
-function quatro(c: number, claro: number, t: { corpo: [number, number, number]; pata: number; cabeca: number; alto: number; frente: number }, rosto: (o: Obra) => void, rabo: (o: Obra) => void): Corpo {
+export function quatro(c: number, claro: number, t: { corpo: [number, number, number]; pata: number; cabeca: number; alto: number; frente: number }, rosto: (o: Obra) => void, rabo: (o: Obra) => void): Corpo {
   const g = new THREE.Group(), [w, h, d] = t.corpo;
   const corpo = peca(g, (o) => { o.cor(c, 0.95).bola(1, 0, 0, 0, w, h, d, 0, 0, 0, 20).cor(claro, 0.95).bola(1, 0, -h * 0.28, d * 0.1, w * 0.86, h * 0.78, d * 0.88, 0, 0, 0, 16); }, 0, t.pata + h * 0.72);
   const cabeca = peca(corpo, rosto, 0, t.alto, t.frente);
