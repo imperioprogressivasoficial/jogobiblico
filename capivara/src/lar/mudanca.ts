@@ -8,7 +8,7 @@ import { v3, type Ator } from '../palco';
 import { mistura, type Roda } from '../raposa/conto';
 import { faz, suave } from '../raposa/pecas';
 import { martelo } from '../passeios/pecas2';
-import { mora, moradia, type Lar } from './dados';
+import { mora, type Lar } from './dados';
 import { ATRAS, ESPECIAL, vive } from './fora';
 import { beira, caixa, caminhao, CEU, COISAS_DE, comodoDe, NOME_COMODO, nave, objeto, paragem, peixinhos, quemLeva, submergivel, type Comodo, type Leva } from './pecas';
 import { casaInteira } from './quintal';
@@ -175,4 +175,3 @@ async function pronta(x: Roda, capi: Ator, casa: Casa, n: 1 | 2 | 3, fala: strin
   await x.corte(() => { c.coisas.forEach((o) => { o.visible = false; }); p.tela.querySelectorAll('.etiqueta').forEach((o) => o.remove()); veste(x, lar); if (noite && noite !== 'lua') x.ceu(noite === 'mar' ? 0x2a6f92 : 0x54508f, 1.1, 0xffe2c4, 0.72); poeCasa(x, { ...casa, grau: n }, 0.28, -2.1, 1.42); capi.c.raiz.position.set(-1.12, 0, 0.85); capi.giro = capi.c.raiz.rotation.y = 0.35; p.camera(0.05, 1.72, -0.9, 3.9, 5.1, 0, 0.13); });
   som.brilho(); p.confete(); capi.c.humor = 'feliz'; await p.diz('capi', fala); p.coracoes(capi, 6); x.comemora('capi'); await p.espera(2.2);
 }
-export const nomeDaCasa = (c: Casa): string => moradia(c.lar).nome;
