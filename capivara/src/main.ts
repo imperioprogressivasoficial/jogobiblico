@@ -2021,7 +2021,7 @@ function solto(ev: PointerEvent): void {
   // os presentes ficam na frente de todo mundo
   if (festas?.tocaPresente(raio) || cuida?.toca(raio.ray, !!nela) || (!nela && (radio?.toca(raio.ray) || televisao?.toca(raio.ray) || raposa?.toca(raio.ray) || parede?.toca(raio.ray)))) return;
   if (!nela) {
-    if (soltos?.toca(raio.ray) || vivo?.quer(raio.ray)) return;
+    if (soltos?.toca(raio.ray) || (lugar !== 'praia' && vivo?.quer(raio.ray))) return;
     // no quintal a borboleta vem na frente; no quarto, os brinquedos à mostra vêm antes da parede de estrelas
     const s = () => !!surpresas?.toca(raio.ray), c = () => !!caixote?.toca(raio);
     if (lugar === 'shopping') { if (!compras?.toca(raio)) vivo?.toca(raio.ray); } else if (lugar === 'praia' && (praia?.bichos.toca(raio.ray) || praia?.piratas.toca(raio.ray) || (!e.surpresas.includes('peixao') && s()) || vivo?.quer(raio.ray, 'mar'))) return; else if (!(lugar === 'quintal' ? s() || c() || tocaAmigo() : c() || tocaAmigo() || s()) && !festas?.toca(raio) && !(lugar === 'quintal' && lar?.toca(raio.ray)) && (mexe.pega(raio.ray) || !vivo?.toca(raio.ray)) && !mexe.toca(raio.ray)) vivo?.toca(raio.ray);
