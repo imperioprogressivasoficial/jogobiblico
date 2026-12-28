@@ -193,9 +193,10 @@ export function telaBau(m: MesaPremios, volta: () => void = m.fecha): void {
 }
 
 /** A estante: os vinte troféus, os ganhos de verdade e os que faltam na sombra. */
-export function telaEstante(m: MesaPremios, volta: () => void): void {
+export function telaEstante(m: MesaPremios, volta: () => void, medalhas?: () => void): void {
   const { e } = m, tem = ganhos(e), espera = bauEspera(e), d = douradas(e.xp);
-  const j = abreCartao('estante', 'Meus troféus', `<div class="prateleiras">${TROFEUS_NIVEL.map(([nome], i) => { const n = (i + 1) * CADA, meu = i < tem, bau = n === espera; return `<button data-taca="${n}" class="${bau ? 'espera' : meu ? 'meu' : 'falta'}" aria-label="${meu ? nome : `Nível ${n}`}"><img src="${bau ? m.fotos.d_bau ?? '' : fotoTrofeu(n)}" alt="" loading="lazy"><small>${bau ? 'Abrir' : meu ? nome : `Nível ${n}`}</small></button>`; }).join('')}</div><p>${d ? `Nível ${NIVEL_MAX} e ${d} ${d > 1 ? 'estrelas douradas' : 'estrela dourada'}!` : tem === TROFEUS_NIVEL.length ? 'Você ganhou todos os troféus!' : `Troféus: ${tem} de ${TROFEUS_NIVEL.length}. O próximo é no nível ${(tem + 1) * CADA}.`}</p>`, m);
+  const j = abreCartao('estante', 'Meus troféus', `<div class="prateleiras">${TROFEUS_NIVEL.map(([nome], i) => { const n = (i + 1) * CADA, meu = i < tem, bau = n === espera; return `<button data-taca="${n}" class="${bau ? 'espera' : meu ? 'meu' : 'falta'}" aria-label="${meu ? nome : `Nível ${n}`}"><img src="${bau ? m.fotos.d_bau ?? '' : fotoTrofeu(n)}" alt="" loading="lazy"><small>${bau ? 'Abrir' : meu ? nome : `Nível ${n}`}</small></button>`; }).join('')}</div><p>${d ? `Nível ${NIVEL_MAX} e ${d} ${d > 1 ? 'estrelas douradas' : 'estrela dourada'}!` : tem === TROFEUS_NIVEL.length ? 'Você ganhou todos os troféus!' : `Troféus: ${tem} de ${TROFEUS_NIVEL.length}. O próximo é no nível ${(tem + 1) * CADA}.`}</p>${medalhas ? '<button class="acao" id="b-medalhas"><span>Minhas medalhas</span></button>' : ''}`, m);
+  j.querySelector<HTMLElement>('#b-medalhas')?.addEventListener('click', () => { m.som.toque(); medalhas!(); });
   const f = j.querySelector<HTMLElement>('.fechar')!;
   f.innerHTML = I.volta;
   f.setAttribute('aria-label', 'Voltar');
@@ -203,7 +204,7 @@ export function telaEstante(m: MesaPremios, volta: () => void): void {
   j.querySelectorAll<HTMLElement>('[data-taca]').forEach((b) => {
     const n = Number(b.dataset.taca);
     b.onclick = () => {
-      if (n === espera) { m.som.toque(); telaBau(m, () => telaEstante(m, volta)); return; }
+      if (n === espera) { m.som.toque(); telaBau(m, () => telaEstante(m, volta, medalhas)); return; }
       if (n / CADA > tem) { m.som.nao(); return; }
       m.som.brilho();
       m.fala('p_trofeu');
@@ -211,7 +212,7 @@ export function telaEstante(m: MesaPremios, volta: () => void): void {
       const v = abreCartao('bauzao', nome, `<img class="taca grande" src="${fotoTrofeu(n)}" alt=""><p>${porque}</p><p class="menor">Ganhei no nível ${n}.</p>`, m);
       const x = v.querySelector<HTMLElement>('.fechar')!;
       x.innerHTML = I.volta;
-      x.onclick = () => { m.som.toque(); telaEstante(m, volta); };
+      x.onclick = () => { m.som.toque(); telaEstante(m, volta, medalhas); };
     };
   });
 }

@@ -1097,7 +1097,11 @@
     "so_blocos": "Que mundo é esse, todo de blocos? Toca na tela para eu pular e bater na letra certa!",
     "so_blocos_f": "Conseguimos! Cada letrinha no seu lugar!",
     "so_celeiro": "José guardou comida nos anos bons para não faltar nos anos difíceis! Pula e bate no saco certo!",
-    "so_celeiro_f": "Tudo guardado! Quem guarda um pouquinho sempre tem para dividir!"
+    "so_celeiro_f": "Tudo guardado! Quem guarda um pouquinho sempre tem para dividir!",
+    "md_nova": "Uma medalha nova na nossa parede! Que lindo!",
+    "md_nova_v2": "Olha que linda! Esta é por tudo que a gente fez!",
+    "md_nova_v3": "Mais uma medalha! A gente se esforçou muito!",
+    "md_veio": "Quanta coisa boa a gente já fez! Olha a nossa parede!"
   },
   "capim": {
     "ng_tchau": "Muito obrigado pela ajuda! Volte sempre!",
