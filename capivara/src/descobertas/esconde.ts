@@ -63,9 +63,9 @@ export function descobertas(m: MesaD) {
   type Lugarzinho = { p: THREE.Vector3; s: number };
   /** Tenta um ponto sorteado, com uma medida por quadro, para o celular nem sentir. */
   function* canto(ar: boolean, balanco: boolean): Generator<undefined, Lugarzinho | null> {
-    const px = PX(), fx = Math.random(), fy = Math.random();
+    const px = PX() * (1 - Math.min(0.24, tentou * 0.00016)), fx = Math.random(), fy = Math.random();
     if (ar) {
-      const x = (0.12 + fx * 0.76) * m.medida.l, y = (0.17 + fy * 0.42) * m.medida.a; if (!limpo(x, y, px * (balanco ? 0.58 : 0.62), px * (balanco ? 0.98 : 0.62))) return null;
+      const x = (0.12 + fx * 0.76) * m.medida.l, y = (0.15 + fy * 0.63) * m.medida.a; if (!limpo(x, y, px * (balanco ? 0.58 : 0.62), px * (balanco ? 0.98 : 0.62))) return null;
       const d = Math.min(4.2, cam.position.distanceTo(capi.raiz.getWorldPosition(p0)) * 0.55); dir.set((x / m.medida.l) * 2 - 1, 1 - (y / m.medida.a) * 2, 0.5).unproject(cam).sub(cam.position).normalize();
       // nada na frente nem encostando: olha o meio e os quatro cantos
       const lado = v3(1, 0, 0).applyQuaternion(cam.quaternion), alto = v3(0, 1, 0).applyQuaternion(cam.quaternion), R = tamanho(d, px) * 0.6, alvo = cam.position.clone().addScaledVector(dir, d);
