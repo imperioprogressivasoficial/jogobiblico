@@ -1,12 +1,13 @@
 /** O cenário da pracinha: gramado, calçadinha, plantas e enfeites, em poucas malhas. */
 import * as THREE from 'three';
+import { chaoLargo } from '../leve/chao';
 import type { Cenario } from '../cenarios';
 import { Obra } from '../festas/obra';
 import { calcada, mata, pracinha } from './pecas';
 
 export function parque(): Cenario {
   const g = new THREE.Group();
-  const grama = new THREE.Mesh(new THREE.CircleGeometry(42, 48), new THREE.MeshStandardMaterial({ color: 0x57a52c, roughness: 1 }));
+  const grama = new THREE.Mesh(chaoLargo(42), new THREE.MeshStandardMaterial({ color: 0x57a52c, roughness: 1 }));
   grama.rotation.x = -Math.PI / 2;
   grama.receiveShadow = true;
   const o = new Obra();

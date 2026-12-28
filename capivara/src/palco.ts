@@ -1,5 +1,6 @@
 /** O palquinho das histórias: a clareira, os bichos que andam e falam, o dedo da criança e os botões grandes. */
 import * as THREE from 'three';
+import { chaoLargo } from './leve/chao';
 import { vizinho } from './brigas/elenco';
 import { embala } from './caminho';
 import { Obra } from './festas/obra';
@@ -83,7 +84,7 @@ function clareira(): { g: THREE.Group; anda: (d: number) => void; vento: (t: num
 float ac(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 float ru(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(ac(i), ac(i + vec2(1, 0)), f.x), mix(ac(i + vec2(0, 1)), ac(i + 1.), f.x), f.y); }`).replace('#include <color_fragment>', `#include <color_fragment>\n{ vec2 g = vec2(vG.x, vG.y - uAnda); float m = ru(g * .55) * .6 + ru(g * 1.7) * .28 + ru(g * vec2(9., 5.)) * .12; diffuseColor.rgb *= mix(vec3(.84, .9, .74), vec3(1.12, 1.08, .98), smoothstep(.25, .75, m)); }`);
   };
-  const grama = malha(new THREE.CircleGeometry(70, 48), verde);
+  const grama = malha(chaoLargo(70), verde);
   grama.rotation.x = -Math.PI / 2;
   grama.castShadow = false;
   g.add(grama);
@@ -283,6 +284,8 @@ export class Palco {
     if (!espera) return;
     await this.ate(() => this.falando !== f);
   }
+  /** A criança já respondeu: a pergunta sai da tela. */
+  fechaBalao(): void { if (this.falando) this.falando.ate = this.t; }
   private balao(): void {
     const f = this.falando;
     const b = this.tela.querySelector<HTMLElement>('.fala')!;

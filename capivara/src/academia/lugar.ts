@@ -1,5 +1,6 @@
 /** O cenário da academia da praça: o galpãozinho aberto e, para a bicicleta, a ciclovia no meio das árvores. */
 import * as THREE from 'three';
+import { chaoLargo } from '../leve/chao';
 import type { Cenario } from '../cenarios';
 import { Obra } from '../festas/obra';
 import { ipe, mata } from '../parque/pecas';
@@ -10,7 +11,7 @@ type Planta = [string, number, number, number];
 
 export function academia(): Praca {
   const g = new THREE.Group();
-  const grama = new THREE.Mesh(new THREE.CircleGeometry(42, 48), new THREE.MeshStandardMaterial({ color: 0x57a52c, roughness: 1 }));
+  const grama = new THREE.Mesh(chaoLargo(42), new THREE.MeshStandardMaterial({ color: 0x57a52c, roughness: 1 }));
   grama.rotation.x = -Math.PI / 2;
   grama.position.y = -0.004;
   grama.receiveShadow = true;

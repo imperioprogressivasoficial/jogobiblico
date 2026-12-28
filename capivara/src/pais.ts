@@ -1,5 +1,6 @@
 /** Só para adultos: senha de quatro números, descanso e o resumo do que a criança aprendeu. Tudo fica no aparelho. */
 import { boasEscolhas } from './educa';
+import { comoFoi } from './amiga/amiga';
 import type { Estado } from './dados';
 import { DISCIPLINAS, TOTAL } from './escola/aulas';
 import { TAMANHO } from './escola/trilha';
@@ -135,6 +136,7 @@ export function painel(e: Estado, nome: string): string {
     <h3>Cuidados no jogo</h3><table class="habitos"><thead><tr><td></td>${s.map((d) => `<th scope="col">${d.nome}</th>`).join('')}</tr></thead><tbody>${HABITOS.map(([k, n]) => `<tr><th scope="row">${n}</th>${s.map((d) => `<td>${d.notas[k] ? `<i role="img" aria-label="sim">${I.certo}</i>` : ''}</td>`).join('')}</tr>`).join('')}</tbody></table>
     ${bem.length ? `<h3>Vai muito bem em</h3><ul class="saberes">${bem.map((x) => `<li><strong>${NOME_MATERIA[x.m]}</strong><span>${Math.round(x.q * 100)}% de primeira</span></li>`).join('')}</ul>` : ''}
     ${treina.length ? `<h3>Vale treinar junto</h3><ul class="saberes">${treina.map((x) => `<li><strong>${NOME_MATERIA[x.m]}</strong><span>${Math.round(x.q * 100)}% de primeira</span><em>${EM_CASA[x.m]}</em></li>`).join('')}</ul>` : ''}
+    ${comoFoi(e, nome)}
     <div class="conversa-hoje"><span>Para conversar hoje com ${seguro(nome)}</span><strong>${dica}</strong></div>
     ${sentidos.length ? `<h3>Sentimentos que ela trabalhou</h3><ul class="saberes">${sentidos.map((x) => `<li><strong>${x.nome}</strong><span>${e.sentiu[x.id]} ${e.sentiu[x.id] > 1 ? 'vezes' : 'vez'}</span></li>`).join('')}</ul>` : ''}
     ${aulasFeitas(e)}<h3>Contas, letras, horas e moedas</h3>${materias.length ? `<ul class="saberes">${materias.map((x) => { const y = e.escola[x]!, d = DEGRAUS[x]; return `<li><strong>${NOME_MATERIA[x]}</strong><span>${d[y.n]}</span><u><i style="width:${Math.round(((y.n + 1) / d.length) * 100)}%"></i></u><em>${y.certas} de ${y.total} de primeira</em></li>`; }).join('')}</ul>` : '<p class="menor">Ainda não foi à escola. Ela fica em Passear, no Centro.</p>'}

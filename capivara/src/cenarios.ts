@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { chaoLargo } from './leve/chao';
 import { baixa } from './baixa';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { CaixaRedonda as RoundedBoxGeometry } from './leve/caixa';
@@ -293,7 +294,7 @@ export function montar(): Record<Lugar, Cenario> & { vila: ReturnType<typeof Vil
   janela(qua, 0.35, 3.05, 1.5, 1.35, 0x4a9df0);
 
   const qui = new THREE.Group();
-  const grama = new THREE.Mesh(new THREE.CircleGeometry(40, 48), new THREE.MeshStandardMaterial({ color: 0x57a52c, roughness: 1 }));
+  const grama = new THREE.Mesh(chaoLargo(40), new THREE.MeshStandardMaterial({ color: 0x57a52c, roughness: 1 }));
   grama.rotation.x = -Math.PI / 2;
   grama.receiveShadow = true;
   qui.add(grama);

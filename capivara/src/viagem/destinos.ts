@@ -1,5 +1,6 @@
 /** Os lugares aonde o avião chega. Cada um tem três coisas de verdade para conhecer: a criança toca, a câmera chega perto e a capibara conta. */
 import * as THREE from 'three';
+import { chaoLargo } from '../leve/chao';
 import { Obra } from '../festas/obra';
 import { desenho, modelo } from '../cenarios';
 import { mar } from '../fe/pecas';
@@ -15,7 +16,7 @@ export interface Destino { id: string; nome: string; nivel: number; preco: numbe
 const M = Math.PI, CREME = 0xf7ecd6, AREIA = 0xeacb93, PEDRA = 0xdcc9a4;
 const faz = (f: (o: Obra) => void): THREE.Group => { const o = new Obra(); f(o); return o.fecha(); };
 const olho = (o: Obra, x: number, y: number, z: number, r: number) => o.cor(0xffffff, 0.25).bola(r, x, y, z, 1, 1.05, 0.6, 0, 0, 0, 12).cor(0x241c1a, 0.15).bola(r * 0.64, x, y, z + r * 0.42, 1, 1.05, 0.5, 0, 0, 0, 10);
-const chao = (t: Teatro, cor: number, z = 0, mapa?: THREE.Texture) => { const c = new THREE.Mesh(new THREE.CircleGeometry(46, 40), new THREE.MeshStandardMaterial({ color: mapa ? 0xffffff : cor, map: mapa ?? null, roughness: 1 })); c.rotation.x = -M / 2; c.receiveShadow = true; t.poe(c, 0, 0, z); return c; };
+const chao = (t: Teatro, cor: number, z = 0, mapa?: THREE.Texture) => { const c = new THREE.Mesh(chaoLargo(46), new THREE.MeshStandardMaterial({ color: mapa ? 0xffffff : cor, map: mapa ?? null, roughness: 1 })); c.rotation.x = -M / 2; c.receiveShadow = true; t.poe(c, 0, 0, z); return c; };
 const agua = (t: Teatro, z: number, cor: number, ceu: number, y = 0.07) => { const m = mar(60); const mt = m.o.material as THREE.Material; mt.polygonOffset = true; mt.polygonOffsetFactor = -2; mt.polygonOffsetUnits = -20; m.cor.value.setHex(cor); m.ceu.value.setHex(ceu); m.onda.value = 0.045; m.o.position.set(0, y, z - 30); t.poe(m.o, 0, y, z - 30); return m; };
 const morro = (o: Obra, x: number, z: number, r: number, alto: number, cor: number) => o.cor(cor, 1).bola(r, x, 0, z, 1, alto / r, 0.8, 0, 0, 0, 30);
 const mata = (t: Teatro, l: [string, number, number, number][]) => l.forEach(([n, s, x, z], i) => t.poe(modelo(`n_${n}`, s), x, 0, z, i * 1.9));
