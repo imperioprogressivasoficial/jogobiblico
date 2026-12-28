@@ -1,4 +1,5 @@
 /** A jornada: missões de cada dia, estrelas que nunca se perdem e o mapa do que chega em cada nível. */
+import { convite, selo } from './missoes/dados';
 import './jornada.css';
 import { querMexer } from './academia/energia';
 import { BRINQUEDOS } from './shopping/brinquedos';
@@ -71,7 +72,7 @@ const LUZ = [6, 0, 5, 4, 3, 1, 18, 7, 13, 11, 9, 17, 8, 15, 12, 16, 10, 14, 2, 2
 export interface MesaJornada { e: Estado; foto(id: string): string; fotos: Record<string, string>; retratoFase(i: number): string; roupas(n: number): { nome: string; foto?: string }[]; /** Joguinhos que abrem neste nível. */ jogos?(n: number): { nome: string; foto: string }[]; moeda: string; /** Põe a foto das roupas do mapa conforme elas aparecem na tela. */ veste(j: HTMLElement): void }
 export function telaMissoes({ e, foto, fotos, moeda }: MesaJornada): string {
   const l = deHoje(e), n = e.estrelas, alvo = TROFEUS.find((t) => t > n), de = [0, ...TROFEUS].filter((t) => t <= n).pop()!;
-  return `<div class="jornada"><div class="missoes">${l.map((m) => { const v = Math.min(m.quantas, vistos(e, m)), ok = feita(e, m), ja = pegou(e, m);
+  return `<div class="jornada">${convite(e)}<div class="missoes">${l.map((m) => { const v = Math.min(m.quantas, vistos(e, m)), ok = feita(e, m), ja = pegou(e, m);
     return `<div class="${ja ? 'ja' : ok ? 'ok' : ''}"><img src="${fotos[m.foto] ?? foto(m.foto)}" alt=""><span><strong>${m.nome}</strong>${m.quantas > 1 ? `<i><u style="width:${(v / m.quantas) * 100}%"></u></i>` : ''}</span>${ja ? '<b class="feito" aria-label="Feita">✓</b>' : ok ? `<button class="acao verde" data-pega="${m.id}"><span>Pegar</span></button>` : `<em>${moeda}${MISSAO}</em>`}</div>`; }).join('')}</div>
     <div class="estrelas"><b>★ ${n}</b><i><u style="width:${alvo ? Math.max(4, ((n - de) / (alvo - de)) * 100) : 100}%"></u></i><b>${alvo ? `★ ${alvo}` : ''}</b></div>
     <p>${l.every((m) => pegou(e, m)) ? 'Tudo feito! Amanhã tem missão nova.' : alvo ? `Cada missão vale uma estrela. Com ${alvo} estrelas tem presente!` : 'Você pegou todos os presentes de estrela!'}</p></div>`;
@@ -98,7 +99,7 @@ export function telaMapa({ e, fotos, retratoFase, roupas, jogos }: MesaJornada):
     else for (const x of r) chega.push([x.foto ?? '', x.nome]);
     const x = lado(n), m = y + ALTO / 2 - 6;
     risco += `${n === 1 ? 'M' : 'L'}${x} ${m}`;
-    html += `<div class="passo ${n < eu ? 'foi' : n === eu ? 'aqui' : 'vem'}" style="top:${y}px;--x:${x}px"><b>${n}</b><span>${chega.slice(0, 3).map(([i, t]) => `<i>${i.startsWith('peca:') ? `<img data-peca="${i.slice(5)}" alt="">` : i ? `<img src="${i}" alt="" loading="lazy">` : ''}<small>${t}</small></i>`).join('') || `<i class="so"><small>${n === 1 ? 'Começo da jornada' : `+ ${presenteNivel(n)} moedas`}</small></i>`}</span></div>`;
+    html += `<div class="passo ${n < eu ? 'foi' : n === eu ? 'aqui' : 'vem'}" style="top:${y}px;--x:${x}px"><b>${n}</b>${selo(e, n)}<span>${chega.slice(0, 3).map(([i, t]) => `<i>${i.startsWith('peca:') ? `<img data-peca="${i.slice(5)}" alt="">` : i ? `<img src="${i}" alt="" loading="lazy">` : ''}<small>${t}</small></i>`).join('') || `<i class="so"><small>${n === 1 ? 'Começo da jornada' : `+ ${presenteNivel(n)} moedas`}</small></i>`}</span></div>`;
     y += ALTO;
     if (n % 5 === 0 && LUZ[n / 5 - 1]) { const [t, ref] = LUZ[n / 5 - 1]; html += `<blockquote class="${n < eu ? '' : 'vem'}" style="top:${y}px">${n < eu ? `${t} <cite>${ref}</cite>` : 'Um versículo espera aqui'}</blockquote>`; y += 72; }
   }

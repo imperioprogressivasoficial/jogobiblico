@@ -37,6 +37,8 @@ export interface Partida {
   passo(dt: number): number;
   /** Centro, largura e altura do que precisa caber na tela, e de onde se olha. */
   vista(): { alvo: THREE.Vector3; l: number; a: number; de: THREE.Vector3 };
+  /** Velocidade das perninhas quando ela corre sem sair do lugar. */
+  perninhas?: number;
   /** Dedo na tela. */
   dedo?(tipo: 'desce' | 'anda' | 'sobe', d: Dedo): void;
   acaba?(): void;
@@ -63,6 +65,9 @@ export interface Par {
   fim(estrelas: number, pontos: number): void;
   sai(): void;
 }
+/** Uma partida que não está na lista dos joguinhos (os sonhos dela): quem chamou cuida do céu, da saída e do prêmio. */
+/** Uma partida que não começa na tela dos joguinhos: os sonhos (com o céu deles) e as etapas das missões (`ceu` vazio: no quintal de sempre). */
+export interface Fora { ceu?: THREE.Color | THREE.Texture; nevoa?: [cor: number, perto: number, longe: number]; musica: string; primeira: boolean; foto: string; fim(estrelas: number, pontos: number): void; sai(): void }
 /** O que cada joguinho usa para falar com a tela. */
 export class Palco {
   readonly grupo = new THREE.Group();
@@ -116,7 +121,8 @@ export function joguinhos(m: Mesa, lista: Jogo[]) {
   let palco: Palco | null = null;
   let partida: Partida | null = null;
   let atual: Jogo | null = null;
-  let guardado: { c: Capivara; pai: THREE.Object3D | null; p: THREE.Vector3; g: THREE.Euler; s: THREE.Vector3; v: boolean }[] = [];
+  let fora: Fora | null = null;
+  let guardado: { c: Capivara; jeito: Capivara['jeito']; pai: THREE.Object3D | null; p: THREE.Vector3; g: THREE.Euler; s: THREE.Vector3; v: boolean }[] = [];
   const luz = { p: v3(), a: v3(), c: { left: 0, right: 0, top: 0, bottom: 0, far: 0 } };
 
   const mao = document.createElement('div');
@@ -185,30 +191,32 @@ export function joguinhos(m: Mesa, lista: Jogo[]) {
     som.toque();
     m.cortina(() => { desmonta(); monta(x, n, fase); });
   }
-  function monta(x: Jogo, n: Nivel, fase: number, par: Par | null = null): void {
+  function monta(x: Jogo, n: Nivel, fase: number, par: Par | null = null, sonho: Fora | null = null): void {
     m.fechaJanela();
-    const f = ficha(x.id);
+    fora = sonho;
     atual = x;
-    guardado = [capi, ...m.turma.values()].map((c) => ({ c, pai: c.raiz.parent, p: c.raiz.position.clone(), g: c.raiz.rotation.clone(), s: c.raiz.scale.clone(), v: c.raiz.visible }));
+    guardado = [capi, ...m.turma.values()].map((c) => ({ c, jeito: c.jeito, pai: c.raiz.parent, p: c.raiz.position.clone(), g: c.raiz.rotation.clone(), s: c.raiz.scale.clone(), v: c.raiz.visible }));
     for (const g of guardado) { g.c.raiz.visible = false; if (!g.pai) m.cena.add(g.c.raiz); }
     capi.raiz.visible = true;
     m.quintal(false);
-    const t = terreiro();
-    t.casa(e.casa);
-    m.cena.add(t.grupo);
-    m.cena.background = new THREE.Color(CEU);
-    m.cena.fog = new THREE.Fog(CEU, 20, 58);
+    if (sonho?.ceu) { m.cena.background = sonho.ceu; m.cena.fog = new THREE.Fog(...sonho.nevoa!); } else {
+      const t = terreiro();
+      t.casa(e.casa);
+      m.cena.add(t.grupo);
+      m.cena.background = new THREE.Color(CEU);
+      m.cena.fog = new THREE.Fog(CEU, 20, 58);
+    }
     luz.p.copy(m.sol.position); luz.a.copy(m.sol.target.position);
     const s = m.sol.shadow.camera;
     luz.c = { left: s.left, right: s.right, top: s.top, bottom: s.bottom, far: s.far };
-    const p = (palco = new Palco(m, n, fase, !f.viu, (q) => (par ? acabaramJuntas(q) : acabou(q)), par));
+    const p = (palco = new Palco(m, n, fase, sonho ? sonho.primeira : !ficha(x.id).viu, (q) => (sonho ? sonho.fim(q, p.pontos) : par ? acabaramJuntas(q) : acabou(q)), par));
     m.cena.add(p.grupo);
     document.body.classList.add('jogando');
-    $('#meta img').setAttribute('src', icone(x));
+    $('#meta img').setAttribute('src', sonho?.foto ?? icone(x));
     $('#pontos').textContent = '0';
     p.meta(0, 1);
     partida = x.cria(p);
-    som.toca('jogo');
+    som.toca(sonho?.musica ?? 'jogo');
     som.contagem(0);
     m.usa({ passo, enquadra, sai, olhar: p.olhar, partida });
     m.enquadra();
@@ -218,11 +226,11 @@ export function joguinhos(m: Mesa, lista: Jogo[]) {
     partida?.acaba?.();
     palco.acabou = true;
     palco.mao(null);
-    m.cena.remove(palco.grupo, terreiro().grupo);
+    m.cena.remove(palco.grupo);
     descarrega(palco.grupo);
-    if (economia.leve) descarrega(terreiro().grupo);
+    if (!fora?.ceu) { m.cena.remove(terreiro().grupo); if (economia.leve) descarrega(terreiro().grupo); }
     for (const g of guardado) {
-      g.c.jeito = null;
+      g.c.jeito = fora ? g.jeito : null;
       g.c.abrirBoca(0);
       g.c.raiz.position.copy(g.p); g.c.raiz.rotation.copy(g.g); g.c.raiz.scale.copy(g.s);
       g.c.raiz.visible = g.v;
@@ -235,10 +243,10 @@ export function joguinhos(m: Mesa, lista: Jogo[]) {
     partida = atual = null;
     document.body.classList.remove('jogando');
     m.usa(null);
-    capi.raiz.position.set(0, 0, 0);
-    capi.raiz.rotation.set(0, 0, 0);
+    if (!fora) { capi.raiz.position.set(0, 0, 0); capi.raiz.rotation.set(0, 0, 0); }
     m.quintal(true);
-    som.toca('quintal');
+    som.toca(fora ? 'quarto' : 'quintal');
+    fora = null;
     m.enquadra();
   }
   /** Brincar alegra, cansa um pouquinho e gasta a barriguinha. */
@@ -255,6 +263,7 @@ export function joguinhos(m: Mesa, lista: Jogo[]) {
     if (!palco) return;
     som.toque();
     if (palco.par) { palco.par.sai(); return; }
+    if (fora) { fora.sai(); return; }
     const x = atual!;
     const k = Math.min(1, palco.t / 40);
     m.cortina(() => { desmonta(); gasta(k); m.salva(); fases(x); });
@@ -320,7 +329,7 @@ export function joguinhos(m: Mesa, lista: Jogo[]) {
   function passo(dt: number): number {
     if (!palco || !partida) return 0;
     palco.t += dt;
-    terreiro().passo(palco.t);
+    if (!fora?.ceu) terreiro().passo(palco.t);
     return partida.passo(dt);
   }
   function enquadra(): void {
@@ -331,9 +340,12 @@ export function joguinhos(m: Mesa, lista: Jogo[]) {
     m.cam.updateProjectionMatrix();
     m.cam.updateMatrixWorld();
   }
+  /** O dedo que está jogando: um segundo dedo num botão (turbo, freio) não solta o primeiro. */
+  let dono = -1;
   const toque = (tipo: 'desce' | 'anda' | 'sobe') => (ev: PointerEvent) => {
     if (!palco || !partida || palco.acabou) return;
     if (tipo === 'desce' && (ev.target as HTMLElement).id !== 'tela') return;
+    if (tipo === 'desce') dono = ev.pointerId; else if (palco.dedo.apertado && ev.pointerId !== dono) return;
     if (tipo === 'sobe' && !palco.dedo.apertado) return;
     const d = palco.dedo;
     [d.x, d.y] = [ev.clientX, ev.clientY];
@@ -356,6 +368,10 @@ export function joguinhos(m: Mesa, lista: Jogo[]) {
     /** Só para testes e fotos: entra direto numa fase. */
     direto: (id: string, n: Nivel = 0, fase = 0) => { desmonta(); monta(lista.find((x) => x.id === id)!, n, fase); return palco; },
     palco: () => palco, partida: () => partida, desmonta,
+    /** O joguinho com este nome. */
+    acha: (id: string): Jogo | undefined => lista.find((q) => q.id === id),
+    /** Entra numa partida que não é da lista (os sonhos). */
+    fora: (x: Jogo, n: Nivel, fase: number, f: Fora) => { desmonta(); monta(x, n, fase, null, f); return palco!; },
     /** Para a dupla: os joguinhos de hoje, e entrar numa partida com o amigo. */
     todos: () => lista.filter((x) => !x.natal || epocaDeNatal()).map((x) => ({ id: x.id, nome: x.nome, foto: foto(x), icone: icone(x), aberto: aberto(x), abre: x.abre })),
     juntas: (id: string, n: Nivel, fase: number, par: Par): boolean => { const x = lista.find((q) => q.id === id); if (!x) return false; desmonta(); monta(x, n, fase, par); return true; },

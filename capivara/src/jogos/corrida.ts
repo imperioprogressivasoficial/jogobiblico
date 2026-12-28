@@ -9,6 +9,8 @@ import { igrejaFora, escolaFora, mercadoFora, placa, type Veiculo } from '../vil
 import { Ator, puxa, suave } from './ator';
 import type { Dedo, Jogo, Palco, Partida } from './nucleo';
 import { CEU, chao, mat, terreiro } from './terreiro';
+import { treme } from '../opcoes';
+import { Volante } from './volante';
 
 const v3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const acaso = (a: number, b: number) => a + Math.random() * (b - a);
@@ -61,6 +63,7 @@ export class Corrida implements Partida {
   private pedestre: { a: Ator; s: number; ate: number; vel: number; chega: () => void } | null = null;
   private readonly feitas: THREE.Object3D[] = [];
   private readonly freio = document.createElement('button');
+  readonly vol: Volante;
   private pe = false;
   private roda = 0;
   private escorrega = 0;
@@ -115,9 +118,10 @@ export class Corrida implements Partida {
     this.freio.onpointerup = this.freio.onpointerleave = this.freio.onpointercancel = () => this.pisa(false);
     document.querySelector('#ui')!.append(this.freio);
     document.body.classList.add('com-corrida');
+    this.vol = new Volante(p, BEIRA, 0.86);
     addEventListener('keydown', this.tecla); addEventListener('keyup', this.solta);
     this.poe(0);
-    p.fala(p.primeira ? 'j_corrida' : 'carro');
+    if (p.primeira) this.vol.ensina('j_corrida'); else p.fala('carro');
   }
   private readonly solta = (e: KeyboardEvent) => { if (e.key === ' ' || e.key === 'ArrowDown') this.pisa(false); };
 
@@ -233,13 +237,10 @@ export class Corrida implements Partida {
     if (this.festa >= 0) return { alvo: v3(0, 1.12, -0.2), l: 3.1, a: 4.3, de: v3(0.1, 0.13, 1) };
     return { alvo: v3(0, 1.0, -1.6), l: 3.62, a: lerp(5.5, 4.4, suave(0.5, 1, largo)), de: v3(0, 0.36, 1) };
   }
-  dedo(_: string, d: Dedo): void {
-    if (!d.apertado || this.estado === 'chegada') return;
-    const q = d.raio.ray.intersectPlane(new THREE.Plane(v3(0, 1, 0), -0.3), v3());
-    if (q) this.alvo = clamp(q.x * 1.12, -BEIRA, BEIRA);
-    this.ensinou = this.ensinou || this.p.t > 0.8;
+  dedo(tipo: string, d: Dedo): void {
+    if (this.estado === 'chegada' || (tipo === 'anda' && !d.apertado)) return;
+    this.alvo = this.vol.dedo(tipo, d, this.alvo, this.x);
   }
-  private ensinou = false;
   /** Pé no freio. Com o sinal fechando, um toque já basta: o carro para sozinho antes da faixa. */
   pisa(sim: boolean): void {
     this.pe = sim;
@@ -254,7 +255,10 @@ export class Corrida implements Partida {
   passo(dt: number): number {
     const { p, regra } = this;
     const { m } = p;
+    if (this.vol.parado) { this.liga(false); return 0; }
+    this.vol.mostra(this.estado !== 'chegada');
     if (this.estado === 'largada' && p.t > 0.9) { this.estado = 'anda'; this.liga(true); }
+    if (this.estado === 'anda') { this.liga(true); this.alvo = this.vol.passo(dt, this.alvo, this.x); }
     this.escorrega = Math.max(0, this.escorrega - dt * 1.25);
     this.salto = Math.max(0, this.salto - dt * 2.6);
 
@@ -283,7 +287,7 @@ export class Corrida implements Partida {
     const perto = this.fim - this.s < 26;
     for (const a of this.torcida) { a.c.raiz.visible = perto; if (perto) { a.p.z = this.zDe(this.fim + 0.55); a.passo(dt); if (Math.random() < dt * (this.festa >= 0 ? 1.3 : 0.7) && !a.pulando) a.salta(0.28, 0.42); } }
 
-    if (p.primeira && !this.ensinou && this.estado === 'anda' && this.s < 12) { const c = v3(this.x, 0.3, 0.3); p.mao(c, c.clone().setX(this.x > 0.1 ? -0.86 : 0.86)); } else p.mao(null);
+    if (p.primeira && this.vol.mao && this.estado === 'anda' && this.s < 12) { const c = v3(this.x, 0.3, 0.3); p.mao(c, c.clone().setX(this.x > 0.1 ? -0.86 : 0.86)); } else p.mao(null);
     p.olhar.set(clamp((this.alvo - this.x) * 0.7, -1, 1), 0.1);
     m.capi.abrirBoca(this.festa >= 0 ? 0.6 : 0);
     return 0;
@@ -330,7 +334,7 @@ export class Corrida implements Partida {
       if (c.tipo === 'laranja' && d < 0.5) { this.apanha(c); this.laranjas++; som.pegou(); p.ganha(1, onde, '#ffb35c'); p.meta(this.laranjas, this.total); }
       else if (c.tipo === 'estrela' && d < 0.55) { this.apanha(c); som.bonus(); p.ganha(5, onde, '#ffd23f'); for (let i = 0; i < 8; i++) p.m.solta('brilho', onde.clone(), 0.05, v3(acaso(-1.2, 1.2), acaso(0.4, 1.6), 0.3), 0.8, 2); }
       else if ((c.tipo === 'poca' || c.tipo === 'cone') && d < 0.42 && this.vel > 0.8) {
-        c.pegou = true; this.batidas++; this.escorrega = 1; this.salto = 1;
+        c.pegou = true; this.batidas++; treme(35); this.escorrega = 1; this.salto = 1;
         if (c.tipo === 'poca') { som.mergulho(); for (let i = 0; i < 12; i++) p.m.solta('agua', v3(x + acaso(-0.4, 0.4), 0.1, acaso(-0.3, 0.3)), acaso(0.03, 0.06), v3(acaso(-1.5, 1.5), acaso(1.2, 2.4), acaso(-0.4, 0.8)), 0.7, 5); }
         else { som.toing(); c.v.set((c.x >= x ? 1 : -1) * 1.5, 2.6, 0); }
         if (this.batidas < 3) p.fala(c.tipo === 'poca' ? 'j_poca' : 'j_cone');
@@ -401,7 +405,7 @@ export class Corrida implements Partida {
     m.capi.assento.set(0, 0, 0); m.capi.humor = this.antes.humor;
     for (const a of this.torcida) a.larga();
     this.pedestre?.a.larga();
-    this.freio.remove(); document.body.classList.remove('com-corrida');
+    this.freio.remove(); this.vol.acaba(); document.body.classList.remove('com-corrida');
     removeEventListener('keydown', this.tecla); removeEventListener('keyup', this.solta);
     for (const o of this.feitas) solta3D(o);
     for (const i of [this.riscos, this.guia]) i.dispose();

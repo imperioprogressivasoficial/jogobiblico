@@ -7,6 +7,7 @@ import './estrada.css';
 import { querMexer } from './academia/energia';
 import { CAPITULOS } from './ajudas';
 import { AMIGOS, FASES, VEICULOS, comeco, nivel, type Estado } from './dados';
+import { RECEITAS } from './receitas/dados';
 import { I } from './icones';
 import { JEITOS, LISTA_POSTOS, NOME_AJUDANTE, POSTOS } from './negocio/dados';
 import { CADA, TROFEUS_NIVEL, fotoTrofeu } from './premios';
@@ -34,11 +35,12 @@ export function marcos({ e, fotos, jogos }: Pick<MesaEstrada, 'e' | 'fotos' | 'j
     ...(Object.keys(ABRE) as Predio[]).map((p) => ({ nivel: ABRE[p]!, nome: LUGAR_ABERTO[p]![0], foto: foto(fotos, p), p })),
     ...AMIGOS.filter((a) => a.nivel > 1).map((a) => ({ nivel: a.nivel, nome: a.nome, foto: `./amigos/${a.id}.webp` })),
     ...VEICULOS.map((v) => ({ nivel: v.nivel, nome: v.nome, foto: fotos[`v_${v.id}`] ?? '' })),
-    { nivel: 5, nome: 'Minha barraca', foto: fotos.b_t1 ?? '' }, { nivel: 5, nome: 'Piratas', foto: fotos.q_pi_mapa ?? '' }, { nivel: 7, nome: 'Vender no parque', foto: fotos.b_pipoca ?? '' }, { nivel: 9, nome: 'Vender na praia', foto: fotos.b_coco ?? '' },
+    { nivel: 5, nome: 'Minha barraca', foto: fotos.b_t1 ?? '' }, { nivel: 5, nome: 'Piratas', foto: fotos.q_pi_mapa ?? '' }, { nivel: 7, nome: 'Visitar os amigos', foto: './amigos/ovelha.webp' }, { nivel: 7, nome: 'Vender no parque', foto: fotos.b_pipoca ?? '' }, { nivel: 9, nome: 'Vender na praia', foto: fotos.b_coco ?? '' },
     ...LISTA_POSTOS.flatMap((p) => POSTOS[p].gente.map((q, i) => ({ nivel: POSTOS[p].nivel + JEITOS[i].depois, nome: NOME_AJUDANTE[q], foto: `./amigos/g_${q}.webp` }))),
     ...LISTA_LOTES.map((x) => ({ nivel: LOTES[x].nivel, nome: LOTES[x].nome, foto: fotos.cs_chale ?? '' })), ...LISTA_CASAS.slice(1).map((x) => ({ nivel: PLANTAS_CASA[x].nivel, nome: PLANTAS_CASA[x].nome, foto: fotos[`cs_${x}`] ?? '' })),
     ...LISTA_LUGARES.map((x) => ({ nivel: LUGARES[x].nivel, nome: `Comprar: ${LUGARES[x].nome}`, foto: fotos[`pr_${x}`] ?? '' })),
     ...CAPITULOS.slice(1).map((c) => ({ nivel: c.nivel, nome: c.nome, foto: './arte/i/abraco.webp' })),
+    ...RECEITAS.map((r) => ({ nivel: r.nivel, nome: `Receita: ${r.nome}`, foto: fotos[`rc_${r.id}`] ?? '' })),
     ...TROFEUS_NIVEL.map(([nome], i) => ({ nivel: (i + 1) * CADA, nome: `Troféu ${nome}`, foto: fotoTrofeu((i + 1) * CADA) })),
   ];
   for (let n = 2; n <= 12; n++) { const q = jogos?.(n) ?? []; if (q.length) l.push({ nivel: n, nome: q.length > 1 ? `${q.length} joguinhos` : q[0].nome, foto: q[0].foto }); }

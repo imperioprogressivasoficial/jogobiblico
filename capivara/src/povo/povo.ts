@@ -6,6 +6,7 @@ import { Obra, solta3D } from '../festas/obra';
 import type { Ato, Pose } from '../movimento';
 import type { Som } from '../som';
 import { nasce, some } from '../surge';
+import { temVoz } from '../variar';
 import { BAIRROS, CENTRO } from '../vila';
 import { chao } from '../ocupa';
 import { Bicho, buscaPovo, pelagemDaRua } from './bicho';
@@ -391,7 +392,7 @@ export class Povo {
     if (junto) { this.m.capi.agir(ato); if (quem.livre) setTimeout(() => quem.b.agir(ato), 250); else quem.b.pular(); this.m.alegra(4); } else this.m.capi.acenar();
     if (this.busca?.v === quem) void this.diz(quem, this.busca.conto ? 'h3p' : 'p');
     else if (ajuda && !this.busca && !this.m.jaFez(`povo_${id}`)) { laco(e, id).n++; this.pede(quem); }
-    else { void this.diz(quem, escolhe(e, id, this.m.agora())); this.m.salva(); this.m.mudou(); }
+    else { void this.diz(quem, escolhe(e, id, this.m.agora(), Math.random, (k) => temVoz('povo', `${id}_${k}`))); this.m.salva(); this.m.mudou(); }
     return true;
   }
 }

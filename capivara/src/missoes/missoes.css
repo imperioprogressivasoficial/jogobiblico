@@ -1,0 +1,45 @@
+/* missões grandes: o botão com o rosto de quem chama, o mapa das etapas e o cartão do prêmio */
+/* embaixo da máquina de fotos, que tem lugar fixo (xis.css) */
+#lado #b-grande { position: absolute; left: 0; top: 186px; background: #ffe9a8; overflow: visible; } @media (max-height: 640px) { #lado #b-grande { top: 183px; } } #b-grande[hidden], body:has(#b-tempo.on) #b-grande { display: none; }
+#lado #b-grande img { width: 44px; height: 44px; border-radius: 11px; object-fit: cover; }
+#b-grande i { position: absolute; right: -8px; top: -8px; display: grid; place-content: center; width: 24px; height: 24px; border: 2.5px solid #fff; border-radius: 50%; background: #e5453c; color: #fff; font: 400 16px/19px 'Lilita One'; box-shadow: 0 0 0 2px var(--tinta); }
+#b-grande.pronta i { background: #ffd23f; animation: pulsa 1s ease-in-out infinite; } #b-grande i svg, #b-grande i img { width: 20px !important; height: 20px !important; }
+#b-grande.chama { animation: gr-chama .7s ease-in-out 4; } @keyframes gr-chama { 30% { rotate: -9deg; scale: 1.14; } 65% { rotate: 9deg; scale: 1.14; } }
+
+.gr-mapa { width: min(100%, 430px); padding: 14px 14px 16px !important; }
+.gr-topo { display: grid; grid-template-columns: 58px 1fr; align-items: center; gap: 10px; margin: 0 46px 10px 0; text-align: left; }
+.gr-pe { display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; gap: 9px; } .gr-pe .acao { width: 100%; margin: 0; padding-inline: 6px; white-space: nowrap; }
+.gr-topo > img { width: 58px; height: 58px; border: var(--traco); border-radius: 50%; background: #d6ecf5; object-fit: cover; }
+.gr-topo small { display: block; font: 400 15px/1 'Lilita One'; color: #a0632c; } .gr-topo h2 { margin: 3px 0 0; font-size: 21px; line-height: 1.05; text-align: left; }
+.gr-seta { position: relative; width: 44px; height: 50px; padding: 0; border: var(--traco); border-radius: 13px; background: #ffd23f; box-shadow: 0 3px 0 #0003; }
+.gr-seta::before { content: ''; position: absolute; inset: 0; margin: auto; width: 11px; height: 11px; border: solid var(--tinta); border-width: 4px 4px 0 0; border-radius: 2px; rotate: 45deg; translate: -3px 0; } .gr-seta[data-vai="-1"]::before { rotate: 225deg; translate: 3px 0; }
+.gr-seta:disabled { background: #eadfc9; opacity: .45; box-shadow: none; }
+.gr-papel { position: relative; width: 100%; height: min(112vw, 56vh, 470px); margin-bottom: 14px; border: var(--traco); border-radius: 22px; background: linear-gradient(#bfe6f7, #d9f1ea 32%, #cfe8a6 52%, #a9d37f); overflow: hidden; }
+.gr-papel.praia { background: linear-gradient(#bfe6f7, #a9def0 26%, #7fcbe0 34%, #f6e3b4 46%, #efd296); } .gr-papel.praca { background: linear-gradient(#cfe4f7, #f3e4dc 34%, #f2dcb6 52%, #e6c594); }
+.especial .gr-papel { background: linear-gradient(#5b4b9c, #8b6cc0 34%, #e7a8b8 66%, #fbdca6); }
+.gr-papel svg { position: absolute; inset: 0; width: 100%; height: 100%; } .gr-papel path { fill: none; stroke: #fff9; stroke-width: 9; stroke-dasharray: 1 17; stroke-linecap: round; vector-effect: non-scaling-stroke; } .gr-papel path.foi { stroke: #ffcf3a; stroke-dasharray: none; stroke-width: 8; }
+.gr-papel [data-etapa] { position: absolute; translate: -50% -50%; width: 66px; height: 66px; padding: 0; border: var(--traco); border-radius: 50%; background: #fff8e6; box-shadow: 0 4px 0 #0003; }
+.gr-papel [data-etapa] img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; display: block; }
+.gr-papel b { position: absolute; left: -7px; top: -6px; min-width: 26px; height: 26px; display: grid; place-content: center; border: 2.5px solid var(--tinta); border-radius: 50%; background: #ffd76a; font: 400 16px/1 'Lilita One'; }
+.gr-papel .feita b { background: #58b947; color: #fff; } .gr-papel .fechada img { filter: grayscale(.85) brightness(.9); opacity: .6; } .gr-papel .fechada b { background: #e8ddc6; }
+.gr-papel .vez { width: 80px; height: 80px; border-color: #7a3f12; box-shadow: 0 0 0 5px #ffe45c, 0 6px 0 5px #0003; animation: gr-vez .8s ease-in-out infinite alternate; } @keyframes gr-vez { to { scale: 1.07; } }
+.gr-papel .nova b { animation: gr-selo .6s .5s cubic-bezier(.3, 1.8, .5, 1) backwards; } @keyframes gr-selo { from { scale: 3; opacity: 0; } }
+.gr-papel em { position: absolute; left: calc(100% + 8px); top: 50%; translate: 0 -50%; width: max-content; max-width: min(43vw, 178px); padding: 4px 10px 5px; border-radius: 12px; background: #fffdf5; font: 400 16px/1.08 'Lilita One'; color: var(--tinta); text-align: left; box-shadow: 0 2px 0 #0002; } .gr-papel .dir em { left: auto; right: calc(100% + 8px); text-align: right; } .gr-papel .fechada em { opacity: .75; } .gr-papel .vez em { background: #ffe45c; } .gr-papel .vez em { left: calc(100% + 13px); } .gr-papel .dir.vez em { left: auto; right: calc(100% + 13px); }
+.gr-coisa { position: absolute; translate: -50% -28%; display: grid; justify-items: center; } .gr-coisa img { width: 78px; height: 78px; object-fit: contain; filter: drop-shadow(0 3px 0 #0002); }
+.gr-coisa strong, .gr-moedas { display: inline-flex; align-items: center; gap: 4px; margin-top: -6px; padding: 3px 12px 4px 6px; border: var(--traco); border-radius: 99px; background: #ffd23f; font: 400 21px/1 'Lilita One'; box-shadow: 0 3px 0 #0003; } .gr-coisa strong > *, .gr-moedas > * { width: 24px; height: 24px; }
+.gr-coisa.foi strong { background: #58b947; color: #fff; padding: 4px 12px; } .gr-coisa.pega img { animation: gr-vez .6s ease-in-out infinite alternate; }
+/* muitas etapas: bolinhas menores e só o nome da vez */ .gr-papel.n7 em { display: none; } .gr-papel.n7 .vez em { display: block; }
+.gr-papel.n5 [data-etapa], .gr-papel.n7 [data-etapa] { width: 58px; height: 58px; } .gr-papel.n5 .vez, .gr-papel.n7 .vez { width: 70px; height: 70px; } .gr-papel.n7 [data-etapa] { width: 52px; height: 52px; } .gr-papel.n7 .vez { width: 60px; height: 60px; }
+@media (max-height: 700px) { .gr-papel [data-etapa] { width: 56px; height: 56px; } .gr-papel .vez { width: 66px; height: 66px; } .gr-coisa img { width: 60px; height: 60px; } .gr-papel em { font-size: 15px; } .gr-papel.n5 [data-etapa] { width: 48px; height: 48px; } .gr-papel.n5 .vez { width: 58px; height: 58px; } .gr-papel.n7 [data-etapa] { width: 42px; height: 42px; } .gr-papel.n7 .vez { width: 50px; height: 50px; } .gr-papel b { min-width: 23px; height: 23px; font-size: 14px; } }
+
+.gr-passos { display: flex; align-items: center; justify-content: center; gap: 7px; margin: 10px 0 4px; } .gr-passos i { width: 26px; height: 15px; border: 2.5px solid var(--tinta); border-radius: 9px; background: #eadfc9; } .gr-passos .feito { background: #58b947; } .gr-passos .novo { animation: gr-selo .5s .9s backwards; } .gr-passos img { width: 42px; height: 42px; object-fit: contain; margin-left: 3px; }
+.gr-dupla { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 4px 0; } .gr-dupla img { width: 104px; height: 104px; object-fit: contain; } .gr-dupla img:first-child { border: var(--traco); border-radius: 50%; background: #d6ecf5; object-fit: cover; }
+.gr-moedas { margin: 6px 0 0; font-size: 34px; padding: 5px 18px 7px 9px; } .gr-moedas > * { width: 36px; height: 36px; }
+.gr-premio blockquote { margin: 14px 4px 4px; font: 400 18px/1.25 'Lilita One'; color: #8a4a1c; }
+/* o convite na festa do nível, na tela das missões e na estrada dos níveis */
+.gr-convite { display: flex; align-items: center; gap: 10px; width: 100%; margin: 0 0 10px; padding: 7px 11px 8px 8px; border: var(--traco); border-radius: 18px; background: #ffe9a8; box-shadow: 0 4px 0 #0003; text-align: left; color: var(--tinta); }
+.gr-convite img { flex: none; width: 54px; height: 54px; border: 2.5px solid var(--tinta); border-radius: 50%; background: #d6ecf5; object-fit: cover; } .gr-convite span { flex: 1; min-width: 0; } .gr-convite small { display: block; font: 400 14px/1.1 'Lilita One'; color: #a0632c; } .gr-convite strong { display: block; font: 400 18px/1.1 'Lilita One'; }
+.gr-convite em { flex: none; display: flex; align-items: center; gap: 3px; font: 400 18px 'Lilita One'; } .ganhar .gr-convite { margin: 9px 0 8px; } .ganhar .gr-convite img { width: 44px; height: 44px; }
+.gr-convite em > * { width: 23px !important; height: 23px !important; border: 0 !important; background: none !important; }
+.jornada .passo > .gr-selo { position: absolute; left: calc(var(--x) - 31px); top: calc(50% + 6px); z-index: 1; width: 25px; height: 25px; min-height: 0; padding: 0; display: grid; place-content: center; border: 2.5px solid var(--tinta); border-radius: 50%; background: #fff3d6; font: 400 14px/1 'Lilita One'; color: var(--tinta); } .jornada .gr-selo.paga { background: #ffd23f; } .jornada .gr-selo.falta { background: #e5453c; color: #fff; }
+@media (prefers-reduced-motion: reduce) { .gr-papel .vez, .gr-coisa.pega img, #b-grande.pronta i, #b-grande.chama { animation: none; } }

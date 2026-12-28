@@ -4,6 +4,8 @@
 #b-cuida img { width: 46px; height: 46px; border: 2.5px solid var(--tinta); border-radius: 50%; background: #d6ecf5; object-fit: contain; }
 .ajudando #b-cuida, .jogando #b-cuida, .dormindo #b-cuida, .comecando #b-cuida, .cuidando #b-cuida { display: none; }
 :is(.arrumando, .no-atelie, .maquiando, .escovando, .sentindo, .orando, .com-anjo, .lavando, .na-geladeira, .na-loja, .mamando, .no-xis) #b-cuida { display: none; }
+/* dentro dos joguinhos a dica fica embaixo, longe da barra e do balão dela */
+#palco .nc-topo ~ .dica { top: auto; bottom: calc(env(safe-area-inset-bottom) + 14px); left: 50%; min-height: 48px; max-width: calc(100% - 28px); font-size: 24px; text-align: center; translate: -50% 90px; } #palco .nc-topo ~ .dica.on { translate: -50% 0; }
 .cu-fim .cartao { text-align: center; }
 .cu-foto { display: block; width: 132px; height: 132px; margin: 4px auto 2px; object-fit: contain; }
 .cu-estrelas { display: flex; justify-content: center; gap: 6px; } .cu-estrelas img { width: 46px; height: 46px; } .cu-estrelas .falta { filter: grayscale(1); opacity: .35; }
@@ -16,4 +18,4 @@
 body:is(.ajudando, .comecando, .aprendendo, .jogando, .dormindo, .orando, .na-loja, .no-atelie, .cuidando, .maquiando, .escovando, .lavando, .na-geladeira, .sentindo, .em-dupla, .arrumando, .brincando, .mamando, .estudando, .com-anjo, .no-vidro, .no-xis) #b-limpar, body:has(#janela.on) #b-limpar { display: none; }
 #limpa { position: absolute; top: calc(env(safe-area-inset-top) + 12px); left: 14px; right: 14px; display: flex; align-items: center; pointer-events: none; } #limpa > img { z-index: 1; width: 52px; height: 52px; padding: 3px; object-fit: contain; border: var(--traco); border-radius: 50%; background: #fff; } #limpa .redondo { width: 50px; height: 50px; margin-left: auto; background: #fff3d6; pointer-events: auto; }
 .limpando #ui > :is(header, footer, #placas, #lado, #b-relogio, #b-surpresas, #chama, #quer-pet, #b-xis, #b-pinca, #b-limpar, #b-cuida) { opacity: 0; pointer-events: none; visibility: hidden; }
-.limpando #fala { top: calc(env(safe-area-inset-top) + 76px); }
+.limpando #fala { top: calc(env(safe-area-inset-top) + 142px); }

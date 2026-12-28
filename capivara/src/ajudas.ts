@@ -127,14 +127,14 @@ export function ajudas(m: Mesa) {
     const j = $('#janela'), l = doCapitulo(c), n = quantos(c), aberto = abriu(c), falta = livres().some((h) => !e.ajudou.includes(h.id));
     j.className = 'on';
     j.innerHTML = `<div class="cartao album"><button class="redondo fechar" aria-label="Fechar">${I.fechar}</button><h2>Amigos ajudados</h2>
-      <div class="capitulos" role="tablist">${CAPITULOS.map((x, i) => `<button role="tab" data-c="${i}" aria-selected="${i === c}" class="${abriu(i) ? '' : 'preso'}" aria-label="${x.nome}"><b>${abriu(i) ? i + 1 : I.cadeado}</b><small>${abriu(i) ? `${quantos(i)}/${doCapitulo(i).length}` : `Nível ${x.nivel}`}</small></button>`).join('')}</div>
+      ${m.visitas?.()?.botao() ?? ''}<div class="capitulos" role="tablist">${CAPITULOS.map((x, i) => `<button role="tab" data-c="${i}" aria-selected="${i === c}" class="${abriu(i) ? '' : 'preso'}" aria-label="${x.nome}"><b>${abriu(i) ? i + 1 : I.cadeado}</b><small>${abriu(i) ? `${quantos(i)}/${doCapitulo(i).length}` : `Nível ${x.nivel}`}</small></button>`).join('')}</div>
       <strong class="cap-nome">${CAPITULOS[c].nome}</strong><div class="cap-barra"><i style="width:${Math.round((n / l.length) * 100)}%"></i><span>${n} de ${l.length} amigos</span></div>
       <p>${n >= l.length ? 'Você ajudou todos! Que coração bonito!' : aberto ? `Ajude os ${l.length} e ganhe ${I.moeda}<b>${premioCapitulo(c)}</b>` : `Estes amigos chegam no nível ${CAPITULOS[c].nivel}.`}</p>
       ${aberto ? `<button class="acao verde" id="b-agora"><span>${falta ? 'Ajudar um amigo agora' : 'Ajudar de novo'}</span></button>` : ''}<div class="folha">${[...l].sort((a, b) => +e.ajudou.includes(b.id) - +e.ajudou.includes(a.id)).map((h) => {
       const tem = e.ajudou.includes(h.id), pode = tem || aberto;
       return `<button data-h="${h.id}" class="${tem ? 'tem' : 'falta'}${pode ? '' : ' presa'}"${pode ? '' : ' disabled'}>${figurinha(h)}<strong>${pode ? h.nome : 'Surpresa'}</strong><span>${tem ? 'Ver de novo' : pode ? 'Ajudar' : `Nível ${CAPITULOS[c].nivel}`}</span></button>`;
     }).join('')}</div></div>`;
-    const agora = j.querySelector<HTMLElement>('#b-agora');
+    m.visitas?.()?.liga(j); const agora = j.querySelector<HTMLElement>('#b-agora');
     if (agora) agora.onclick = () => comeca(proxima(falta && n < l.length ? l : undefined));
     j.querySelector<HTMLElement>('.fechar')!.onclick = () => { som.toque(); m.fechaJanela(); };
     j.querySelectorAll<HTMLElement>('[data-c]').forEach((b) => { b.onclick = () => { som.toque(); album(+b.dataset.c!); }; });

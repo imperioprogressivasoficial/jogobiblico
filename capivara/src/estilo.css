@@ -248,7 +248,7 @@ body:has(#janela.on.inicio) footer { visibility: hidden; }
 .jogadores { list-style: none; margin: 0 0 14px; padding: 0; } .jogadores li { display: flex; align-items: center; justify-content: space-between; background: #fff; border-radius: 16px; padding: 4px 6px 4px 16px; margin-bottom: 6px; font-size: 19px; } .jogadores button { min-height: 44px; padding: 0 14px; font-size: 17px; color: #b3261e; text-decoration: underline; }
 .acao.perigo { background: #e0463b; }
 .leitura { text-align: left; user-select: text; -webkit-user-select: text; } .leitura h1 { font-size: 27px; margin-right: 48px; } .leitura h2 { font: 400 20px 'Lilita One'; margin: 16px 0 4px; } .leitura p, .leitura li { font-size: 17px; line-height: 1.4; margin: 0 0 8px; } .leitura ul { padding-left: 20px; margin: 0; }
-.ajustes .leitura { max-height: calc(100dvh - 150px); overflow: auto; margin-top: 40px; } .ajustes .leitura h2 { margin: 16px 0 4px; font-size: 20px; line-height: 1.2; } .leitura h1 { margin-right: 0 !important; margin-bottom: 8px; }
+.ajustes .leitura { max-height: calc(100dvh - 150px); overflow: auto; margin-top: 40px; } .ajustes .leitura h2 { margin: 16px 0 4px; font-size: 20px; line-height: 1.2; } .leitura h1 { margin-right: 34px !important; margin-bottom: 8px; }
 @media (max-width: 370px) { .linha { gap: 5px; } .nivel > b { width: 48px; height: 48px; } .nivel em { display: none; } .nivel.longo strong { font-size: 15.5px; } .nivel i { width: 74px; } .redondo { width: 42px; height: 42px; } nav i { width: 52px; height: 52px; } nav img { width: 42px; height: 42px; } nav span { font-size: 14px; } #fala { font-size: 17px; padding: 8px 14px; } }
 
 /* crescimento */
@@ -343,3 +343,6 @@ body:has(#janela.on.inicio) footer { visibility: hidden; }
 nav button.caiu { transform: translateY(14px) rotate(24deg); transition: transform .5s cubic-bezier(.3, 1.9, .6, 1); }
 nav button.caiu.volta { transform: none; }
 @media (prefers-reduced-motion: reduce) { #vidro, #toca-aqui, #fiz-junto { animation: none; } }
+/* cinco botões no quarto: cabem lado a lado até no celular estreito */
+#bandeja.cinco { gap: clamp(4px, 1.6vw, 9px); padding-inline: 6px; } #bandeja.cinco .item.grande { grid-template-columns: 100%; } #bandeja.cinco .item.grande img { width: min(100%, 84px); height: auto; aspect-ratio: 1; padding: clamp(6px, 2vw, 10px) !important; } #bandeja.cinco .item.grande span { justify-self: center; padding-inline: clamp(2px, 1.3vw, 8px); font-size: clamp(12.5px, 3.5vw, 15.5px); white-space: nowrap; }
+.canal .outra img { width: 36px; height: 36px; object-fit: contain; }

@@ -33,14 +33,15 @@ const DESENHOS: ((o: Obra) => void)[] = [
 ];
 /** Bronze, prata, ouro e ouro com esmalte. */
 const METAIS = [0xc9854c, 0xc3ccd8, OURO, OURO];
-export function trofeu(i: number): THREE.Group {
-  const o = new Obra(), g = Math.min(3, Math.floor(i / 5)), m = METAIS[g];
+/** Desenha o troféu numa obra que já existe (a prateleira do quarto junta cinco numa peça só). O pé fica em -1,24. */
+export function desenhaTrofeu(o: Obra, i: number): void {
+  const g = Math.min(3, Math.floor(i / 5)), m = METAIS[g];
   o.cor(g > 2 ? 0x5b3590 : MADEIRA, 0.5, g > 2 ? 'liso' : 'madeira').cubo(0.94, 0.24, 0.62, 0, -1.24, 0, 0, 0, 0, 0.05).cubo(0.74, 0.12, 0.5, 0, -1.02, 0, 0, 0, 0, 0.04);
   o.cor(OURO, 0.3).cubo(0.4, 0.13, 0.03, 0, -1.185, 0.315, 0, 0, 0, 0.02);
   o.cor(m, 0.24).torno([[0, -0.9], [0.24, -0.9], [0.24, -0.86], [0.09, -0.8], [0.07, -0.68], [0.16, -0.62], [0.34, -0.5], [0.42, -0.34], [0.44, -0.24], [0.38, -0.24], [0.3, -0.38], [0, -0.46]], 0, 0, 0, 40);
   for (const l of [-1, 1]) o.aro(0.15, 0.04, l * 0.45, -0.42, 0, 0, 0, l > 0 ? -q - 0.25 : q + 0.25, Math.PI + 0.3, 24);
   o.em(0, 0.28, 0, DESENHOS[i], 0, 1.12);
-  return o.fecha();
 }
+export function trofeu(i: number): THREE.Group { const o = new Obra(); desenhaTrofeu(o, i); return o.fecha(); }
 /** As figuras (testes/fotos.cjs grava): `t_5` a `t_100`, e a caixinha do presente do dia. */
 export const retratosPremios = (): [string, THREE.Object3D, number][] => { const caixa = new Obra(); DESENHOS[9](caixa); return [['d_presente', caixa.fecha(), -0.5], ...DESENHOS.map((_, i): [string, THREE.Object3D, number] => [`t_${(i + 1) * 5}`, trofeu(i), -0.22])]; };

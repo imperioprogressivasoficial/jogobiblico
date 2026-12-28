@@ -30,8 +30,8 @@ const FALAS = require('../src/falas.json');
   if (parte === 'historia') {
     const id = extra || 'bento';
     await poe({ lacos: {} }); await entra(); await bairro(ONDE[id]);
-    // só ele conta a história: os outros do bairro já terminaram a parte de hoje
-    await p.evaluate(({ id, ONDE }) => { const e = __capi.e; for (const k of Object.keys(ONDE)) if (k !== id) e.lacos[k] = { c: 1, d: e.rel.d, v: '', n: 1, a: 4, g: '', j: -1, r: '', t: [], f: '', o: false }; }, { id, ONDE }); await anda(4); await foto(`${id}_balao`);
+    // só ele conta a história: os outros do bairro já terminaram a parte de hoje (e a ajudinha dele já foi feita, para não abrir no meio)
+    await p.evaluate(({ id, ONDE }) => { const e = __capi.e; e.hoje.feitos.push(`povo_${id}`); for (const k of Object.keys(ONDE)) if (k !== id) e.lacos[k] = { c: 1, d: e.rel.d, v: '', n: 1, a: 4, g: '', j: -1, r: '', t: [], f: '', o: false }; }, { id, ONDE }); await anda(4); await foto(`${id}_balao`);
     ok('ele tem o balão de recado', await p.evaluate((id) => __capi.povo().baloes.get(id)?.userData.tipo === 'c1', id));
     for (let c = 1; c <= 4; c++) {
       if (c > 1) { await p.evaluate(() => { __capi.e.rel.d++; }); await p.evaluate(({ id, ONDE }) => { const e = __capi.e; for (const k of Object.keys(ONDE)) if (k !== id) e.lacos[k].d = e.rel.d; e.contos.n = 0; }, { id, ONDE }); await anda(5); }

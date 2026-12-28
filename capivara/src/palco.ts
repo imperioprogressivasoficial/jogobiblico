@@ -6,13 +6,14 @@ import { Obra } from './festas/obra';
 import { coqueiro, guardaSol } from './praia/pecas';
 import { Capivara, type Ato, type Especie } from './capivara';
 import { desenho, modelo } from './cenarios';
+import { solta } from './leve/aos-poucos';
 import type { Estado } from './dados';
 import FALAS from './falas.json';
 import { I } from './icones';
 import type { Som } from './som';
 
 /** Quem mora na cidade também aparece no palco (`brigas/elenco.ts`). As falas deles ficam em `povo`, com o nome na frente. */
-export type Vizinho = 'rubi' | 'nuvem' | 'nino' | 'bambu' | 'calma' | 'lili' | 'bento' | 'tonico' | 'leoncio' | 'bia' | 'teo' | 'tuca' | 'duda' | 'luli';
+export type Vizinho = 'rubi' | 'nuvem' | 'nino' | 'bambu' | 'calma' | 'lili' | 'bento' | 'tonico' | 'leoncio' | 'bia' | 'teo' | 'tuca' | 'duda' | 'luli' | 'zeca' | 'flora' | 'rui' | 'iris' | 'cosmo' | 'vera';
 type DeCasa = 'capi' | 'ovelha' | 'ovelha2' | 'coelho' | 'leao' | 'jumento' | 'tartaruga';
 export type Voz = DeCasa | Vizinho;
 export const NOME_BICHO: Record<DeCasa, string> = { capi: 'Capibara', ovelha: 'Lãzinha', ovelha2: 'Canela', coelho: 'Pulinho', leao: 'Judá', jumento: 'Tobias', tartaruga: 'Filó' };
@@ -24,6 +25,7 @@ export const ondeFala = (v: Voz, id: string): [string, string] => (deCasa(v) ? [
 /** O que o jogo empresta para as histórias. */
 export interface Mesa {
   e: Estado; som: Som; capi: Capivara; cena: THREE.Scene; cam: THREE.PerspectiveCamera; sol: THREE.DirectionalLight; amigos: Capivara[]; turma: Map<string, Capivara>; fotos: Record<string, string>;
+  /** A porta das casas dos amigos (visitas/visitas.ts). */ visitas?(): { botao(): string; liga(j: HTMLElement): void } | null;
   medida: { l: number; a: number }; fala(id: string, quem: string, semBalao?: boolean): Promise<number>; solta(tipo: 'coracao' | 'brilho' | 'agua' | 'migalha', p: THREE.Vector3, tam: number, v: THREE.Vector3, vida: number, peso?: number): void;
   premio(xp: number, moedas?: number, motivo?: string): void; alegra(q: number): void; coracoes(n: number): void; aviso(t: string): void; olhaDe(p: THREE.Vector3, a: THREE.Vector3, seg?: number): void;
   esconde(ceu: number): void; vai(): void; onde(): string; livre(): boolean; cortina(troca: () => unknown, espera?: number): void; salva(): void; fechaJanela(): void; pinta(): void; leve(): boolean; pelo(): number; volta(seg?: number): void; arte(id: string): string; ocupa(sim: boolean): void; /** Foto quadrada do que está em cena. */ quadrado(lado: number): string;
@@ -128,6 +130,8 @@ export class Palco {
   readonly grupo = new THREE.Group();
   readonly atores = new Map<Voz, Ator>();
   readonly cenario = (chao ??= clareira());
+  /** Tudo o que já esteve em cena: no fim, sai da memória da placa de vídeo. */
+  readonly postas: THREE.Object3D[] = [];
   /** O joguinho do momento, a cada quadro. */
   jogo: ((dt: number) => void) | null = null;
   aoPegar: ((d: Dedo) => void) | null = null;
@@ -155,6 +159,7 @@ export class Palco {
 
   constructor(readonly m: Mesa) {
     this.grupo.add(this.cenario.g);
+    this.cenario.g.visible = true; // um joguinho com cenário próprio pode ter escondido
     this.cenario.trilha.visible = false;
     m.cena.add(this.grupo);
     this.tela.className = 'on';
@@ -403,6 +408,7 @@ export class Palco {
       c.ajusta();
     }
     this.m.cena.remove(this.grupo);
+    solta([...this.grupo.children.filter((o) => o !== this.cenario.g), ...this.postas.splice(0)], [...this.m.cena.children, this.cenario.g, ...this.m.turma.values()].map((o) => ('raiz' in o ? (o as unknown as { raiz: THREE.Object3D }).raiz : (o as THREE.Object3D))));
     this.tela.className = '';
     this.tela.innerHTML = '';
   }

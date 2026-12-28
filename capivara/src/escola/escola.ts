@@ -14,6 +14,7 @@ import { trilhas } from './trilha';
 import { hoje, quanto } from '../dinheiro';
 import { I } from '../icones';
 import { marco, type Momentos } from './momentos';
+import { gira as um, saco } from '../variar';
 import './escola.css';
 import './trilha.css';
 import './turma-na-tela.css';
@@ -24,7 +25,6 @@ export interface Sala {
   /** Com `aula` na classe, a câmera sobe a turma para cima do cartão. */ cartao(html: string, classe?: string): HTMLElement; fim(titulo: string, moedas: number, foto: string, denovo: () => void, rotulo?: string, volta?: () => void): void; ganhou(o: string, xp: number, moedas: number, piso?: number): number; aviso(t: string): void;
   /** As festinhas de quem acerta. */ momentos: Momentos; /** O cartão descansa e a câmera mostra a turma inteira, até a próxima pergunta. */ respira(): void;
 }
-const um = <T>(l: readonly T[]) => l[Math.floor(Math.random() * l.length)];
 /** Perguntas de uma aula; a escolinha do bebê é mais curta (dia.ts). */
 const ACERTOS = 5;
 
@@ -95,7 +95,7 @@ export function escola(m: Sala) {
           som.faz('certo', 1, [0, 2, 4, 7, 9][feitas - 1] ?? 0);
           capi.agir(um(['palmas', 'gira', 'comemora'] as const));
           const tudo = dePrimeira === certos, tres = seguidas === 3 && feitas < certos, festa = tudo || tres;
-          if (q.sabe?.length) diga(q.sabe, j); else if (!festa) void m.fala(um(['certo1', 'certo2']));
+          if (q.sabe?.length) diga(q.sabe, j); else if (!festa) void m.fala(saco('certos', ['certo1', 'certo2']));
           if (seguidas === 2 && feitas < certos) m.momentos.palmas();
           m.salva();
           const vale = () => eu === qual && j.classList.contains('aula') && m.onde() === 'escola';

@@ -9,7 +9,7 @@ const LADO = 208;
 const prontas = new Map<string, string>();
 const fila: { r: Roupa; img: HTMLImageElement; o?: Outra }[] = [];
 /** Foto de outra coisa (um rolo de pano, um botão): o nome dela e como montar. */
-interface Outra { nome: string; faz: () => THREE.Object3D; rx?: number; ry?: number }
+interface Outra { nome: string; faz: () => THREE.Object3D; rx?: number; ry?: number; /** Mede todos os pontos (peça de muitos pedacinhos não sai cortada). */ exata?: boolean }
 let corpo: THREE.BufferGeometry | null = null;
 let est: { r: THREE.WebGLRenderer; s: THREE.Scene; c: THREE.PerspectiveCamera } | null = null;
 let rodando = false;
@@ -28,9 +28,9 @@ function estudio(): NonNullable<typeof est> {
   return (est = { r, s, c: new THREE.PerspectiveCamera(22, 1, 0.1, 40) });
 }
 /** Caixa bem justa: conta só os pontos que aparecem (a blusa usa a malha do corpo inteiro). */
-function caixa(o: THREE.Object3D, r?: Roupa): THREE.Box3 {
+function caixa(o: THREE.Object3D, r?: Roupa, exata = false): THREE.Box3 {
   const b = new THREE.Box3(); const v = new THREE.Vector3(); o.updateMatrixWorld(true);
-  o.traverse((x) => { const m = x as THREE.Mesh; if (!m.isMesh || m.geometry === corpo) return; const p = m.geometry.getAttribute('position'); const passo = Math.max(1, Math.floor(p.count / 1500)); for (let i = 0; i < p.count; i += passo) b.expandByPoint(v.fromBufferAttribute(p, i).applyMatrix4(m.matrixWorld)); });
+  o.traverse((x) => { const m = x as THREE.Mesh; if (!m.isMesh || m.geometry === corpo) return; const p = m.geometry.getAttribute('position'); const passo = exata ? 1 : Math.max(1, Math.floor(p.count / 1500)); for (let i = 0; i < p.count; i += passo) b.expandByPoint(v.fromBufferAttribute(p, i).applyMatrix4(m.matrixWorld)); });
   if (r?.parte === 'corpo') { b.expandByPoint(v.set(0, 1.02, 0)); }
   return b;
 }
@@ -38,7 +38,7 @@ export function tira(r: Roupa, o?: Outra): HTMLCanvasElement {
   const { r: rend, s, c } = estudio();
   const { obj, rx, ry } = o ? { obj: o.faz(), rx: o.rx ?? 0.2, ry: o.ry ?? -0.3 } : vitrine(r, corpo!);
   const g = new THREE.Group(); g.rotation.set(rx, ry, 0); g.add(obj); s.add(g);
-  const b = caixa(g, o ? undefined : r); const meio = b.getCenter(new THREE.Vector3()); const t = b.getSize(new THREE.Vector3());
+  const b = caixa(g, o ? undefined : r, o?.exata); const meio = b.getCenter(new THREE.Vector3()); const t = b.getSize(new THREE.Vector3());
   g.position.sub(meio);
   c.position.set(0, 0, (Math.max(t.x, t.y) * 0.5 * 1.1) / Math.tan(THREE.MathUtils.degToRad(11)) + t.z * 0.36);
   const [antes, peso] = [PESO.u, PESO.u.value]; antes.value = 0; // peça parada não engorda
