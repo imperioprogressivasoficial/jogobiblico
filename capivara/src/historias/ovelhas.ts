@@ -29,7 +29,7 @@ export const ovelhas: Historia = {
         const x = Math.sin(puxa * 2.6) * 0.13;
         flores.forEach((f, i) => { f.position.x = monte[i].x + x * (1 + 0.3 * Math.sin(i)); f.rotation.z = Math.sin(i * 2.4) * -0.3 - x * 1.6; });
         for (const o of [a, b]) if (!o.c.agindo) o.c.agir('forca');
-        if (Math.random() < dt * 2.4) p.folhas(v3(x, 0.4, 0.55), 1, 1.1, PETALAS);
+        if (Math.random() < dt * 2.4) p.folhas(v3(x, 0.4, 0.95), 1, 0.9, PETALAS);
       };
       som.fx(ME, 0.7);
       await p.diz('ovelha', 'ov1');

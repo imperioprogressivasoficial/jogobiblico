@@ -259,9 +259,9 @@ export const tempestade: Conto = {
     const { p, som } = t, b = navega(t), anda = { v: 0.12 };
     p.camera(0, 1.12, 0, 3.75, 4.7, 0, 0.17);
     const ceuzinho = passam(t, anda);
-    const C = await b.sobe('coelho', -0.72, 0.3, 0.4, 0.38), O = await b.sobe('ovelha', 0.05, 0.28, 0.1, 0.38);
+    const C = await b.sobe('coelho', -0.76, 0.3, 0.4, 0.38), O = await b.sobe('ovelha', -0.07, 0.28, 0.1, 0.38);
     const T = await b.sobe('jumento', -1.2, 0.0, 0.6, 0.38);
-    const cama = faz(descanso); b.g.add(cama); cama.position.set(0.98, CONVES + 0.06, 0.22); cama.visible = false;
+    const cama = faz(descanso); b.g.add(cama); cama.position.set(1.04, CONVES + 0.06, 0.22); cama.visible = false;
     const remos = [-0.45, 0.45].map((x) => { const o = faz(remo); b.g.add(o); o.position.set(x, 0.62, 0.72); o.rotation.x = -0.5; return o; });
     await p.espera(0.5);
     await p.diz('coelho', 'fe_te1');
@@ -346,11 +346,11 @@ export const pesca: Conto = {
       p.dica('');
       dobrada.visible = false; aberta.visible = true;
       som.fx('vupt', 0.5, 0.9); P.c.agir('comemora');
-      const de = mundo(b.g, 1.1);
-      await t.leva(0.65, (k) => { aberta.position.lerpVectors(de, v3(x, 0.05, 1.2), k).y += Math.sin(k * Math.PI) * 0.75; aberta.scale.setScalar(0.25 + k * 0.7); aberta.rotation.y = k * 2; });
+      const de = mundo(b.g, 1.1); de.x += 0.25; de.z += 0.75; // pela frente do focinho
+      await t.leva(0.65, (k) => { aberta.position.lerpVectors(de, v3(x, 0.05, 1.2), k).y += Math.sin(k * Math.PI) * 0.75; aberta.position.z += Math.sin(k * Math.PI) * 0.35; aberta.scale.setScalar(0.25 + k * 0.7); aberta.rotation.y = k * 2; });
       som.mergulho(); pingos(t, v3(x, 0.05, 1.2), 14);
     };
-    const recolhe = async (): Promise<void> => { const de = aberta.position.clone(); await t.leva(0.6, (k) => { aberta.position.lerpVectors(de, mundo(b.g, 0.9), k).y += Math.sin(k * Math.PI) * 0.4; aberta.scale.setScalar(0.95 - 0.7 * k); }); aberta.visible = false; dobrada.visible = true; };
+    const recolhe = async (): Promise<void> => { const de = aberta.position.clone(); await t.leva(0.6, (k) => { aberta.position.lerpVectors(de, mundo(b.g, 0.9), k).y += Math.sin(k * Math.PI) * 0.4; aberta.position.z += Math.sin(k * Math.PI) * 0.4 + k * 0.75; aberta.position.x += k * 0.4; aberta.scale.setScalar(0.95 - 0.7 * k); }); aberta.visible = false; dobrada.visible = true; };
     for (let i = 0; i < 2; i++) {
       await joga(-0.75, i ? 'Jogue a rede mais uma vez!' : 'Leve a rede até a água!');
       await p.espera(1.1);
@@ -440,16 +440,21 @@ export const moises: Conto = {
     som.vento(1);
     // todo mundo abre espaço para ver
     void p.anda('ovelha', -1.15, 0.6, 2.6).catch(() => 0); void p.anda('coelho', 1.2, 0.6, -2.6).catch(() => 0);
-    void p.anda('ovelha2', -1.55, 0.15, 2.4).catch(() => 0); void p.anda('jumento', 1.6, 0.1, -2.4).catch(() => 0);
+    void p.anda('ovelha2', -1.64, 0, 2.4).catch(() => 0); void p.anda('jumento', 1.7, 0, -2.4).catch(() => 0);
     await p.anda('tartaruga', -0.45, 0.95, 2.9);
     void t.leva(0.4, (k) => { vara.position.x = 0.42 - k * 0.5; vara.position.z = 0.62 + k * 0.45; }).catch(() => 0);
     await p.diz('tartaruga', 'fe_mo3');
 
     /* o vento abre o mar: as paredes nascem no meio e vão para os lados */
-    const muros = [-1, 1].map((l) => { const o = t.poe(faz((x) => muroAgua(x, -l)), l * 0.3, -2.3, -2.7); return o; });
+    const muros = [-1, 1].map((l) => { const o = t.poe(faz((x) => muroAgua(x, -l, 2.7)), l * 0.3, -2.3, -2.7); return o; });
     const seco = t.poe(faz((o) => { o.cor(0xe6c98f, 1, 'pedra'); for (let i = 0; i < 13; i++) o.bola(1.05, 0, -0.03, 0.4 - i * 0.62, 1.1, 0.13, 0.6, 0, 0, 0, 18); }), 0, 0, -1.4, 0, 0.001);
     const margem = t.poe(faz((o) => { o.cor(0xe6c98f, 1, 'pedra').bola(2.5, 0, 0, 0, 1.15, 0.085, 0.62, 0, 0, 0, 40); }), -0.32, -0.02, -5.0);
     margem.receiveShadow = true;
+    /** O caminho seco e a margem são montinhos: cada um pisa em cima, e não por dentro da areia. */
+    const areia = (x: number, z: number): number => {
+      const m = 1 - ((x + 0.32) / 2.87) ** 2 - ((z + 5) / 1.55) ** 2, u = (-1 - z) / 0.62, s = 1 - (x / 1.15) ** 2 - (u - Math.min(12, Math.max(0, Math.round(u)))) ** 2;
+      return Math.max(0, m > 0 ? 0.21 * Math.sqrt(m) - 0.02 : 0, s > 0 ? 0.13 * Math.sqrt(s) - 0.03 + seco.position.y : 0);
+    };
     p.camera(0, 1.35, -0.4, 4.3, 5.6, 1.2, 0.33);
     let abre = 0, sopros = 0;
     await t.esfrega({ tipo: 'arrasta', de: () => v3(0, 0.6, -0.6), para: () => v3(1.4, 0.6, -0.6) }, (k) => {
@@ -466,8 +471,9 @@ export const moises: Conto = {
     await p.diz('tartaruga', 'fe_mo4');
 
     /* cada um passa */
-    const pets = [await t.bichinho('patinho', 0, -0.72, 1.15, 0.3, 0.42), await t.bichinho('cachorrinho', 0, 0.75, 1.15, -0.3, 0.42)];
-    const fila: Voz[] = ['ovelha', 'coelho', 'ovelha2', 'jumento'], la: [number, number][] = [[-1.05, -4.55], [0.42, -4.55], [-1.62, -5.05], [0.98, -5.05]];
+    const pets = [await t.bichinho('patinho', 0, 0.32, 1.25, 0.1, 0.42), await t.bichinho('cachorrinho', 0, 0.82, 1.15, -0.3, 0.42)];
+    const fila: Voz[] = ['ovelha', 'coelho', 'ovelha2', 'jumento'], la: Partial<Record<Voz, [number, number]>> = { ovelha: [-1.05, -4.55], coelho: [0.42, -4.55], ovelha2: [-1.62, -5.05], jumento: [0.98, -5.05] };
+    t.cada((dt) => { for (const v of [...fila, 'tartaruga'] as Voz[]) { const r = p.a(v).c.raiz.position; r.y += (areia(r.x, r.z) - r.y) * (1 - Math.exp(-dt * 14)); } });
     const naFila = [...fila];
     let n = 0;
     while (naFila.length) {
@@ -475,15 +481,18 @@ export const moises: Conto = {
       const v = naFila.splice(i, 1)[0], k = n++;
       som.sino([523, 587, 659, 784][k]);
       p.a(v).c.humor = 'feliz';
-      if (k < 2) void t.vaiAte(pets[k], k ? 0.22 : -0.22, 0.05, -0.6, Math.PI, 1.8).then(() => t.vaiAte(pets[k], k ? 0.14 : -0.8, 0.12, -3.85, 0, 1.8)).catch(() => 0);
-      void p.anda(v, 0, 0, Math.PI, 2.2).then(() => p.anda(v, la[k][0], la[k][1], 0, 2.4)).catch(() => 0);
+      void p.anda(v, 0, 0, Math.PI, 2.2).then(() => p.anda(v, 0, -4, Math.PI, 2.6)).then(() => (la[v]![1] < -5 ? p.anda(v, -0.34, -4.35, 0, 2.6).then(() => p.anda(v, -0.34, -5.2, 0, 2.6)) : undefined)).then(() => p.anda(v, ...la[v]!, 0, 2.4)).catch(() => 0); // os do fundo passam entre os da frente
+
       await p.espera(0.9);
     }
     p.dica('');
-    await p.espera(1.2);
+    // os filhotes vão por último, atrás do amigo
+    const daqui = [[0.32, -3.74], [0.76, -4.1]];
+    for (const [i, b] of pets.entries()) { const [px, pz] = daqui[i]; void t.vaiAte(b, 0, 0.09, -0.8, Math.PI, 1.8).then(() => t.vaiAte(b, 0, 0.11, -3.6, Math.PI, 2)).then(() => t.vaiAte(b, px, areia(px, pz), pz, 0, 1.8)).catch(() => 0); await p.espera(0.6); }
     void t.leva(1, (k) => { vara.position.y = 0.62 - k * 0.55; }).catch(() => 0);
     await p.anda('tartaruga', 0, 0.0, Math.PI, 1.8);
     vara.visible = false;
+    await p.anda('tartaruga', -0.28, -3.95, Math.PI, 2.6);
     await p.anda('tartaruga', -0.32, -4.0, 0, 2.6);
     void t.ceu(SOL, 1.5); a.ceu(SOL);
     p.camera(-0.32, 1.1, -4.4, 3.5, 4.4, 1.6, 0.2);

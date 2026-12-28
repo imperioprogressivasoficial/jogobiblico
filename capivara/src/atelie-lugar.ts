@@ -116,7 +116,7 @@ export function varal(): THREE.Group {
 
 /* ---------- por dentro ---------- */
 /** Onde fica o manequim e o espelho. */
-export const MANEQUIM = v3(1.32, 0, -0.5);
+export const MANEQUIM = v3(1.55, 0, -0.62);
 export const ESPELHO = v3(0.5, 0, -2.2);
 /** Quem aparece no espelho: a capibara, o chão e o tapete. */
 export const NO_ESPELHO = 2;

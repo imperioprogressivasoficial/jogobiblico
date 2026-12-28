@@ -64,8 +64,10 @@ export class Protetor extends Jogo {
     Object.assign(this, { fase: 'creme', goles: 0, gole: 0, segura: 0, espera: 0, toque: 'Passa!', foto: '' });
     capi.raiz.position.set(0, 0, 0.7);
     capi.raiz.rotation.set(0, 0, 0);
-    this.frasco.position.set(-0.98 * s, 0, 0.95); this.frasco.rotation.y = 0.25; this.frasco.scale.setScalar(s);
-    this.coco.position.set(0.98 * s, 0, 0.95); this.coco.rotation.set(0, 0, 0); this.coco.scale.setScalar(s);
+    const lado = (0.98 + 0.17 * Math.max(0, capi.peso)) * s;
+    const z = 0.95 + 0.4 * Math.max(0, capi.peso); // na frente da mão dela
+    this.frasco.position.set(-lado, 0, z); this.frasco.rotation.y = 0.25; this.frasco.scale.setScalar(s);
+    this.coco.position.set(lado, 0, z); this.coco.rotation.set(0, 0, 0); this.coco.scale.setScalar(s);
     this.frasco.visible = true;
     this.canudo.visible = false;
     this.poe();
@@ -125,7 +127,7 @@ export class Protetor extends Jogo {
     som.fx('vupt', 0.35, 1.2);
     if (!(await this.anima(0.6, (k) => {
       const q = k * k * (3 - 2 * k);
-      this.coco.position.lerpVectors(de, this.colo(), q); this.coco.position.y += Math.sin(k * Math.PI) * 0.35;
+      this.coco.position.lerpVectors(de, this.colo(), q); this.coco.position.y += Math.sin(k * Math.PI) * 0.14; this.coco.position.z += Math.sin(k * Math.PI) * 0.35 * capi.tamanho; // por fora do focinho
       this.segura = THREE.MathUtils.smoothstep(k, 0.35, 1);
     }))) return;
     this.segura = 1;
@@ -139,7 +141,7 @@ export class Protetor extends Jogo {
     void this.m.fala('praia_coco');
   }
   /** Onde o coco fica: no colo dela, embaixo do queixo. */
-  private colo(): THREE.Vector3 { const { capi } = this.m, s = capi.tamanho; return capi.raiz.position.clone().add(new THREE.Vector3(0, (0.42 + this.bebe.x * 0.05) * s, 0.72 * s)); }
+  private colo(): THREE.Vector3 { const { capi } = this.m, s = capi.tamanho; return capi.raiz.position.clone().add(new THREE.Vector3(0, (0.4 + this.bebe.x * 0.05) * s, (0.86 + 0.14 * Math.max(0, capi.peso)) * s + (1 - s) * 0.12)); }
   private goleia(): void {
     if (this.gole > 0 || this.goles >= GOLES) return;
     this.gole = 1;

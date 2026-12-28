@@ -19,8 +19,8 @@ export const corrida: Historia = {
     const arco = portico('LARGADA', 0xff9130);
     arco.g.position.z = -1.5;
     p.grupo.add(arco.g);
-    void p.anda('tartaruga', 0.98, 0.35, -0.15, 0.62).catch(() => 0);
-    await p.anda('coelho', -0.98, 0.35, 0.15, 3.4);
+    void p.anda('tartaruga', 1.12, 0.42, -0.15, 0.68).catch(() => 0);
+    await p.anda('coelho', -1.14, 0.42, 0.15, 3.4);
     co.c.agir('espreguica');
     await p.diz('coelho', 'co1');
     await p.diz('tartaruga', 'co1');
@@ -192,7 +192,7 @@ export const corrida: Historia = {
       fita.onda(p.t);
       if (!solta && eu.c.raiz.position.z > -2.7) { solta = true; fita.o.visible = false; som.festa(); p.confete(); for (let i = 0; i < 16; i++) p.voa(malha(new THREE.BoxGeometry(0.2, 0.13, 0.012), VERMELHO), v3(sorte(2.4), 0.85, -2.3), v3(sorte(2), 1 + Math.random() * 1.6, 1.2), 1.8, 2.4, 6); }
     };
-    await Promise.all([p.anda('capi', 0, 0.1, 0, 2.1), p.anda('coelho', -0.9, 0.35, 0.15, 2.2), p.anda('tartaruga', 0.9, 0.35, -0.15, 2.2)]);
+    await Promise.all([p.anda('capi', 0, 0.1, 0, 2.1), p.anda('coelho', -1.12, 0.42, 0.15, 2.2), p.anda('tartaruga', 1.12, 0.42, -0.15, 2.2)]);
     await p.diz('tartaruga', 'co5');
     p.faz('danca', 'capi', 'coelho', 'tartaruga');
     if (cenouras > 9) p.m.aviso(`Você pegou ${cenouras} cenouras!`);

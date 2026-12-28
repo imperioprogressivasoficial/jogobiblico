@@ -102,6 +102,7 @@ export abstract class Base implements Brinquedo {
   protected async sobe(i: 0 | 1): Promise<void> {
     const g = this.gente[i];
     g.marca();
+    g.salto = 0.6 * (1 - g.tam); // pequenininha pula mais alto, por cima da alça
     g.c.pular();
     this.m.som.pulo();
     await this.m.faz(0.57, (_, t) => { g.monta = Math.max(0.0001, Math.min(1, (t - 0.12) / 0.45)); g.senta = Math.min(1, Math.max(0, (t - 0.24) / 0.3)); });

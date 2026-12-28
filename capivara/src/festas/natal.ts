@@ -96,7 +96,7 @@ function carneirinho(o: Obra, x: number, z: number, t: number, ry: number): void
 }
 
 /** Estábulo, manjedoura com o Menino Jesus, Maria, José e as ovelhinhas. Uns 2,3 de largura. */
-export function presepio(o: Obra, estrelaAlta = 2.35): void {
+export function presepio(o: Obra, estrelaAlta = 2.35, carneiros = true): void {
   o.em(0, 0, 0, () => {
     o.cor(0xb98b4f, 1, 'palha').tubo(1.24, 1.32, 0.07, 0, 0, 0.12, 0, 0, 0, 36);
     // fundo de tábuas, esteios e telhado de palha
@@ -126,8 +126,7 @@ export function presepio(o: Obra, estrelaAlta = 2.35): void {
     });
     pessoa(o, -0.56, 0.22, 0.98, 1.02, 0x3d72bd, 0xf3e4cf, 0xcf9670);
     pessoa(o, 0.6, 0.12, 1.12, -0.98, 0x5f8f5a, 0xe2c48f, 0xcf9670, true);
-    carneirinho(o, 1.02, 0.72, 0.62, -2.2);
-    carneirinho(o, -0.92, 0.82, 0.55, 2.3);
+    if (carneiros) { carneirinho(o, 1.02, 0.72, 0.62, -2.2); carneirinho(o, -0.92, 0.82, 0.55, 2.3); }
   }, 0, 1, 0, 0, 0.72);
   o.aquece(0, 0.62, 0.55, 1.5, 0.62).halo(0, 0.56, 0.5, 0xffc766, 1.9, 0, 0.3);
   if (estrelaAlta) estrelaBelem(o, 0, estrelaAlta, -0.1, 0.3);

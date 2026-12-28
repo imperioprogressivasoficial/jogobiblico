@@ -42,7 +42,7 @@ const ESCONDIDOS: typeof JOGOS = [
 /** O jeito de cada amigo: maior ou menor que ela. */
 const PORTE: Record<string, number> = { ovelha: 0.98, coelho: 0.95, leao: 1.05, jumento: 1.06 };
 /** Onde cada um fica na areia [x, z, giro]; ela é a primeira. */
-const CASA: [number, number, number][] = [[-0.62, 1.8, 0.14], [0.86, 1.72, -0.2], [1.86, 0.75, -0.32], [-1.98, 0.8, 0.3], [0.12, 0.2, 0]];
+const CASA: [number, number, number][] = [[-0.68, 1.8, 0.14], [0.95, 1.7, -0.2], [1.72, 1.05, -0.32], [-1.98, 0.8, 0.3], [0.12, 0.2, 0]];
 
 /** O livro das histórias do mar fica junto das brincadeiras. */
 const LIVRO = './fe/jonas.webp';
@@ -94,7 +94,7 @@ export class Praia {
     capi.raiz.scale.setScalar(1);
     this.turma.forEach((a, i) => {
       if (!this.antes.has(a)) this.antes.set(a, { p: a.raiz.position.clone(), r: a.raiz.rotation.y, s: a.raiz.scale.x });
-      const [ax, az, ar] = CASA[i + 1];
+      const [cx, az, ar] = CASA[i + 1], ax = cx + Math.sign(cx - x) * 0.2 * Math.max(0, capi.peso); // gordinha, eles abrem a roda
       a.raiz.position.set(ax, areiaEm(ax, az), az);
       a.raiz.rotation.set(0, ar, 0);
       a.raiz.scale.setScalar(porte * (PORTE[a.especie] ?? 1));

@@ -60,7 +60,7 @@ export class Gangorra extends Base {
       this.gente[i].frente = i ? [-0.72, 0.42] : [0.42, -0.72];
       const k = this.relativo(i);
       // braço curtinho senta mais perto da alça
-      const longe = 0.6 + (this.gente[i].braco - 1) * 0.75;
+      const longe = 0.6 + (this.gente[i].braco - 1) * 0.5 + 0.2 * Math.max(0, this.gente[i].c.peso);
       this.alcas[i].scale.setScalar(k);
       this.lugares[i].position.set((GANGORRA.alca + longe * k) * (i ? 1 : -1), 0.12 - GANGORRA.banco * k, 0);
     }

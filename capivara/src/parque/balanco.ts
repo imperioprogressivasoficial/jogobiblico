@@ -41,7 +41,7 @@ export class Balanco extends Base {
   }
   private get outra(): 0 | 1 { return this.quem ? 0 : 1; }
   protected chao(i: 0 | 1): [number, number, number] { return i === this.quem ? [0, 1.45, 0] : [LADO, this.atras, 0]; }
-  protected ajusta(): void { this.lugar.position.set(0, -BALANCO.corda - 0.1 * this.relativo(this.quem), -0.02); }
+  protected ajusta(): void { this.lugar.position.set(0, -BALANCO.corda - 0.03 * this.relativo(this.quem), -0.02); }
   estado(): number[] { return [this.quem, this.a, this.v]; }
   /** Como o outro celular vê: lá, quem senta é a outra. */
   espelha(s: number[]): number[] { return [1 - s[0], s[1], s[2]]; }
@@ -175,7 +175,7 @@ export class Balanco extends Base {
     const A = Math.min(MAXIMO, Math.hypot(this.a, this.v / W));
     const costas = (a: number) => -BALANCO.corda * Math.sin(a) - 0.52 * ks;
     if (this.ativo && s.monta >= 1) {
-      const quer = costas(A * 0.96) - 0.98 * k;
+      const quer = costas(A * 0.96) - 0.98 * k - (p.c.especie === 'capi' ? 0.55 * (1 - p.c.tamanho) : 0);
       const d = quer - this.atras;
       if (Math.abs(d) > 0.02) { const v = Math.max(-0.7, Math.min(0.7, d * 2.4)); this.atras += v * dt; p.anda = Math.min(1, Math.abs(v) * 1.5); } else p.anda = 0;
       this.grupo.localToWorld(p.c.raiz.position.set(LADO, 0, this.atras)).setY(0);

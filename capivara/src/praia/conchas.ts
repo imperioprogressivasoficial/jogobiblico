@@ -32,7 +32,7 @@ export class Conchinhas extends Jogo {
     this.falta = 0;
     this.toque = '';
     for (const p of this.pecas) { p.e = 0; p.o.visible = false; }
-    capi.raiz.position.set(-0.42 * s, 0, -0.15);
+    capi.raiz.position.set((-0.42 - 0.14 * Math.max(0, capi.peso)) * s, 0, -0.15);
     capi.raiz.rotation.set(0, 0.12, 0);
     this.balde.position.set(0.72 * s, 0, -0.1);
     this.balde.scale.setScalar(s);
@@ -77,7 +77,7 @@ export class Conchinhas extends Jogo {
     if (n === 5) capi.agir('palmas');
     void this.anima(0.5, (k) => {
       const arco = Math.sin(k * Math.PI); // por cima e pela frente dela: em linha reta a concha entrava na barriga
-      p.o.position.lerpVectors(de, ate, k); p.o.position.y += arco * 0.75; p.o.position.z += arco * 0.55 * s;
+      p.o.position.lerpVectors(de, ate, k); p.o.position.y += arco * 0.75; p.o.position.z += arco * (0.28 * s + 0.36);
       p.o.rotation.set(k * 6.9, p.gira, 0); p.o.scale.setScalar(1.35 + (0.8 * s - 1.35) * k);
     }).then(async (ok) => {
       if (!ok) return;

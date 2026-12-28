@@ -43,6 +43,7 @@ import { logoDeHoje, Festas } from './festas/festas';
 import { ROUPAS_FESTA, festaDoDia } from './festas/temas';
 import { Povo } from './povo/povo';
 import { Soltos } from './soltos/soltos';
+import { chao } from './ocupa';
 import { buscaPovo } from './povo/bicho';
 import { ligaDia } from './dia';
 import * as horario from './relogio';
@@ -161,6 +162,21 @@ import { TROFEUS, doDia, prontas, temPremio, aoVer, viu } from './jornada';
 import { FOTOS_PREDIO, PREDIOS, retratosPredios, acendeCasas, casa, naBarraca, veiculo, type Predio } from './vila';
 
 const NOMES: Record<Lugar, string> = { cozinha: 'Cozinha', banho: 'Banho', quintal: 'Quintal', horta: 'Horta', quarto: 'Quarto', vila: 'Passear', igreja: 'Igreja', medico: 'Médico', escola: 'Escola', mercado: 'Mercado', parque: 'Parquinho', academia: 'Academia', atelie: 'Ateliê', praia: 'Praia', shopping: 'Shopping' };
+/** Onde ela estava no quadro passado. */
+const ondeIa = new THREE.Vector3();
+/** Quanto chão ela e os amigos ocupam agora: quem anda por perto desvia. */
+function ocupa(dt: number): void {
+  chao.quadro(lugar);
+  const { position: p, scale: s, rotation: g } = capi.raiz, longe = lugar === 'vila' ? rua?.longe ?? 0 : 0, r = capi.assento.y > 0 && lugar === 'vila' ? 0.52 : (0.56 + (1 - capi.tamanho) * 0.45) * s.x * capi.tamanho * (1 + Math.max(0, e.peso) * (lugar === 'academia' ? 0.55 : 0.3)); // bebê é mais cabeçuda
+  if (capi.raiz.visible) {
+    chao.aqui(capi, p.x + longe, p.z, r);
+    // andando, ela pede licença um pouco antes de chegar
+    const passeia = !!rua?.andando, d = Math.max(dt, 0.004), vx = passeia ? Math.sin(g.y) : (p.x - ondeIa.x) / d, vz = passeia ? Math.cos(g.y) : (p.z - ondeIa.z) / d, v = Math.hypot(vx, vz);
+    if (v > 0.25 && v < 8) { const q = passeia ? 0.55 : Math.min(0.55, 0.9 / v); chao.aqui(ondeIa, p.x + longe + vx * q, p.z + vz * q, r); }
+    ondeIa.copy(p);
+  }
+  for (const a of turma.values()) if (a.raiz.visible && a.raiz.parent) chao.aqui(a, a.raiz.position.x, a.raiz.position.z, 0.56 * a.raiz.scale.x);
+}
 /** Onde os amigos aparecem. */
 const comAmigos = (l: Lugar) => !dupla.ativa && (l === 'quintal' || l === 'igreja' || l === 'escola' || l === 'parque' || l === 'praia');
 const naRua = (l: Lugar) => (MENU.indexOf(l) < 0 && l !== 'horta') || l === 'vila';
@@ -493,7 +509,9 @@ const amigos: Capivara[] = [];
 /** Amigos que já vieram no filme de abertura. */
 const turma = new Map<string, Capivara>();
 const chamando = new Set<string>();
-const LUGAR_AMIGO: Record<string, [number, number, number]> = { ovelha: [-1.14, 0.1, 0.55], coelho: [1.12, 0.1, 0.52], leao: [-1.78, -1.0, 0.72], jumento: [1.76, -1.0, 0.74] };
+const LUGAR_AMIGO: Record<string, [number, number, number]> = { ovelha: [-1.44, -0.04, 0.55], coelho: [1.44, -0.04, 0.52], leao: [-1.78, -1.0, 0.72], jumento: [1.76, -1.0, 0.74] };
+/** Com ela gordinha eles ficam um pouco mais longe, por causa dos braços. */
+const xAmigo = (id: string): number => LUGAR_AMIGO[id][0] * (1 + 0.09 * Math.max(0, e.peso)) * (lugar === 'igreja' ? 0.93 : lugar === 'escola' && id === 'jumento' ? 1.1 : 1); // longe do banco da igreja, e da professora
 async function trazAmigo(id: (typeof AMIGOS)[number]['id']): Promise<Capivara> {
   const b = new Capivara(id);
   await b.carregar(`./modelos/${id}.bin`);
@@ -505,7 +523,7 @@ async function chamaAmigos(): Promise<void> {
     chamando.add(a.id);
     try {
       const b = turma.get(a.id) ?? await trazAmigo(a.id);
-      const [x, z, s] = LUGAR_AMIGO[a.id];
+      const [, z, s] = LUGAR_AMIGO[a.id], x = xAmigo(a.id);
       b.raiz.position.set(x, 0, z);
       b.raiz.scale.setScalar(s);
       b.raiz.rotation.y = -x * 0.22;
@@ -945,9 +963,27 @@ let horta: Horta | null = null;
 let placa: PlacaHorta | null = null;
 let saude: Saude | null = null;
 let entrando = 0;
+/** Entrando, ela passa pela frente dos móveis [quanto vem para a frente, de que distância do lugar dela até qual]: da banca de frutas e dos bancos. */
+const POR_ONDE: Partial<Record<Lugar, [number, number, number]>> = { mercado: [0.78, 0, 1], igreja: [1, 0.2, 1.35], escola: [0.3, 0.3, 1.6] };
 let lado = 1;
 /** Quanto as perninhas mexem na entrada: param junto com o corpo, não antes. */
 const vemAndando = (): number => { const q = Math.max(0, (entrando - 0.16) / 0.84); return Math.min(1, 5 * q * (3.2 - 1.8 * q)); };
+/** Entrando, o amigo daquele lado vem logo atrás dela até o lugar dele, em vez de ela passar por dentro dele. */
+let atras: Capivara | null = null, passada = 0;
+function atrasDela(dt: number): void {
+  if (!entrando && !atras) return;
+  const comeca = !atras || entrando > 0.98, a = (atras ??= amigos.find((q) => { const l = LUGAR_AMIGO[q.especie]; return !!l && l[0] * lado > 0 && Math.abs(l[1]) < 0.6; }) ?? null);
+  if (!a) return;
+  const casa = Math.abs(xAmigo(a.especie)), r = a.raiz, para = entrando ? Math.max(casa, capi.raiz.position.x * lado + 0.62 * capi.tamanho * (1 + Math.max(0, e.peso) * 0.3) + 0.62 * r.scale.x) : casa;
+  // perninha curta: vai no passo dele, sem correr para acompanhar
+  const x = comeca ? para : Math.abs(r.position.x), falta = Math.max(0, x - para), torto = (q: number) => (lugar === 'igreja' ? THREE.MathUtils.clamp((q - casa - 0.02) / 0.52, 0, 1) : 0), t0 = torto(x);
+  const v = Math.min((2.8 * r.scale.x) / Math.hypot(1, 8.65 * t0 * (1 - t0)), Math.sqrt(9 * falta * falta + 1.2 * falta)), novo = Math.max(para, x - v * dt), t = torto(novo);
+  const giro = novo - casa > 0.03 ? -lado * (1.54 + Math.atan(8.65 * t * (1 - t))) : -casa * lado * 0.22;
+  r.position.x = novo * lado; r.position.z = LUGAR_AMIGO[a.especie][1] + 0.75 * t * t * (3 - 2 * t); // na igreja, pela frente dos bancos
+  passada = THREE.MathUtils.clamp((x - novo) / Math.max(dt, 1e-3) / 0.2, 0, 1);
+  r.rotation.y += (giro - r.rotation.y) * (comeca ? 1 : 1 - Math.exp(-dt * 7));
+  if (!entrando && novo - casa < 1e-3 && Math.abs(giro - r.rotation.y) < 0.01) atras = null;
+}
 /** Na tina o bebê fica num banquinho, para o rosto aparecer. */
 const piso = (l: Lugar) => (l === 'banho' ? 0.1 + (1 - capi.tamanho) * 0.95 : 0);
 /** O que cada lugar só cria na primeira visita. */
@@ -967,8 +1003,8 @@ function vai(l: Lugar): void {
   apronta(l);
   dupla.sai(l);
   lojinha.fecha();
-  // no quarto a cama fica à direita: ela entra sempre pela esquerda
-  lado = l !== 'quarto' && LUGARES.indexOf(l) >= LUGARES.indexOf(lugar) ? 1 : -1;
+  // a cama, a mesa de costura e o caixa ficam à direita: ali ela entra sempre pela esquerda
+  lado = l !== 'quarto' && l !== 'mercado' && l !== 'atelie' && LUGARES.indexOf(l) >= LUGARES.indexOf(lugar) ? 1 : -1;
   if (dormindo) acorda();
   larga();
   // saiu mastigando: a comida não vai junto (na rua ficava maior que ela)
@@ -976,6 +1012,8 @@ function vai(l: Lugar): void {
   for (const q of bebendo.splice(0)) q.o.removeFromParent();
   lugar = l;
   giro.alvo = giro.k = 0;
+  for (const a of amigos) if (a.especie in LUGAR_AMIGO) { a.raiz.position.x = xAmigo(a.especie); a.raiz.position.z = LUGAR_AMIGO[a.especie][1]; }
+  if (atras) { atras.raiz.rotation.y = -atras.raiz.position.x * 0.22; atras = null; }
   mexe.chega(l);
   rotina.larga();
   vigilia.larga(); maos.larga(); vidro.larga(); geladeira.larga();
@@ -1656,6 +1694,16 @@ const encosta = () => {
   alvo.updateWorldMatrix(true, true);
   return raio.intersectObjects(alvo.children, false)[0]?.point ?? null;
 };
+/** Até onde trazer para a frente uma coisa de meia largura `l`, meia altura `a` e meio fundo `f`, para encostar no corpo dela sem entrar. */
+function porCima(p: THREE.Vector3, l: number, a: number, f: number): number {
+  const o = capi.raiz.position, t = capi.raiz.scale.x;
+  let z = p.z + f;
+  for (const { position: c, scale: r } of alvo.children) {
+    const q = 1 - ((p.x - o.x - c.x * t) / (r.x * t + l)) ** 2 - ((p.y - o.y - c.y * t) / (r.y * t + a)) ** 2;
+    if (q > 0) z = Math.max(z, o.z + c.z * t + (r.z * t + f) * Math.sqrt(q));
+  }
+  return z;
+}
 function larga(): void {
   if (segurando) some(segurando);
   segurando = null;
@@ -1987,7 +2035,7 @@ function banho(dt: number): void {
   somBanho -= dt;
   if (ferramenta === 'esponja') {
     if (!p) return;
-    segurando.position.copy(p).add(new THREE.Vector3(0, 0, 0.12));
+    segurando.position.set(p.x, p.y, porCima(p, 0.32, 0.24, 0.2));
     segurando.rotation.z = Math.sin(performance.now() / 70) * 0.25;
     if (!temEspuma() && e.aprendeu) void fala('sabao');
     if (espuma!.n > 26 && e.banho > 62) ensina('ensaboou');
@@ -2257,6 +2305,7 @@ function passo(dt: number): void {
   if (!inicio && (!TESTE || PREMIOS)) chamaPremio(dt);
   if (lugar === 'escola') { lili?.passo(dt, capi.raiz.position); momentos.passo(dt); }
   if (!inicio && !TESTE && CASA.includes(lugar)) conversa.passo(dt, () => aulaLivre() && !papeando() && !dormindo && !som.conversando() && !document.body.classList.contains('ajudando') && !dia.arruma.ativa && !mama.ativa);
+  ocupa(dt);
   if (ajuda?.ativa) { ajuda.passo(dt); voaGotas(dt); return; }
   if (historia?.ativa) { historia.passo(dt); voaGotas(dt); return; }
   if (!inicio && !jogo) { if (acabou) descansa(acabou); mexe.passo(dt); emocoes.passo(dt); rotina.esfrega(raio.ray, dt, apertado); maos.passo(dt, raio.ray, apertado); vigilia.passo(dt); vidro.passo(dt); rotina.respira(performance.now() / 1000); }
@@ -2320,8 +2369,10 @@ function passo(dt: number): void {
       // vem andando de lado, freia e vira de frente
       const q = Math.max(0, (entrando - 0.16) / 0.84);
       const u = q * q * (1.6 - 0.6 * q);
-      capi.raiz.position.x = lado * 2.6 * u;
-      capi.raiz.rotation.y = -lado * 1.46 * THREE.MathUtils.smoothstep(entrando, 0.02, 0.32);
+      const x = 2.6 * u, [z, de, ate] = POR_ONDE[lugar] ?? [0, 0, 1], t = THREE.MathUtils.clamp((x - de) / (ate - de), 0, 1);
+      capi.raiz.position.x = lado * x;
+      capi.raiz.position.z = z * t * t * (3 - 2 * t);
+      capi.raiz.rotation.y = -lado * (1.46 + Math.atan((z * 6 * t * (1 - t)) / (ate - de))) * THREE.MathUtils.smoothstep(entrando, 0.02, 0.32); // o focinho aponta para onde ela vai
       if (!entrando) capi.freia();
     }
   }
@@ -2357,7 +2408,8 @@ function passo(dt: number): void {
   consulta?.passo(dt);
   horta?.passo(dt);
   saude?.passo(dt);
-  if (comAmigos(lugar) && !jogo && !parque?.brincando && !praia?.brincando) amigos.forEach((a, i) => { a.olhar.set(Math.sin(agora / 1900 + i * 2) * 0.5, 0.1); a.atualizar(dt); if (!a.ocupada && Math.random() < dt * 0.07) a.pular(); });
+  if (comAmigos(lugar)) atrasDela(dt);
+  if (comAmigos(lugar) && !jogo && !parque?.brincando && !praia?.brincando) amigos.forEach((a, i) => { a.olhar.set(Math.sin(agora / 1900 + i * 2) * 0.5, 0.1); a.atualizar(dt, a === atras ? passada : 0); if (!a.ocupada && Math.random() < dt * 0.07) a.pular(); });
 
   voaGotas(dt);
   ajuda?.visitando(dt);
@@ -2417,7 +2469,8 @@ function passo(dt: number): void {
   if (atoEm <= 0 && !mexe.ocupado && lugar !== 'vila' && !dormindo && !jogo && !segurando && !entrando && !capi.agindo && !capi.ocupada) {
     atoEm = 5 + Math.random() * 6;
     const lista: Ato[] = e.sono < 40 ? ['boceja', 'espreguica'] : media > 65 ? ['danca', 'olha', 'palmas', 'coca', 'espreguica'] : ['olha', 'coca', 'espreguica'];
-    capi.agir(um(...lista) as Ato);
+    const faz = um(...lista) as Ato;
+    if (!ajuda?.visita || (faz !== 'espreguica' && faz !== 'danca')) capi.agir(faz); // com visita do lado, nada de abrir os braços
     if (comAmigos(lugar) && Math.random() < 0.6) amigos[Math.floor(Math.random() * amigos.length)]?.agir(um('danca', 'palmas', 'olha') as Ato);
   }
   salva += dt;

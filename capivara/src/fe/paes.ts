@@ -11,7 +11,7 @@ export const paes: Conto = {
   async conta(t) {
     const { p, som } = t;
     p.camera(0, 1.08, 0.15, 3.3, 4.5, 0, 0.34);
-    const turma: [Voz, number, number][] = [['leao', -1.12, -0.7], ['ovelha', -0.4, -1.2], ['jumento', 0.42, -1.25], ['coelho', 1.12, -0.7]];
+    const turma: [Voz, number, number][] = [['leao', -1.24, -0.7], ['ovelha', -0.46, -1.25], ['jumento', 0.5, -1.3], ['coelho', 1.2, -0.7]];
     for (const [v, x, z] of turma) await p.entra(v, x, z, -x * 0.3);
     const cc = v3(0, 0, -0.05);
     const c = t.poe(cesta(0.4, 0xe0a24a), cc.x, 0, cc.z);

@@ -20,7 +20,7 @@ import { campanula, cha, cobertor, coracaozinho, creme, copo, COR, faz, mede, so
 const v3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const macio = (x: number) => { const k = Math.min(1, Math.max(0, x)); return k * k * (3 - 2 * k); };
 /** Onde os dois ficam na sala. */
-const ELA = -0.62, ELE = v3(0.94, 0, -0.5), TAM = 0.84;
+const ELA = -0.62, ELE = v3(1.03, 0, -0.5), TAM = 0.84;
 /** O que cura cada coisa, as outras figuras da escolha e a temperatura que aparece. */
 const CUIDA: Record<Mal, { certo: Remedio; outros: string[]; graus: string }> = {
   sono: { certo: 'soneca', outros: ['br_bola', 'picole'], graus: '36,5' }, chuva: { certo: 'cha', outros: ['picole', 'br_bola'], graus: '38' }, frio: { certo: 'cobertor', outros: ['picole', 'br_bola'], graus: '38' },

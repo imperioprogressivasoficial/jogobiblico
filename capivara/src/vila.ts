@@ -1,5 +1,6 @@
 /** A cidade: prédios, casa da capivara, veículos e o lado de dentro da igreja, da escola e do mercado. */
 import * as THREE from 'three';
+import { chao as ocupa } from './ocupa';
 import { CaixaRedonda as RoundedBoxGeometry } from './leve/caixa';
 import { atelieFora, varal } from './atelie-lugar';
 import { lojaFora } from './loja-fora';
@@ -70,6 +71,7 @@ function iluminacao(): THREE.Group {
   g.name = 'postes';
   for (const b of BAIRROS) for (const [dx, z] of [[0.62, -0.98], [-0.62, 1.02]]) {
     const x = b.x + dx, l = Math.sign(dx);
+    ocupa.fixo('vila', x, z, 0.08);
     o.cor(0x3d5a50, 0.55).tubo(0.045, 0.075, 0.1, x, 0, z).tubo(0.02, 0.028, 1.12, x, 0.08, z).fio([[x, 1.18, z], [x - 0.02 * l, 1.29, z], [x - 0.13 * l, 1.32, z], [x - 0.18 * l, 1.27, z]], 0.017, 14).tubo(0.025, 0.085, 0.06, x - 0.18 * l, 1.2, z);
     lamp.push(new THREE.SphereGeometry(0.062, 14, 10).translate(x - 0.18 * l, 1.18, z)); poca.push([x - 0.2 * l, z + 0.1, 1.15]);
   }
@@ -280,16 +282,19 @@ function lagoa(g: THREE.Group, x: number): void {
   for (const [o, y] of [[areia, 0.02], [agua, 0.035]] as const) { o.rotation.x = -Math.PI / 2; o.scale.y = 0.78; o.position.set(x - 2.15, y, -4.4); o.receiveShadow = true; g.add(o); }
   const pano = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 1.15), new THREE.MeshStandardMaterial({ roughness: 1, map: desenho(192, 192, 1, 1, (c) => { for (let i = 0; i < 6; i++) for (let k = 0; k < 6; k++) { c.fillStyle = (i + k) % 2 ? '#fff4e2' : '#e2574c'; c.fillRect(i * 32, k * 32, 32, 32); } }) }));
   pano.rotation.set(-Math.PI / 2, 0, 0.22); pano.position.set(x + 2.0, 0.025, -4.2); pano.receiveShadow = true; g.add(pano);
-  ([['tree_a', 0.44, -3.9, -6.2], ['pine_a', 0.5, -2.2, -7.4], ['tree_c', 0.44, 2.7, -6.4], ['tree_b', 0.46, 4.3, -7.6], ['pine_a', 0.52, 1.5, -8.6], ['tree_d', 0.46, -5.0, -8.8], ['tree_b', 0.36, 3.9, -3.6], ['bush_a', 0.32, -0.95, -3.5], ['bush_b', 0.32, -3.6, -3.5], ['bush_a', 0.3, 0.95, -5.2], ['tree_c', 0.34, -3.95, 1.0], ['bush_b', 0.3, -3.2, 4.4], ['bush_a', 0.32, 2.9, 4.6], ['tree_a', 0.34, 4.0, 1.2]] as [string, number, number, number][]).forEach(([n, s, dx, z], i) => g.add(modelo(`n_${n}`, s, x + dx, 0, z, i * 1.7)));
+  ([['tree_a', 0.44, -3.9, -6.2], ['pine_a', 0.5, -2.2, -7.4], ['tree_c', 0.44, 2.7, -6.4], ['tree_b', 0.46, 4.3, -7.6], ['pine_a', 0.52, 1.5, -8.6], ['tree_d', 0.46, -5.0, -8.8], ['tree_b', 0.36, 3.9, -3.6], ['bush_a', 0.32, -0.95, -3.5], ['bush_b', 0.32, -3.6, -3.5], ['bush_a', 0.3, 0.95, -5.2], ['tree_c', 0.34, -3.95, 1.0], ['bush_b', 0.3, -3.2, 4.4], ['bush_a', 0.32, 2.9, 4.6], ['tree_a', 0.34, 4.0, 1.2]] as [string, number, number, number][]).forEach(([n, s, dx, z], i) => planta(g, n, s, x + dx, z, i * 1.7));
   for (let i = 0; i < 14; i++) { const a = Math.sin(i * 51.3) * 991.7, b = Math.sin(i * 23.9) * 713.1; const dx = ((a - Math.floor(a)) - 0.5) * 7; g.add(modelo(`n_${['flower_b', 'clover', 'flower_a'][i % 3]}`, 0.13, x + (Math.abs(dx) < 0.7 ? dx + 1.2 : dx), 0, 3.6 + (b - Math.floor(b)) * 2.4)); }
 }
+
+/** Árvore ou moita no chão da cidade: quem anda na calçada desvia dela. */
+function planta(g: THREE.Group, n: string, s: number, x: number, z: number, giro: number): void { g.add(modelo(`n_${n}`, s, x, 0, z, giro)); ocupa.fixo('vila', x, z, n.startsWith('bush') ? s * 0.8 : 0.16); }
 
 /** O bairro do Shopping: o ateliê (fazer roupa) de um lado, a loja (comprar roupa) do outro, um varal na frente e jardim. O fundo (z < -3) é do prédio do shopping. */
 function compras(g: THREE.Group, x: number): THREE.Group {
   const at = atelieFora(); at.position.set(PREDIOS.atelie[0], 0, PREDIOS.atelie[1]); at.rotation.y = 0.16; at.scale.setScalar(0.94); g.add(at);
   const lo = lojaFora(); lo.position.set(PREDIOS.roupas[0], 0, PREDIOS.roupas[1]); lo.rotation.y = -0.16; lo.scale.setScalar(0.94); g.add(lo);
   const v = varal(); v.position.set(x - 2.1, 0, 4.3); v.rotation.y = 0.12; v.scale.setScalar(0.82); g.add(v);
-  ([['tree_a', 0.36, -3.95, -0.9], ['tree_c', 0.36, 3.75, -0.85], ['bush_a', 0.3, 0.85, -0.75], ['bush_b', 0.3, 3.55, 0.35], ['bush_a', 0.3, -3.5, 1.15], ['bush_b', 0.32, -3.4, 3.8], ['bush_a', 0.32, 2.7, 4.7]] as [string, number, number, number][]).forEach(([n, s, dx, z], i) => g.add(modelo(`n_${n}`, s, x + dx, 0, z, i * 1.9)));
+  ([['tree_a', 0.36, -3.95, -0.9], ['tree_c', 0.36, 3.75, -0.85], ['bush_a', 0.3, 0.85, -0.75], ['bush_b', 0.3, 3.55, 0.35], ['bush_a', 0.3, -3.5, 1.15], ['bush_b', 0.32, -3.4, 3.8], ['bush_a', 0.32, 2.7, 4.7]] as [string, number, number, number][]).forEach(([n, s, dx, z], i) => planta(g, n, s, x + dx, z, i * 1.9));
   for (let i = 0; i < 16; i++) { const a = Math.sin(i * 63.1) * 877.3, b = Math.sin(i * 29.7) * 619.9; const dx = ((a - Math.floor(a)) - 0.5) * 7; g.add(modelo(`n_${['flower_a', 'flower_b', 'clover'][i % 3]}`, 0.13, x + (Math.abs(dx) < 0.7 ? dx + 1.2 : dx), 0, 3.6 + (b - Math.floor(b)) * 2.4)); }
   return at;
 }
@@ -317,8 +322,8 @@ export function vila(c: Casa): Cenario & { trocaCasa(c: Casa): void; soCasa(sim:
   const novos: [Predio, THREE.Group, number, number][] = [['cinema', cinemaFora(), 0.14, 0.96], ['carros', carrosFora(), -0.14, 0.96], ['hospital', hospitalFora(), 0, 1], ['aeroporto', aeroportoFora(), 0, 0.98], ['foguete', fogueteFora(), -0.12, 0.72]];
   const pista = pistaFora(); pista.position.set(VIAGEM - 1.95, 0, 0.2); pista.scale.setScalar(0.9); g.add(pista); outros.push(pista);
   for (const [p, o, giro, tam] of novos) { o.position.set(PREDIOS[p][0], 0, PREDIOS[p][1]); o.rotation.y = giro; o.scale.setScalar(tam); g.add(o); outros.push(o); }
-  verdeDaAvenida.forEach(([n, s, dx, z], i) => g.add(modelo(`n_${n}`, s, AVENIDA + dx, 0, z, i * 1.7)));
-  verdeDaViagem.forEach(([n, s, dx, z], i) => g.add(modelo(`n_${n}`, s, VIAGEM + dx, 0, z, i * 1.7)));
+  verdeDaAvenida.forEach(([n, s, dx, z], i) => planta(g, n, s, AVENIDA + dx, z, i * 1.7));
+  verdeDaViagem.forEach(([n, s, dx, z], i) => planta(g, n, s, VIAGEM + dx, z, i * 1.7));
   // o cadeadão balança na porta do que ainda não abriu
   const cadeados = new Map<Predio, THREE.Group>();
   const tranca = (p: Predio, sim: boolean) => {
@@ -326,7 +331,7 @@ export function vila(c: Casa): Cenario & { trocaCasa(c: Casa): void; soCasa(sim:
     if (!c) { if (!sim) return; c = cadeadao(); const [x, z] = PREDIOS[p], fundo = z < -3; c.position.set(x, 0.86, z + (fundo ? 1.95 : 1.5)); c.name = 'cadeado'; cadeados.set(p, c); g.add(c); outros.push(c); }
     c.visible = sim;
   };
-  verdeDoShopping.forEach(([n, s, dx, z], i) => g.add(modelo(`n_${n}`, s, SHOPPING + dx, 0, z, i * 1.7)));
+  verdeDoShopping.forEach(([n, s, dx, z], i) => planta(g, n, s, SHOPPING + dx, z, i * 1.7));
   let minha: THREE.Group | null = null, chaoDela: THREE.Group | null = null;
   const trocaCasa = (nova: Casa) => {
     if (minha) { g.remove(minha); minha.traverse((o) => { if (o instanceof THREE.Mesh) o.geometry.dispose(); }); }
@@ -338,11 +343,13 @@ export function vila(c: Casa): Cenario & { trocaCasa(c: Casa): void; soCasa(sim:
     g.add((chaoDela = terreno(nova)));
   };
   trocaCasa(c);
-  ([['tree_a', 0.36, -3.9, -1], ['tree_b', 0.36, 3.9, -0.8], ['pine_a', 0.42, -3.7, -5.6], ['tree_c', 0.38, 3.9, -5.4], ['tree_a', 0.4, -0.1, -9.4], ['tree_d', 0.4, -2.6, -8.4], ['tree_b', 0.42, 2.5, -8.6], ['pine_a', 0.46, -4.8, -9.5], ['tree_c', 0.42, 5, -9.5], ['bush_a', 0.3, -0.75, -3.6], ['bush_b', 0.3, 0.72, 0.6], ['bush_a', 0.28, -2.95, 1.2], ['bush_b', 0.3, 3.0, 1.1], ['bush_a', 0.34, -3.3, 5.0], ['bush_b', 0.36, 2.1, 4.3]] as [string, number, number, number][]).forEach(([n, s, x, z], i) => g.add(modelo(`n_${n}`, s, x, 0, z, i * 1.7)));
+  ([['tree_a', 0.36, -3.9, -1], ['tree_b', 0.36, 3.9, -0.8], ['pine_a', 0.42, -3.7, -5.6], ['tree_c', 0.38, 3.9, -5.4], ['tree_a', 0.4, -0.1, -9.4], ['tree_d', 0.4, -2.6, -8.4], ['tree_b', 0.42, 2.5, -8.6], ['pine_a', 0.46, -4.8, -9.5], ['tree_c', 0.42, 5, -9.5], ['bush_a', 0.3, -0.75, -3.6], ['bush_b', 0.3, 0.72, 0.6], ['bush_a', 0.28, -2.95, 1.2], ['bush_b', 0.3, 3.0, 1.1], ['bush_a', 0.34, -3.3, 5.0], ['bush_b', 0.36, 2.1, 4.3]] as [string, number, number, number][]).forEach(([n, s, x, z], i) => planta(g, n, s, x, z, i * 1.7));
   for (let i = 0; i < 26; i++) { const a = Math.sin(i * 91.7) * 4371.3, b = Math.sin(i * 37.1) * 9173.7; const x = ((a - Math.floor(a)) - 0.5) * 7, z = 3.6 + (b - Math.floor(b)) * 2.6; g.add(modelo(`n_${['flower_a', 'clover', 'flower_b'][i % 3]}`, 0.13, Math.abs(x) < 0.7 ? x + 1.2 : x, 0, z)); }
   lagoa(g, PARQUE); outros.push(junta(compras(g, SHOPPING)));
   juntaMato(g, g.children.filter((o) => o.type === 'Group' && o !== asfalto && o !== minha && o !== chaoDela && !outros.includes(o as THREE.Group)), BAIRROS.flatMap((b) => [b.x - 2.6, b.x + 2.6]));
   g.add(iluminacao());
+  // o que mais tem gente andando perto: o parquinho, a academia e o canteiro da igreja
+  ocupa.fixo('vila', PREDIOS.parque[0], PREDIOS.parque[1], 1.3); ocupa.fixo('vila', PREDIOS.academia[0], PREDIOS.academia[1], 0.05, 2, 1.6, -0.12); ocupa.fixo('vila', BAIRROS[CENTRO].x - 0.98, -2.68, 0.02, 0.74, 0.26, 0.25);
   const mar = orla(g, PRAIA, [PREDIOS.praia[0], PREDIOS.praia[1]]);
   const anima = (t: number) => { mar?.(t); let i = 0; for (const c of cadeados.values()) { i++; if (c.visible) { c.rotation.z = Math.sin(t * 1.7 + i) * 0.09; c.rotation.y = Math.sin(t * 0.9 + i * 2) * 0.28; } } };
   return { grupo: g, ceu: 0x7fcdf6, anima, trocaCasa, tranca, soCasa: (sim) => outros.forEach((o) => { o.visible = !sim; }) };
@@ -372,7 +379,7 @@ export function igreja(): Cenario {
   for (const l of [-1, 1]) {
     const f = caixa(g, 0.24, 0.035, 0.3, 0.12 * l, 1.02, -1.9, mat(0xfffdf5), 0.01); f.rotation.z = 0.14 * l;
     tubo(g, 0.045, 0.045, 0.3, 0.45 * l, 0.97, -1.95, CREME); const c = new THREE.Mesh(new THREE.SphereGeometry(0.04, 12, 10), new THREE.MeshBasicMaterial({ color: 0xffb52e })); c.scale.y = 1.6; c.position.set(0.45 * l, 1.33, -1.95); g.add(c);
-    for (const z of [-1.25, 0.05]) { const b = new THREE.Group(); caixa(b, 1.5, 0.12, 0.45, 0, 0.42, 0, MADEIRA); caixa(b, 1.5, 0.95, 0.1, 0, 0, 0.25, MADEIRA); caixa(b, 0.1, 0.62, 0.5, -0.72, 0, 0, ESCURA); caixa(b, 0.1, 0.62, 0.5, 0.72, 0, 0, ESCURA); b.position.set(2.15 * l, 0, z); g.add(b); }
+    for (const z of [-1.65, 0.05]) { const b = new THREE.Group(); caixa(b, 1.5, 0.12, 0.45, 0, 0.42, 0, MADEIRA); caixa(b, 1.5, 0.95, 0.1, 0, 0, 0.25, MADEIRA); caixa(b, 0.1, 0.62, 0.5, -0.72, 0, 0, ESCURA); caixa(b, 0.1, 0.62, 0.5, 0.72, 0, 0, ESCURA); b.position.set(2.72 * l, 0, z); g.add(b); }
     g.add(modelo('pottedplant', 1.1, 1.0 * l, 0, -2.2));
   }
   return { grupo: sombra(g), ceu: 0xf7e3bd };
@@ -397,6 +404,6 @@ export function escola(): Cenario {
 export function mercado(): Cenario {
   const g = sala(listras('#8fd08a', '#84c87f'), azulejo('#f3ead8', '#d8c8aa', 12, 8), 0xffffff);
   placa(g, 'MERCADO', 2.3, 0.5, 0, 2.95, -2.62, '#e5453c');
-  g.add(modelo('freezersstanding', 1.9, 0, 0, -2.25), modelo('shelfboxes', 1.7, -1.75, 0, -1.6, 0.35), modelo('shelfbags', 1.7, 1.75, 0, -1.6, -0.35), modelo('displayfruit', 1.0, -1.35, 0, -0.35), modelo('cashregister', 1.15, 2.0, 0.0, -0.1, -0.5), modelo('displaybread', 1.0, -2.6, 0, -0.5, 0.5), modelo('shoppingcart', 1.15, 1.05, 0, 0.55, -0.6));
+  g.add(modelo('freezersstanding', 1.9, 0, 0, -2.25), modelo('shelfboxes', 1.7, -1.75, 0, -1.6, 0.35), modelo('shelfbags', 1.7, 1.75, 0, -1.6, -0.35), modelo('displayfruit', 1.0, -1.35, 0, -0.35), modelo('cashregister', 1.15, 2.0, 0.0, -0.1, -0.5), modelo('displaybread', 1.0, -2.6, 0, -0.5, 0.5), modelo('shoppingcart', 1.15, 1.14, 0, 0.52, -0.6));
   return { grupo: sombra(g), ceu: 0x8fd08a };
 }

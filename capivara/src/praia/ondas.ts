@@ -37,7 +37,8 @@ export class Ondas extends Jogo {
     this.vez++;
     Object.assign(this, { pulo: 0, alto: 0, pulos: 0, foram: 0, molhou: 0, riso: 0, acabou: false, vel: 2.5 });
     this.quem = new Passageiro(capi);
-    this.boia.scale.setScalar(this.s);
+    const largo = this.s * (1 + 0.42 * Math.max(0, capi.peso)); // boia do tamanho da barriga
+    this.boia.scale.set(largo, this.s, largo);
     capi.raiz.position.set(0, -0.6 * this.s, ONDE);
     capi.raiz.rotation.set(0, 0, 0);
     this.lista = [-12.5, -19.5, -26.5].map((z) => ({ z, alto: 0, espuma: 0, passou: false }));
@@ -101,7 +102,7 @@ export class Ondas extends Jogo {
     const base = agua + balanco - 0.56 * this.s;
     capi.raiz.position.set(0, base + this.alto, ONDE);
     capi.raiz.rotation.set(Math.sin(t * 1.3) * 0.03 - (this.pulo ? 0.06 : 0), Math.sin(t * 0.7) * 0.07, Math.sin(t * 1.1) * 0.035);
-    for (const i of [0, 1] as const) q.ergue[i].passo(this.pulo ? 1 : this.riso > 0.4 ? 0.55 : 0, dt);
+    for (const i of [0, 1] as const) q.ergue[i].passo(this.pulo ? 1 : this.riso > 0.4 ? 0.55 : 0.3, dt);
     q.riso.passo(this.riso > 0 || this.pulo > 0 ? 1 : 0, dt);
     q.aplica(dt);
     this.boia.position.copy(capi.raiz.position).y = base + this.alto * 0.93 + 0.58 * this.s;

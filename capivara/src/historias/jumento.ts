@@ -177,7 +177,7 @@ function pilha(): Carga[] {
   let y = 0;
   return l.map(([o, giro], i) => { const alto = o.userData.alto as number; const c = { o, y, giro, alto }; o.userData.pega = i; y += alto * 0.93; return c; });
 }
-/** Voa num arco até o chão e quica duas vezes. */
+/** Voa num arco para a frente, por fora do focinho, até o chão e quica duas vezes. */
 function cai(p: Palco, o: THREE.Object3D, para: THREE.Vector3, dur: number, giro: number): void {
   const de = o.position.clone();
   const r0 = o.rotation.clone();
@@ -186,7 +186,7 @@ function cai(p: Palco, o: THREE.Object3D, para: THREE.Vector3, dur: number, giro
   let quicou = 0;
   void p.ate(() => {
     const k = (p.t - t0) / dur;
-    if (k < 1) { o.position.lerpVectors(de, para, k); o.position.y = de.y * (1 - k * k) + Math.sin(k * Math.PI) * 0.25; o.rotation.set(r0.x * (1 - k), giro * k + r0.y * (1 - k), r0.z * (1 - k) + roda * k); return false; }
+    if (k < 1) { o.position.lerpVectors(de, para, k); o.position.z = de.z + (para.z - de.z) * (1 - (1 - k) ** 4); o.position.y = de.y * (1 - k * k) + Math.sin(k * Math.PI) * 0.3; o.rotation.set(r0.x * (1 - k), giro * k + r0.y * (1 - k), r0.z * (1 - k) + roda * k); return false; }
     if (!quicou) { quicou = 1; p.poeira(para, 4); p.m.som.fx('cesta', 0.5, 0.8 + Math.random() * 0.4); o.rotation.set(0, giro, 0); }
     const q = (p.t - t0 - dur) / 0.42;
     o.position.copy(para);

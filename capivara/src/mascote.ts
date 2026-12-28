@@ -101,7 +101,9 @@ export function mascote(m: Mesa & { rumo(): Rumo; forca(): number; /** Conversa 
   function cantinho(outro = false): THREE.Vector3 {
     const [esq, dir] = [!cena.getObjectByName('presente'), !$('#chama').className];
     // no quintal tem a turma dos lados e o laguinho na frente
-    if (m.onde() === 'quintal') return v3(outro ? 0.68 : -0.68, 0, 0.76);
+    if (m.onde() === 'quintal') return v3(outro ? 1.04 : -1.04, 0, 0.92);
+    // no banho a tina é larga: ele fica na beirada da frente, onde dá para ver
+    if (m.onde() === 'banho') return !esq && !dir ? v3(-0.33, 0, 1.46) : v3((outro ? dir : !esq) ? 0.96 : -0.96, 0, 1.16);
     const z = 0.3 + sorte(0.12);
     const [noDir, quarto] = [outro ? dir : !esq, m.onde() === 'quarto'];
     // no quarto a cama fica à direita: ele senta na frente dela
@@ -111,6 +113,8 @@ export function mascote(m: Mesa & { rumo(): Rumo; forca(): number; /** Conversa 
   function vaga(i: number): [number, number] {
     if (!i) { const c = cantinho(); return [c.x, c.z]; }
     const c = cantinho(true), quarto = m.onde() === 'quarto', dir = !$('#chama').className;
+    if (m.onde() === 'quintal') return i === 1 ? [c.x, c.z] : [-1.4, 0.86];
+    if (m.onde() === 'banho') return i === 1 ? [dir ? c.x : 0.33, dir ? c.z : 1.46] : [-0.33, 1.46];
     return i === 1 && dir ? (quarto ? [0.74, 0.8] : [c.x, 0.36]) : i === 1 ? [0.6, 0.9] : [-0.52, 0.86];
   }
   /** De vez em quando inventa alguma coisa para fazer. */

@@ -47,7 +47,7 @@ export const davi: Conto = {
     G.c.topo.add(chapeu);
     t.desfaz.push(() => chapeu.removeFromParent());
     t.cada(() => { if (chapeu.parent !== G.c.topo) return true; });
-    const esc = t.poe(faz(escudo), 1.62, 0.55, -0.72, -0.35, 0.92);
+    const esc = t.poe(faz(escudo), 1.7, 0.55, -1.42, -0.35, 0.92);
     esc.visible = false;
     p.camera(0, 1.5, -0.4, 3.4, 5, 0.9, 0.14);
     void p.anda('coelho', -0.85, 0.35, 1.15, 1.4).catch(() => 0);
@@ -104,7 +104,7 @@ export const davi: Conto = {
     await p.diz('jumento', 'fe_da2');
     p.camera(0, 1.35, -0.3, 3.4, 4.8, 0.9, 0.17);
     p.alegres('coelho', 'ovelha', 'ovelha2');
-    void p.anda('coelho', -0.6, 0.45, 0.15, 1.2).catch(() => 0);
+    void p.anda('coelho', -0.6, 0.35, 0.15, 1.2).catch(() => 0);
     await p.diz('coelho', 'fe_da3');
     p.faz('comemora', 'coelho', 'ovelha', 'ovelha2');
     p.confete(); som.festa();

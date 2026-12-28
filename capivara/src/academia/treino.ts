@@ -33,6 +33,8 @@ export abstract class Treino {
   /** Onde pisa antes de subir [x, z, giro]. */
   protected abstract chao(): [number, number, number];
   protected abstract lugar(): THREE.Matrix4 | null;
+  /** Por onde passa entre o meio do galpão e o aparelho, para não atravessar os outros. */
+  desvio(): THREE.Vector3[] { return []; }
 
   impulso(): void {
     if (!this.ativo) return;
@@ -42,14 +44,15 @@ export abstract class Treino {
     this.toca(q);
   }
   protected toca(q: number): void { this.m.som.fx('bolha', 0.16 + 0.08 * q, 0.9 + 0.35 * this.quer); }
-  mede(tam: number): void { this.grupo.scale.setScalar(tam); this.grupo.updateMatrixWorld(true); }
+  protected gordo = 0;
+  mede(tam: number, gordo = 0): void { this.gordo = Math.max(0, gordo); this.grupo.scale.setScalar(tam); this.grupo.updateMatrixWorld(true); }
   get tam(): number { return this.grupo.scale.x; }
 
   async entra(c: Capivara): Promise<void> {
     const p = (this.p = new Passageiro(c));
     this.ativo = false;
     this.v = this.quer = this.feito = 0;
-    this.mede(p.tam);
+    this.mede(p.tam, p.c.peso);
     await this.anda(p, ...this.chao());
     await this.sobe(p);
     this.ativo = this.p === p;
@@ -70,7 +73,8 @@ export abstract class Treino {
     const r = p.c.raiz;
     const de = r.position.clone().setY(this.grupo.position.y);
     const ate = this.grupo.localToWorld(V(x, 0, z));
-    const c = new Caminho(de, [ate], 2.4 * (0.45 + 0.55 * p.tam), embaloDe(r.rotation.y, de, ate));
+    const pts = [...this.desvio(), ate];
+    const c = new Caminho(de, pts, 2.4 * (0.45 + 0.55 * p.tam), embaloDe(r.rotation.y, de, pts[0]));
     const gira = new Virada();
     let antes = 0;
     if (c.longo > 0.05) await this.m.faz(c.dura, (_, t) => {
@@ -119,7 +123,7 @@ export abstract class Treino {
       if (this.feito >= 1) { this.feito -= 1; this.m.conta(); }
     }
     if (!p) return;
-    if (Math.abs(this.tam - p.tam) > 0.001) this.mede(p.tam); // cresceu de fase no meio do treino
+    if (Math.abs(this.tam - p.tam) > 0.001) this.mede(p.tam, p.c.peso); // cresceu de fase no meio do treino
     const l = this.lugar();
     if (l) p.poe(l);
     this.mexe(dt, p);
@@ -166,7 +170,8 @@ export class Esteira extends Treino {
     this.aqui.position.set(0, ESTEIRA.alto + 0.004, -0.16);
     this.grupo.add(peca(esteiraPe), this.lona, this.aqui);
   }
-  protected chao(): [number, number, number] { return [1.5, -0.62, -Math.PI / 2]; }
+  protected chao(): [number, number, number] { return [1.42, 0.12, -Math.PI / 2]; }
+  desvio(): THREE.Vector3[] { const g = 0.24 * this.gordo; return ([[0.41, 2.13 + g], [1.27 + g, 2.04 + g], [1.95 + g, 1.1]] as const).map(([x, z]) => this.grupo.localToWorld(V(x, 0, z))); }
   protected lugar(): THREE.Matrix4 { return this.aqui.matrixWorld; }
   vista(): Vista { return { alvo: this.grupo.localToWorld(V(0.05, 1.19, 0.05)), vira: this.grupo.rotation.y - 0.6, inclina: 0.1, largo: 3.5 * this.tam, alto: 3.05 * this.tam }; }
   /** Uma batida a cada duas passadas: calmo para a mãozinha da criança. */
@@ -273,7 +278,7 @@ export class Bicicleta extends Treino {
   protected mexe(dt: number, p: Passageiro): void {
     const { v } = this;
     const c = p.c;
-    this.aqui.position.set(0, BICI.banco[0] - 0.05, BICI.banco[1]);
+    this.aqui.position.set(0, BICI.banco[0] - 0.05, BICI.banco[1] - (0.25 + 0.35 * (1 - p.braco) + 0.25 * Math.max(0, p.c.peso)) * Math.sin(Math.PI * p.monta)); // no pulo ela passa por trás do guidão
     this.sininho = Math.max(0, this.sininho - dt);
     const pronta = p.monta >= 1 ? p.segura[0] : 0;
     const w = p.senta;
@@ -345,7 +350,10 @@ export class Pesinho extends Treino {
     this.grupo.add(...this.halter);
     this.solta();
   }
-  private solta(): void { this.halter.forEach((h, i) => { h.position.set(0.72 * (i ? -1 : 1), 0.17, 0.34); h.rotation.set(0, i ? -0.5 : 0.5, 0); }); }
+  /** No chão eles ficam ao lado dela, fora do pezinho. */
+  private ladoDela = 0.9;
+  mede(tam: number, gordo = 0): void { super.mede(tam, gordo); this.ladoDela = 0.9 + 0.34 * Math.max(0, gordo); if (this.halter && !this.pegou) this.solta(); }
+  private solta(): void { this.halter.forEach((h, i) => { h.position.set(this.ladoDela * (i ? -1 : 1), 0.17, 0.34); h.rotation.set(0, i ? -1.45 : 1.45, 0); }); }
   protected chao(): [number, number, number] { return [0, 0, 0]; }
   protected lugar(): null { return null; }
   vista(): Vista { return { alvo: this.grupo.localToWorld(V(0, 1.24, 0)), vira: this.grupo.rotation.y + 0.16, inclina: 0.08, largo: 3.2 * this.tam, alto: 2.9 * this.tam }; }
@@ -393,7 +401,7 @@ export class Pesinho extends Treino {
     p.cotovelo.set(0.75, -0.7, -0.2);
     const gordo = Math.max(0, c.peso);
     const chega = suave(0.42, 0.95, this.pegou);
-    for (const i of [0, 1]) p.pega[i].set(mix(0.72, 0.6 + 0.06 * gordo, chega) * (i ? -1 : 1), mix(0.02, 0.5, chega), mix(0.42, 0.46 + 0.08 * gordo, chega));
+    for (const i of [0, 1]) p.pega[i].set(mix(0.72 + 0.32 * gordo, 0.6 + 0.14 * gordo, chega) * (i ? -1 : 1), mix(0.02, 0.5, chega), mix(0.42, 0.46 + 0.08 * gordo, chega));
     p.peito.passo(0.3 * pega + (r >= 0 && r < 0.26 ? 0.1 : sobe ? -0.07 : 0), dt);
     p.cabeca.passo(-0.16 * pega + (sobe ? -0.1 : 0), dt);
     p.riso.passo(sobe ? 0.8 : 0.08, dt);
@@ -408,11 +416,12 @@ export class Pesinho extends Treino {
       const q = suave(0.42, 0.56, this.pegou);
       const h = this.halter[i];
       this.grupo.worldToLocal(p.palma(i, A));
-      A.x += 0.05 * l * Math.min(1, p.ergue[i].x);
+      A.x += (0.05 * Math.min(1, p.ergue[i].x) + 0.25 * (1 - p.braco) + 0.05 * gordo + 0.18 * (1 - p.tam)) * l; // braço curtinho: o peso não encosta na bochecha
       A.z += 0.02;
-      B.set(0.72 * l, 0.17, 0.34);
+      B.set(this.ladoDela * l, 0.17, 0.34);
       h.position.lerpVectors(B, A, q);
-      h.rotation.set(0, mix(0.5 * l, 0.12 * l, q), Math.sin(this.t * 1.7 + i) * 0.03 + 0.1 * l * Math.min(1, Math.max(0, p.ergue[i].x)));
+      h.position.x += 0.24 * gordo * Math.sin(Math.PI * q) * l; // por fora da barriga
+      h.rotation.set(0, mix(1.45, 0.12 + 1.6 * (1 - p.braco), q) * l, Math.sin(this.t * 1.7 + i) * 0.03 + 0.1 * l * Math.min(1, Math.max(0, p.ergue[i].x)));
     } else this.solta();
   }
 }

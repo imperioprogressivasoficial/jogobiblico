@@ -52,7 +52,7 @@ export function ajudas(m: Mesa) {
   const { e, som, cena } = m;
   let palco: Palco | null = null;
   let abrindo = false;
-  let visita: { h: Historia; c: Capivara; t: number; vel: number; fase: 'vem' | 'espera' | 'vai'; antes: { p: THREE.Vector3; e: number; g: THREE.Euler; pai: THREE.Object3D | null } } | null = null;
+  let visita: { h: Historia; c: Capivara; t: number; vel: number; anda: boolean; fase: 'vem' | 'espera' | 'vai'; para: { x: number; z: number }; antes: { p: THREE.Vector3; e: number; g: THREE.Euler; pai: THREE.Object3D | null } } | null = null;
   let descanso = 24;
   const ui = $('#ui');
   ui.insertAdjacentHTML('beforeend', `<div id="palco"></div><button id="chama" aria-label="Ajudar"><img alt=""><span></span></button><div id="lado"><button class="redondo" id="b-album" aria-label="Amigos ajudados"><img src="${m.arte('dividir')}" alt=""></button></div>`);
@@ -142,6 +142,8 @@ export function ajudas(m: Mesa) {
   }
 
   /* ---------- a visita ---------- */
+  /** Onde o visitante espera em cada cômodo: para o lado, longe dos braços dela, da beirada da cama e do que estiver no chão. */
+  const PARA = { cozinha: { x: 1, z: 0.72 }, quarto: { x: 0.98, z: 1.06 } };
   /** Guarda o que apareceu por último, para não repetir. */
   const viu = (h: Historia): void => { e.vistas = [...e.vistas.filter((x) => x !== h.id), h.id].slice(-40); };
   /** Quem vem agora: primeiro as que faltam, trocando de bichos e de joguinho; uma história comprida a cada três ou quatro. */
@@ -168,12 +170,12 @@ export function ajudas(m: Mesa) {
     if (visita || abrindo) return;
     const c = await bicho(m, h.quem);
     if (visita || palco || !cabe()) return;
-    const r = c.raiz;
-    visita = { h, c, t: 0, vel: 0, fase: 'vem', antes: { p: r.position.clone(), e: r.scale.x, g: r.rotation.clone(), pai: r.parent } };
+    const r = c.raiz, para = m.onde() === 'quarto' ? PARA.quarto : PARA.cozinha;
+    visita = { h, c, t: 0, vel: 0, anda: true, fase: 'vem', para, antes: { p: r.position.clone(), e: r.scale.x, g: r.rotation.clone(), pai: r.parent } };
     viu(h);
     cena.add(r);
     r.visible = true;
-    r.position.set(2.7, 0, 0.55);
+    r.position.set(2.7, 0.03, para.z); // em cima do tapete
     r.rotation.set(0, -1.4, 0);
     r.scale.setScalar(0.5);
     c.humor = 'normal';
@@ -197,6 +199,18 @@ export function ajudas(m: Mesa) {
     c.careta = '';
     c.humor = 'feliz';
   }
+  /** Até onde os braços e os pés dela chegam para o lado da visita. */
+  let braco = 0, segura = 0;
+  const MAO = v3();
+  function espaco(z: number, dt: number): number {
+    let chega = 0;
+    const { capi } = m, conta = (p: THREE.Vector3) => { if (Math.abs(p.z - z) < 0.62) chega = Math.max(chega, p.x + 0.12); };
+    conta(capi.pontoMao(1, MAO)); conta(capi.pontoMao(-1, MAO));
+    for (const i of [6, 7]) conta(capi.osso(i).localToWorld(MAO.set(0, 0, 0.25)));
+    // espera um pouco antes de voltar: ela pode abrir de novo
+    if (chega > braco - 0.05) { braco = Math.max(braco, chega); segura = 1.4; } else if ((segura -= dt) <= 0) braco = chega;
+    return Math.min(1.9, braco + 0.46);
+  }
   function visitando(dt: number): void {
     if (!visita) {
       if (cabe()) descanso -= dt;
@@ -206,12 +220,15 @@ export function ajudas(m: Mesa) {
     const { c, h } = visita;
     const r = c.raiz;
     visita.t += dt;
-    const x = visita.fase === 'vai' ? 2.9 : 0.84;
-    const falta = x - r.position.x;
+    // ela abriu os braços ou caiu: a visita dá licença e depois volta
+    const x = visita.fase === 'vai' ? 2.9 : Math.max(visita.para.x + 0.12 * Math.max(0, m.capi.peso), espaco(visita.para.z, dt));
+    const falta = x - r.position.x, licenca = visita.fase === 'espera';
     // sai com embalo e freia antes de chegar
     visita.vel = Math.min(1.25, visita.vel + 4 * dt, Math.sqrt(0.02 + 4 * Math.abs(falta)));
-    r.position.x += Math.sign(falta) * Math.min(Math.abs(falta), visita.vel * dt);
-    const andando = Math.abs(falta) > 0.02;
+    // parado, só sai do lugar se faltar espaço de verdade; e vira antes de andar
+    const andando = Math.abs(falta) > (licenca && !visita.anda ? (falta > 0 ? 0.1 : 0.25) : 0.02);
+    visita.anda = andando;
+    if (andando) r.position.x += Math.sign(falta) * Math.min(Math.abs(falta), visita.vel * dt * THREE.MathUtils.clamp(Math.sin(r.rotation.y) * Math.sign(falta) * 1.1, 0, 1)); else visita.vel = 0;
     const giro = andando ? Math.sign(falta) * 1.35 : -0.22;
     r.rotation.y += (giro - r.rotation.y) * (1 - Math.exp(-dt * 8));
     c.olhar.set(andando ? 0 : Math.sin(visita.t * 0.9) * 0.35, 0.1);
@@ -239,11 +256,13 @@ export function ajudas(m: Mesa) {
       if (Math.floor(visita.t / 5) !== Math.floor((visita.t - dt) / 5)) { c.acenar(); if (visita.t < 26) toctoc(); }
       chama.classList.toggle('some', !m.livre());
       if (visita.t > 50) embora();
-    } else if (visita.fase === 'vai' && !andando) embora(true);
+    } else if (visita.fase === 'vai' && !andando) { embora(true); r.visible = false; } // já saiu: só volta a aparecer onde os amigos ficam
   }
 
   return {
     get ativa() { return !!palco; },
+    /** Tem visita esperando do lado dela. */
+    get visita() { return !!visita && visita.fase !== 'vai'; },
     get palco() { return palco; },
     passo(dt: number): void { palco?.passo(dt); },
     /** Outras cenas que usam o palquinho (a barraca). */ cena: abre, sai,

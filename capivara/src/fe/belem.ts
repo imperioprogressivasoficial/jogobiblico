@@ -19,7 +19,7 @@ export const belem: Conto = {
     nuvens.forEach((o) => { o.visible = false; });
     t.desfaz.push(() => nuvens.forEach((o) => { o.visible = true; }));
     t.poe(faz((o) => estrelinhas(o)));
-    const casa = t.poe(faz((o) => presepio(o, 0)), 0, 0, -1.35, 0, 1.18);
+    const casa = t.poe(faz((o) => presepio(o, 0, false)), 0, 0, -1.35, 0, 1.18);
     p.camera(0, 1.35, -0.3, 3.5, 5, 0, 0.14);
     await p.entra('jumento', -1.28, -0.35, 0.55);
     const longe: [Voz, number, number, number][] = [['ovelha', 1.38, 0.35, -0.4], ['ovelha2', -1.15, 1.2, 0.35], ['coelho', 0.98, 1.3, -0.3]];
@@ -44,7 +44,7 @@ export const belem: Conto = {
 
     /* os pastores e as ovelhinhas: a criança acorda cada um */
     void p.diz('jumento', 'fe_be3', false).catch(() => 0);
-    const vagas: [number, number, number][] = [[1.05, -0.25, -0.55], [-0.62, 0.35, 0.25], [0.62, 0.35, -0.25]];
+    const vagas: [number, number, number][] = [[1.13, -0.25, -0.55], [-0.62, 0.35, 0.25], [0.58, 0.37, -0.25]];
     const dorme = longe.map(([v]) => v);
     for (let n = 0; n < 3; n++) {
       const i = await t.toca(() => dorme.map((v) => { const a = p.a(v), s = a.c.raiz.scale.y; return { p: a.c.raiz.position.clone().add(v3(0, 1.05 * s, 0)), r: 1.15 * s }; }), 0, 'Acorde os amigos para verem o bebê');

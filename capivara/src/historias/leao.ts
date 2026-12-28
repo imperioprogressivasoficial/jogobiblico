@@ -15,7 +15,7 @@ export const leao: Historia = {
     await p.entra('coelho', 1.02, -0.5, -0.5);
     await p.entra('leao', 0, 6, Math.PI);
     p.a('leao').c.raiz.visible = false;
-    for (const [n, x] of [['bush_a', -1.62], ['bush_b', 1.6]] as [string, number][]) { const o = modelo(`n_${n}`, 0.62, x, 0, -1.55); p.grupo.add(o); }
+    for (const [n, x] of [['bush_a', -1.88], ['bush_b', 1.88]] as [string, number][]) { const o = modelo(`n_${n}`, 0.62, x, 0, -1.55); p.grupo.add(o); }
     const l = p.a('leao');
     p.faz('danca', 'ovelha', 'coelho', 'capi');
     await p.espera(1.6);
@@ -160,10 +160,16 @@ function foge(p: Palco, v: Voz): void {
   p.a(v).c.careta = 'aflito';
   p.a(v).c.pular();
   p.m.som.pulo();
-  void p.anda(v, lado * 1.42, -2.05, -lado * 0.35, 3.6).then(() => p.poeira(p.a(v).c.raiz.position, 5), () => 0);
+  const a = p.a(v), r = a.c.raiz.position;
+  void p.anda(v, lado * 1.5, -2.62, -lado * 0.35, 3.6).then(() => p.poeira(r, 5), () => 0);
+  // primeiro passa por dentro da ponta da moita, sem parar, e só então vira para trás dela
+  const fim = a.vai, meio = v3(lado * 0.74, 0, -2.05);
+  a.vai = meio;
+  void p.ate(() => a.vai !== meio || r.distanceTo(meio) < 0.3).then(() => { if (a.vai === meio) a.vai = fim; }, () => 0);
 }
 async function volta(p: Palco, v: Voz): Promise<void> {
   const lado = v === 'ovelha' ? -1 : 1;
+  await p.anda(v, lado * 0.74, -2.05, 0, 1.9);
   await p.anda(v, v === 'ovelha' ? -0.5 : 0.95, -1.05, -lado * 0.25, 1.9);
   p.alegres(v);
   p.a(v).c.pular();
