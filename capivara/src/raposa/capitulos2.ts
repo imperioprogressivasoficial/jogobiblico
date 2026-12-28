@@ -12,16 +12,16 @@ const { sin, max, min, PI } = Math;
 export async function devolver(x: Conto): Promise<void> {
   const { p, c, som } = x;
   x.f.veste(false); x.ceu(0xa9dcf2);
-  const capi = await p.entra('capi', -1.22, -0.6, 0.5), fa = await p.entra(F, -3, 0.2, 1.2); fa.c.careta = 'aflito';
+  const capi = await p.entra('capi', -1.22, -0.6, 0.5), fa = await p.entra(F, -x.longe, 0.2, 1.2); fa.c.careta = 'aflito';
   const DONOS = mistura([['coelho', 'bola'], ['ovelha', 'urso'], ['leao', 'tambor']] as [Voz, string][]).sort((a, b) => +(a[0] === 'leao') - +(b[0] === 'leao'));
-  const coisas = mistura([...DONOS.map((d) => d[1]), 'cesta']).map((n, i) => { const casa = v3(-1.08 + i * 0.72, 0, 1.12 + (i % 2) * 0.4); return { n, casa, em: -1, presa: false, o: c.poe(coisa(n), -3 + i * 0.3, 0, 0.9, n === 'cesta' ? 0.46 : 0.5) }; });
+  const coisas = mistura([...DONOS.map((d) => d[1]), 'cesta']).map((n, i) => { const casa = v3(-1.08 + i * 0.72, 0, 1.12 + (i % 2) * 0.4); return { n, casa, em: -1, presa: false, o: c.poe(coisa(n), -x.longe + i * 0.3, 0, 0.9, n === 'cesta' ? 0.46 : 0.5) }; });
   p.camera(0, 1.1, 0, 3.6, 4.9, 0, 0.4);
   coisas.forEach((q, i) => { void p.espera(0.5 + i * 0.25).then(() => { som.fx('pouso', 0.25, 1.1 + i * 0.08); return c.leva(q.o, q.casa, 0.5, 0.7); }).catch(() => 0); });
-  await p.anda(F, -0.34, -0.62, 0.15, 1.6);
+  await p.anda(F, -0.34, -0.62, 0.15, 1.6 * x.pressa);
   await p.diz('capi', 'rp_5a', false);
   const ESPERA: [number, number][] = [[1.42, -2.2], [0.42, -2.3], [0, 0]];
   for (const [i, [dono, nome]] of DONOS.entries()) {
-    const d = await p.entra(dono, 3, 0.05, -1.2); d.c.careta = 'aflito'; await p.anda(dono, 0.98, -0.12, -0.35, 1.7);
+    const d = await p.entra(dono, x.longe, 0.05, -1.2); d.c.careta = 'aflito'; await p.anda(dono, 0.98, -0.12, -0.35, 1.7 * x.pressa);
     await p.diz(dono, 'rp_5p', false); p.dica('Arraste para o dono');
     let deu = false; const peito = (): THREE.Vector3 => d.c.raiz.position.clone().add(v3(0, 0.5, 0.35)), certa = coisas.find((q) => q.n === nome)!;
     c.arrasta(coisas, (q, _i, onde) => {
@@ -67,7 +67,7 @@ export async function vontade(x: Conto): Promise<void> {
   const [capi, fa, jum] = await Promise.all([p.entra('capi', -1.12, -0.35, 0.55), p.entra(F, -0.12, 0.05, 0.4), p.entra('jumento', 1.2, -1.15, -0.4)]);
   c.poe(mesinha(), 0.98, 0, 0.05, 1, 0); const bolo = c.poe(coisa('bolo'), 0.98, 0.57, 0.05, 0.56);
   p.camera(0, 1.5, 0, 3.3, 4.4, 0, 0.12); fa.c.humor = 'feliz';
-  await p.diz('jumento', 'rp_6j'); void p.anda('jumento', 3.4, -1.5, 1.4, 1.6).catch(() => 0);
+  await p.diz('jumento', 'rp_6j'); void p.anda('jumento', x.longe + 0.5, -1.5, 1.4, 1.6 * x.pressa).catch(() => 0);
   p.vira(F, 1.0); await p.diz(F, 'rp_6q');
   // as ideias sobem da cabeça dela
   const bolhas: { i: Ideia; d: HTMLElement; t: number; x: number; p: THREE.Vector3; fim: '' | 'estoura' | 'sobe' | 'volta' }[] = [];
@@ -104,7 +104,7 @@ export async function vontade(x: Conto): Promise<void> {
   acabou = true; p.falaPe = false; x.solta(); laco(); bolhas.forEach((b) => { b.d.classList.add('estoura'); setTimeout(() => b.d.remove(), 380); }); p.dica(''); meta.classList.add('foi'); som.festa(); x.comemora(F);
   await p.diz(F, 'rp_6t'); await p.diz('capi', 'rp_6v'); meta.remove();
   // ela pede
-  await p.anda('jumento', 1.16, -1.0, -0.5, 1.6); p.vira(F, 1.5); fa.c.humor = 'normal'; await p.diz(F, 'rp_6p');
+  await p.anda('jumento', 1.16, -1.0, -0.5, 1.6 * x.pressa); p.vira(F, 1.5); fa.c.humor = 'normal'; await p.diz(F, 'rp_6p');
   jum.c.humor = 'feliz'; await p.diz('jumento', 'rp_6s'); p.coracoes(jum, 4); fa.c.humor = 'feliz'; fa.c.pular(); p.vira('capi', 0.7);
   for (let i = 0; i < 2; i++) { const t = c.poe(coisa('bolo'), 0.98, 0.62, 0.05, 0.2); void c.leva(t, i ? v3(-0.72, 0.62, 0.2) : v3(0.14, 0.5, 0.42), 0.6, 0.4, 0.22).then(() => { t.visible = false; som.mastiga('mole'); }, () => 0); await p.espera(0.35); }
   bolo.scale.setScalar(0.5); await p.espera(0.5); fa.c.comer(); capi.c.comer(); await p.espera(1); p.coracoes(fa, 4); p.vira(F, 0.3);
@@ -123,7 +123,7 @@ export async function festa(x: Conto): Promise<void> {
   await p.espera(0.3); await p.diz('capi', 'rp_7a', false); p.dica('Qual moita esconde?');
   const atores: Ator[] = [];
   for (const [voz, casa, tam] of QUEM) {
-    const a = await p.entra(voz, 3, 0.9, -1.2, tam); atores[casa] = a; await p.anda(voz, 0.3, 0.72, 0, 2.1); a.c.acenar(); a.c.humor = 'feliz';
+    const a = await p.entra(voz, x.longe, 0.9, -1.2, tam); atores[casa] = a; await p.anda(voz, 0.3, 0.72, 0, 2.1 * x.pressa); a.c.acenar(); a.c.humor = 'feliz';
     for (;;) {
       const q = await x.toque(() => moitas.map((m, i) => (atores.some((b, k) => b && k === i && b !== a) ? null : m.position.clone().add(v3(0, MOITAS[i][3] * 0.5, 0.2)))), 74, () => casa);
       const [X, z, l] = MOITAS[q], lado = X > 0.5 ? -1 : 1; som.fx('mato1', 0.4);
@@ -132,11 +132,11 @@ export async function festa(x: Conto): Promise<void> {
       som.nao(); await p.diz('capi', 'rp_7x'); await p.anda(voz, X + lado * (l * 0.5 + 0.22), z + 0.1, 0, 2.4); await p.anda(voz, 0.3, 0.72, 0, 2.4);
     }
   }
-  p.dica(''); await p.anda('capi', -2.9, 0.4, -1.2, 2.2); capi.c.raiz.visible = false;
+  p.dica(''); await p.anda('capi', -x.longe, 0.4, -1.2, 2.2 * x.pressa); capi.c.raiz.visible = false;
   // ela vem andando; a hora certa é no meio
   p.falaPe = true; x.aoFim(() => { p.falaPe = false; }); await p.diz('capi', 'rp_7b'); p.falaPe = false;
-  const fa = await p.entra(F, 2.3, 0.35, -1.4); let surpresa = false, chegou = false, avisou = -9;
-  void p.anda(F, 0, 0.35, 0, 0.72).then(() => { chegou = true; void p.diz(F, 'rp_7q', false); p.dica('Agora! Toque!'); }, () => 0);
+  const fa = await p.entra(F, x.longe - 0.85, 0.35, -1.4); let surpresa = false, chegou = false, avisou = -9;
+  void p.anda(F, 0, 0.35, 0, 0.72 * x.pressa).then(() => { chegou = true; void p.diz(F, 'rp_7q', false); p.dica('Agora! Toque!'); }, () => 0);
   p.aoPegar = () => { if (fa.c.raiz.position.x > 0.55) { som.fx('tique', 0.4); if (p.t - avisou > 2.5) { avisou = p.t; p.dica('Ainda não... espere o meio'); } return; } surpresa = true; };
   x.gesto(() => (chegou ? { de: v3(0, 0.6, 0.35) } : null)); await p.ate(() => surpresa); x.solta(); p.dica(''); p.fechaBalao();
   // SURPRESA!
@@ -144,7 +144,7 @@ export async function festa(x: Conto): Promise<void> {
   const SAI: [number, number][] = [[-0.68, -1.15], [0.68, -1.2], [1.22, -0.25]];
   atores.forEach((a, i) => { a.c.raiz.visible = true; const m = MOITAS[i]; p.folhas(v3(m[0], m[3] * 0.8, m[1]), 14, 2.4); moitas[i].visible = false; void x.salta(a, -0.2, 0.7, 0.7).then(() => p.anda(a.voz, SAI[i][0], SAI[i][1], -SAI[i][0] * 0.35, 1.8), () => 0).catch(() => 0); });
   void p.diz('coelho', 'rp_7p', false); fa.c.careta = 'aflito'; fa.c.pular(); for (const v of ['ovelha', 'leao'] as Voz[]) void p.m.fala('rp_7p', v, true); await p.espera(0.5); x.senta(fa, 1); som.fx('plof', 0.4);
-  capi.c.raiz.visible = true; capi.c.raiz.position.set(-3, 0, 0.75); const presente = c.poe(coisa('presente'), -3, 0.4, 0.8, 0.52), larga = x.leva(capi, presente, 0.5, 0.45, 0.66); await p.anda('capi', -1.16, 0.5, 0.8, 2.2);
+  capi.c.raiz.visible = true; capi.c.raiz.position.set(-x.longe, 0, 0.75); const presente = c.poe(coisa('presente'), -x.longe, 0.4, 0.8, 0.52), larga = x.leva(capi, presente, 0.5, 0.45, 0.66); await p.anda('capi', -1.16, 0.5, 0.8, 2.2 * x.pressa);
   await p.diz(F, 'rp_7s'); p.confete(); await p.diz('capi', 'rp_7e'); fa.c.careta = ''; fa.c.humor = 'feliz'; x.senta(fa, 0);
   larga(); await c.leva(presente, v3(-0.02, 0, 1.08), 0.5, 0.3, 0.62); void p.diz('capi', 'rp_7f', false); p.dica('Toque no presente!');
   for (let i = 0; i < 3; i++) { await x.toque(() => [presente.position.clone().add(v3(0, 0.25, 0))], 80); som.fx(['papel', 'pano1', 'pop2'][i], 0.6, 1 + i * 0.12); void c.anima(0.35, (k) => { const s = 0.62 * (1 + sin(k * PI) * 0.16); presente.scale.set(s, s * (1 - sin(k * PI) * 0.1), s); presente.rotation.z = sin(k * 15) * 0.1 * (1 - k); }).catch(() => 0); p.brilhos(presente.position.clone().setY(0.4), 5); }

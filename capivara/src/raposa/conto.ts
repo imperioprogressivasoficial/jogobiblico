@@ -25,12 +25,17 @@ export class Conto {
   constructor(readonly p: Palco, readonly f: Faisca) {
     this.c = new Cena(p, { a: 'capi', b: 'capi', jeito: 'conversa' } as unknown as Briga);
     this.n = Math.max(0, Math.min(2, Math.floor(p.m.e.idade ?? 1))) as Dificil;
+    f.c.raiz.visible = true;
     const passo = p.jogo!;
     p.jogo = (dt) => {
       tempo.value = (tempo.value + dt) % 3600; medeHalo(p.m.medida.a * Math.min(2, devicePixelRatio));
       passo(dt); for (const l of this.lacos) if (l(dt) === true) this.lacos.delete(l);
     };
   }
+  /** Onde alguém já saiu da tela: com o celular deitado cabe mais mundo dos lados. */
+  get longe(): number { const { l, a } = this.p.m.medida; return Math.max(1.85, (2.45 * l) / a) + 1.3; }
+  /** Quanto apressar quem vem de longe, para a espera ser a mesma. */
+  get pressa(): number { return this.longe / 3.15; }
   get som() { return this.p.m.som; }
   /** Roda a cada quadro até devolver `true`; o que volta serve para parar antes. */
   cada(f: (dt: number) => boolean | void): () => void { this.lacos.add(f); return () => { this.lacos.delete(f); }; }
@@ -81,5 +86,5 @@ export class Conto {
   async salta(a: Ator, de = -1.15, alto = 0.55, seg = 0.6): Promise<void> { const r = a.c.raiz; await this.c.anima(seg, (k) => { r.position.y = k < 0.45 ? de + (alto - de) * Math.sin((k / 0.45) * Math.PI * 0.5) : alto * Math.cos(((k - 0.45) / 0.55) * Math.PI * 0.5); }); r.position.y = 0; a.c.freia(1.1); }
   /** O passo de pulo, para lá e para cá. */
   frente(a: Ator, d = 0.5): THREE.Vector3 { const r = a.c.raiz; return r.position.clone().add(v3(Math.sin(r.rotation.y) * d, 0, Math.cos(r.rotation.y) * d)); }
-  fecha(): void { this.lacos.clear(); this.desfaz.splice(0).forEach((x) => x()); this.f.c.raiz.visible = true; this.f.c.raiz.position.y = 0; const s = this.f.c as unknown as { senta(q: number): void; pose: unknown }; s.senta(0); s.pose = null; this.p.m.capi.jeito = null; this.c.fecha(); }
+  fecha(): void { this.lacos.clear(); this.desfaz.splice(0).forEach((x) => x()); this.f.c.raiz.position.y = 0; const s = this.f.c as unknown as { senta(q: number): void; pose: unknown }; s.senta(0); s.pose = null; this.p.m.capi.jeito = null; this.c.fecha(); }
 }

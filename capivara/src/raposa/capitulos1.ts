@@ -62,7 +62,7 @@ export async function susto(x: Conto): Promise<void> {
   // corre e deixa pegadas
   const pes: THREE.Object3D[] = []; for (let i = 0; i < 6; i++) { const o = c.poe(faz((w) => pegada(w, 'raposa', 0, 0, -PI / 2 - 0.29, 0.85)), 0.84 + i * 0.17, 0, -0.22 + i * 0.051 + (i % 2 ? 0.07 : -0.07)); o.visible = false; pes.push(o); }
   const some = x.cada(() => { for (const o of pes) if (fa.c.raiz.position.x > o.position.x + 0.05) o.visible = true; });
-  som.fx('vupt1', 0.4); await p.anda(F, 3.6, 0.6, 1.6, 3.2); some(); larga(); cesta.visible = false; fa.c.raiz.visible = false;
+  som.fx('vupt1', 0.4); await p.anda(F, x.longe + 0.45, 0.6, 1.6, 3.2 * x.pressa); some(); larga(); cesta.visible = false; fa.c.raiz.visible = false;
   await p.diz('coelho', 'rp_1d');
   // respirar junto: a cena sobe um pouco e abre lugar para a bola de ar
   p.camera(0, 0.6, 0.2, 3.5, 4.7, 0.9, 0.3);
@@ -137,16 +137,16 @@ export async function pegadas(x: Conto): Promise<void> {
   let fa!: Ator;
   await x.corte(async () => {
     pista.remove(); c.tira(agora.g); c.poe(ocada(), 0.5, 0, -1.75); coisas.forEach(([n, X, z, t]) => c.poe(coisa(n), X, 0, z, t, sorte(0.5)));
-    await p.entra('capi', -2.9, 0.25, 1.4); await p.entra('ovelha', -3.6, 0.65, 1.4); fa = await p.entra(F, 0.5, -1.55, 0); fa.c.raiz.visible = false; p.camera(0, 1.42, -0.2, 3.6, 4.7, 0, 0.2);
+    await p.entra('capi', -x.longe, 0.25, 1.4); await p.entra('ovelha', -x.longe - 0.7, 0.65, 1.4); fa = await p.entra(F, 0.5, -1.55, 0); fa.c.raiz.visible = false; p.camera(0, 1.42, -0.2, 3.6, 4.7, 0, 0.2);
   });
-  await Promise.all([p.anda('capi', -1.2, -0.45, 0.7, 1.9), p.anda('ovelha', -0.55, 0.62, 0.7, 1.9)]);
+  await Promise.all([p.anda('capi', -1.2, -0.45, 0.7, 1.9 * x.pressa), p.anda('ovelha', -0.55, 0.62, 0.7, 1.9 * x.pressa)]);
   await p.diz('ovelha', 'rp_2d');
   fa.c.raiz.visible = true; fa.c.careta = 'bravo'; som.fx('mato1', 0.4);
   await p.anda(F, 0.42, -0.42, -0.4, 1.7);
   await p.diz(F, 'rp_2e'); await p.diz('capi', 'rp_2f');
   p.vira(F, 0.5); fa.c.careta = ''; fa.c.humor = 'triste';
   await p.diz(F, 'rp_2g');
-  som.fx('vupt1', 0.35); void p.anda(F, 3.6, -0.5, 1.5, 2.8).then(() => { fa.c.raiz.visible = false; }, () => 0);
+  som.fx('vupt1', 0.35); void p.anda(F, x.longe + 0.45, -0.5, 1.5, 2.8 * x.pressa).then(() => { fa.c.raiz.visible = false; }, () => 0);
   await p.espera(0.9); p.vira('capi', 0.35); p.a('capi').c.careta = 'aflito';
   await p.diz('capi', 'rp_2h'); p.a('capi').c.careta = ''; p.coracoes(p.a('capi'), 3);
 }
