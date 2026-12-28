@@ -39,6 +39,8 @@ module.exports = [
   [/surfe.*\|ela\|(pé|braço|barriga|peito)\|/, 70, 'gordinha, deitada ou caída por cima da prancha', true],
   [/\|ela\|(mão|braço)\|tina/, 12, 'a mão descansa na borda da tina'],
   [/\|ela\|(mão|braço)\|tina/, 21, 'gordinha, a mão encosta na borda da tina', true],
+  [/bici.*\|ela\|(bumbum|barriga|rabo|pé)\|obra/, 32, 'gordinha, sentada no selim', true],
+  [/cai e levanta\|ela\|BOIA/, 30, 'gordinha, deitada de lado: a barriga é larga e o pezinho fica no ar', true],
   [/\|ela\|mão\|bedsingle/, 20, 'gordinha, a mão descansa na beirada da cama', true],
   [/acorda\|ela\|(braço|mão)\|bedsingle/, 18, 'empurra a coberta para sentar'],
   [/escova.*\|ela\|(mão|peito)\|peça Buffer #(36a9e1|ff8fb4)/, 20, 'segura a escova e o tubo'],

@@ -352,7 +352,7 @@ export class Pesinho extends Treino {
   }
   /** No chão eles ficam ao lado dela, fora do pezinho. */
   private ladoDela = 0.9;
-  mede(tam: number, gordo = 0): void { super.mede(tam, gordo); this.ladoDela = 0.9 + 0.26 * Math.max(0, gordo); if (this.halter && !this.pegou) this.solta(); }
+  mede(tam: number, gordo = 0): void { super.mede(tam, gordo); this.ladoDela = 0.9 + 0.34 * Math.max(0, gordo); if (this.halter && !this.pegou) this.solta(); }
   private solta(): void { this.halter.forEach((h, i) => { h.position.set(this.ladoDela * (i ? -1 : 1), 0.17, 0.34); h.rotation.set(0, i ? -1.45 : 1.45, 0); }); }
   protected chao(): [number, number, number] { return [0, 0, 0]; }
   protected lugar(): null { return null; }
@@ -401,7 +401,7 @@ export class Pesinho extends Treino {
     p.cotovelo.set(0.75, -0.7, -0.2);
     const gordo = Math.max(0, c.peso);
     const chega = suave(0.42, 0.95, this.pegou);
-    for (const i of [0, 1]) p.pega[i].set(mix(0.72 + 0.2 * gordo, 0.6 + 0.14 * gordo, chega) * (i ? -1 : 1), mix(0.02, 0.5, chega), mix(0.42, 0.46 + 0.08 * gordo, chega));
+    for (const i of [0, 1]) p.pega[i].set(mix(0.72 + 0.32 * gordo, 0.6 + 0.14 * gordo, chega) * (i ? -1 : 1), mix(0.02, 0.5, chega), mix(0.42, 0.46 + 0.08 * gordo, chega));
     p.peito.passo(0.3 * pega + (r >= 0 && r < 0.26 ? 0.1 : sobe ? -0.07 : 0), dt);
     p.cabeca.passo(-0.16 * pega + (sobe ? -0.1 : 0), dt);
     p.riso.passo(sobe ? 0.8 : 0.08, dt);
