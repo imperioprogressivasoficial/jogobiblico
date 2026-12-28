@@ -51,11 +51,11 @@ export class Geladeira {
   private maos(): THREE.Vector3 { return this.m.capi.pontoMao(1, V()).add(this.m.capi.pontoMao(-1, V())).multiplyScalar(0.5); }
   /** Onde a comida fica na mão: na frente do focinho quando ela estica os braços, e abaixo do queixo quando traz ao peito. */
   private pega(): THREE.Vector3 {
-    const { raiz: r, tamanho: s } = this.m.capi, f = (0.46 - 0.24 * this.peito) * s;
+    const { raiz: r, tamanho: s } = this.m.capi, f = (0.46 - 0.28 * this.peito) * s;
     r.updateMatrixWorld(true);
-    const p = this.maos().add(V(Math.sin(r.rotation.y) * f, -0.07 * s * this.peito, Math.cos(r.rotation.y) * f)), b = this.m.capi.pontoBoca(V());
+    const p = this.maos().add(V(Math.sin(r.rotation.y) * f, -0.15 * s * this.peito, Math.cos(r.rotation.y) * f)), b = this.m.capi.pontoBoca(V());
     // nunca dentro do focinho: um palmo da boca
-    const longe = Math.sqrt(Math.max(0, 0.3 ** 2 - (p.y - b.y) ** 2)) - (p.x - b.x) * Math.sin(r.rotation.y) - (p.z - b.z) * Math.cos(r.rotation.y);
+    const longe = Math.sqrt(Math.max(0, 0.28 ** 2 - (p.y - b.y) ** 2)) - (p.x - b.x) * Math.sin(r.rotation.y) - (p.z - b.z) * Math.cos(r.rotation.y);
     return longe > 0 ? p.add(V(Math.sin(r.rotation.y) * longe, 0, Math.cos(r.rotation.y) * longe)) : p;
   }
   private luz(): THREE.Group {
