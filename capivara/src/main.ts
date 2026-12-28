@@ -2415,7 +2415,8 @@ function passo(dt: number): void {
   if (atoEm <= 0 && !mexe.ocupado && lugar !== 'vila' && !dormindo && !jogo && !segurando && !entrando && !capi.agindo && !capi.ocupada) {
     atoEm = 5 + Math.random() * 6;
     const lista: Ato[] = e.sono < 40 ? ['boceja', 'espreguica'] : media > 65 ? ['danca', 'olha', 'palmas', 'coca', 'espreguica'] : ['olha', 'coca', 'espreguica'];
-    capi.agir(um(...lista) as Ato);
+    const faz = um(...lista) as Ato;
+    if (!ajuda?.visita || (faz !== 'espreguica' && faz !== 'danca')) capi.agir(faz); // com visita do lado, nada de abrir os braços
     if (comAmigos(lugar) && Math.random() < 0.6) amigos[Math.floor(Math.random() * amigos.length)]?.agir(um('danca', 'palmas', 'olha') as Ato);
   }
   salva += dt;

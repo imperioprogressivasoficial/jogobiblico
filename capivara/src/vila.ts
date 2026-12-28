@@ -404,6 +404,6 @@ export function escola(): Cenario {
 export function mercado(): Cenario {
   const g = sala(listras('#8fd08a', '#84c87f'), azulejo('#f3ead8', '#d8c8aa', 12, 8), 0xffffff);
   placa(g, 'MERCADO', 2.3, 0.5, 0, 2.95, -2.62, '#e5453c');
-  g.add(modelo('freezersstanding', 1.9, 0, 0, -2.25), modelo('shelfboxes', 1.7, -1.75, 0, -1.6, 0.35), modelo('shelfbags', 1.7, 1.75, 0, -1.6, -0.35), modelo('displayfruit', 1.0, -1.35, 0, -0.35), modelo('cashregister', 1.15, 2.0, 0.0, -0.1, -0.5), modelo('displaybread', 1.0, -2.6, 0, -0.5, 0.5), modelo('shoppingcart', 1.15, 1.05, 0, 0.55, -0.6));
+  g.add(modelo('freezersstanding', 1.9, 0, 0, -2.25), modelo('shelfboxes', 1.7, -1.75, 0, -1.6, 0.35), modelo('shelfbags', 1.7, 1.75, 0, -1.6, -0.35), modelo('displayfruit', 1.0, -1.35, 0, -0.35), modelo('cashregister', 1.15, 2.0, 0.0, -0.1, -0.5), modelo('displaybread', 1.0, -2.6, 0, -0.5, 0.5), modelo('shoppingcart', 1.15, 1.14, 0, 0.52, -0.6));
   return { grupo: sombra(g), ceu: 0x8fd08a };
 }

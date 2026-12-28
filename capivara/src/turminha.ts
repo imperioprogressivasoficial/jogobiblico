@@ -149,6 +149,8 @@ export class Turminha {
   readonly carro = new Carretinha();
   /** Por onde ela passou, com a distância andada em cada ponto. */
   private trilha: { x: number; y: number; z: number; s: number }[] = [];
+  /** A trilha ainda é um palpite: ela nem saiu do lugar. */
+  private palpite = false;
   private antes = v3();
   private rapidez = 0;
   private parada = 9;
@@ -202,6 +204,8 @@ export class Turminha {
       const mexe = this.rapidez > 0.16;
       this.parada = mexe ? 0 : this.parada + dt; this.andando = mexe ? this.andando + dt : 0;
       const u = this.trilha[this.trilha.length - 1], d = Math.hypot(H.x - u.x, H.z - u.z);
+      // na rua, a fila sai de trás de para onde ela foi, e não de para onde olhava
+      if (d > 0.05 && this.palpite) { this.palpite = false; if (naRua) this.risca(u, [(u.x - H.x) / d, (u.z - H.z) / d], 0.3); }
       if (d > 0.05) this.trilha.push({ x: H.x, y: H.y, z: H.z, s: u.s + d });
       while (this.trilha.length > 2 && u.s - this.trilha[1].s > 5.5) this.trilha.shift();
     }
@@ -214,10 +218,12 @@ export class Turminha {
   private reune(H: THREE.Vector3, E: number, naRua: boolean): void {
     const g = this.capi.raiz.rotation.y, lado = Math.abs(H.x - 0) > 0.6 && !naRua ? [Math.sign(H.x), 0.12] : naRua ? [-Math.sin(g), -Math.cos(g)] : [-1, 0.2];
     const k = naRua ? 1 : 2.2, longe = naRua || Math.abs(H.x) > 0.6 ? 0 : 1.1;
-    this.trilha = Array.from({ length: 12 }, (_, i) => { const d = (11 - i) * 0.3 * k; return { x: H.x + lado[0] * d, y: H.y, z: H.z + lado[1] * d, s: -d }; });
+    this.risca(H, lado, 0.3 * k); this.palpite = true;
     this.lista.forEach((a, i) => { const d = longe + this.fila(i, E); a.pos.set(H.x + lado[0] * d, 0, H.z + lado[1] * d); a.giro = Math.atan2(-lado[0], -lado[1]); a.vel = 0; a.quieto = 0; a.depois = null; a.f.pose = 'pe'; a.mudar = 3 + i * 1.3; });
     this.rapidez = 0; this.parada = 0; this.andando = 0;
   }
+  /** Uma trilha reta até ela. */
+  private risca(H: { x: number; y: number; z: number }, lado: number[], k: number): void { this.trilha = Array.from({ length: 12 }, (_, i) => { const d = (11 - i) * k; return { x: H.x + lado[0] * d, y: H.y, z: H.z + lado[1] * d, s: -d }; }); }
   /** A quantos metros dela vai o de número i. */
   private fila(i: number, E: number): number { return (0.62 + 0.42 * this.capi.tamanho + i * 0.78) * E; }
 

@@ -199,6 +199,16 @@ export function ajudas(m: Mesa) {
     c.careta = '';
     c.humor = 'feliz';
   }
+  /** Até onde os braços e os pés dela chegam para o lado da visita. */
+  let braco = 0;
+  const MAO = v3();
+  function espaco(z: number, dt: number): number {
+    braco -= dt * 0.45;
+    const { capi } = m, conta = (p: THREE.Vector3) => { if (Math.abs(p.z - z) < 0.62) braco = Math.max(braco, p.x + 0.12); };
+    conta(capi.pontoMao(1, MAO)); conta(capi.pontoMao(-1, MAO));
+    for (const i of [6, 7]) conta(capi.osso(i).localToWorld(MAO.set(0, 0, 0.25)));
+    return Math.min(1.9, braco + 0.46);
+  }
   function visitando(dt: number): void {
     if (!visita) {
       if (cabe()) descanso -= dt;
@@ -208,13 +218,14 @@ export function ajudas(m: Mesa) {
     const { c, h } = visita;
     const r = c.raiz;
     visita.t += dt;
-    const x = visita.fase === 'vai' ? 2.9 : visita.para.x;
-    const falta = x - r.position.x;
+    // ela abriu os braços ou caiu: a visita dá licença, de ladinho, e depois volta
+    const x = visita.fase === 'vai' ? 2.9 : Math.max(visita.para.x + 0.12 * Math.max(0, m.capi.peso), espaco(visita.para.z, dt));
+    const falta = x - r.position.x, licenca = visita.fase === 'espera';
     // sai com embalo e freia antes de chegar
-    visita.vel = Math.min(1.25, visita.vel + 4 * dt, Math.sqrt(0.02 + 4 * Math.abs(falta)));
+    visita.vel = Math.min(licenca ? 2 : 1.25, visita.vel + (licenca ? 14 : 4) * dt, Math.sqrt(0.02 + 4 * Math.abs(falta)));
     r.position.x += Math.sign(falta) * Math.min(Math.abs(falta), visita.vel * dt);
     const andando = Math.abs(falta) > 0.02;
-    const giro = andando ? Math.sign(falta) * 1.35 : -0.22;
+    const giro = andando && !licenca ? Math.sign(falta) * 1.35 : -0.22;
     r.rotation.y += (giro - r.rotation.y) * (1 - Math.exp(-dt * 8));
     c.olhar.set(andando ? 0 : Math.sin(visita.t * 0.9) * 0.35, 0.1);
     c.atualizar(dt, andando ? Math.min(1, visita.vel / 0.35) : 0);
@@ -246,6 +257,8 @@ export function ajudas(m: Mesa) {
 
   return {
     get ativa() { return !!palco; },
+    /** Tem visita esperando do lado dela. */
+    get visita() { return !!visita && visita.fase !== 'vai'; },
     get palco() { return palco; },
     passo(dt: number): void { palco?.passo(dt); },
     /** Outras cenas que usam o palquinho (a barraca). */ cena: abre, sai,

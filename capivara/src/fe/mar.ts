@@ -487,11 +487,12 @@ export const moises: Conto = {
     }
     p.dica('');
     // os filhotes vão por último, atrás do amigo
-    for (const [i, b] of pets.entries()) { void t.vaiAte(b, 0, 0.09, -0.8, Math.PI, 1.8).then(() => t.vaiAte(b, 0, 0.11, -3.6, Math.PI, 2)).then(() => t.vaiAte(b, i ? 0.62 : -0.62, areia(0.62, -4.05), -4.05, 0, 1.8)).catch(() => 0); await p.espera(0.6); }
+    const daqui = [[0.32, -3.74], [0.76, -4.1]];
+    for (const [i, b] of pets.entries()) { const [px, pz] = daqui[i]; void t.vaiAte(b, 0, 0.09, -0.8, Math.PI, 1.8).then(() => t.vaiAte(b, 0, 0.11, -3.6, Math.PI, 2)).then(() => t.vaiAte(b, px, areia(px, pz), pz, 0, 1.8)).catch(() => 0); await p.espera(0.6); }
     void t.leva(1, (k) => { vara.position.y = 0.62 - k * 0.55; }).catch(() => 0);
     await p.anda('tartaruga', 0, 0.0, Math.PI, 1.8);
     vara.visible = false;
-    await p.anda('tartaruga', 0, -3.95, Math.PI, 2.6);
+    await p.anda('tartaruga', -0.28, -3.95, Math.PI, 2.6);
     await p.anda('tartaruga', -0.32, -4.0, 0, 2.6);
     void t.ceu(SOL, 1.5); a.ceu(SOL);
     p.camera(-0.32, 1.1, -4.4, 3.5, 4.4, 1.6, 0.2);

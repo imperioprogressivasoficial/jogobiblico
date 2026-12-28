@@ -351,7 +351,7 @@ export class Pesinho extends Treino {
   }
   /** No chão eles ficam ao lado dela, fora do pezinho. */
   private ladoDela = 0.9;
-  mede(tam: number, gordo = 0): void { super.mede(tam); this.ladoDela = 0.9 + 0.14 * Math.max(0, gordo); if (this.halter && !this.pegou) this.solta(); }
+  mede(tam: number, gordo = 0): void { super.mede(tam); this.ladoDela = 0.9 + 0.26 * Math.max(0, gordo); if (this.halter && !this.pegou) this.solta(); }
   private solta(): void { this.halter.forEach((h, i) => { h.position.set(this.ladoDela * (i ? -1 : 1), 0.17, 0.34); h.rotation.set(0, i ? -1.45 : 1.45, 0); }); }
   protected chao(): [number, number, number] { return [0, 0, 0]; }
   protected lugar(): null { return null; }

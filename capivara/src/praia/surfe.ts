@@ -295,7 +295,7 @@ export class Surfe extends Jogo {
     const bate = ONDE + (c.argola ? 0.1 : 0.9 * s + 0.42);
     if (this.fase === 'surfa' && antes > bate && c.z <= bate && Math.abs(c.x - this.x.x) < this.jeito.raio * (0.55 + 0.45 * s) * (c.argola ? 1.2 : 1)) { this.pega(c); return; }
     // o que ela não pegou é levado pela água da prancha e passa ao lado
-    const fim = this.fase === 'fim';
+    const fim = this.fase !== 'surfa';
     if (fim || (this.fase === 'surfa' && c.z <= bate)) {
       const longe = (c.argola ? 2.2 : fim ? 2.1 : 1.4) * s, k = Math.sqrt(Math.max(0, 1 - (perto / longe) ** 2)) * (c.argola ? 1.75 : 0.98) * s, dx = c.x - this.x.x;
       if (Math.abs(dx) < k) c.x = this.x.x + (dx < 0 ? -1 : 1) * Math.max(Math.abs(dx), Math.min(k, Math.abs(dx) + dt * (fim ? 6 : 4)));

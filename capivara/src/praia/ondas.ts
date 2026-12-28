@@ -37,7 +37,8 @@ export class Ondas extends Jogo {
     this.vez++;
     Object.assign(this, { pulo: 0, alto: 0, pulos: 0, foram: 0, molhou: 0, riso: 0, acabou: false, vel: 2.5 });
     this.quem = new Passageiro(capi);
-    this.boia.scale.setScalar(this.s);
+    const largo = this.s * (1 + 0.42 * Math.max(0, capi.peso)); // boia do tamanho da barriga
+    this.boia.scale.set(largo, this.s, largo);
     capi.raiz.position.set(0, -0.6 * this.s, ONDE);
     capi.raiz.rotation.set(0, 0, 0);
     this.lista = [-12.5, -19.5, -26.5].map((z) => ({ z, alto: 0, espuma: 0, passou: false }));

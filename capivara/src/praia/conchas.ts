@@ -32,7 +32,7 @@ export class Conchinhas extends Jogo {
     this.falta = 0;
     this.toque = '';
     for (const p of this.pecas) { p.e = 0; p.o.visible = false; }
-    capi.raiz.position.set(-0.42 * s, 0, -0.15);
+    capi.raiz.position.set((-0.42 - 0.14 * Math.max(0, capi.peso)) * s, 0, -0.15);
     capi.raiz.rotation.set(0, 0.12, 0);
     this.balde.position.set(0.72 * s, 0, -0.1);
     this.balde.scale.setScalar(s);
