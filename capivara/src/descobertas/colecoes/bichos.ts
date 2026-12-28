@@ -42,3 +42,19 @@ export function copa(k: Kit, x: number, y: number, z: number, r: number, c: numb
   for (let i = 0; i < n; i++) { const v = 1 - (i / (n - 1)) * 2, q = Math.sqrt(1 - v * v), a = i * 2.4, X = x + Math.cos(a) * q * r * 0.72, Y = y + v * r * sy * 0.78, Z = z + Math.sin(a) * q * r * 0.72; k.o.cor(c, 0.9, 'pano').varia(0.09).bola(r * 0.42, X, Y, Z, 1, 0.95, 1, 0, 0, 0, 9); cada?.(x + Math.cos(a) * q * r * 1.12, y + v * r * sy * 1.12, z + Math.sin(a) * q * r * 1.12, i); }
 }
 export const contorno = (p: P2[]): P2[] => [...p, ...p.slice().reverse().filter(([x]) => x !== 0).map(([x, y]): P2 => [-x, y])];
+export interface Sentado { barriga?: number; rosto?: number; focinho?: number; nariz?: number; orelha?: 'redonda' | 'pe' | 'fofa' | 'nada'; dentroOrelha?: number; corOrelha?: number; braco?: number; perna?: number; olheira?: number; rabo?: number; aneis?: number; juba?: number; alto?: number; bico?: number }
+/** Bichinho sentado de frente para nós. */
+export function sentado(k: Kit, c: number, q: Sentado = {}): void {
+  const { o } = k, bar = q.barriga ?? k.claro(c, 0.45), br = q.braco ?? c, pe = q.perna ?? c, H = q.alto ?? 0;
+  o.cor(c, 0.85, 'pano').bola(0.28, 0, -0.2 + H * 0.4, 0, 0.98, 1.12 + H * 1.6, 0.9).cor(bar, 0.85, 'pano').bola(0.215, 0, -0.22 + H * 0.3, 0.09, 0.95, 1.12 + H * 1.4, 0.88);
+  if (q.rabo !== undefined) for (let i = 0; i < 11; i++) { const u = i / 10; o.cor(q.aneis !== undefined && i % 4 > 1 ? q.aneis : q.rabo, 0.9, 'pano').bola(0.075 + Math.sin(u * 3) * 0.03, 0.2 + Math.sin(u * 2.2) * 0.36, -0.42 + u * 0.72, -0.14 - Math.sin(u * 3) * 0.05, 1, 1, 1, 0, 0, 0, 9); }
+  const y = 0.24 + H; if (q.juba !== undefined) for (let i = 0; i < 30; i++) { const a = i * 0.419 * 1.5, r = 0.21 + (i % 3) * 0.045; o.cor(q.juba, 0.9, 'pano').varia(0.08).bola(0.085, Math.cos(a) * r, y + Math.sin(a) * r, -0.03 - (i % 3) * 0.035, 1, 1, 1, 0, 0, 0, 8); }
+  o.cor(c, 0.85, 'pano').bola(0.25, 0, y, 0, 1.05, 0.95, 0.95); if (q.rosto !== undefined) o.cor(q.rosto, 0.85, 'pano').bola(0.205, 0, y - 0.015, 0.07, 1.04, 0.9, 0.9);
+  if (q.olheira !== undefined) for (const s of [-1, 1]) o.cor(q.olheira, 0.85).bola(0.075, s * 0.1, y + 0.035, 0.195, 0.9, 1.1, 0.5, 0, 0, s * 0.35);
+  if (q.bico !== undefined) o.cor(q.bico, 0.4).bola(0.07, 0, y - 0.035, 0.24, 1.1, 0.6, 1.3); else { o.cor(q.focinho ?? k.claro(c, 0.4), 0.8, 'pano').bola(0.1, 0, y - 0.065, 0.2, 1.1, 0.8, 0.8).cor(q.nariz ?? 0x2a1d1a, 0.35).bola(0.034, 0, y - 0.025, 0.275, 1.25, 0.85, 0.7).cor(0x5a3420, 0.5).aro(0.032, 0.008, 0, y - 0.08, 0.276, 0, 0, Math.PI, Math.PI, 8); }
+  k.olhos(0.095, y + 0.045, 0.225, 0.036);
+  for (const s of [-1, 1]) {
+    const e = q.orelha ?? 'redonda', eo = q.corOrelha ?? c; if (e === 'redonda') o.cor(eo, 0.85, 'pano').bola(0.085, s * 0.2, y + 0.19, -0.02, 1, 1, 0.6).cor(q.dentroOrelha ?? k.claro(eo, 0.35), 0.8).bola(0.052, s * 0.2, y + 0.19, 0.02, 1, 1, 0.5); if (e === 'pe') o.cor(eo, 0.8).em(s * 0.13, y + 0.17, 0, () => o.forma(k.fuso(0.13, 0.22, 0.4), 0.04, 0, 0, 0, 0, 0, s * -0.3, 1, 0.015).cor(q.dentroOrelha ?? k.claro(eo, 0.4), 0.8).forma(k.fuso(0.07, 0.15, 0.4), 0.02, s * 0.005, 0.02, 0.035, 0, 0, s * -0.3, 1, 0.006)); if (e === 'fofa') for (let i = 0; i < 8; i++) o.cor(i > 5 ? q.dentroOrelha ?? 0xffffff : eo, 0.9, 'pano').bola(i > 5 ? 0.05 : 0.07, s * (0.28 + Math.cos(i * 1.05) * (i > 5 ? 0 : 0.07)), y + 0.1 + Math.sin(i * 1.05) * (i > 5 ? 0 : 0.07), i > 5 ? 0.06 : 0, 1, 1, 0.8, 0, 0, 0, 9);
+    o.cor(br, 0.85, 'pano').barra([s * 0.22, -0.04 + H * 0.7, 0.06], [s * 0.16, -0.24 + H * 0.4, 0.25], 0.075, 0.062).cor(pe, 0.85, 'pano').bola(0.12, s * 0.2, -0.44, 0.1, 1, 0.85, 1.25).bola(0.075, s * 0.21, -0.44, 0.24, 1, 1.1, 0.7).cor(k.claro(pe, 0.35), 0.8).bola(0.04, s * 0.21, -0.44, 0.285, 1, 1.05, 0.4);
+  }
+}

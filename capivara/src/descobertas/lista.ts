@@ -11,6 +11,8 @@ export const CAPS: Cap[] = [
   { id: 'mar', nome: 'Mar e rio', abre: 12, cor: '#bfe6f5', onde: ['praia', 'parque', 'banho'], l: [c('con', 'Conchas e amigos da areia', 'uma concha'), c('pei', 'Peixes do mar', 'um peixe do mar'), c('rio', 'Bichos do rio', 'um bicho do rio'), c('bar', 'Barcos', 'um barco'), c('fun', 'Fundo do mar', 'um bicho do fundo do mar')] },
   { id: 'cozinha', nome: 'Cozinha', abre: 0, cor: '#ffdcae', onde: ['cozinha', 'mercado', 'horta', 'shopping'], l: [c('fru', 'Frutas', 'uma fruta'), c('ver', 'Verduras e legumes', 'uma verdura'), c('doc', 'Doces do Brasil', 'um doce'), c('pao', 'Pães do mundo', 'um pão'), c('bah', 'Sabores da Bahia', 'um sabor da Bahia')] },
   { id: 'fe', nome: 'Fé', abre: 0, cor: '#fbe6a2', onde: ['igreja', 'quarto', 'quintal', 'parque'], l: [c('bib', 'Tesouros da Bíblia', 'um tesouro da Bíblia'), c('par', 'Histórias de Jesus', 'uma história de Jesus'), c('pla', 'Plantas da Bíblia', 'uma planta da Bíblia'), c('ani', 'Bichos da Bíblia', 'um bicho da Bíblia'), c('cor', 'Corações do bem', 'um coração do bem')] },
+  { id: 'ceu', nome: 'Céu', abre: 24, cor: '#cfdcff', onde: ['quintal', 'vila', 'praia', 'escola'], l: [c('ast', 'Planetas e estrelas', 'um planeta ou uma estrela'), c('nuv', 'Tempo e clima', 'uma coisa do tempo'), c('pas', 'Passarinhos do Brasil', 'um passarinho'), c('voa', 'Coisas que voam', 'uma coisa que voa'), c('esp', 'Aventura no espaço', 'uma coisa do espaço')] },
+  { id: 'terra', nome: 'Terra', abre: 60, cor: '#dff0c4', onde: ['parque', 'horta', 'quintal', 'escola'], l: [c('din', 'Dinossauros', 'um dinossauro'), c('ped', 'Pedras e cristais', 'uma pedra'), c('mam', 'Bichos do Brasil', 'um bicho do Brasil'), c('arv', 'Árvores do Brasil', 'uma árvore'), c('sav', 'Bichos do mundo', 'um bicho do mundo')] },
 ];
 export const COLECOES: (Ficha & { cap: Cap })[] = CAPS.flatMap((cap) => cap.l.map((f) => ({ ...f, cap })));
 export const TOTAL = COLECOES.reduce((a, f) => a + f.n, 0);
@@ -21,6 +23,8 @@ const CHEGA: Record<string, () => Promise<{ default: Capitulo }>> = {
   mar: () => import('./colecoes/mar'),
   cozinha: () => import('./colecoes/cozinha'),
   fe: () => import('./colecoes/fe'),
+  ceu: () => import('./colecoes/ceu'),
+  terra: () => import('./colecoes/terra'),
 };
 const feitos = new Map<string, Promise<Capitulo>>();
 /** As coleções de um capítulo, com textos e modelos. Sem sinal: tenta de novo da próxima vez. */
