@@ -27,7 +27,7 @@ const naBoca = (w: Pose, k: number) => { w.cala(1); for (const s of dois) { w.br
 /** Mãozinhas postas. */
 export const postas = (w: Pose, q = 1) => { w.cala(q); for (const s of dois) { w.braco(s, 0.03 * q, 0.38 * q, 1.8 * q); w.mao(s, 0.1 * q, 0.37 * q); } };
 const FOLHAS: [number, number][] = [[0.2, 0.75], [0.62, 0.95], [0.95, 0.6], [0.42, 1.2], [0.85, 1.15], [1.05, 0.95]];
-const BRINQUEDOS: [string, number, number, number][] = [['bola', -0.95, 0.75, 0.46], ['urso', -0.35, 1.05, 0.52], ['carrinho', -1.0, 0.1, 0.5]];
+const BRINQUEDOS: [string, number, number, number][] = [['bola', -0.85, 0.8, 0.46], ['urso', -0.35, 1.05, 0.52], ['carrinho', -0.8, 0.25, 0.5]];
 
 const JEITOS: Record<string, Jeito> = {
   agua: {
@@ -42,7 +42,7 @@ const JEITOS: Record<string, Jeito> = {
   estica: { quadro: (j) => { if (j.cada('a', 3.05, 0.05)) { j.p.faz('espreguica', 'capi'); j.som.fx('swish', 0.16, 0.8); } }, alto: 0.98, largo: 2.6 },
   pula: { dura: 1.15, vez: (j) => { j.capi.c.pular(); j.som.fx('mole1', 0.3, 1.3); }, alto: 0.95, largo: 2.5 },
   umpe: {
-    pose: (w, t) => { const k = macio(t / 0.7), b = sin(t * 1.9) * 0.06 + sin(t * 3.7) * 0.03; w.cala(k); w.move('passoEy', 0.24 * k); w.gira('peE', 0.55 * k, 0, 0); w.gira('corpo', 0, 0, (-0.07 + b) * k); w.move('qx', -0.06 * k); for (const l of dois) { w.braco(l, (1.15 + l * b * 4) * k, 0.12 * k); w.mao(l, 0.35 * k, 0); } w.gira('cabeca', 0, 0, -b * 1.6 * k); }, largo: 2.7,
+    pose: (w, t) => { const k = macio(t / 0.7), b = sin(t * 1.9) * 0.06 + sin(t * 3.7) * 0.03; w.cala(k); w.move('passoEy', 0.3 * k); w.move('passoEz', 0.32 * k); w.gira('peE', 0.2 * k, 0, 0); w.gira('corpo', -0.05 * k, 0, (0.12 + b * 0.8) * k); w.move('qx', -0.12 * k); for (const l of dois) { w.braco(l, (1.15 + l * b * 4) * k, 0.12 * k); w.mao(l, 0.35 * k, 0); } w.gira('cabeca', 0, 0, -b * 1.6 * k); }, largo: 2.7,
   },
   pontas: { dura: 1.9, pose: (w, t) => { const k = onda((t % 1.9) / 1.9); w.cala(1); w.gira('peito', 0.62 * k - 0.05, 0, 0); w.gira('corpo', 0.2 * k, 0, 0); w.gira('cabeca', -0.16 * k, 0, 0); w.move('qy', -0.07 * k); for (const l of dois) { w.braco(l, 2.3 * (1 - k) - 0.25 * k, 0.75 * k, 0.12 * k); w.mao(l, 0.25 * (1 - k), 0.1); } }, vez: (j) => { j.som.fx('swish', 0.14, 0.9); }, largo: 2.6, alto: 0.95 },
   roda: { dura: 1.25, pose: (w, t) => { const a = (t / 1.25) * PI * 2; w.cala(1); for (const l of dois) { w.braco(l, 0.85 + 1.15 * sin(a - PI / 2), 0.55 * cos(a - PI / 2), 0.1, true); w.mao(l, 0.2, 0); } w.move('qy', abs(sin(a / 2)) * 0.03); }, vez: (j) => { j.som.fx('vupt2', 0.13, 0.85); }, largo: 2.6, alto: 0.95 },
@@ -55,9 +55,9 @@ const JEITOS: Record<string, Jeito> = {
   },
   respira: {
     dura: 6.6, vez: (j) => { j.som.fx('inspira', 0.4); },
-    quadro: (j, _dt, t) => { const k = ar(t); j.capi.c.respiro = k; const o = j.tem.bola; o.scale.setScalar(0.14 + k * 0.2 + sin(t * 3) * 0.004); if (j.cada('b', 6.6, 3.3)) j.som.fx('expira', 0.4); j.p.dica(t % 6.6 < 3.1 ? 'Puxa o ar...' : 'Solta devagar...'); },
+    quadro: (j, _dt, t) => { const k = ar(t); j.capi.c.respiro = k; const o = j.tem.bola; o.scale.setScalar(0.12 + k * 0.17 + sin(t * 3) * 0.004); if (j.cada('b', 6.6, 3.3)) j.som.fx('expira', 0.4); j.p.dica(t % 6.6 < 3.1 ? 'Puxa o ar...' : 'Solta devagar...'); },
     pose: (w, t) => { const k = ar(t); w.cala(1); for (const l of dois) { w.braco(l, 0.2 + 0.35 * k, 0.5 - 0.3 * k, 0.5 * (1 - k)); w.mao(l, 0.3 * k, 0.1); } w.gira('cabeca', -0.12 * k + 0.05, 0, 0); },
-    antes: (j) => { const o = j.poe('bola', new THREE.Mesh(new THREE.SphereGeometry(1, 40, 28), new THREE.MeshStandardMaterial({ color: 0x8fd0f5, roughness: 0.12, transparent: true, opacity: 0.6, emissive: 0x5fb4e8, emissiveIntensity: 0.25 }))); o.position.set(1.2, 1.02, 0.1); o.scale.setScalar(0.14); }, largo: 2.9,
+    antes: (j) => { const o = j.poe('bola', new THREE.Mesh(new THREE.SphereGeometry(1, 40, 28), new THREE.MeshStandardMaterial({ color: 0x8fd0f5, roughness: 0.12, transparent: true, opacity: 0.6, emissive: 0x5fb4e8, emissiveIntensity: 0.25 }))); o.position.set(0.98, 1.3, 0.1); o.scale.setScalar(0.12); }, largo: 2.9,
     fim: (j) => { j.capi.c.respiro = 0; j.p.dica(''); },
   },
   olhos: {
@@ -75,8 +75,8 @@ const JEITOS: Record<string, Jeito> = {
     dura: 2, vez: (j, i) => { const c = j.capi.c; j.normal(); if (i % 4 === 0) c.bochecha = 1; else if (i % 4 === 1) { c.careta = 'bravo'; c.abrirBoca(0.7); } else if (i % 4 === 2) c.sente = 'medo'; else c.rindo = 1; j.som.fx(['boing', 'cuic2', 'bolha', 'cuic1'][i % 4], 0.3, 1 + sorte(0.2)); },
     pose: (w, t) => { const i = floor(t / 2) % 4, b = sin(t * 6); w.cala(1); if (i === 0) for (const l of dois) { w.braco(l, 0.62, 0.95, 0.95); w.mao(l, 0.5, 0.6); } else if (i === 1) for (const l of dois) { w.braco(l, 1.75, 0.15, 0.2); w.mao(l, 0.5 + b * 0.35, 0.4); } else if (i === 2) return; else for (const l of dois) { w.braco(l, 0.2, 0.7, 0.75); w.mao(l, 0.2, 0.5); } w.gira('cabeca', 0, 0, b * 0.1 + (i === 1 ? 0.12 : 0)); }, fim: (j) => j.normal(), alto: 1.0, largo: 2.0,
   },
-  ceu: { quadro: (j, _dt, t) => { j.capi.olha = j.acima; if (j.cada('p', 5, 1)) j.som.fx(`passaro${1 + (floor(t / 5) % 3)}`, 0.28); }, pose: (w, t) => { const k = macio(t / 0.7); w.cala(k); w.gira('cabeca', -0.2 * k, sin(t * 0.6) * 0.2 * k, 0); w.gira('peito', -0.08 * k, 0, 0); w.braco(1, 2.05 * k, 0.55 * k); w.mao(1, 0.3 * k, 0); w.braco(-1, 0.4 * k, -0.2 * k); }, alto: 1.55, largo: 2.7, inclina: -0.03 },
-  abraco: { antes: async (j) => { await j.chega(0.62, 0); await j.p.anda('capi', -0.34, 0, 1.25, 1.2); j.p.vira(j.q.amigo, -1.25); }, quadro: (j) => { if (j.cada('a', 3.7, 0.05)) { j.p.faz('abraca', 'capi', j.q.amigo); j.som.fx('esponja', 0.24, 0.9); } if (j.cada('b', 1.5, 0.9)) j.p.coracoes(j.amigo, 2); }, largo: 3 },
+  ceu: { quadro: (j, _dt, t) => { j.capi.olha = j.acima; if (j.cada('p', 5, 1)) j.som.fx(`passaro${1 + (floor(t / 5) % 3)}`, 0.28); }, pose: (w, t) => { const k = macio(t / 0.7); w.cala(k); w.gira('cabeca', -0.2 * k, sin(t * 0.6) * 0.2 * k, 0); w.gira('peito', -0.08 * k, 0, 0); w.braco(1, 2.05 * k, 0.55 * k); w.mao(1, 0.3 * k, 0); w.braco(-1, 0.4 * k, -0.2 * k); }, alto: 1.42, largo: 2.9, inclina: -0.03 },
+  abraco: { antes: async (j) => { await j.chega(0.64, 0); await j.p.anda('capi', -0.4, 0, 1.25, 1.2); j.p.vira(j.q.amigo, -1.25); }, quadro: (j) => { if (j.cada('a', 3.7, 0.05)) { j.p.faz('abraca', 'capi', j.q.amigo); j.som.fx('esponja', 0.24, 0.9); } if (j.cada('b', 1.5, 0.9)) j.p.coracoes(j.amigo, 2); }, largo: 3 },
   obrigado: {
     antes: async (j) => { const f = j.poe('flor', coisa('flores')); f.scale.multiplyScalar(0.62); j.capi.c.jeito = (w) => segura(w); j.solta = () => { if (!j.deu) j.naMao(f, -0.16, 0.16); else { const a = j.amigo.c.raiz; f.position.set(a.position.x + sin(a.rotation.y) * 0.45, 0.33, a.position.z + cos(a.rotation.y) * 0.45); } }; await j.chega(0.86, 0.05); await j.p.anda('capi', -0.32, 0.05, 1.3, 1.1); j.p.vira(j.q.amigo, -1.3); await j.p.espera(0.4); j.deu = true; j.capi.c.jeito = null; j.amigo.c.jeito = (w) => segura(w); j.som.brilho(); j.p.coracoes(j.amigo, 5); j.p.alegres(j.q.amigo); await j.p.espera(0.3); j.capi.giro = 0.7; j.amigo.giro = -0.5; },
     quadro: (j) => { if (j.cada('a', 4, 1)) j.capi.c.falar(1.6); if (j.cada('b', 4, 2.9)) j.p.coracoes(j.amigo, 2); }, largo: 3.2,
@@ -94,7 +94,7 @@ const JEITOS: Record<string, Jeito> = {
     quadro: (j) => { if (j.cada('b', 0.2, 0.05)) { const o = new THREE.Mesh(BOLHA, ESPUMA); o.scale.setScalar(0.018 + Math.random() * 0.034); const l = Math.random() < 0.5 ? 1 : -1; j.p.voa(o, j.maos().add(v3(l * (0.12 + Math.random() * 0.12), 0.02 + sorte(0.06), 0.08)), v3(l * (0.25 + Math.random() * 0.35), 0.2 + Math.random() * 0.45, 0.1), 1.3, 0, 0); } if (j.cada('s', 1.5, 0.3)) j.som.fx('esponja', 0.22, 1.2); if (j.cada('a', 3.2, 2)) j.som.fx('bolhas', 0.16); },
   },
   brinquedo: {
-    antes: (j) => { const b = j.poe('cesta', coisa('cesta')); b.position.set(0.85, 0, 0.35); b.scale.multiplyScalar(1.15); BRINQUEDOS.forEach(([n, x, z, t], i) => { const o = j.poe(`b${i}`, coisa(n)); o.position.set(x, 0, z); o.scale.multiplyScalar(t); }); void guarda(j).catch(() => 0); }, largo: 3.4, alto: 0.7, inclina: 0.24,
+    antes: (j) => { const b = j.poe('cesta', coisa('cesta')); b.position.set(0.85, 0, 0.35); b.scale.multiplyScalar(1.15); BRINQUEDOS.forEach(([n, x, z, t], i) => { const o = j.poe(`b${i}`, coisa(n)); o.position.set(x, 0, z); o.scale.multiplyScalar(t); }); void guarda(j).catch(() => 0); }, largo: 3.7, alto: 0.7, inclina: 0.24,
   },
   ajuda: {
     antes: (j) => { const v = j.poe('vassoura', vassoura()); v.position.set(0.5, 0, 0.5); FOLHAS.forEach(([x, z], i) => { const o = j.poe(`f${i}`, daBriga('folha', i)); o.position.set(x, 0.01, z); o.rotation.y = i * 1.7; }); j.capi.c.raiz.position.x = -0.15; j.capi.giro = 0.45; j.capi.c.raiz.rotation.y = 0.45; }, largo: 3, alto: 0.72, inclina: 0.24,
@@ -186,6 +186,7 @@ export class Junto {
       let falou = false; await p.ate(() => { if (!falou && this.t > 2.4) { falou = true; void p.diz('capi', q.fala('jt_vai'), false); } if (b.disabled && this.t > 5) { b.disabled = false; b.classList.add('acena'); } this.anel(this.t / x.n, ''); return ja; });
     }
     this.agora = ''; vale = false; p.baixo(''); p.dica(''); j.fim?.(this); this.normal(); if (x.id !== 'abraco') a.c.jeito = null; a.olha = null; a.c.humor = 'feliz'; if (x.jeito !== 'vai' || !this.q || !p.atores.has(q.amigo)) a.giro = 0;
+    for (const n of ['copo', 'fruta', 'regador', 'vassoura', 'bola']) if (this.tem[n]) void c.some(this.tem[n], 0.25).catch(() => 0);
     await p.espera(0.35); this.som.festa(); p.confete(); p.faz('comemora', 'capi'); p.coracoes(a, 6); if (p.atores.has(q.amigo)) p.faz('comemora', q.amigo); await p.diz('capi', q.fala('jt_oba'), true); await p.espera(0.3);
   }
   /** Devolve todo mundo ao normal, mesmo quando a criança sai no meio. */

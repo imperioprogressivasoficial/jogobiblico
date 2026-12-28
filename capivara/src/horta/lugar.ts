@@ -1,5 +1,6 @@
 /** O cenário da horta: gramado, cerca de madeira, canteiros, galinheiro e árvores no fundo, em poucas malhas. */
 import * as THREE from 'three';
+import { chaoLargo } from '../leve/chao';
 import type { Cenario } from '../cenarios';
 import { Obra } from '../festas/obra';
 import { mata } from '../parque/pecas';
@@ -7,7 +8,7 @@ import { quintalzinho } from './pecas';
 
 export function horta(): Cenario {
   const g = new THREE.Group();
-  const grama = new THREE.Mesh(new THREE.CircleGeometry(40, 48), new THREE.MeshStandardMaterial({ color: 0x57a52c, roughness: 1 }));
+  const grama = new THREE.Mesh(chaoLargo(40), new THREE.MeshStandardMaterial({ color: 0x57a52c, roughness: 1 }));
   grama.rotation.x = -Math.PI / 2; grama.receiveShadow = true;
   const o = new Obra(); quintalzinho(o);
   const longe: [string, number, number, number][] = [];

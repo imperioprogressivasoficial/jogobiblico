@@ -1559,6 +1559,8 @@ function comecaJogo(): void {
 
 /* ---------- educação positiva ---------- */
 const TESTE = new URLSearchParams(location.search).has('teste');
+/** Nos testes ela só puxa conversa sozinha quando pedem. */
+const CHAMA_AMIGA = new URLSearchParams(location.search).has('amiga');
 /** Nos testes o presente do dia e a roda só aparecem sozinhos com `&premios`. */
 const PREMIOS = new URLSearchParams(location.search).has('premios');
 const aulaLivre = () => !jogo && !document.querySelector('#cortina, #janela.on') && !segurando && (!mexe.ocupado || dormindo) && !entrando && !mordidas.length && !bebendo.length;
@@ -2313,7 +2315,7 @@ function passo(dt: number): void {
   dia.passo(dt, dormindo);
   if (!inicio && (!TESTE || PREMIOS)) chamaPremio(dt);
   if (lugar === 'escola') { lili?.passo(dt, capi.raiz.position); momentos.passo(dt); }
-  if (!inicio && !TESTE && CASA.includes(lugar)) conversa.passo(dt, () => aulaLivre() && !papeando() && !dormindo && !som.conversando() && !document.body.classList.contains('ajudando') && !dia.arruma.ativa && !mama.ativa);
+  if (!inicio && (!TESTE || CHAMA_AMIGA) && CASA.includes(lugar)) conversa.passo(dt, () => aulaLivre() && !papeando() && !dormindo && !som.conversando() && !document.body.classList.contains('ajudando') && !dia.arruma.ativa && !mama.ativa);
   ocupa(dt);
   if (ajuda?.ativa) { ajuda.passo(dt); voaGotas(dt); return; }
   if (historia?.ativa) { historia.passo(dt); voaGotas(dt); return; }
@@ -2830,7 +2832,7 @@ async function inicia(): Promise<void> {
     emCasa: (f) => { if (naCasa(lugar)) { f(); return; } cortina(() => vai('quintal'), 0, 'quintal'); const tenta = (n: number): void => { if (!fechando) f(); else if (n) setTimeout(() => tenta(n - 1), 120); }; setTimeout(() => tenta(120), 150); },
   });
   companheira = amiga({
-    ...banca, solto: !TESTE || new URLSearchParams(location.search).has('amiga'), pergunta: (...x) => conversa.pede(...x), bebeu: () => { sobe('sede', SEDE.agua); ganha('sede', SEDE.agua); pinta(); },
+    ...banca, solto: !TESTE || CHAMA_AMIGA, pergunta: (...x) => conversa.pede(...x), bebeu: () => { sobe('sede', SEDE.agua); ganha('sede', SEDE.agua); pinta(); },
     emCasa: (f) => { if (naCasa(lugar)) { f(); return; } cortina(() => vai('quintal'), 0, 'quintal'); const tenta = (n: number): void => { if (!fechando) f(); else if (n) setTimeout(() => tenta(n - 1), 120); }; setTimeout(() => tenta(120), 150); },
   });
   barraca = minhaBarraca({ ...banca, negocio: () => negocio!.abre(), falta: (o) => negocio!.falta(o), acabou: () => { const tenta = (n: number) => { if (mesa.livre()) negocio!.abre(); else if (n) setTimeout(() => tenta(n - 1), 250); }; tenta(8); } });

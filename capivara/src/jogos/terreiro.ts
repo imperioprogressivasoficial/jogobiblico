@@ -1,5 +1,6 @@
 /** O quintal dos joguinhos: céu, morros, árvores, cerca e a casinha dela ao fundo. É montado uma vez e serve para todos. */
 import * as THREE from 'three';
+import { chaoLargo } from '../leve/chao';
 import { descarrega } from '../leve/aos-poucos';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { modelo } from '../cenarios';
@@ -44,7 +45,7 @@ let feito: Terreiro | null = null;
 export function terreiro(): Terreiro {
   if (feito) return feito;
   const g = new THREE.Group();
-  const grama = new THREE.Mesh(new THREE.CircleGeometry(46, 56), chao(0x7cad50, 'grama'));
+  const grama = new THREE.Mesh(chaoLargo(46), chao(0x7cad50, 'grama'));
   grama.rotation.x = -Math.PI / 2;
   grama.receiveShadow = true;
   g.add(grama);
