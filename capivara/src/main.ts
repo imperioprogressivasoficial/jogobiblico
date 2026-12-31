@@ -509,6 +509,7 @@ function fala(id: string, quem: Quem = 'capi', semBalao = false): Promise<number
     const b = $('#fala');
     b.textContent = t;
     b.className = semBalao ? '' : `on ${quem}`;
+    if (id.startsWith('principe_')) b.dataset.nome = 'Príncipe';
     capi.falar(0);
     amigos.forEach((a) => a.falar(0));
     falaFim = performance.now() + lido * 1000;
