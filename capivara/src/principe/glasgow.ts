@@ -60,7 +60,7 @@ export class Glasgow extends Kart {
   /** A câmera recua um pouco: a carretinha também aparece. */
   override vista() {
     const q = super.vista();
-    if (this.fecho) { const { l, a } = this.p.m.medida, alto = l / a < 0.8; q.alvo.set(0, alto ? 1.05 : 1.1, 0); q.l = 3.3; q.a = alto ? 3.4 : 3.0; q.de.set(0, 0.1, 1); return q; }
+    if (this.fecho) { const { l, a } = this.p.m.medida, alto = l / a < 0.8; const k = suave(0, 3, this.fecho.t); q.alvo.set(0.02, (alto ? 1.05 : 0.95) - (alto ? 0.02 : 0.2) * k, 0); q.l = 3.1 - 0.75 * k; q.a = (alto ? 3.4 : 2.9) - 0.9 * k; q.de.set(0, 0.1 - 0.02 * k, 1); return q; }
     const k = suave(0, 1, this.abriu); q.a += 0.75 * k; q.l += 0.5 * k; q.alvo.z += 0.35 * k; q.alvo.y -= 0.12 * k; return q;
   }
 
@@ -76,7 +76,7 @@ export class Glasgow extends Kart {
     if ((voa.muda -= dt) < 0) { const perto = falta < 6.5; voa.muda = perto ? acaso(1.25, 1.9) + this.ajuda * 0.15 : acaso(1.6, 2.8); const l = voa.alvo > 0 ? -1 : 1; voa.alvo = clamp(l * acaso(0.3, 1.35), -1.4, 1.4); }
     voa.x += (voa.alvo - voa.x) * puxa(dt, voa.foge > 0 ? 3 : 1.7);
     if (falta < 5 && (this.late -= dt) < 0) { this.late = acaso(1.6, 2.6); this.latido(0.34); }
-    if (!voa.livre && voa.foge <= 0 && falta < 1.15 && Math.abs(voa.x - eu.x) < 0.82) this.encostou();
+    if (!voa.livre && voa.foge <= 0 && falta < 1.35 && Math.abs(voa.x - eu.x) < 0.92) this.encostou();
     if (voa.s > this.fim - 1.5 && falta < 2.5) voa.s = this.fim - 1.5 + 0.001;
   }
   private encostou(): void {
@@ -96,7 +96,7 @@ export class Glasgow extends Kart {
     const { pista, eu, voa, p, coroa, dog } = this, T = p.t, v = eu.v;
     // a coroa flutua, roda e balança; quando escapa, sobe com o vento
     const d = voa.s - eu.s, sobe = Math.sin(Math.min(1, voa.foge / 3.2) * Math.PI) * 1.3, some = this.pegou ? 0 : 1;
-    pista.poe(coroa, d, voa.x, voa.y + Math.sin(T * 2.6) * 0.12 + sobe); coroa.rotation.set(0.25 + Math.sin(T * 2.1) * 0.22, T * 2.4, Math.sin(T * 1.7) * 0.3); coroa.scale.setScalar(GRANDE * (1 + this.pisca * 0.4)); this.pisca = Math.max(0, this.pisca - dt * 3);
+    pista.poe(coroa, d, voa.x, voa.y + Math.sin(T * 2.6) * 0.12 + sobe); coroa.rotation.set(0.25 + Math.sin(T * 2.1) * 0.22, T * 2.4, Math.sin(T * 1.7) * 0.3); coroa.scale.setScalar(GRANDE * (1 + this.pisca * 0.4) * (1 + clamp(d / 16, 0, 1.4))); this.brilho.scale.setScalar(1 + clamp(d / 14, 0, 1.6)); this.pisca = Math.max(0, this.pisca - dt * 3);
     coroa.visible = !this.pegou && d < pista.longe - 4; this.brilho.visible = coroa.visible; this.brilho.position.copy(coroa.position).add(v3(0, 0.18, 0)); (this.brilho.material as THREE.ShaderMaterial).uniforms.uF.value = 0.8 + 0.2 * Math.sin(T * 5);
     if (some && dt && (this.risco += dt) > 0.07 && d < 30) { this.risco = 0; p.m.solta('brilho', coroa.position.clone().add(v3(acaso(-0.3, 0.3), acaso(-0.2, 0.3), 0.2)), acaso(0.03, 0.06), v3(acaso(-0.4, 0.4), acaso(-0.5, 0.2), acaso(0.6, 1.8)), 0.7, 0.6); }
     // a carretinha segue o carro como carretinha de verdade

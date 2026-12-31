@@ -16,7 +16,7 @@ export const PR = 'principe' as Voz;
 /** O prêmio de recuperar a coroa, uma vez só. */
 export const PREMIO = 500;
 type Mesa = Omit<Banca, 'falta' | 'acabou' | 'negocio'> & {
-  /** Ela está em casa, sem nada acontecendo. */ calma(): boolean; solto: boolean; emCasa(f: () => void): void; /** Refaz a turminha que anda com ela. */ turma(): void;
+  /** Ela está em casa, sem nada acontecendo. */ calma(): boolean; solto: boolean; emCasa(f: () => void): void; /** Refaz a turminha que anda com ela. */ refaz(): void;
   jogos: { fora(x: Jogo, n: Nivel, fase: number, f: Fora): PalcoJogo; desmonta(): void };
 };
 const MOEDA = '<img src="./arte/moeda.webp" alt="">';
@@ -36,11 +36,12 @@ export function principeDaCasa(m: Mesa) {
     })().catch(erro); });
   }
   async function chegada(p: Palco, a: LuluAtor): Promise<void> {
-    p.camera(0, 0.82, 0, 2.9, 3.1, 0);
-    await p.entra('capi', -0.62, 0, 0.35, 0.72); const pr = await p.entra(PR, 3.6, 0.5, -1.4, 0.62); a.lulu.jeito = 'pe';
+    // o balão dos dois sai sempre acima da cabeça dela: não tampa o rosto de ninguém
+    p.camera(0, 0.7, 0, 2.55, 2.5, 0); p.teto = () => p.naTela(p.cabeca(p.a('capi'))).y - 14;
+    await p.entra('capi', -0.66, -0.1, 0.35, 0.72); const pr = await p.entra(PR, 3.6, 0.6, -1.4, 0.74); a.lulu.jeito = 'pe';
     await p.espera(0.5); som.fx('../../bichos/auau', 0.45, 1.12);
     p.a('capi').olha = null; p.vira('capi', 0.9); p.faz('olha', 'capi');
-    await p.anda(PR, 0.62, 0.25, -0.35, 2.3);
+    await p.anda(PR, 0.6, 0.4, -0.35, 2.3);
     a.lulu.faz('late'); som.fx('../../bichos/auau', 0.5, 1.12); await p.espera(0.5); a.lulu.jeito = 'senta'; p.vira('capi', 0.35);
     await p.diz(PR, 'oi'); p.alegres('capi');
     await p.diz('capi', 'pr_oi');
@@ -54,7 +55,7 @@ export function principeDaCasa(m: Mesa) {
   }
   function morar(): void {
     const s = e.principe; if (!s.veio) { s.veio = true; e.mascote.lista.push(ficha()); if (e.mascote.com < 0) e.mascote.com = 0; m.premio(20, 0, 'principe'); m.alegra(20); m.salva(); m.pinta(); }
-    m.turma(); som.brilho(); j.className = 'on';
+    m.refaz(); som.brilho(); j.className = 'on';
     j.innerHTML = `<div class="cartao pr-cartao"><h2>O Príncipe chegou!</h2><img class="pr-foto" src="./bichos/principe.webp" alt=""><strong>Agora ele mora com você e vai junto em todo lugar.</strong><button class="acao verde" id="pr-vai"><span>Buscar a coroa</span></button><button class="texto" id="pr-fica">Depois</button></div>`;
     document.querySelector<HTMLElement>('#pr-vai')!.onclick = () => { som.toque(); m.fechaJanela(); agora = ''; m.cortina(() => { m.sai(); setTimeout(() => glasgow(), 900); }); };
     document.querySelector<HTMLElement>('#pr-fica')!.onclick = () => { som.toque(); m.fechaJanela(); agora = ''; m.cortina(() => m.sai()); };
@@ -86,7 +87,7 @@ export function principeDaCasa(m: Mesa) {
       m.jogos.fora(x, dureza(), 0, { musica: 'jogo', primeira: !e.principe.feitas.length && !e.principe.tentou, foto: './principe/coroa.webp', fim: (q) => acabou(q), sai: () => m.cortina(() => { volta(); painel(); }) });
     }).catch(erro);
   }
-  function volta(): void { agora = ''; partida = null; m.jogos.desmonta(); m.fechaJanela(); m.vai(); m.turma(); }
+  function volta(): void { agora = ''; partida = null; m.jogos.desmonta(); m.fechaJanela(); m.vai(); m.refaz(); }
   function acabou(estrelas: number): void {
     const s = e.principe, pegou = !!partida?.pegou, nova = pegou && !s.coroa; let q = 0;
     if (nova) { s.coroa = true; s.tentou = 0; if (!s.feitas.includes('glasgow')) s.feitas.push('glasgow'); q = PREMIO; } else if (pegou) { q = quanto(e, 'jogo_glasgow', 12) ? paga(e, 'jogo_glasgow', 12) : 0; s.tentou = 0; } else s.tentou = Math.min(9, s.tentou + 1);

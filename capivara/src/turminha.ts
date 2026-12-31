@@ -38,6 +38,8 @@ export const cabem = (forca: number, onde: string): number => (forca > 1 ? 3 : f
 export const pelos = (forca: number, onde: string, i: number): number => (onde === 'vila' ? [2, 3, 4][forca] : forca ? (i ? 5 : 9) : i || onde === 'parque' ? 3 : 4);
 
 /** Onde cada um espera sentado, em cada lugar [x, z]. O primeiro que estiver livre é o preferido. */
+/** No quintal o Príncipe e o Pulinho já estão esperando juntinhos no gramado, na frente do laguinho. */
+const CASA_DO_PRINCIPE: XZ = [-0.6, 2.86], PERTO_DELE: XZ = [-0.08, 2.92];
 const VAGAS: Record<string, XZ[]> = {
   quintal: [[-1.04, 0.72], [1.04, 0.72], [-1.56, 0.86], [1.62, 0.9]],
   horta: [[-0.78, 0.2], [-1.3, -0.1], [2.3, 0.1], [-1.8, 0.25]],
@@ -76,7 +78,7 @@ export class Amiguinho {
   preso = false;
   constructor(readonly f: Companheiro, public b: Bichinho) {}
   /** Quanto chão ocupa. */
-  get raio(): number { return (this.f.especie === 'principe' ? 0.5 : 0.42) * this.f.raiz.scale.x; }
+  get raio(): number { return (this.f.especie === 'principe' ? 0.4 : 0.42) * this.f.raiz.scale.x; }
   /** Vai até um ponto; ao chegar faz `ao`. */
   vaiPara(x: number, z: number, ao?: () => void): void { this.alvo.set(x, 0, z); this.depois = ao ?? null; this.f.pose = 'pe'; }
   /** Um passo na direção do alvo: primeiro vira, depois corre, e freia chegando. `olha`: para onde fica virado quando para. */
@@ -238,11 +240,13 @@ export class Turminha {
       return;
     }
     const plateia = PLATEIA[r.brinca], vagas = plateia ?? VAGAS[r.onde], shopping = r.onde === 'shopping';
-    // no quintal o Príncipe fica do lado do Pulinho: quem estava ali troca com ele
-    const pr = r.onde === 'quintal' && !plateia ? this.lista.findIndex((a) => a.f.especie === 'principe') : -1, lugarDe = (i: number): number => (pr < 0 || pr === 1 ? i : i === pr ? 1 : i === 1 ? pr : i);
+    const pr = r.onde === 'quintal' && !plateia && !this.fica ? this.lista.findIndex((a) => a.f.especie === 'principe') : -1;
+    const amigo = pr < 0 ? -1 : Math.max(this.lista.findIndex((a) => a.f.especie === 'cachorrinho'), this.lista.findIndex((a, i) => i !== pr && !this.lista.some((b) => b.f.especie === 'cachorrinho') && !!a));
+    let outro = 0; const lugares = pr < 0 ? null : this.lista.map((_, i) => (i === pr ? CASA_DO_PRINCIPE : i === amigo ? PERTO_DELE : VAGAS.quintal[outro++])), lugarDe = (i: number): XZ | undefined => (lugares ? lugares[i] : vagas?.[i]);
+    if (lugares && this.novo) for (const i of [pr, amigo]) { const a = this.lista[i]; if (!a) continue; a.pos.set(lugares[i][0], 0, lugares[i][1]); a.giro = i === pr ? 0.35 : 0; a.f.pose = i === pr ? 'pe' : 'senta'; }
     this.lista.forEach((a, i) => {
       // demora um pinguinho a perceber que ela saiu, e cada um um pouco depois do outro
-      const segue = !this.fica && (this.andando > 0.1 + i * 0.12 || (this.rapidez > 0.16 && a.vel > 0.3) || this.parada < 0.3 + i * 0.1);
+      const segue = !this.fica && (pr < 0 || (i !== pr && i !== amigo)) && (this.andando > 0.1 + i * 0.12 || (this.rapidez > 0.16 && a.vel > 0.3) || this.parada < 0.3 + i * 0.1);
       if (segue && !plateia) {
         a.f.pose = 'pe'; a.depois = null; a.mudar = 1.6 + i * 0.7;
         this.atras(this.fila(i, E), P);
@@ -250,7 +254,7 @@ export class Turminha {
         a.move(dt, Math.max(1.6 * (naRua ? 1 : 1.4), this.rapidez * 1.5 + 0.8), a.giro);
       } else {
         let x: number, z: number;
-        const v = this.fica ? vaga(i) : vagas?.[lugarDe(i)] ?? vaga(i); // com ela cuidando de um, quem manda é o cuidado
+        const v = this.fica ? vaga(i) : lugarDe(i) ?? vaga(i); // com ela cuidando de um, quem manda é o cuidado
         if (plateia && r.peca) { r.peca.updateWorldMatrix(true, false); r.peca.localToWorld(Q.set(plateia[i][0], 0, plateia[i][1])); [x, z] = [Q.x, Q.z]; }
         else if (naRua || shopping) { const [dx, dz] = (naRua ? RODA_RUA : RODA_SHOPPING)[i]; [x, z] = [H.x + dx * E * (0.6 + 0.4 * this.capi.tamanho), H.z + dz * E]; }
         else if (v) [x, z] = v;

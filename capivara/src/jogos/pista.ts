@@ -403,7 +403,7 @@ export class Pista {
     this.mata(semeia(leve ? 5 : 8, V, sorte, 3.5, 3.9, [0.3, 0.4], -1), modelo('n_bush_a'), undefined, 26, false);
     const p = this.feita(poste()), m = new Mata(Array.from({ length: Math.ceil(60 / POSTE) * 2 }, (_, i) => ({ s: (i >> 1) * POSTE, x: (i % 2 ? 1 : -1) * 2.9, t: 1, g: 0 })), Math.ceil(60 / POSTE) * POSTE, 60, p);
     this.matas.push(m); this.grupo.add(...m.malhas);
-    this.peca(arco([0xb48cff, 0xffffff, 0x8fb8ff, 0xffd45a]), V * 0.3, 0); this.peca(arco([0xffc46a, 0xffe6a8, 0xd0a8ff]), V * 0.8, 0);
+    this.peca(arco([0xb48cff, 0xffffff, 0x8fb8ff, 0xffd45a]), V * 0.55, 0.9);
   }
   /** Casa virada para a pista, um pouquinho de frente para quem vem. */
   private predio(o: THREE.Object3D, s: number, x: number, t = 1.45): void { o.scale.multiplyScalar(t); this.peca(o, s, x, -Math.sign(x) * 0.7); }

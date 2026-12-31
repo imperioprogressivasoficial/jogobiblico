@@ -43,8 +43,11 @@ export function camada(u: number, uni: Uni): THREE.Material {
           float fino = 1.0 - uL / ((fio * 0.55 + 0.45) * (0.80 + 0.40 * tufo)); if (fino <= 0.0) discard;
           float ra = 0.22 + 0.52 * fino, dc = length(c), fw = fwidth(dc); diffuseColor.a = 1.0 - smoothstep(ra - fw, ra + fw, dc); if (diffuseColor.a < 0.05) discard;
         }
-        diffuseColor.rgb *= mix(mix(1.0, 0.70, min(1.0, vPelo * 26.0)), 1.05, uL) * (0.93 + 0.12 * tufo) * (0.93 + 0.14 * fio) * mix(1.0, 0.7, uMolha) * mix(vec3(1.0), vec3(0.62, 0.50, 0.38), uSujo * smoothstep(0.42, 0.62, ru(vRep * 4.6)));
+        diffuseColor.rgb *= mix(mix(vec3(1.0), vec3(0.90, 0.85, 0.77), min(1.0, vPelo * 26.0)), vec3(1.05), min(1.0, uL * 1.6)) * (0.93 + 0.12 * tufo) * (0.93 + 0.14 * fio) * mix(1.0, 0.7, uMolha) * mix(vec3(1.0), vec3(0.62, 0.50, 0.38), uSujo * smoothstep(0.42, 0.62, ru(vRep * 4.6)));
         diffuseColor.rgb = mix(mix(diffuseColor.rgb, vec3(0.055, 0.026, 0.022), beico * 0.92), vec3(0.052, 0.011, 0.018) * (0.55 + 0.45 * smoothstep(uLabio.w, uLabio.w + 0.20, vRep.z)), dentro);`)
+      // com a boca aberta o queixo vira para baixo: a pele de lá não pode aparecer cinza entre as mechas
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+        { vec3 cima = normalize((viewMatrix * vec4(0.0, 1.0, 0.5, 0.0)).xyz); normal = normalize(normal + cima * max(0.0, 0.42 - dot(normal, cima)) * 1.15 * smoothstep(0.35, 0.6, vRep.z)); }`)
       .replace('#include <opaque_fragment>', BEIRA.replace('FORCA', '0.22 * (0.3 + 0.7 * uL)'));
   };
   m.customProgramCacheKey = () => `lulu-curto${+(u > 0)}`;
@@ -74,8 +77,10 @@ export function mechas(folha: THREE.Texture, uni: Uni): THREE.Material {
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uMolha, uSujo; varying float vAlto, vTom; varying vec3 vRaiz;\n' + RUIDO)
       .replace('#include <map_fragment>', `vec4 fo = texture2D(map, vMapUv); float al = clamp((fo.a - 0.40) / max(fwidth(fo.a), 0.40) + 0.5, 0.0, 1.0);
         al *= 1.0 - 0.62 * smoothstep(0.50, 1.0, vAlto); if (al < 0.06) discard; diffuseColor.a = al; diffuseColor.rgb *= (0.66 + 0.41 * fo.r) * mix(0.84, 1.03, smoothstep(0.0, 0.45, vAlto)) * (0.96 + 0.07 * vTom) * (0.94 + 0.10 * ru(vRaiz * 8.0)) * mix(vec3(1.0), vec3(0.98, 0.90, 0.91), smoothstep(0.62, 1.0, vAlto) * step(0.45, vTom)) * mix(1.0, 0.68, uMolha) * mix(vec3(1.0), vec3(0.62, 0.50, 0.38), uSujo * smoothstep(0.42, 0.62, ru(vRaiz * 4.6)));`)
+      // a mecha que nasce rente ao lábio pegou a cor escura dele: volta para o creme da bochecha
+      .replace('#include <color_fragment>', `{ vec3 k = vColor.rgb; float lu = max(k.r, max(k.g, k.b)), sa = 1.0 - min(k.r, min(k.g, k.b)) / max(lu, 0.001); diffuseColor.rgb *= mix(k, vec3(0.88, 0.81, 0.69), smoothstep(0.78, 0.60, lu) * smoothstep(0.42, 0.24, sa)); }`)
       // a fita é vista dos dois lados com a mesma luz
-      .replace('#include <normal_fragment_begin>', 'vec3 normal = normalize(vNormal); { vec3 vv = normalize(vViewPosition); normal = normalize(normal + vv * max(0.0, 0.30 - dot(normal, vv)) * 1.1); } vec3 nonPerturbedNormal = normal;')
+      .replace('#include <normal_fragment_begin>', 'vec3 normal = normalize(vNormal); { vec3 vv = normalize(vViewPosition); normal = normalize(normal + vv * max(0.0, 0.30 - dot(normal, vv)) * 1.1); } { vec3 cima = normalize((viewMatrix * vec4(0.0, 1.0, 0.5, 0.0)).xyz); normal = normalize(normal + cima * max(0.0, 0.42 - dot(normal, cima)) * 1.15); normal = normalize(mix(normal, cima, 0.72 * smoothstep(0.30, 0.50, vRaiz.z) * smoothstep(1.32, 1.18, vRaiz.y) * smoothstep(0.70, 0.90, vRaiz.y))); } vec3 nonPerturbedNormal = normal;')
       .replace('#include <opaque_fragment>', BEIRA.replace('FORCA', '0.26 * (0.25 + 0.75 * vAlto)'));
   };
   m.customProgramCacheKey = () => 'lulu-mecha';
