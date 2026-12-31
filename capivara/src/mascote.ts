@@ -284,7 +284,7 @@ export function mascote(m: Mesa & { rumo(): Rumo; forca(): number; /** Conversa 
     tinha = b[k];
     if (k === 'fome') {
       const p = prato(b.tipo);
-      p.position.set(LUGAR.x + 0.02, 0, LUGAR.z + 0.43 * tamanho() / 0.4 + 0.08);
+      p.position.set(LUGAR.x + 0.02, 0, LUGAR.z + 0.43 * tamanho() / 0.4 + 0.08); if (b.tipo === 'principe') { p.scale.setScalar(tamanho() / 0.5); p.position.set(LUGAR.x + 0.092 * tamanho(), 0, LUGAR.z + 0.86 * tamanho()); }
       p.userData.y = 0;
       cena2.add(p);
       som.fx('cesta', 0.5, 1.3);
@@ -511,6 +511,13 @@ export function prato(tipo: Pet): THREE.Group {
     for (let i = 0; i < 26; i++) { const r = Math.sqrt((i + 0.5) / 26) * 0.088; const a = i * 2.4; const o = malha(new THREE.SphereGeometry(tipo === 'patinho' ? 0.014 : 0.019, 10, 8), mat, Math.cos(a) * r, 0.052 + (0.088 - r) * 0.42, Math.sin(a) * r); o.scale.y = 0.75; comida.add(o); }
   }
   g.add(comida);
+  // a tigela do Príncipe fica em cima de um banquinho redondo, na altura da boca dele
+  if (tipo === 'principe') {
+    for (const o of g.children) o.position.y += 0.21;
+    const roxo = liso(0x5b3796, 0.55), ouro = new THREE.MeshStandardMaterial({ color: 0xe9b63c, roughness: 0.32, metalness: 0.55 });
+    g.add(malha(new THREE.LatheGeometry([[0, 0], [0.135, 0], [0.138, 0.03], [0.095, 0.06], [0.082, 0.11], [0.095, 0.165], [0.135, 0.19], [0.135, 0.212], [0, 0.212]].map(([x, y]) => new THREE.Vector2(x, y)), 40), roxo));
+    for (const [r, y] of [[0.136, 0.02], [0.135, 0.2]]) { const q = malha(new THREE.TorusGeometry(r, 0.0085, 10, 44), ouro, 0, y, 0); q.rotation.x = Math.PI / 2; g.add(q); }
+  }
   g.userData.comida = comida;
   return g;
 }

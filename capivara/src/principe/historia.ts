@@ -54,7 +54,7 @@ export function principeDaCasa(m: Mesa) {
     await p.diz('capi', 'pr_casa'); p.coracoes(p.a('capi'), 6); p.coracoes(pr, 6); a.lulu.faz('pula'); som.festa(); await p.espera(1.6);
   }
   function morar(): void {
-    const s = e.principe; if (!s.veio) { s.veio = true; e.mascote.lista.push(ficha()); if (e.mascote.com < 0) e.mascote.com = 0; m.premio(20, 0, 'principe'); m.alegra(20); m.salva(); m.pinta(); }
+    const s = e.principe; if (!s.veio || !e.mascote.lista.some((x) => x.tipo === 'principe')) { s.veio = true; e.mascote.lista.push(ficha()); if (e.mascote.com < 0) e.mascote.com = 0; m.premio(20, 0, 'principe'); m.alegra(20); m.salva(); m.pinta(); }
     m.refaz(); som.brilho(); j.className = 'on';
     j.innerHTML = `<div class="cartao pr-cartao"><h2>O Príncipe chegou!</h2><img class="pr-foto" src="./bichos/principe.webp" alt=""><strong>Agora ele mora com você e vai junto em todo lugar.</strong><button class="acao verde" id="pr-vai"><span>Buscar a coroa</span></button><button class="texto" id="pr-fica">Depois</button></div>`;
     document.querySelector<HTMLElement>('#pr-vai')!.onclick = () => { som.toque(); m.fechaJanela(); agora = ''; m.cortina(() => { m.sai(); setTimeout(() => glasgow(), 900); }); };

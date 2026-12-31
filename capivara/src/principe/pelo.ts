@@ -1,8 +1,8 @@
 /** O pelo do Príncipe: o curtinho em camadas, penteado para onde deita, e por cima as mechas compridas da juba, do peito e do rabo. */
 import * as THREE from 'three';
 
-export interface Uni { uT: { value: number }; /** Para onde as pontas ficam para trás (embalo e vento), no espaço do modelo. */ uVento: { value: THREE.Vector3 }; uArrepia: { value: number }; uMolha: { value: number }; /** 0 a 1: precisa de banho. */ uSujo: { value: number }; /** Com menos mechas, cada uma fica mais larga para continuar cobrindo. */ uLarga: { value: number }; /** A linha da boca: altura, quanto sobe nos cantos, meia largura e o fundo. */ uLabio: { value: THREE.Vector4 } }
-export const uniforme = (): Uni => ({ uT: { value: 0 }, uVento: { value: new THREE.Vector3() }, uArrepia: { value: 0 }, uMolha: { value: 0 }, uSujo: { value: 0 }, uLarga: { value: 1 }, uLabio: { value: new THREE.Vector4(0, 0, 0, 0) } });
+export interface Uni { uT: { value: number }; /** Para onde as pontas ficam para trás (embalo e vento), no espaço do modelo. */ uVento: { value: THREE.Vector3 }; uArrepia: { value: number }; uMolha: { value: number }; /** 0 a 1: precisa de banho. */ uSujo: { value: number }; /** Com menos mechas, cada uma fica mais larga para continuar cobrindo. */ uLarga: { value: number }; /** A linha da boca: altura, quanto sobe nos cantos, meia largura e o fundo. */ uLabio: { value: THREE.Vector4 }; /** Lugar do olho (x, y), tamanho e se está fechado: a linha do sono é desenhada no pelo. */ uOlho: { value: THREE.Vector4 } }
+export const uniforme = (): Uni => ({ uT: { value: 0 }, uVento: { value: new THREE.Vector3() }, uArrepia: { value: 0 }, uMolha: { value: 0 }, uSujo: { value: 0 }, uLarga: { value: 1 }, uLabio: { value: new THREE.Vector4(0, 0, 0, 0) }, uOlho: { value: new THREE.Vector4(0, 0, 1, 0) } });
 
 const RUIDO = /* glsl */ `
   float h1(vec3 p){ p = fract(p * vec3(.1031,.1030,.0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }
@@ -29,13 +29,17 @@ export function camada(u: number, uni: Uni): THREE.Material {
         vRep = position; vPelo = aPelo; float comp = aPelo * (1.0 - 0.6 * uMolha);
         transformed += normal * comp * uL * (0.80 - 0.34 * uL * (1.0 - uArrepia)) + (aRumo * 0.95 + uVento * 0.5) * comp * uL * uL;`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-      uniform float uL, uMolha, uSujo; uniform vec4 uLabio; varying vec3 vRep; varying float vPelo; ${RUIDO}`)
+      uniform float uL, uMolha, uSujo; uniform vec4 uLabio, uOlho; varying vec3 vRep; varying float vPelo; ${RUIDO}`)
       .replace('#include <color_fragment>', `#include <color_fragment>
         float tufo = ru(vRep * 13.0); float fio = 0.5;
         // o lábio é desenhado ponto a ponto, para a beirada sair lisa: escuro por dentro, linha marrom por fora
         float ls = abs(vRep.x), ld = abs(vRep.y - (uLabio.x + uLabio.y * pow(ls, 1.8) + 0.05 * clamp(0.76 - vRep.z, 0.0, 0.3)));
         float naBoca = step(uLabio.w, vRep.z) * smoothstep(uLabio.z + 0.010, uLabio.z - 0.002, ls), fina = mix(1.0, 0.42, smoothstep(0.050, uLabio.z, ls)), dentro = naBoca * (1.0 - smoothstep(0.0062, 0.0085, ld / fina)), beico = naBoca * (1.0 - smoothstep(0.0095, 0.0130, ld / fina));
         if (uL > 0.0 && naBoca > 0.5 && ld < 0.014) discard;
+        // de olho fechado, a pele em volta fica da cor do pelo e sobra só a linha curva dos cílios
+        vec2 oe = (vec2(ls, vRep.y) - uOlho.xy) / uOlho.z; float perto = uOlho.w * step(0.5, vRep.z) * (1.0 - smoothstep(1.5, 2.5, length(oe * vec2(1.0, 0.8) + vec2(0.0, 0.25)))), cil = abs(oe.y + 0.42 - 0.46 * oe.x * oe.x) / (1.0 + 0.8 * abs(oe.x)), risco = uOlho.w * step(0.5, vRep.z) * (1.0 - smoothstep(0.10, 0.17, cil)) * (1.0 - smoothstep(0.92, 1.04, abs(oe.x)));
+        if (uL > 0.0 && risco > 0.02) discard;
+        diffuseColor.rgb = mix(diffuseColor.rgb, max(diffuseColor.rgb, vec3(0.80, 0.70, 0.56)), perto);
         if (uL > 0.0) {
           if (vPelo < 0.004) discard;
           vec3 q = mat3(0.36,0.48,-0.8, -0.8,0.6,0.0, 0.48,0.64,0.6) * vRep * 158.0; vec3 id = floor(q);
@@ -44,7 +48,8 @@ export function camada(u: number, uni: Uni): THREE.Material {
           float ra = 0.22 + 0.52 * fino, dc = length(c), fw = fwidth(dc); diffuseColor.a = 1.0 - smoothstep(ra - fw, ra + fw, dc); if (diffuseColor.a < 0.05) discard;
         }
         diffuseColor.rgb *= mix(mix(vec3(1.0), vec3(0.90, 0.85, 0.77), min(1.0, vPelo * 26.0)), vec3(1.05), min(1.0, uL * 1.6)) * (0.93 + 0.12 * tufo) * (0.93 + 0.14 * fio) * mix(1.0, 0.7, uMolha) * mix(vec3(1.0), vec3(0.62, 0.50, 0.38), uSujo * smoothstep(0.42, 0.62, ru(vRep * 4.6)));
-        diffuseColor.rgb = mix(mix(diffuseColor.rgb, vec3(0.055, 0.026, 0.022), beico * 0.92), vec3(0.052, 0.011, 0.018) * (0.55 + 0.45 * smoothstep(uLabio.w, uLabio.w + 0.20, vRep.z)), dentro);`)
+        diffuseColor.rgb = mix(mix(diffuseColor.rgb, vec3(0.055, 0.026, 0.022), beico * 0.92), vec3(0.052, 0.011, 0.018) * (0.55 + 0.45 * smoothstep(uLabio.w, uLabio.w + 0.20, vRep.z)), dentro);
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.060, 0.028, 0.022), risco);`)
       // com a boca aberta o queixo vira para baixo: a pele de lá não pode aparecer cinza entre as mechas
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
         { vec3 cima = normalize((viewMatrix * vec4(0.0, 1.0, 0.5, 0.0)).xyz); normal = normalize(normal + cima * max(0.0, 0.42 - dot(normal, cima)) * 1.15 * smoothstep(0.35, 0.6, vRep.z)); }`)

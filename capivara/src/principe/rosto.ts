@@ -38,9 +38,10 @@ function lingua(): THREE.BufferGeometry {
   }
   g.morphAttributes.position = [new THREE.BufferAttribute(fora, 3)]; g.computeVertexNormals(); return g;
 }
+const PALPEBRA = new THREE.Color(0xc3a183), PELO_CLARO = new THREE.Color(0xd8c4aa);
 export function rosto(K: Medidas, prega: (osso: number, o: THREE.Object3D) => void): Rosto {
   const R = K.olho, e = R / 0.03, OLHO = [K.ox, K.oy, K.oz + 0.0125 - R];
-  const vidro = new THREE.MeshPhysicalMaterial({ map: iris(), roughness: 0.06, clearcoat: 1, clearcoatRoughness: 0.03, envMapIntensity: 1.1 }), branco = new THREE.MeshBasicMaterial({ color: 0xffffff }), palp = new THREE.MeshStandardMaterial({ color: 0xc3a183, roughness: 0.85 }), rimel = new THREE.MeshStandardMaterial({ color: 0x3a2019, roughness: 0.55 });
+  const vidro = new THREE.MeshPhysicalMaterial({ map: iris(), roughness: 0.06, clearcoat: 1, clearcoatRoughness: 0.03, envMapIntensity: 1.1 }), branco = new THREE.MeshBasicMaterial({ color: 0xffffff }), palp = new THREE.MeshStandardMaterial({ color: PALPEBRA, roughness: 0.95 }), rimel = new THREE.MeshStandardMaterial({ color: 0x3a2019, roughness: 0.55 });
   const olhos = [1, -1].map((l) => {
     const g = new THREE.Group(); g.position.set(OLHO[0] * l, OLHO[1], OLHO[2]); g.rotation.set(-0.02, 0.30 * l, 0); prega(CABECA, g);
     const giro = new THREE.Group(), bola = new THREE.Mesh(new THREE.SphereGeometry(R, 40, 30).rotateX(Math.PI / 2), vidro); giro.add(bola); g.add(giro);
@@ -58,7 +59,10 @@ export function rosto(K: Medidas, prega: (osso: number, o: THREE.Object3D) => vo
   if (K.dentes) { const dente = new THREE.MeshPhysicalMaterial({ color: 0xf7ead4, roughness: 0.35, clearcoat: 0.4 }); for (const [x, r, a] of [[0.0440, 0.0042, 0.0105]]) for (const l of [1, -1]) { const d = new THREE.Mesh(new THREE.SphereGeometry(1, 10, 8), dente); d.scale.set(r, a, r * 0.8); d.position.set(x * l, K.ly + 0.003 + K.sorri * x ** 1.8, 0.7560 + K.foc - 7.5 * x * x); prega(QUEIXO, d); dentes.push(d); } }
   return {
     passo({ pisca, feliz, triste, olha, lingua: q, abre, t }) {
+      // a pálpebra toma a cor do pelo quando desce; fechado de vez, o olho some e a linha do sono fica desenhada no pelo (pelo.ts)
+      const fechado = pisca > 0.86; palp.color.copy(PALPEBRA).lerp(PELO_CLARO, Math.min(1, Math.max(0, (pisca - 0.35) / 0.5)));
       for (const o of olhos) {
+        o.g.visible = !fechado;
         // aberto: a pálpebra fica recolhida atrás da testa; fechado: desce até encontrar a de baixo
         const f = Math.min(1, pisca), de = -1.12 + triste * 0.40; o.cima.rotation.x = de + (1.62 - de + 0.0) * f * 0.93; o.cima.rotation.z = -o.l * triste * 0.28 * (1 - f); o.baixo.rotation.x = 1.10 - feliz * 0.55 - f * 0.35; o.giro.rotation.set(-olha.y * 0.22, olha.x * 0.26, 0);
       }

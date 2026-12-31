@@ -87,7 +87,7 @@ export class Lulu {
     const onde = (i: number, x: number, y: number, z: number, o: THREE.Object3D) => { const p = h.ossos[i][2]; o.position.set(x - p[0], y - p[1], z - p[2]); this.ossos[i].add(o); };
     onde(O.cabeca, 0, 1.482, 0.385, this.topo); this.topo.rotation.x = -0.06;
     this.cara = rosto(h.rosto, (i, o) => { const p = h.ossos[i][2]; o.position.sub(v3(...p)); this.ossos[i].add(o); });
-    { const r = h.rosto; this.uni.uLabio.value.set(r.ly, r.sorri, r.lb, 0.545); } this.risonho = { aberta: 0.16, lingua: 0.46, fechada: 0 }[h.rosto.boca]; this.pelagem(2); this.atualizar(0);
+    { const r = h.rosto; this.uni.uLabio.value.set(r.ly, r.sorri, r.lb, 0.545); this.uni.uOlho.value.set(r.ox, r.oy, r.olho, 0); } this.risonho = { aberta: 0.16, lingua: 0.46, fechada: 0 }[h.rosto.boca]; this.pelagem(2); this.atualizar(0);
     return this;
   }
   /** Quanto pelo desenhar: 0 no celular simples, 1 no comum, 2 no melhor. */
@@ -151,7 +151,8 @@ export class Lulu {
     }
     // pálpebras
     if ((this.piscar -= dt) <= 0) { this.piscar = 1.6 + Math.random() * 3.6; this.fecha = 0.17; } this.fecha = Math.max(0, this.fecha - dt);
-    this.cara.passo({ pisca: Math.max(this.fecha > 0 ? Math.sin((Math.PI * this.fecha) / 0.17) : 0, dorme, boc * 0.9, uiv * 0.85, sac), feliz: +(this.humor === 'feliz') * 0.22 + this.ofega * 0.15, triste, olha: this.olhar, lingua: Math.max(this.ofega, boc * 0.5, ri ? 0.85 : 0), abre: Math.max(0, abre), t });
+    const pisca = Math.max(this.fecha > 0 ? Math.sin((Math.PI * this.fecha) / 0.17) : 0, dorme, boc * 0.9, uiv * 0.85, sac); this.uni.uOlho.value.w = +(pisca > 0.86);
+    this.cara.passo({ pisca, feliz: +(this.humor === 'feliz') * 0.22 + this.ofega * 0.15, triste, olha: this.olhar, lingua: Math.max(this.ofega, boc * 0.5, ri ? 0.85 : 0), abre: Math.max(0, abre), t });
     this.brisa(dt);
   }
   private t0(s: number): number { return s < 0 ? 0 : (this.t - s) * 7.3; }
