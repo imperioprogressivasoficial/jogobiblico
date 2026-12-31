@@ -8,14 +8,14 @@ import { trancado } from '../estrada';
 import { nivel, type Estado } from '../dados';
 import { BAIRROS, PREDIOS, type Predio } from '../vila';
 import { PASSEIOS, presoAte } from '../passeios/dados';
-import { Mundo } from './mundo';
+import { Mundo, type Vista } from './mundo';
 
 interface Rua { longe: number; bairro: number; andando: boolean; editando: boolean; segue(p: Predio): void; vai(k: number): void; placas(): void }
 export interface MesaPinca {
   e: Estado; cam: THREE.PerspectiveCamera; cena: THREE.Scene; cidade: THREE.Object3D; capi: Capivara; som: Som; tela: HTMLCanvasElement; nomes: Record<Predio, string>;
   medida(): { l: number; a: number }; onde(): Lugar; rua(): Rua | null; /** Pode mexer na câmera agora? */ livre(): boolean; /** O dedo que já estava na tela não vale mais para o jogo. */ larga(): void;
   olha(p: THREE.Vector3, a: THREE.Vector3): void; /** O sol acompanha o que aparece: tamanho da sombra e para onde ela anda. */ sol(k: number, x: number): void; sombra(): void; /** De longe o pelo dela não aparece: menos camadas. */ pelo(longe: boolean): void; /** Volta a câmera e o sol do lugar. */ volta(): void;
-  fala(id: string): void; vista(id: string): boolean; viu(id: string): void; aviso(t: string): void; leve(): boolean; /** Está nevando na cidade? */ neve(): boolean; /** Tocou num passeio da ilha. */ passeio(id: string): void;
+  fala(id: string): void; vista(id: string): boolean; viu(id: string): void; aviso(t: string): void; leve(): boolean; /** Está nevando na cidade? */ neve(): boolean; /** E chovendo? */ chuva(): boolean; /** Tocou num passeio da ilha. */ passeio(id: string): void;
 }
 /** Até quanto dá para chegar perto dela, e quanto o botão aproxima. */
 const PERTO = Math.log(2.6), BOTAO = Math.log(1.9);
@@ -37,6 +37,8 @@ export class Pinca {
   private placas = new Map<string, HTMLElement>();
   private ultima = { u: 0, x: 0, z: 0, longe: 0, a: 0 };
   private inclina = 0.52; private espera = 0; private t = 0; private mudou = true; private sombraT = 0;
+  /** O pedaço da cidade que aparece agora. */
+  private vista: Vista = { x: 0, z: 0, larga: 4, alto: 9, ponto: 0.014 };
   readonly camada: HTMLElement; readonly botao: HTMLElement;
   constructor(private m: MesaPinca) {
     document.querySelector('#ui')!.insertAdjacentHTML('beforeend', '<div id="mapa"></div><button class="redondo" id="b-pinca" aria-label="Ver o mapa"><img src="./fotos/q_pinca.webp" alt=""></button>');
@@ -195,6 +197,7 @@ export class Pinca {
     // não deixa o dedo levar para fora da ilha
     const folga = Math.max(0, 36 - larga * 0.8); this.p.x = clamp(this.p.x, -4.5 - folga, -4.5 + folga); this.p.z = clamp(this.p.z, -17, 9);
     const alvo = b.alvo.clone().lerp(new THREE.Vector3(this.p.x - longe, 0, this.p.z - 1.4 - m * 4.2), s), inc = this.inclina = lerp(b.inclina, 1.0, smoothstep(m, 0, 0.8));
+    this.vista = { x: alvo.x + longe, z: alvo.z, larga, alto, ponto: alto / a };
     cam.near = m > 0 ? Math.max(0.1, d * 0.25) : 0.1; cam.far = m > 0 ? 80 + d * 2.4 : 80;
     const f = this.m.cena.fog as THREE.Fog | null; if (f?.isFog) { f.near = 24 + m * 260 + (d - b.alto / 2 / T); f.far = 60 + m * 700 + (d - b.alto / 2 / T); }
     // chegando perto a câmera não sai do lugar (é só a lente): se uma conversa pegou a câmera, ela fica com a conversa
@@ -238,7 +241,7 @@ export class Pinca {
     const s = this.subiu;
     // de cima, a chuva e as nuvens de perto viram manchas no meio da ilha; a neve fica no chão
     if (s > 0.12 || this.semCeu) { this.semCeu = s > 0.12; for (const o of this.m.cidade.children) if (o.name === 'clima') o.visible = !this.semCeu; }
-    this.mundo?.neva(this.m.neve()); this.mundo?.passo(dt, s);
+    this.mundo?.neva(this.m.neve()); this.mundo?.chove(this.m.chuva(), this.vista); this.mundo?.passo(dt, s);
     if (this.mundo) this.m.cidade.getObjectByName('chao')!.visible = s <= 0.02;
     if (s > 0.02 && this.mudou) { this.mudou = false; this.nomeia(); }
     if (s > 0.02 && !this.m.leve() && (this.sombraT -= dt) <= 0) { this.sombraT = parado && !this.um ? 0.5 : 0.12; this.m.sombra(); }
