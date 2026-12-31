@@ -111,12 +111,12 @@ export function telaAjustes(m: Mesa): void {
     const l = perfis();
     cartao(`<h2>Área dos pais</h2><p class="menor">${passe.mostra() ? 'Sem anúncios. A única compra é o Passe lendário, e só o adulto chega nela.' : 'Sem anúncios e sem compras.'} Tudo fica salvo só neste aparelho.${location.hostname.startsWith('appassets.') ? '' : ' No Em dupla não há conversa, e nenhum nome é enviado.'}</p>
       <h3>Como estão indo</h3><ul class="fichas">${l.map((p) => { const s = espiar(p.id); return `<li>${carinha(p.id, p.jogador)}<div><strong>${seguro(p.jogador)}</strong><span>${s.nome ? `${seguro(s.nome)}, nível ${nivel(s.xp)}` : 'Ainda vai começar'}</span></div><button class="ve" data-ve="${p.id}">Ver painel</button></li>`; }).join('') || '<li class="vazia"><span>Nenhum jogador.</span></li>'}</ul>
-      <div class="lado-a-lado"><button class="acao verde" id="b-tempo"><span>Tempo de tela</span></button><button class="acao azul" id="b-contas"><span>Contas</span></button><button class="acao verde" id="b-senha"><span>${temSenha() ? 'Trocar senha' : 'Criar senha'}</span></button><button class="acao azul" id="b-privacidade"><span>Privacidade</span></button></div>
+      <div class="lado-a-lado"><button class="acao verde" id="b-pausas"><span>Tempo de tela</span></button><button class="acao azul" id="b-contas"><span>Contas</span></button><button class="acao verde" id="b-senha"><span>${temSenha() ? 'Trocar senha' : 'Criar senha'}</span></button><button class="acao azul" id="b-privacidade"><span>Privacidade</span></button></div>
       ${passe.mostra() ? `<h3>Passe da Capivara</h3><button class="acao azul" id="b-passe"><span>${passe.dono() ? 'O passe já é da família' : passe.pendente() ? 'Pagamento em análise' : 'Ver o Passe lendário'}</span></button>` : ''}
       ${temSenha() ? '<button class="texto" id="b-semsenha">Tirar a senha</button>' : ''}<button class="texto" id="b-creditos">Créditos</button><small>Versão ${__VERSAO__}</small>`, principal);
     j.querySelectorAll<HTMLElement>('[data-ve]').forEach((b) => { b.onclick = () => { som.toque(); const p = l.find((x) => x.id === b.dataset.ve)!; crianca(p.id, p.jogador); }; });
     if (passe.mostra()) clica('#b-passe', () => m.passe(pais));
-    clica('#b-tempo', tempo);
+    clica('#b-pausas', tempo);
     clica('#b-contas', () => contas(pais));
     clica('#b-senha', () => criaSenha(som, pais));
     if (temSenha()) clica('#b-semsenha', () => { tiraSenha(); pais(); });
@@ -125,11 +125,11 @@ export function telaAjustes(m: Mesa): void {
   }
   /** Pausas, limite do dia e hora de dormir. Ao chegar a hora, ela se despede, e só o adulto libera mais. */
   function tempo(): void {
-    const abas = (k: 'descanso' | 'limite' | 'cama', l: readonly number[], diz: (n: number) => string) => `<div class="abas tempos">${l.map((d) => `<button data-tempo="${k}:${d}" aria-selected="${d === opcoes[k]}">${d ? diz(d) : 'Livre'}</button>`).join('')}</div>`;
+    const abas = (k: 'descanso' | 'limite' | 'cama', l: readonly number[], diz: (n: number) => string) => `<div class="abas tempos">${l.map((d) => `<button data-pausa="${k}:${d}" aria-selected="${d === opcoes[k]}">${d ? diz(d) : 'Livre'}</button>`).join('')}</div>`;
     const horas = (d: number) => (d < 60 ? `${d} min` : `${d / 60} h`);
     cartao(`<h2>Tempo de tela</h2><p class="menor">Quando chega a hora, ela se despede com carinho. Só um adulto libera mais meia hora.</p>
       <h3>Pausa para descansar a cada</h3>${abas('descanso', DESCANSOS, horas)}<h3>Por dia, cada criança</h3>${abas('limite', LIMITES, horas)}<h3>O jogo dorme às</h3>${abas('cama', CAMAS, (d) => `${d}h`)}`, pais);
-    j.querySelectorAll<HTMLElement>('[data-tempo]').forEach((b) => { b.onclick = () => { som.toque(); const [k, v] = b.dataset.tempo!.split(':'); mudaOpcao(k as 'descanso', Number(v)); if (k === 'descanso') zeraTempo(); tempo(); }; });
+    j.querySelectorAll<HTMLElement>('[data-pausa]').forEach((b) => { b.onclick = () => { som.toque(); const [k, v] = b.dataset.pausa!.split(':'); mudaOpcao(k as 'descanso', Number(v)); if (k === 'descanso') zeraTempo(); tempo(); }; });
   }
   /** O painel de uma criança: a semana, o que ela já sabe, os hábitos e a rotina que a capibara aprendeu. */
   function crianca(id: string, nome: string): void {
