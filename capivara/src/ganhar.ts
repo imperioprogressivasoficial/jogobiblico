@@ -51,7 +51,7 @@ const LISTA: Record<Grupo, Atividade[]> = {
     { id: 'visitar', nome: 'Visitar um amigo', foto: '*cs_chale', lugar: 'quintal', toca: '#b-album', ja: true, depois: '#b-visitar', tem: (e) => nivel(e.xp) >= 7 },
     { id: 'povo', nome: 'Falar com o povo', foto: arte('conversar'), lugar: 'vila' },
     { id: 'hospital', nome: 'Visitar no hospital', foto: '*pr_hospital', lugar: 'vila', toca: '#placas [data-predio=hospital]', ja: true, uma: true, predio: 'hospital' },
-    { id: 'dupla', nome: 'Brincar em dupla', foto: arte('abraco'), lugar: 'quintal', toca: '#b-dupla', ja: true, uma: true },
+    { id: 'dupla', nome: 'Brincar em dupla', foto: arte('abraco'), lugar: 'quintal', toca: '#b-dupla', ja: true, uma: true, tem: () => !__LOJA__ },
   ],
   brincar: [
     { id: 'jogo', nome: 'Joguinhos', foto: './jogos/jogar.webp', lugar: 'quintal', toca: '#b-jogar', ja: true },

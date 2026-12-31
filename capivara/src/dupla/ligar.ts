@@ -6,15 +6,16 @@ import type { BRINQUEDOS, Parque } from '../parque/parque';
 import type { Par } from '../jogos/nucleo';
 import type { Som } from '../som';
 import type { Dupla } from './dupla';
-import { NO_APP, SERVIDOR } from './endereco';
+import { SERVIDOR } from './endereco';
 import { esquece, guarda, guardada, leConvite } from './volta';
 
 /** Endereço em uso. Com `?teste&dupla=ws://localhost:PORTA` vale um servidor desta máquina ou deste Wi-Fi. */
 function endereco(): string {
+  if (__LOJA__) return ''; // os aplicativos não têm internet: nem o botão nem o programa da dupla vão junto
   const url = new URLSearchParams(location.search);
   const daqui = url.has('teste') ? url.get('dupla') ?? '' : '';
   if (/^ws:\/\/(localhost|127\.0\.0\.1|10(\.\d{1,3}){3}|192\.168(\.\d{1,3}){2})(:\d{1,5})?\/?$/.test(daqui)) return daqui;
-  return location.hostname.startsWith('appassets.') && !NO_APP ? '' : SERVIDOR;
+  return SERVIDOR;
 }
 
 type Gota = 'coracao' | 'brilho' | 'migalha';
@@ -70,7 +71,7 @@ export function ligaDupla(m: Omit<Mundo, 'memoria'>) {
   const url = new URL(location.href);
   let convite = leConvite(url.searchParams.get('amigo'));
   if (url.searchParams.has('amigo')) { url.searchParams.delete('amigo'); history.replaceState(null, '', url.href); }
-  const busca = async (): Promise<Dupla> => (d ??= new (await import('./dupla')).Dupla({ ...m, memoria: { guarda, esquece } }, onde));
+  const busca = async (): Promise<Dupla> => (__LOJA__ ? Promise.reject(new Error('sem dupla')) : (d ??= new (await import('./dupla')).Dupla({ ...m, memoria: { guarda, esquece } }, onde)));
   return {
     /** As duas estão juntas, no quintal ou no parquinho. */
     get ativa(): boolean { return !!d?.juntas; },

@@ -9,9 +9,9 @@ options:
 settings:
   base:
     SWIFT_VERSION: "5.0"
-    MARKETING_VERSION: 1.0.0
+    MARKETING_VERSION: 1.2.0
     CURRENT_PROJECT_VERSION: 1
-    ENABLE_USER_SCRIPT_SANDBOXING: false # o passo "Copia o jogo" lê a pasta dist, fora do projeto
+    ENABLE_USER_SCRIPT_SANDBOXING: false # o passo "Copia o jogo" lê a pasta dist-loja, fora do projeto
 targets:
   Capibara:
     type: application

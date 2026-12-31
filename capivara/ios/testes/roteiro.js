@@ -26,7 +26,8 @@
   const Som = window.AudioContext;
   window.AudioContext = class extends Som { constructor(...a) { super(...a); sons.push(this); } };
 
-  if (localStorage.getItem('capivara.perfis')) diz('SALVO');
+  const nova = !localStorage.getItem('capivara.perfis');
+  if (!nova) diz('SALVO');
   else {
     diz('NOVO');
     localStorage.setItem('capivara.perfis', '[{"id":"a","jogador":"Ana"}]');
@@ -61,9 +62,21 @@
     await dorme(1);
     await espera('ir para a cidade', parada);
     await foto('cidade');
-    if (typeof window.aparelho?.guarda !== 'function') throw new Error('o app não sabe guardar a cópia');
-    window.aparelho.guarda('capibara-teste.txt', 'CAPIBARA1:teste'); // tem que abrir a folha de compartilhar
-    await foto('guardar');
+    if ($('#b-dupla') || /wss?:/.test(document.querySelector('meta[http-equiv]').content)) throw new Error('o jogo em dupla não pode vir no app');
+    const politica = await (await fetch('./privacidade.html')).text();
+    if (!politica.includes('Fotos') || /google|passe\b/i.test(politica)) throw new Error('a política de privacidade não é a do iPhone');
+    // cada abertura experimenta uma folha de compartilhar: na primeira a cópia do jogo, nas outras a foto
+    if (nova) {
+      if (typeof window.aparelho?.guarda !== 'function') throw new Error('o app não sabe guardar a cópia');
+      window.aparelho.guarda('capibara-teste.txt', 'CAPIBARA1:teste');
+      await foto('guardar');
+    } else {
+      if (typeof window.aparelho?.foto !== 'function') throw new Error('o app não sabe mandar a foto');
+      const c = Object.assign(document.createElement('canvas'), { width: 1080, height: 1350 }), t = c.getContext('2d');
+      t.fillStyle = '#8a5bd1'; t.fillRect(0, 0, 1080, 1350); t.fillStyle = '#ffd45c'; t.fillRect(290, 425, 500, 500);
+      window.aparelho.foto('capibara-teste.jpg', c.toDataURL('image/jpeg', 0.9).split(',')[1]);
+      await foto('mandar-foto');
+    }
     diz('PRONTO');
   })().catch((e) => diz('ERRO ' + e.message));
 })();

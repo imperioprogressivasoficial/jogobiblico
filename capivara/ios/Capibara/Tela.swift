@@ -43,6 +43,7 @@ final class Tela: UIViewController, WKNavigationDelegate, WKScriptMessageHandler
         ponte.add(self, name: "copia")
         ponte.add(self, name: "treme")
         ponte.add(self, name: "guarda")
+        ponte.add(self, name: "foto")
         antesDoJogo("window.__copia = \(Copia.le());", ponte)
         if let u = Bundle.main.url(forResource: "ponte", withExtension: "js"), let js = try? String(contentsOf: u, encoding: .utf8) {
             antesDoJogo(js, ponte)
@@ -99,18 +100,24 @@ final class Tela: UIViewController, WKNavigationDelegate, WKScriptMessageHandler
             let forte = (recado.body as? Int ?? 0) > 20
             UIImpactFeedbackGenerator(style: forte ? .medium : .light).impactOccurred()
         case "guarda":
-            if let r = recado.body as? [String: String], let nome = r["nome"], let texto = r["texto"] { compartilha(nome, texto) }
+            if let r = recado.body as? [String: String], let nome = r["nome"], let texto = r["texto"] { compartilha(nome, Data(texto.utf8)) }
+        case "foto":
+            // só um JPEG passa: a foto que a criança tirou da capibara, um desenho do jogo
+            if let r = recado.body as? [String: String], let nome = r["nome"], let dados = Data(base64Encoded: r["dados"] ?? ""),
+               dados.starts(with: [0xFF, 0xD8]) { compartilha(nome, dados) }
         default:
             FileHandle.standardError.write(Data("TESTE \(recado.body)\n".utf8)) // só na versão de teste
         }
     }
 
-    /// A cópia do jogo sai num arquivo, para onde o adulto escolher (Arquivos, mensagem, outro aparelho).
-    private func compartilha(_ nome: String, _ texto: String) {
+    /// A cópia do jogo ou a foto sai num arquivo, para onde o adulto escolher (Arquivos, mensagem, outro aparelho).
+    private func compartilha(_ nome: String, _ dados: Data) {
         let limpo = nome.filter { $0.isASCII && ($0.isLetter || $0.isNumber || $0 == "." || $0 == "-") }
         let arquivo = FileManager.default.temporaryDirectory.appendingPathComponent(limpo.isEmpty ? "capibara.txt" : limpo)
-        guard presentedViewController == nil, (try? Data(texto.utf8).write(to: arquivo, options: .atomic)) != nil else { return }
+        guard presentedViewController == nil, (try? dados.write(to: arquivo, options: .atomic)) != nil else { return }
         let folha = UIActivityViewController(activityItems: [arquivo], applicationActivities: nil)
+        // "Salvar imagem" e "Atribuir a contato" pediriam a galeria e os contatos, e o app não pede permissão nenhuma. Para guardar, existe "Salvar em Arquivos".
+        folha.excludedActivityTypes = [.saveToCameraRoll, .assignToContact]
         // no iPad a folha precisa saber de onde sai
         folha.popoverPresentationController?.sourceView = view
         folha.popoverPresentationController?.sourceRect = CGRect(x: view.bounds.midX, y: view.bounds.midY, width: 1, height: 1)

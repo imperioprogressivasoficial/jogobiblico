@@ -5,7 +5,7 @@ Tudo o que o Play Console pede, pronto para copiar e colar. App nativo em `andro
 | Dado | Valor |
 |---|---|
 | Nome do pacote | `br.com.grupoipg.capibara` (**não pode mudar depois do primeiro envio**) |
-| Versão | 1.1.0, código 2 |
+| Versão | 1.2.0, código 3 |
 | Android | mínimo 7.0 (API 24), alvo API 36 |
 | Tipo | Jogo, Educativo, gratuito, com 1 compra no app (o passe) |
 | Política de privacidade | https://capibara.n8nimperio.tech/privacidade.html |
@@ -47,12 +47,16 @@ UMA ESCOLA DE VERDADE
 UMA CIDADE PARA PASSEAR
 • Igreja: histórias da Bíblia contadas pelos amigos, música nos sininhos e oração
 • Parque: balanço, gangorra, escorregador e gira-gira
+• Aeroporto, foguete e máquina do tempo, que abrem conforme ela cresce
 • Praia: castelo de areia, conchas e surfe
 • Shopping, mercado, academia e loja de roupas
 • Garagem: bicicleta, moto, carro, van e outros
 
 JOGOS PARA GANHAR MOEDINHAS
-Pega-laranjas, pular corda, amarelinha, pega-varetas, corrida dos amigos e outros, que ficam mais difíceis aos poucos.
+Mais de 50 joguinhos de números, letras, memória, ritmo e pontaria: pizza das frações, trem do alfabeto, pega-laranjas, corrida dos amigos e muitos outros, que ficam mais difíceis aos poucos.
+
+HISTÓRIAS DA BÍBLIA NA TV
+Vinte histórias curtinhas contadas pelo Vô Bento, com os bichinhos fazendo os papéis.
 
 PASSE DA CAPIVARA
 Todo dia tem um presente grátis esperando. São 30 casinhas, e quem falta não perde nada: o presente espera. A cada 5 níveis chega um troféu, até o nível 100.
@@ -70,7 +74,9 @@ TRANQUILO PARA OS PAIS
 • Funciona sem internet
 • Não coleta nenhum dado
 • Música, sons e voz com volume separado
-• Área dos pais protegida, com painel da evolução de cada criança, tempo de tela e lembrete de descanso
+• Pausa para descansar a cada 30 minutos, já ligada; o adulto muda ou desliga
+• As fotos da capivara ficam no aparelho e só saem com um adulto
+• Área dos pais protegida, com painel da evolução de cada criança e tempo de tela
 • Até 6 crianças no mesmo aparelho, cada uma com a sua capivara
 
 Para crianças de 4 a 12 anos.
@@ -80,11 +86,11 @@ Para crianças de 4 a 12 anos.
 
 ```
 <pt-BR>
-Cuide da sua capivara, passeie pela cidade, brinque nos jogos e aprenda em 164 aulas. Novidades: 15 comidas novas, momentos especiais na aula, contas que os pais podem guardar em arquivo e um painel que mostra a evolução de cada criança.
+Novidades: viagem no tempo, histórias da Bíblia na TV do quarto, mais de 50 joguinhos novos, mapa da cidade com lugares para descobrir, máquina de fotos e pausa para descansar a cada 30 minutos.
 </pt-BR>
 ```
 
-**Imagens** (pasta `loja/`): `icone-512.png`, `capa-1024x500.png` e `tela-1.png` a `tela-8.png` (1080 × 2160). Todas saíram do próprio jogo.
+**Imagens** (pasta `loja/`): `icone-512.png`, `capa-1024x500.png` e `tela-1.png` a `tela-8.png` (1080 × 2160): começo, comida, cidade, aula, viagem no tempo, TV, joguinho da pizza e painel dos pais. Todas saíram do próprio jogo, sem tema de Natal. Para refazer: `ferramentas/fotos_loja.cjs`.
 
 ## 2. Conteúdo do app
 
@@ -103,7 +109,7 @@ Cuide da sua capivara, passeie pela cidade, brinque nos jogos e aprenda em 164 a
 
 ### Segurança dos dados
 
-- O app coleta ou compartilha dados? **Não.** O nome da criança e o progresso ficam só no aparelho; o app nem tem permissão de internet. O pagamento do passe é todo da Google Play: o app não vê nome, cartão nem e-mail, só pergunta se o passe já foi comprado.
+- O app coleta ou compartilha dados? **Não.** O nome da criança, as respostas do dia, as fotos da capivara e o progresso ficam só no aparelho; a foto só sai se um adulto passar pela porta dos pais e escolher para onde mandar; o app nem tem permissão de internet. O pagamento do passe é todo da Google Play: o app não vê nome, cartão nem e-mail, só pergunta se o passe já foi comprado.
 
 ### Classificação do conteúdo (IARC), categoria Jogo
 
@@ -116,7 +122,7 @@ Compras digitais: responder **Sim** (é o passe). Se perguntar por **itens aleat
 1. Play Console (conta Grupo IPG), **Criar app**: nome acima, Português (Brasil), Jogo, Gratuito.
 2. Preencher **Conteúdo do app** com a seção 2.
 3. Preencher a **Ficha principal** com a seção 1 e as imagens.
-4. **Testes > Teste interno > Criar nova versão**, subir `capibara-1.1.0.aab` e instalar no celular pelo link do teste.
+4. **Testes > Teste interno > Criar nova versão**, subir `capibara-1.2.0.aab` e instalar no celular pelo link do teste.
 5. Criar o passe (seção 4). O produto só pode ser criado depois que o arquivo com a permissão de compra subir.
 6. Jogou e gostou: **Produção > Países e regiões > Brasil**, criar a versão com o mesmo arquivo e enviar para revisão.
 
@@ -149,8 +155,14 @@ A chave (`capibara-envio.jks`) e a senha **não ficam no Git**. O Bruno recebeu 
 ## 6. Gerar uma versão nova
 
 1. Subir `versionCode` (sempre maior) e `versionName` em `android/app/build.gradle`, e `version` em `package.json`.
-2. `npm run build`
-3. `cd android && CAPIBARA_CHAVE=/pasta/da/chave/chave.properties gradle :app:bundleRelease` (precisa do Android SDK 36 em `ANDROID_HOME` e JDK 21).
+2. `npm run build:loja` (é a versão dos apps, na pasta `dist-loja/`: sem o jogo em dupla e sem nenhum endereço de internet; `npm run build` é a do site)
+3. `cd android && CAPIBARA_CHAVE=/pasta/da/chave/chave.properties gradle :app:bundleRelease` (precisa do Android SDK 36 em `ANDROID_HOME` e JDK 21). Antes, `gradle :app:testReleaseUnitTest` testa o envio da foto e confere que o app não pede internet, câmera nem galeria.
 4. O arquivo sai em `android/app/build/outputs/bundle/release/`.
+
+## 7. Idade pela Google (Play Age Signals)
+
+Ficou **de fora da 1.2.0**. A consulta pode falhar sem rede e o app não tem permissão de internet. No Brasil a Google só passa a responder em janeiro de 2027. Se um dia entrar, serve só para sugerir a faixa da escola, sem guardar nem enviar.
+
+---
 
 Se um dia o jogo passar a usar internet, login ou anúncios, mudar **antes** a política de privacidade, a Segurança dos dados e a descrição.

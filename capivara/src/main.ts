@@ -1548,20 +1548,6 @@ function aceitaNome(): void {
     setTimeout(() => { if (!e.aprendeu) ensina('inicio'); }, 900);
   }), Math.max(3400, (d + 0.4) * 1000)));
 }
-/** Mimo pedido pela família: 5.000 moedas para o Pipoco que já está jogando, uma vez só e por poucos dias. */
-function presentePipoco(): void {
-  const CHAVE = 'capivara.mimo', id = perfilDeAgora();
-  try {
-    const ja = (localStorage.getItem(CHAVE) ?? '').split(',');
-    if (Date.now() > Date.UTC(2027, 0, 3) || e.nome.trim().toLowerCase() !== 'pipoco' || nivel(e.xp) < 4 || nivel(e.xp) > 9 || ja.includes(id)) return;
-    localStorage.setItem(CHAVE, [...ja, id].join(','));
-  } catch { return; }
-  e.moedas += 5000;
-  gravar(e);
-  chovemMoedas(40);
-  aviso('Presente! Você ganhou 5.000 moedas!');
-  pinta();
-}
 function comecaJogo(): void {
   inicio = false;
   cofre.pedeLugar();
@@ -1572,7 +1558,6 @@ function comecaJogo(): void {
   festas?.chega(lugar);
   pinta();
   void chamaAmigos();
-  setTimeout(presentePipoco, 1600);
   // o amigo mandou um link, ou a página recarregou no meio da dupla (quem é novo aprende a jogar primeiro)
   quando(() => folgada(), () => void dupla.chegou(), () => false, Infinity);
   if (e.aprendeu) return;
@@ -2319,16 +2304,19 @@ const medidor = new Medidor();
 /** Segundos que esta criança já jogou hoje. */
 const usoHoje = (): number => e.uso[diaDe()] ?? 0;
 /** Os pais marcaram um tempo de brincar: ela se despede e só um adulto continua. */
+let despedida = false;
 function descansa(m: Motivo): void {
   dupla.sai();
   if (parque?.sair() || academia?.sair() || praia?.sair() || compras?.sair()) return; // desce do brinquedo antes de se despedir
-  if (jogo || mexe.ocupado || papeando() || $('#janela').className) return;
-  void fala('boanoite');
+  // nunca no meio de uma história, de um passeio, do ateliê ou de uma conversa: espera a primeira folga
+  if (dormindo ? papeando() || $('#janela').className : mexe.ocupado || !folgada()) return;
+  void fala(m === 'descanso' ? 'ro_pausa' : 'boanoite');
   capi.agir('boceja');
   gravar(e);
   // o tempo só recomeça quando um adulto libera (ou depois de meia hora de descanso)
   const [titulo, texto] = m === 'cama' ? ['Hora de dormir!', 'O jogo também foi dormir. Até amanhã!'] : m === 'limite' ? ['Até amanhã!', 'Por hoje já brincamos bastante.'] : ['Hora de descansar!', 'Já brincamos bastante. Volte mais tarde!'];
-  porta({ som, titulo, texto, segue: () => { libera(m, usoHoje()); fechaJanela(); } });
+  despedida = true;
+  porta({ som, titulo, texto, segue: () => { libera(m, usoHoje()); despedida = false; fechaJanela(); } });
 }
 let zz = 0;
 function voaGotas(dt: number): void {
@@ -2353,8 +2341,9 @@ function passo(dt: number): void {
   desliza(dt);
   aula.passo(dt);
   // o tempo no joguinho também conta; ela só se despede quando a partida acaba
-  const acabou = inicio ? '' : contaTempo(dt, usoHoje);
-  if (!inicio) contaUso(e, dt);
+  const acabou = inicio ? '' : contaTempo(dt, usoHoje, despedida);
+  if (despedida && !acabou) { despedida = false; fechaJanela(); }
+  if (!inicio && !despedida) contaUso(e, dt);
   if (!inicio && e.aprendeu && (espiaNegocio -= dt) < 0) { espiaNegocio = 4; negocio?.tique(); }
   if (!inicio && !TESTE) educa.relogio(dt, () => aulaLivre() && !document.body.classList.contains('ajudando'), pausa, () => { if (lugar !== 'quarto') cortina(() => vai('quarto'), 0, 'quarto'); });
   dia.passo(dt, dormindo);

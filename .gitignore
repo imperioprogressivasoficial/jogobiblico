@@ -1,5 +1,6 @@
 # Cópias de trabalho temporárias dos agentes do Claude Code
 .claude/worktrees/
 dist/
+dist-loja/
 node_modules/
 world-server/dados/

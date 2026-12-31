@@ -10,5 +10,7 @@
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
     </style>
-    <string name="naoguardou">Não deu para guardar a cópia. Tente em outra pasta.</string>
+    <string name="naoguardou">Não deu para guardar. Tente em outra pasta.</string>
+    <string name="mandarfoto">Mandar ou guardar a foto</string>
+    <string name="guardarfoto">Guardar no aparelho</string>
 </resources>
