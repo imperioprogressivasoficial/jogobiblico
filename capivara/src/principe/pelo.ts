@@ -1,8 +1,8 @@
 /** O pelo do Príncipe: o curtinho em camadas, penteado para onde deita, e por cima as mechas compridas da juba, do peito e do rabo. */
 import * as THREE from 'three';
 
-export interface Uni { uT: { value: number }; /** Para onde as pontas ficam para trás (embalo e vento), no espaço do modelo. */ uVento: { value: THREE.Vector3 }; uArrepia: { value: number }; uMolha: { value: number }; /** Com menos mechas, cada uma fica mais larga para continuar cobrindo. */ uLarga: { value: number } }
-export const uniforme = (): Uni => ({ uT: { value: 0 }, uVento: { value: new THREE.Vector3() }, uArrepia: { value: 0 }, uMolha: { value: 0 }, uLarga: { value: 1 } });
+export interface Uni { uT: { value: number }; /** Para onde as pontas ficam para trás (embalo e vento), no espaço do modelo. */ uVento: { value: THREE.Vector3 }; uArrepia: { value: number }; uMolha: { value: number }; /** Com menos mechas, cada uma fica mais larga para continuar cobrindo. */ uLarga: { value: number }; /** A linha da boca: altura, quanto sobe nos cantos, meia largura e o fundo. */ uLabio: { value: THREE.Vector4 } }
+export const uniforme = (): Uni => ({ uT: { value: 0 }, uVento: { value: new THREE.Vector3() }, uArrepia: { value: 0 }, uMolha: { value: 0 }, uLarga: { value: 1 }, uLabio: { value: new THREE.Vector4(0, 0, 0, 0) } });
 
 const RUIDO = /* glsl */ `
   float h1(vec3 p){ p = fract(p * vec3(.1031,.1030,.0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }
@@ -29,9 +29,13 @@ export function camada(u: number, uni: Uni): THREE.Material {
         vRep = position; vPelo = aPelo; float comp = aPelo * (1.0 - 0.6 * uMolha);
         transformed += normal * comp * uL * (0.80 - 0.34 * uL * (1.0 - uArrepia)) + (aRumo * 0.95 + uVento * 0.5) * comp * uL * uL;`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-      uniform float uL, uMolha; varying vec3 vRep; varying float vPelo; ${RUIDO}`)
+      uniform float uL, uMolha; uniform vec4 uLabio; varying vec3 vRep; varying float vPelo; ${RUIDO}`)
       .replace('#include <color_fragment>', `#include <color_fragment>
         float tufo = ru(vRep * 13.0); float fio = 0.5;
+        // o lábio é desenhado ponto a ponto, para a beirada sair lisa: escuro por dentro, linha marrom por fora
+        float ls = abs(vRep.x), ld = abs(vRep.y - (uLabio.x + uLabio.y * pow(ls, 1.8) + 0.05 * clamp(0.76 - vRep.z, 0.0, 0.3)));
+        float naBoca = step(uLabio.w, vRep.z) * smoothstep(uLabio.z + 0.010, uLabio.z - 0.002, ls), fina = mix(1.0, 0.42, smoothstep(0.050, uLabio.z, ls)), dentro = naBoca * (1.0 - smoothstep(0.0062, 0.0085, ld / fina)), beico = naBoca * (1.0 - smoothstep(0.0095, 0.0130, ld / fina));
+        if (uL > 0.0 && naBoca > 0.5 && ld < 0.014) discard;
         if (uL > 0.0) {
           if (vPelo < 0.004) discard;
           vec3 q = mat3(0.36,0.48,-0.8, -0.8,0.6,0.0, 0.48,0.64,0.6) * vRep * 158.0; vec3 id = floor(q);
@@ -39,7 +43,8 @@ export function camada(u: number, uni: Uni): THREE.Material {
           float fino = 1.0 - uL / ((fio * 0.55 + 0.45) * (0.80 + 0.40 * tufo)); if (fino <= 0.0) discard;
           float ra = 0.22 + 0.52 * fino, dc = length(c), fw = fwidth(dc); diffuseColor.a = 1.0 - smoothstep(ra - fw, ra + fw, dc); if (diffuseColor.a < 0.05) discard;
         }
-        diffuseColor.rgb *= mix(mix(1.0, 0.70, min(1.0, vPelo * 26.0)), 1.05, uL) * (0.93 + 0.12 * tufo) * (0.93 + 0.14 * fio) * mix(1.0, 0.7, uMolha);`)
+        diffuseColor.rgb *= mix(mix(1.0, 0.70, min(1.0, vPelo * 26.0)), 1.05, uL) * (0.93 + 0.12 * tufo) * (0.93 + 0.14 * fio) * mix(1.0, 0.7, uMolha);
+        diffuseColor.rgb = mix(mix(diffuseColor.rgb, vec3(0.055, 0.026, 0.022), beico * 0.92), vec3(0.052, 0.011, 0.018) * (0.55 + 0.45 * smoothstep(uLabio.w, uLabio.w + 0.20, vRep.z)), dentro);`)
       .replace('#include <opaque_fragment>', BEIRA.replace('FORCA', '0.22 * (0.3 + 0.7 * uL)'));
   };
   m.customProgramCacheKey = () => `lulu-curto${+(u > 0)}`;
@@ -70,7 +75,7 @@ export function mechas(folha: THREE.Texture, uni: Uni): THREE.Material {
       .replace('#include <map_fragment>', `vec4 fo = texture2D(map, vMapUv); float al = clamp((fo.a - 0.40) / max(fwidth(fo.a), 0.40) + 0.5, 0.0, 1.0);
         al *= 1.0 - 0.62 * smoothstep(0.50, 1.0, vAlto); if (al < 0.06) discard; diffuseColor.a = al; diffuseColor.rgb *= (0.66 + 0.41 * fo.r) * mix(0.84, 1.03, smoothstep(0.0, 0.45, vAlto)) * (0.96 + 0.07 * vTom) * (0.94 + 0.10 * ru(vRaiz * 8.0)) * mix(vec3(1.0), vec3(0.98, 0.90, 0.91), smoothstep(0.62, 1.0, vAlto) * step(0.45, vTom)) * mix(1.0, 0.68, uMolha);`)
       // a fita é vista dos dois lados com a mesma luz
-      .replace('#include <normal_fragment_begin>', 'vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;')
+      .replace('#include <normal_fragment_begin>', 'vec3 normal = normalize(vNormal); { vec3 vv = normalize(vViewPosition); normal = normalize(normal + vv * max(0.0, 0.30 - dot(normal, vv)) * 1.1); } vec3 nonPerturbedNormal = normal;')
       .replace('#include <opaque_fragment>', BEIRA.replace('FORCA', '0.26 * (0.25 + 0.75 * vAlto)'));
   };
   m.customProgramCacheKey = () => 'lulu-mecha';
