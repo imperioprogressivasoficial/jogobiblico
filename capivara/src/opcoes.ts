@@ -12,16 +12,20 @@ const CHAVE = 'capivara.opcoes';
 export const GRAFICOS = ['grafico', 'sombras', 'imagem', 'pelos', 'anima'] as const;
 export const DESCANSOS = [0, 15, 30, 60], LIMITES = [0, 30, 60, 120], CAMAS = [0, 20, 21, 22];
 const menos = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
-export const opcoes: Opcoes = { legenda: true, treme: true, grafico: -1, sombras: -1, imagem: -1, pelos: -1, anima: -1, calma: menos, letrona: false, canhoto: false, volante: '', acesa: false, baixinho: false, descanso: 0, limite: 0, cama: 0 };
+export const opcoes: Opcoes = { legenda: true, treme: true, grafico: -1, sombras: -1, imagem: -1, pelos: -1, anima: -1, calma: menos, letrona: false, canhoto: false, volante: '', acesa: false, baixinho: false, descanso: 30, limite: 0, cama: 0 };
+/** Alguém já escolheu a pausa? Sem escolha vale a de fábrica; `Livre` só vale quando um adulto marcou. */
+let escolheu = false;
 const LIGAS: Liga[] = ['legenda', 'treme', 'letrona', 'canhoto', 'acesa', 'baixinho'];
 try {
-  const s = JSON.parse(localStorage.getItem(CHAVE) ?? '{}') as Partial<Opcoes> & { leve?: boolean };
+  const s = JSON.parse(localStorage.getItem(CHAVE) ?? '{}') as Partial<Opcoes> & { leve?: boolean; escolheu?: boolean };
   for (const k of LIGAS) if (typeof s[k] === 'boolean') opcoes[k] = s[k];
   for (const k of GRAFICOS) if ([-1, 0, 1, 2].includes(s[k] ?? 9)) opcoes[k] = s[k]!;
   if (s.volante && ['dedo', 'setas', 'inclina'].includes(s.volante)) opcoes.volante = s.volante;
   // antes havia duas chaves soltas: "Imagem leve" e "Menos movimento"
   if (s.grafico === undefined) { if (s.leve) opcoes.grafico = 0; if (s.calma) opcoes.anima = 0; }
-  for (const [k, l] of [['descanso', DESCANSOS], ['limite', LIMITES], ['cama', CAMAS]] as const) if (l.includes(s[k] ?? -1)) opcoes[k] = s[k]!;
+  // antes a pausa vinha desligada de fábrica e o zero era guardado junto com qualquer outro ajuste: esse zero ninguém escolheu
+  escolheu = s.escolheu ?? !!s.descanso;
+  for (const [k, l] of [['descanso', DESCANSOS], ['limite', LIMITES], ['cama', CAMAS]] as const) if (l.includes(s[k] ?? -1) && (k !== 'descanso' || escolheu)) opcoes[k] = s[k]!;
 } catch { /* usa o padrão */ }
 let trava: { release(): Promise<void> } | null = null;
 /** Segura a tela acesa enquanto o jogo está aberto (o aparelho solta sozinho quando o jogo sai da frente). */
@@ -42,8 +46,9 @@ aplica();
 document.addEventListener('visibilitychange', () => { if (!document.hidden && opcoes.acesa) void acende(); });
 export function mudaOpcao<K extends keyof Opcoes>(k: K, v: Opcoes[K]): void {
   opcoes[k] = v;
+  if (k === 'descanso') escolheu = true;
   aplica();
-  try { localStorage.setItem(CHAVE, JSON.stringify(opcoes)); } catch { /* navegação privada */ }
+  try { localStorage.setItem(CHAVE, JSON.stringify({ ...opcoes, escolheu })); } catch { /* navegação privada */ }
 }
 /** Quanto do volume usar agora: à noite, a metade. */
 export const abafa = (h = new Date().getHours()): number => (opcoes.baixinho && (h >= 20 || h < 7) ? 0.5 : 1);
@@ -79,10 +84,13 @@ export function libera(m: Motivo, hoje: number): void {
   try { localStorage.setItem(LIBERA, JSON.stringify(l)); } catch { /* navegação privada */ }
   olha = 0;
 }
-let olha = 0, passou: Motivo | '' = '';
-/** Conta o tempo de jogo; devolve o motivo quando chega a hora de parar. `hoje`: segundos já jogados hoje por esta criança. */
-export function contaTempo(dt: number, hoje: () => number): Motivo | '' {
-  if (opcoes.descanso) { brincou += dt; if (brincou - gravado > 10) anota(); if (brincou >= opcoes.descanso * 60) return 'descanso'; } else brincou = 0;
+let olha = 0, passou: Motivo | '' = '', visto = Date.now();
+/** Conta o tempo de jogo; devolve o motivo quando chega a hora de parar. `hoje`: segundos já jogados hoje por esta criança. `parado`: a despedida está na tela. */
+export function contaTempo(dt: number, hoje: () => number, parado: boolean): Motivo | '' {
+  // meia hora longe, com o jogo aberto atrás ou na despedida, também é descanso: ela volta sem precisar chamar o adulto
+  if (Date.now() - visto > PAUSA) zeraTempo();
+  if (!parado || !brincou) visto = Date.now();
+  if (opcoes.descanso) { if (!parado) brincou += dt; if (brincou - gravado > 10) anota(); if (brincou >= opcoes.descanso * 60) return 'descanso'; } else brincou = 0;
   if (!opcoes.limite && !opcoes.cama) return '';
   // o relógio e o limite do dia são olhados de cinco em cinco segundos
   if ((olha -= dt) <= 0) {

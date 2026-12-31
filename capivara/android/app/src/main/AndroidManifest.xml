@@ -25,6 +25,14 @@
         <service android:name="com.google.android.datatransport.runtime.backends.TransportBackendDiscovery" android:exported="false" tools:node="merge">
             <meta-data android:name="backend:com.google.android.datatransport.cct.CctBackendFactory" tools:node="remove" />
         </service>
+        <!-- A foto da capibara, emprestada só para leitura e só ao aplicativo que o adulto escolher -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.empresta"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/empresta" />
+        </provider>
         <activity
             android:name=".Jogo"
             android:exported="true"

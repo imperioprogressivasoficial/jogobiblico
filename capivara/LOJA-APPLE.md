@@ -5,11 +5,11 @@ Tudo o que o App Store Connect pede, pronto para copiar e colar. O app fica em `
 | Dado | Valor |
 |---|---|
 | Identificador (Bundle ID) | `br.com.grupoipg.capibara` (**não pode mudar depois do primeiro envio**) |
-| Versão | 1.0.0 (o número da montagem o Xcode escolhe sozinho) |
+| Versão | 1.2.0 (o número da montagem o Xcode escolhe sozinho) |
 | Aparelhos | iPhone e iPad com iOS 16.4 ou mais novo |
 | Preço | Gratuito, sem compras |
 | Onde vender | Brasil primeiro (ver seção 6) |
-| Política de privacidade | https://capibara.n8nimperio.tech/privacidade.html |
+| Política de privacidade | https://capibara.n8nimperio.tech/privacidade-iphone.html (só entra no ar quando o Bruno liberar o site; é a página do iPhone, sem citar outra loja nem o passe) |
 | E-mail público | **a escolher pelo Bruno** |
 
 ## 1. O que SÓ o Bruno pode fazer
@@ -88,11 +88,15 @@ UMA CIDADE PARA PASSEAR
 • Igreja: histórias da Bíblia contadas pelos amigos, música nos sininhos e oração
 • Parque: balanço, gangorra, escorregador e gira-gira
 • Praia: castelo de areia, conchas e surfe
+• Aeroporto, foguete e máquina do tempo, que abrem conforme ela cresce
 • Shopping, mercado, academia e loja de roupas
 • Garagem: bicicleta, moto, carro, van e outros
 
 JOGOS PARA GANHAR MOEDINHAS
-Pega-laranjas, pular corda, amarelinha, pega-varetas, corrida dos amigos e outros, que ficam mais difíceis aos poucos.
+Mais de 50 joguinhos de números, letras, memória, ritmo e pontaria: pizza das frações, trem do alfabeto, pega-laranjas, corrida dos amigos e muitos outros, que ficam mais difíceis aos poucos.
+
+HISTÓRIAS DA BÍBLIA NA TV
+Vinte histórias curtinhas contadas pelo Vô Bento, com os bichinhos fazendo os papéis.
 
 AMIGOS QUE CHEGAM AOS POUCOS
 Lãzinha, a ovelha. Pulinho, o coelho. Judá, o leão. Tobias, o jumento. E bichinhos para adotar, que seguem vocês por todo lugar.
@@ -106,7 +110,9 @@ TRANQUILO PARA OS PAIS
 • Funciona sem internet
 • Não coleta nenhum dado
 • Música, sons e voz com volume separado
-• Área dos pais protegida, com lembrete de descanso
+• Pausa para descansar a cada 30 minutos, já ligada; o adulto muda ou desliga
+• As fotos da capivara ficam no aparelho e só saem com um adulto
+• Área dos pais protegida, com painel de cada criança e tempo de tela
 • Até 6 crianças no mesmo aparelho, cada uma com a sua capivara
 ```
 
@@ -118,7 +124,7 @@ capivara,bichinho,cristão,infantil,igreja,oração,escola,números,letras,conta
 
 | Campo | O que colocar |
 |---|---|
-| URL de suporte | a página de privacidade, **depois** que o e-mail do passo 3 estiver nela |
+| URL de suporte | a mesma página de privacidade do iPhone, **depois** que o e-mail do passo 3 estiver nela |
 | URL de marketing | deixar em branco |
 | Copyright | `2026` e o nome do dono da conta (empresa ou pessoa) |
 | Categoria principal | Jogos (subcategorias: Família e Simulação) |
@@ -134,11 +140,11 @@ Não cite outra loja nem outro sistema de celular em nenhum campo: a Apple recus
 | iPhone grande (6,9") | 1320 × 2868 | `iphone-1.jpg` a `iphone-10.jpg` |
 | iPad 13" | 2064 × 2752 | `ipad-1.jpg` a `ipad-10.jpg` |
 
-Coloque nessa ordem; as três primeiras aparecem na busca. A Apple aceita de 1 a 10 por tamanho e reduz sozinha para os aparelhos menores. Todas saíram do próprio jogo. **A partir de abril de 2027** ela vai pedir também fotos do iPhone Duo (1398 × 2034 e 2007 × 2853) nas versões novas.
+Coloque nessa ordem; as três primeiras aparecem na busca. São: começo, comida, cidade, aula, viagem no tempo, TV, joguinho da pizza, matérias da escola, loja de roupas e painel dos pais, sem tema de Natal. A Apple aceita de 1 a 10 por tamanho e reduz sozinha para os aparelhos menores. Todas saíram do próprio jogo. **A partir de abril de 2027** ela vai pedir também fotos do iPhone Duo (1398 × 2034 e 2007 × 2853) nas versões novas.
 
 ## 4. Privacidade, idade e categoria Kids
 
-**Privacidade do app** (*App Privacy*): responda **Não, não coletamos dados deste app**. Na loja aparece "Dados não coletados". É verdade: o nome, a idade e o progresso ficam só no aparelho e o app não tem como mandar nada para fora.
+**Privacidade do app** (*App Privacy*): responda **Não, não coletamos dados deste app**. Na loja aparece "Dados não coletados". É verdade: o nome, a idade, as respostas do dia, as fotos da capivara e o progresso ficam só no aparelho. O app não manda nada sozinho: só a foto pode sair, quando um adulto passa pela porta dos pais e escolhe para onde na folha de compartilhar do iPhone.
 
 **Feito para crianças** (*Made for Kids*): marque **Sim, 6 a 8 anos**. A Apple só deixa escolher uma faixa, e essa é a do meio do nosso público.
 
@@ -148,7 +154,7 @@ Coloque nessa ordem; as três primeiras aparecem na busca. A Apple aceita de 1 a
 
 | Pergunta | Resposta |
 |---|---|
-| Controles dos pais (*Parental Controls*) | **Sim**: Área dos pais protegida, lembrete de descanso, senha e resumo por criança |
+| Controles dos pais (*Parental Controls*) | **Sim**: Área dos pais protegida, pausa a cada 30 minutos (já ligada), limite por dia, senha e resumo por criança |
 | Confirmação de idade (*Age Assurance*) | Não |
 | Navegação livre na internet, conteúdo de usuários, rede social, mensagens, localização, anúncios | Não |
 | Palavrão, terror, álcool, tabaco, drogas | Nenhum |
@@ -173,7 +179,8 @@ Capibara is an original 3D game for children in Brazilian Portuguese. The child 
 - No account, no login. Tap "Jogar" (Play), type any name and choose the capybara.
 - Everything is inside the app: all code, 3D models, voices and music. It works in airplane mode. The app makes no network requests and blocks every external address.
 - No ads, no in-app purchases, no analytics, no third-party SDKs, no external links. The coins are earned only by playing and cannot be bought.
-- Parental Controls: gear icon > "Área dos pais" (Parents' area). The gate asks an adult for the year of birth (used only for the check and not stored) or for the password the parents created. Inside: rest reminder (15, 30 or 60 minutes), parents' password, a summary for each child, delete a player, and the privacy policy.
+- Parental Controls: gear icon > "Área dos pais" (Parents' area). The gate asks an adult for the year of birth (used only for the check and not stored) or for the password the parents created. Inside: rest break (on by default, every 30 minutes; it can be changed or turned off), daily limit, bedtime, parents' password, a summary for each child, delete a player, and the privacy policy.
+- Pictures: the camera button takes a picture of the capybara inside the game, never of the child. It does not use the device camera or the photo library, and asks for no permission. Pictures stay in the app. Sending one out goes through the same adult gate and then opens the system share sheet.
 - The sound follows the silent switch: please turn silent mode off to hear the voices.
 - The game is drawn with WebGL in a WKWebView, from files bundled in the binary. It is a complete game, not a website: it has native haptics, its own save backup, and layouts for iPhone, iPad, Split View and Stage Manager.
 - Everything saved stays on the device and is excluded from backups.
@@ -184,9 +191,9 @@ Capibara is an original 3D game for children in Brazilian Portuguese. The child 
 | Risco | Tamanho | Como o app se protege |
 |---|---|---|
 | **4.2, "é só um site"** | Médio. É a recusa mais comum de app feito com tela web, e o mesmo jogo existe em um link | Vai tudo dentro do app, funciona em modo avião, treme de leve no toque, respeita o silencioso, guarda cópia do jogo salvo e aumenta os botões no iPad. O recado ao revisor explica isso. Se recusarem, responda no próprio App Store Connect com esses pontos |
-| **1.3 e 5.1.4, Kids** | Baixo | Sem link, compra, anúncio ou medição. A Área dos pais tem portão |
+| **1.3 e 5.1.4, Kids** | Baixo | Sem link, compra, anúncio ou medição. A Área dos pais e o envio da foto têm portão |
 | **2.3.6, controles dos pais não encontrados** | Baixo | O caminho está no recado. Se insistirem, troque a resposta para Não |
-| **2.3.10, citar outra loja** | Resolvido | A política de privacidade citava; agora vale para as duas lojas |
+| **2.3.10, citar outra loja** | Resolvido | A página de privacidade do iPhone é separada e não cita outra loja nem o passe; a montagem falha se citar |
 | **1.5, suporte sem contato** | **Aberto até o passo 3** | Falta o e-mail público |
 | **Primeiro envio automático falhar** | Médio. O pacote assinado só pode ser testado com a conta paga | O roteiro do GitHub mostra o erro. Me mande a tela que eu corrijo |
 
@@ -194,10 +201,11 @@ Capibara is an original 3D game for children in Brazilian Portuguese. The child 
 
 ## 7. Como o app funciona (para quem for mexer)
 
-- `ios/project.yml` é a receita do projeto. No Mac: `npm ci && npm run build`, depois `cd ios && xcodegen generate` e abrir o `Capibara.xcodeproj`. A cada montagem o Xcode copia a pasta `dist/` para dentro do app (`copia-jogo.sh`).
+- `ios/project.yml` é a receita do projeto. No Mac: `npm ci && npm run build:loja`, depois `cd ios && xcodegen generate` e abrir o `Capibara.xcodeproj`. A cada montagem o Xcode copia a pasta `dist-loja/` para dentro do app (`copia-jogo.sh`): sem o jogo em dupla, sem endereço de internet, e com a página de privacidade do iPhone.
 - **Som**: segue o botão de silencioso. Foi escolha nossa: na igreja ou na sala de espera, o pai cala o jogo pelo botão, e a música que ele já ouvia não para.
 - **Jogo salvo**: fica na memória da tela web, e o app guarda uma cópia. Se o iOS apagar a memória para liberar espaço, o jogo volta da cópia. Nada vai para o iCloud.
 - **Se a tela 3D cair** três vezes em cinco minutos, o app para e explica, igual ao outro.
+- **Foto**: o botão de máquina guarda a foto no jogo. Para mandar para fora, porta dos pais e folha de compartilhar do iPhone. "Salvar imagem" foi tirado da folha, porque pediria permissão da galeria; dá para salvar em Arquivos.
 - **iPad**: a Apple não deixa mais travar em pé; o jogo aceita qualquer posição e a tela dividida.
 - **Teste automático**: cada mudança em `ios/` monta o app num Mac do GitHub, joga num iPhone, num iPad e num iPhone Duo e guarda as fotos (*Actions*, a execução, *fotos-do-simulador*). É de graça, porque o repositório é público.
 - **Versão nova**: suba `MARKETING_VERSION` em `ios/project.yml` e repita o passo 8.

@@ -2,12 +2,15 @@ package br.com.grupoipg.capibara;
 
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
+import android.content.ClipData;
 import android.content.Intent;
+import android.content.pm.LabeledIntent;
 import android.graphics.Insets;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.SystemClock;
+import android.util.Base64;
 import android.view.Gravity;
 import android.view.View;
 import android.view.WindowInsets;
@@ -25,6 +28,8 @@ import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
 import android.widget.TextView;
 import android.widget.Toast;
+
+import androidx.core.content.FileProvider;
 
 import org.json.JSONObject;
 
@@ -64,9 +69,12 @@ public class Jogo extends Activity {
     }
     private static final int MAX_QUEDAS = 3;
     private static final long INTERVALO_QUEDAS = 5 * 60_000;
-    /** Os dois pedidos que a Área dos pais faz ao aparelho. */
+    /** Os pedidos que o adulto faz ao aparelho, sempre depois da pergunta dos pais. */
     private static final int GUARDAR = 1;
     private static final int TRAZER = 2;
+    private static final int FOTO = 3;
+    private static final String TEXTO = "text/plain";
+    private static final String JPEG = "image/jpeg";
     private static final int MAIOR_COPIA = 30_000_000;
     private ValueCallback<Uri[]> trazendo;
     private int quedas;
@@ -169,7 +177,7 @@ public class Jogo extends Activity {
             public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> resposta, FileChooserParams p) {
                 if (trazendo != null) trazendo.onReceiveValue(null);
                 trazendo = resposta;
-                if (pede(new Intent(Intent.ACTION_OPEN_DOCUMENT), TRAZER)) return true;
+                if (pede(documento(Intent.ACTION_OPEN_DOCUMENT, TEXTO), TRAZER)) return true;
                 trazendo = null;
                 return false;
             }
@@ -185,14 +193,25 @@ public class Jogo extends Activity {
         @JavascriptInterface
         public void guarda(String nome, String texto) {
             if (nome == null || texto == null || texto.length() > MAIOR_COPIA) return;
-            // fica no app até o adulto escolher o lugar: o Android pode fechar a tela no meio
-            try (OutputStream o = new FileOutputStream(copia())) {
-                o.write(texto.getBytes(StandardCharsets.UTF_8));
-            } catch (IOException e) {
+            if (!escreve(copia(), texto.getBytes(StandardCharsets.UTF_8))) return;
+            runOnUiThread(() -> pede(documento(Intent.ACTION_CREATE_DOCUMENT, TEXTO).putExtra(Intent.EXTRA_TITLE, limpo(nome)), GUARDAR));
+        }
+
+        /**
+         * A foto que a criança tirou da capibara (um desenho do jogo, em JPEG). O adulto escolhe: mandar para alguém ou guardar no aparelho.
+         * Não precisa de permissão nenhuma: quem recebe só enxerga este arquivo.
+         */
+        @JavascriptInterface
+        public void foto(String nome, String base64) {
+            if (nome == null || base64 == null || base64.length() > MAIOR_COPIA) return;
+            byte[] dados;
+            try {
+                dados = Base64.decode(base64, Base64.DEFAULT);
+            } catch (IllegalArgumentException e) {
                 return;
             }
-            String limpo = nome.replaceAll("[^A-Za-z0-9.-]", "");
-            runOnUiThread(() -> pede(new Intent(Intent.ACTION_CREATE_DOCUMENT).putExtra(Intent.EXTRA_TITLE, limpo), GUARDAR));
+            boolean jpeg = dados.length > 3 && dados[0] == (byte) 0xFF && dados[1] == (byte) 0xD8;
+            if (jpeg && escreve(retrato(), dados)) runOnUiThread(() -> manda(limpo(nome)));
         }
     }
 
@@ -225,9 +244,47 @@ public class Jogo extends Activity {
         return new File(getCacheDir(), "copia.txt");
     }
 
+    /** Numa pasta só dela: é a única que o app empresta para outro aplicativo (res/xml/empresta.xml). */
+    private File retrato() {
+        return new File(new File(getCacheDir(), "foto"), "capibara.jpg");
+    }
+
+    /** Fica no app até o adulto escolher o lugar: o Android pode fechar a tela no meio. */
+    private static boolean escreve(File f, byte[] dados) {
+        File pasta = f.getParentFile();
+        if (pasta != null && !pasta.isDirectory() && !pasta.mkdirs()) return false;
+        try (OutputStream o = new FileOutputStream(f)) {
+            o.write(dados);
+            return true;
+        } catch (IOException e) {
+            return false;
+        }
+    }
+
+    private static String limpo(String nome) {
+        return nome.replaceAll("[^A-Za-z0-9.-]", "");
+    }
+
+    /** A folha de compartilhar do Android, com "Guardar no aparelho" junto. */
+    private void manda(String nome) {
+        Uri foto = FileProvider.getUriForFile(this, getPackageName() + ".empresta", retrato(), nome);
+        Intent envia = new Intent(Intent.ACTION_SEND).setType(JPEG).putExtra(Intent.EXTRA_STREAM, foto)
+                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        envia.setClipData(ClipData.newRawUri(null, foto));
+        Intent guarda = documento(Intent.ACTION_CREATE_DOCUMENT, JPEG).putExtra(Intent.EXTRA_TITLE, nome);
+        Intent folha = Intent.createChooser(envia, getString(R.string.mandarfoto))
+                .putExtra(Intent.EXTRA_INITIAL_INTENTS, new Intent[]{
+                        new LabeledIntent(guarda, getPackageName(), R.string.guardarfoto, R.mipmap.icone)});
+        pede(folha, FOTO);
+    }
+
+    private static Intent documento(String acao, String tipo) {
+        return new Intent(acao).addCategory(Intent.CATEGORY_OPENABLE).setType(tipo);
+    }
+
     private boolean pede(Intent i, int qual) {
         try {
-            startActivityForResult(i.addCategory(Intent.CATEGORY_OPENABLE).setType("text/plain"), qual);
+            startActivityForResult(i, qual);
             return true;
         } catch (ActivityNotFoundException e) {
             return false; // aparelho sem o gerenciador de arquivos
@@ -242,16 +299,18 @@ public class Jogo extends Activity {
             trazendo.onReceiveValue(lugar == null ? null : new Uri[]{lugar});
             trazendo = null;
         }
-        if (qual == GUARDAR) {
+        // a foto mandada para alguém volta sem lugar: o arquivo fica até a próxima, porque quem recebeu ainda pode estar lendo
+        if (qual == GUARDAR || qual == FOTO) {
+            File guardado = qual == FOTO ? retrato() : copia();
             if (lugar != null) {
-                try (InputStream de = new FileInputStream(copia()); OutputStream para = getContentResolver().openOutputStream(lugar)) {
+                try (InputStream de = new FileInputStream(guardado); OutputStream para = getContentResolver().openOutputStream(lugar)) {
                     byte[] parte = new byte[16384];
                     for (int n; para != null && (n = de.read(parte)) > 0; ) para.write(parte, 0, n);
                 } catch (IOException | SecurityException e) {
                     Toast.makeText(this, R.string.naoguardou, Toast.LENGTH_LONG).show();
                 }
             }
-            copia().delete();
+            if (qual == GUARDAR) copia().delete();
         }
     }
 

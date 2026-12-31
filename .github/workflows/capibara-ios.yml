@@ -55,7 +55,7 @@ jobs:
           cache-dependency-path: capivara/package-lock.json
       - &jogo
         name: Monta o jogo
-        run: npm ci && npm run build
+        run: npm ci && npm run build:loja
       - &projeto
         name: Cria o projeto do Xcode
         run: |

@@ -48,7 +48,7 @@ O contêiner baixa `dupla.mjs` e `regras.mjs` de `/david-runner/capibara-servido
 
 **Desligar:** deixe `SERVIDOR` vazio em `src/dupla/endereco.ts`, publique o jogo e pare o projeto `capibara-dupla`. Essa linha mostra o botão e também libera só esse endereço na regra de segurança da página (`connect-src`).
 
-**No app Android:** continua escondido (`NO_APP = false`), porque o app não tem permissão de internet.
+**Nos apps (Android e iPhone):** o modo em dupla nem entra no arquivo. `npm run build:loja` deixa de fora o botão, o código e o endereço do servidor, inclusive na regra de segurança da página (`connect-src`).
 
 ## O que ele garante
 

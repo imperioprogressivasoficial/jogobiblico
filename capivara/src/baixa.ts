@@ -1,7 +1,7 @@
 import { solta } from './leve/aperto';
 
 /** Baixa os arquivos do jogo. Na internet vem a versão apertada (.y ou .z, menos da metade do tamanho); no app vem o arquivo normal. */
-const NA_WEB = 'DecompressionStream' in window && !location.hostname.startsWith('appassets.');
+const NA_WEB = !__LOJA__ && 'DecompressionStream' in window;
 const partes = new Map<string, number>();
 let avisa: (q: number) => void = () => {};
 /** Mostra o andamento (0 a 1) de tudo que foi pedido até agora. */
