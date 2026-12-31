@@ -948,6 +948,8 @@ function bandeja(): void {
 }
 
 let rua: ReturnType<typeof passeio> | null = null;
+/** Lavando as mãos: a luva espera do lado. */
+let deMaoLimpa = false;
 let pinca: Pinca | null = null;
 let ajuda: ReturnType<typeof ajudas> | null = null;
 let barraca: ReturnType<typeof minhaBarraca> | null = null;
@@ -1151,7 +1153,8 @@ const vidro = new Vidro({
 });
 /** Lavar as mãos antes de comer (maos.ts). Nos testes, só quando pedem. */
 const maos = new Maos({
-  capi, som, cena, cam, sala: () => cenarios.cozinha.grupo, pequena: () => fase(e.xp) === 0, sol: (atras) => { sol.position.z = Math.abs(sol.position.z) * (atras ? -1 : 1); }, mexe: () => mexe, fala: (id) => fala(id), olha: (p, a, seg) => olhaDe(p, a, seg), enquadra: (seg) => enquadra(seg), largo: () => medida.l / medida.a, solta,
+  capi, som, cena, cam, sala: () => cenarios.cozinha.grupo, pequena: () => fase(e.xp) === 0, sol: (atras) => { sol.position.z = Math.abs(sol.position.z) * (atras ? -1 : 1); }, mexe: () => mexe, fala: (id) => fala(id), olha: (p, a, seg) => olhaDe(p, a, seg), enquadra: (seg) => enquadra(seg), largo: () => medida.l / medida.a,
+  semLuva: (sim) => { deMaoLimpa = sim; veste(); },
   lavou: (mao) => { if (mao) { viu(e, 'lavou_maos'); if (umaVez('maos')) por('maos')(2, 1); } coracoes(3); gravar(e); },
 });
 if (/[?&]teste/.test(location.search) && !/[?&]maos/.test(location.search)) maos.sujas = false;
@@ -1251,6 +1254,7 @@ function veste(usa: Partial<Record<Parte, string>> = dia.traje(e.usa)): void {
   const nua = lugar === 'banho' && !lojinha.aberta;
   // casaquinho emprestado para a neve: gorro e cachecol por cima do que ela usa
   if (saude?.comCasaco && !lojinha.aberta && aoArLivre(lugar) && ceuDeAgora(e).tempo === 'neve') usa = { ...usa, ...QUENTINHO };
+  if (deMaoLimpa) usa = { ...usa, maos: undefined };
   armario.veste(nua ? {} : lugar === 'vila' && !lojinha.aberta && DUAS_RODAS.test(e.veiculo) && protegida() ? { ...usa, cabeca: 'capacete' } : usa);
   if (nua) capi.enfeita(false, false); // banho é sem roupa
 }
@@ -1806,7 +1810,7 @@ function come(): void {
   if ((maos.sujas || suja) && lavaAntes(c.id)) {
     some(prato);
     if (suja) viu(e, `lavei_${c.id}`);
-    void maos.lava(() => { if (lugar === 'cozinha') engole(c, prato); }, suja ? comidaNaMao(c.id, fotos[c.id], 0.4) : null, VERDURAS.includes(c.id));
+    void maos.lava(() => { if (lugar === 'cozinha') engole(c, prato); }, suja ? comidaNaMao(c.id, fotos[c.id], 0.4) : naMaoDela(c.id), suja, VERDURAS.includes(c.id));
     return;
   }
   if (dica && educa.aconselha(dica, () => {
@@ -2441,6 +2445,7 @@ function passo(dt: number): void {
   capi.enjoo += ((enjoada > 0 ? 1 : 0) - capi.enjoo) * Math.min(1, dt * 4);
   if (enjoada > 0 && !capi.ocupada) capi.balanca(0.25);
   capi.atualizar(dt, andando, (jogo ? jogo.partida.perninhas : rua?.ritmo || compras?.ritmo) || 0);
+  maos.depois(dt);
   espuma?.passo(dt);
   parque?.passo(dt);
   academia?.passo(dt);

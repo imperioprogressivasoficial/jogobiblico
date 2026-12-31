@@ -27,8 +27,32 @@ interface Lado { c: Corpo; /** -1 à esquerda da foto, 1 à direita. */ l: 1 | -
 /** Tamanho de verdade agora: o do palco vezes o da idade. */
 const escala = (c: Corpo) => c.raiz.scale.x * c.osso(CORPO).scale.y;
 
+/** Leva a palma da mão `i` (0 = lado +x) até `alvo`, com o cotovelo para os lados de `cotovelo` (os dois no mundo): o braço contorna a barriga e chega de lado, bem à vista. */
+export function chegaDeLado(c: Corpo, i: 0 | 1, an0: THREE.Vector3, br0: THREE.Vector3, alvo: THREE.Vector3, cotovelo: THREE.Vector3, k: number, ombro = OMBRO): void {
+  const peito = c.osso(PEITO), br = c.osso(BR[i]), an = c.osso(AN[i]), e = br.scale.x, S = br0.clone().add(v3(i ? -ombro.x : ombro.x, ombro.y, ombro.z));
+  const T = peito.worldToLocal(alvo.clone()), E = peito.worldToLocal(cotovelo.clone()).sub(T).setLength(PALMA[i].length() * e * an.scale.x).add(T).sub(S);
+  // longe demais: o ombro vem para a frente (debaixo do queixo), em vez de o braço e a manga esticarem
+  const l1 = an0.length() * e, falta = max(0, E.length() - l1 * 1.5), anda = E.clone().setLength(falta); S.add(anda); E.sub(anda);
+  const q = new THREE.Quaternion().setFromUnitVectors(an0.clone().normalize(), E.clone().normalize());
+  an.position.lerp(an0.clone().multiplyScalar(max(1, E.length() / l1)), k); br.position.lerp(S, k);
+  const mao = T.sub(S).sub(E).applyQuaternion(q.clone().invert()).normalize(), q2 = new THREE.Quaternion().setFromUnitVectors(PALMA[i].clone().normalize(), mao);
+  br.quaternion.slerp(q, k); an.quaternion.slerp(q2, k);
+}
+/** Leva a palma da mão `i` (0 = lado +x) até `alvo`, no mundo, dobrando o cotovelo para `fora`. `an0` e `br0`: o lugar de sempre do antebraço e do ombro. `k`: quanto já foi (0 a 1). */
+function levaPalma(c: Corpo, i: 0 | 1, an0: THREE.Vector3, br0: THREE.Vector3, alvo: THREE.Vector3, fora: THREE.Vector3, k: number): void {
+  const peito = c.osso(PEITO), br = c.osso(BR[i]), an = c.osso(AN[i]), e = br.scale.x, ombro = OMBRO;
+  const T = peito.worldToLocal(alvo.clone()), S = br0.clone().add(v3(i ? -ombro.x : ombro.x, ombro.y, ombro.z)), dir = T.clone().sub(S), longe = dir.length(); dir.normalize();
+  let l1 = an0.length() * e; const l2 = PALMA[i].length() * e, cresce = min(ESTICA, max(1, (longe / 0.97 - l2) / l1)); l1 *= cresce;
+  an.position.lerp(an0.clone().multiplyScalar(cresce), k); br.position.lerp(S, k);
+  const D = min(longe, (l1 + l2) * 0.985), a = (l1 * l1 - l2 * l2 + D * D) / (2 * D), h = Math.sqrt(max(0, l1 * l1 - a * a));
+  const polo = fora.clone().transformDirection(new THREE.Matrix4().copy(peito.matrixWorld).invert()); polo.addScaledVector(dir, -polo.dot(dir)).normalize();
+  const E = dir.clone().multiplyScalar(a).addScaledVector(polo, h), q = new THREE.Quaternion().setFromUnitVectors(an0.clone().normalize(), E.clone().normalize());
+  const mao = dir.clone().multiplyScalar(D).sub(E).applyQuaternion(q.clone().invert()).normalize(), q2 = new THREE.Quaternion().setFromUnitVectors(PALMA[i].clone().normalize(), mao);
+  br.quaternion.slerp(q, k); an.quaternion.slerp(q2, k);
+}
+
 /** Pontos da pele e da roupa (sem os braços) na pose de agora, no mundo. */
-function* pontos(c: Corpo): Generator<THREE.Vector3> {
+export function* pontos(c: Corpo): Generator<THREE.Vector3> {
   const p = v3(), n = v3(), si = new THREE.Vector4(), sw = new THREE.Vector4(); let pele = false;
   const lista: THREE.Mesh[] = [];
   c.raiz.traverseVisible((o) => { const m = o as THREE.Mesh; if (m.isMesh && m.geometry) lista.push(m); });
@@ -127,18 +151,7 @@ export class Abraco {
     return d - 0.024 * (a.e + b.e); // o pelo e as bochechas amassam um tiquinho
   }
 
-  /** Leva a palma até `alvo` (no mundo), dobrando o cotovelo para `fora`. */
-  private braco(s: Lado, i: 0 | 1, alvo: THREE.Vector3, fora: THREE.Vector3, k: number): void {
-    const { c } = s, peito = c.osso(PEITO), br = c.osso(BR[i]), an = c.osso(AN[i]), e = br.scale.x;
-    const T = peito.worldToLocal(alvo.clone()), S = s.br[i].clone().add(v3(i ? -OMBRO.x : OMBRO.x, OMBRO.y, OMBRO.z)), dir = T.clone().sub(S), longe = dir.length(); dir.normalize();
-    let l1 = s.an[i].length() * e; const l2 = PALMA[i].length() * e, estica = min(ESTICA, max(1, (longe / 0.97 - l2) / l1)); l1 *= estica;
-    an.position.lerp(s.an[i].clone().multiplyScalar(estica), k); br.position.lerp(S, k);
-    const D = min(longe, (l1 + l2) * 0.985), a = (l1 * l1 - l2 * l2 + D * D) / (2 * D), h = Math.sqrt(max(0, l1 * l1 - a * a));
-    const polo = fora.clone().transformDirection(new THREE.Matrix4().copy(peito.matrixWorld).invert()); polo.addScaledVector(dir, -polo.dot(dir)).normalize();
-    const E = dir.clone().multiplyScalar(a).addScaledVector(polo, h), q = new THREE.Quaternion().setFromUnitVectors(s.an[i].clone().normalize(), E.clone().normalize());
-    const mao = dir.clone().multiplyScalar(D).sub(E).applyQuaternion(q.clone().invert()).normalize(), q2 = new THREE.Quaternion().setFromUnitVectors(PALMA[i].clone().normalize(), mao);
-    br.quaternion.slerp(q, k); an.quaternion.slerp(q2, k);
-  }
+  private braco(s: Lado, i: 0 | 1, alvo: THREE.Vector3, fora: THREE.Vector3, k: number): void { levaPalma(s.c, i, s.an[i], s.br[i], alvo, fora, k); }
 
   /** Ponto na superfície do tronco de alguém: `az` em volta (0 = para a frente da foto, + para a direita) e `y` de 0 (barriga) a 1 (ombro). */
   private casca(s: Lado, az: number, y: number, folga: number): THREE.Vector3 {

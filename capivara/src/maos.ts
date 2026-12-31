@@ -4,8 +4,10 @@
  */
 import * as THREE from 'three';
 import type { Capivara, Pose } from './capivara';
-import { Obra, solta3D } from './festas/obra';
+import { chegaDeLado, pontos } from './abraco';
+import { economia, Obra, solta3D } from './festas/obra';
 import type { Mexe } from './mexe';
+import { Agua, BICO, CUBA, fundo, sabonete, TABUA, TAMPO, tampo, torneira } from './pia';
 import type { Som } from './som';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -17,28 +19,15 @@ export const POSES = [[-0.34, 0.79, 1.42, 0.32, 0.74], [0.51, 0.1, 1.67, 0.33, 0
 export interface Pia {
   capi: Capivara; som: Som; cena: THREE.Object3D; cam: THREE.PerspectiveCamera; /** A cozinha. */ sala(): THREE.Object3D; /** Ainda é bebê: precisa do banquinho. */ pequena(): boolean; /** O sol passa para o lado da parede, para o rosto dela não ficar na sombra. */ sol(atras: boolean): void; mexe(): Mexe; fala(id: string): Promise<number>;
   olha(p: THREE.Vector3, a: THREE.Vector3, seg: number): void; enquadra(seg: number): void; largo(): number;
-  solta(tipo: 'agua' | 'bolha' | 'brilho', p: THREE.Vector3, tam: number, v: THREE.Vector3, vida: number, peso?: number): void;
-  /** Lavou: conta para a missão, o diário e as moedas. */ lavou(maos: boolean): void;
+  /** Lavou: conta para a missão, o diário e as moedas. */ lavou(maos: boolean): void; /** Tira a luva para molhar a mão, e põe de volta depois. */ semLuva(sim: boolean): void;
 }
 /** Onde fica a pia da cozinha (cenarios.ts): o meio dela, a altura do tampo e a beirada da frente. */
 const PIA = { x: 0.62, y: 1.42, z: -1.21 };
-/** Bico comprido, que traz a água até as patas. O fio de água fica em `userData.jorro`. */
-export function torneirao(): THREE.Group {
-  const o = new Obra();
-  o.cor(0xc3ccd3, 0.22).tubo(0.07, 0.085, 0.07, 0, 0.03, 0, 0, 0, 0, 16).fio([[0, 0.04, 0], [0, 0.42, 0], [0, 0.6, 0.12], [0, 0.63, 0.34], [0, 0.54, 0.5], [0, 0.46, 0.53]], 0.042, 26).tubo(0.05, 0.05, 0.05, 0, 0.45, 0.53, 0, 0, 0, 14);
-  o.cor(0xf2817a, 0.4).bola(0.058, 0.13, 0.12, 0, 1, 1, 1, 0, 0, 0, 14);
-  o.cor(0x7cc7e8, 0.4).bola(0.058, -0.13, 0.12, 0, 1, 1, 1, 0, 0, 0, 14);
-  o.cor(0xc3ccd3, 0.22).tubo(0.025, 0.025, 0.24, 0, 0.12, 0, 0, 0, Math.PI / 2, 10);
-  o.cor(0xf6a9c0, 0.5).cubo(0.2, 0.07, 0.13, -0.44, 0.045, 0.06, 0, 0.4, 0, 0.03);
-  const g = o.fecha(), jorro = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.034, 0.62, 10), new THREE.MeshStandardMaterial({ color: 0xd5f2ff, roughness: 0.05, transparent: true, opacity: 0.75 }));
-  jorro.position.set(0, 0.12, 0.53);
-  jorro.visible = false;
-  g.add(jorro);
-  g.userData.jorro = jorro;
-  return g;
-}
-/** Onde a fruta fica, a partir do encontro das patas: mais perto de quem olha, encostada na água. */
-const NA_AGUA = V(-0.05, -0.17, -0.3);
+/** O bico fica um pouquinho para o lado, longe da tábua. */
+const BICO_X = -0.07;
+/** Antebraços, ombros e pés. */
+const OSSOS = [9, 10, 4, 5, 6, 7];
+const TERRA = new THREE.SphereGeometry(1, 8, 6), BARRO = new THREE.MeshStandardMaterial({ color: 0x7a5233, roughness: 0.9 });
 /** Banquinho de madeira com um degrau, para quem ainda é pequena. `alto` é a altura do assento. */
 export function banquinho(alto: number): THREE.Group {
   const o = new Obra(), m = alto / 2, l = 0.98;
@@ -50,29 +39,41 @@ export function banquinho(alto: number): THREE.Group {
   g.traverse((x) => { if (x instanceof THREE.Mesh) x.castShadow = x.receiveShadow = true; });
   return g;
 }
-const BOLA = new THREE.SphereGeometry(1, 12, 9);
-const ESPUMA = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.35, emissive: 0x9fb8c8, emissiveIntensity: 0.18 });
+/** Altura do queixo dela em cima da pia: as mãos ficam embaixo dele, na frente de quem olha. */
+const QUEIXO = 1.8;
+/** Altura das mãos (ou da comida) embaixo da torneira. */
+const LAVA = 1.44;
+const OMBRO = V(-0.05, -0.05, 0.12);
 
 export class Maos {
   /** Chegou agora ou brincou: lava antes da próxima comida. */
   sujas = true;
   ativa = false;
+  /** O que só existe enquanto ela lava: a pia de perto e a parede do outro lado. */
   private g: THREE.Group | null = null;
   private banco: THREE.Group | null = null;
-  /** A cuba cheia: assim a barriga dela não aparece lá dentro. */
-  private agua: THREE.Mesh | null = null;
-  private fruta: THREE.Object3D | null = null;
+  private agua: Agua | null = null;
+  /** A comida, com o meio no lugar do meio dela: espera na tábua e depois vai para as mãos. */
+  private prato: { g: THREE.Group; x: number; y: number; z: number } | null = null;
+  private sujeiras: THREE.Mesh[] = [];
+  /** 0: a comida está na tábua; 1: nas mãos. */
+  private pegou = 0;
   private sumidos: THREE.Object3D[] = [];
   private vez = 0;
   private corte: number | null = null;
   private near = 0.1;
   private limpeza = 0;
   private junta = 0;
+  private enxagua = 0;
+  /** Quanto as mãos estão esfregando, e em que ponto do vaivém. */
+  private ritmo = 0;
+  private vaivem = 0;
   private antes: THREE.Vector3 | null = null;
   private quieta = 0;
   private espera = 0;
   private t = 0;
-  private espumas: THREE.Mesh[] = [];
+  /** Lugar e tamanho dos ossos antes de lavar: antebraços, ombros e pés. */
+  private repouso: { p: THREE.Vector3; e: number }[] | null = null;
   private ui = document.createElement('div');
   private acabou: (() => void) | null = null;
   constructor(private readonly m: Pia) {
@@ -82,39 +83,98 @@ export class Maos {
     this.near = m.cam.near;
   }
   private get s(): number { return this.m.capi.tamanho; }
-  /** Quanto ela precisa subir para as patas chegarem à água. */
+  /** Altura do banquinho. */
   private get sobe(): number { return 1.97 - 1.27 * this.s; }
-  /** O chão da frente da pia, onde ela fica de pé. */
-  private get frente(): number { return PIA.z + 0.2 + (this.s - 0.7) * 0.67; }
-  /** Onde as patas se encontram, debaixo da torneira. */
-  /** Entre as patas, já em cima da água. */
-  private meio(): THREE.Vector3 { return V(PIA.x, PIA.y + 0.15, PIA.z - 0.42); }
-  /** Some com o que fica entre a câmera e a pia, visto do lado da parede. */
+  /** Onde ela fica de pé quando a câmera passa para o outro lado: o queixo na mesma altura em qualquer idade, a barriga encostada na beirada. */
+  private get lugar(): THREE.Vector3 { const { capi } = this.m, s = this.s, c = capi.osso(1).scale.y; return V(PIA.x + BICO_X, QUEIXO - s * (1 - 0.23 * c), PIA.z - 0.2 + s * 0.6 * (1 + Math.max(0, capi.peso) * 0.12)); }
+  /** Onde a água cai: as mãos se encontram ali. */
+  private meio(): THREE.Vector3 { return V(PIA.x + BICO_X, LAVA, PIA.z + CUBA.z + 0.03); }
+  /** Some com o que fica entre a câmera e a pia, visto do lado da parede; e a pia de perto entra no lugar da de longe. */
   private abre(): void {
     this.m.sol(true);
-    this.m.sala().traverse((x) => { if (x.visible && (x.name === 'kitchencabinetupperdouble' || /^kitchensink_[56]$/.test(x.name))) { x.visible = false; this.sumidos.push(x); } });
+    let parede: THREE.Material | null = null;
+    this.m.sala().traverse((x) => {
+      const h = ((x as THREE.Mesh).geometry as THREE.PlaneGeometry | undefined)?.parameters?.height; if (h === 16) parede = (x as THREE.Mesh).material as THREE.Material;
+      if (x.visible && (x.name === 'kitchencabinetupperdouble' || x.name === 'kitchenfridge' || /^kitchensink_[3456]$/.test(x.name))) { x.visible = false; this.sumidos.push(x); }
+    });
+    // as frutas de enfeite saem de perto da tábua, para a criança ver qual é a que vai comer
+    for (const x of this.m.sala().children) { if (!x.visible) continue; const c = new THREE.Box3().setFromObject(x), q = c.getCenter(V()); if (c.min.y > 1.38 && c.max.y < 1.76 && q.x > PIA.x + 0.4 && q.x < PIA.x + 1 && q.z < -1.3) { x.visible = false; this.sumidos.push(x); } }
+    // a janela e os enfeites da parede fariam sombra no rosto dela
+    for (const x of this.m.sala().children) { if (!x.visible) continue; const c = new THREE.Box3().setFromObject(x); if (c.max.z < -2.2 && c.min.y > 1.5) { x.visible = false; this.sumidos.push(x); } }
+    const g = (this.g = new THREE.Group()), t = torneira(), b = sabonete(), f = fundo(parede), a = (this.agua = new Agua(V(PIA.x + BICO_X, TAMPO + BICO.y, PIA.z + CUBA.z + 0.03), V(PIA.x + CUBA.x, 0, PIA.z + CUBA.z), economia.leve));
+    const mesa = tampo(); mesa.position.set(PIA.x, 0, PIA.z);
+    t.position.set(PIA.x + BICO_X - BICO.z, TAMPO, PIA.z + CUBA.z + 0.03); t.rotation.y = Math.PI / 2;
+    b.position.set(PIA.x + BICO_X - BICO.z + 0.02, TAMPO, PIA.z - 0.2);
+    f.position.z = 3.1;
+    g.add(mesa, t, b, f, a.g);
+    this.m.sala().add(g);
   }
   private pose(p: Pose): void {
-    const w = this.junta, v = this.limpeza < 1 && this.quieta < 0.35 ? Math.sin(this.t * 13) : 0;
+    const w = this.junta, v = Math.sin(this.vaivem) * Math.min(1, this.ritmo);
     if (w < 0.01) return;
     p.cala(w);
-    const s = this.s, q = POSES[s < 0.78 ? 0 : s < 0.93 ? 1 : 2];
-    for (const l of [1, -1] as const) { p.braco(l, q[0] * w, (q[1] + 0.13 * v * l) * w, q[2] * w); p.mao(l, (q[3] + 0.12 * v * l) * w, q[4] * w); }
-    p.gira('cabeca', -0.12 * w, 0, 0.04 * v);
+    p.gira('cabeca', 0.07 * w, 0, 0.035 * v);
   }
-  /** `fruta`: o que ela vai comer também passa pela água (só isso, se a mão já estiver limpa). */
-  async lava(depois: () => void, fruta: THREE.Object3D | null = null, verdura = false): Promise<void> {
+  /** Depois que ela se mexeu neste quadro: leva as duas mãos até a água (ou até a comida). */
+  depois(dt: number): void {
+    const { capi, cam } = this.m, a = this.agua;
+    if (!this.ativa || !a) return;
+    const k = this.junta, s = this.s, m = this.meio(), v = this.vaivem, q = this.ritmo, en = this.enxagua, pr = this.prato, pega = this.pegou;
+    this.repouso ??= OSSOS.map((i) => ({ p: capi.osso(i).position.clone(), e: capi.osso(i).scale.x }));
+    // de pé atrás da pia, o pezinho não aparece: some para não furar a cuba
+    capi.osso(6).scale.setScalar(0.02); capi.osso(7).scale.setScalar(0.02);
+    for (const i of [0, 1]) capi.osso(9 + i).scale.setScalar(this.repouso[i].e * (1 + 0.2 * k));
+    const [an0, an1, br0, br1] = this.repouso.map((x) => x.p); OSSOS.forEach((i, j) => capi.osso(i).position.copy(this.repouso![j].p));
+    capi.raiz.updateMatrixWorld(true);
+    // com a comida, uma mão de cada lado; sem ela, uma palma esfrega a outra
+    const larga = pr ? pr.x / 2 + 0.028 + 0.03 * s : 0;
+    if (k > 0.001) for (const i of [0, 1] as const) {
+      const l = i ? -1 : 1, f = v + (i ? Math.PI : 0), so = V(l * (0.062 + 0.04 * s + en * 0.06), Math.sin(f) * 0.022 * q + en * (Math.sin(this.t * 2.6 + i) * 0.014 - 0.01), Math.cos(f) * 0.062 * q - 0.01 * l * (1 - en)), co = V(l * larga, Math.sin(f) * 0.012 * q - 0.02, Math.cos(f) * 0.03 * q + 0.05);
+      const onde = m.clone().add(so.lerp(co, pega));
+      chegaDeLado(capi, i, i ? an1 : an0, i ? br1 : br0, onde, onde.clone().add(V(l * 0.85, 0.52, 0.42 - 0.1 * pega)), k, OMBRO);
+    }
+    capi.raiz.updateMatrixWorld(true);
+    capi.pontoMao(1, a.palmas[0]); capi.pontoMao(-1, a.palmas[1]); a.mao = 0.155 * s;
+    if (pr) {
+      const de = V(PIA.x + CUBA.x + CUBA.l - TABUA, TAMPO + 0.056 + pr.y / 2, PIA.z + CUBA.z - 0.1), c = macio(pega); pr.g.position.lerpVectors(de, m.clone().add(V(0, 0.01, -0.05)), c); pr.g.position.y += Math.sin(c * Math.PI) * 0.16;
+      pr.g.rotation.x = v * 0.42 * pega;
+      this.sujeiras.forEach((x, i) => x.scale.setScalar(Math.max(0.001, x.userData.r * (1 - macio((this.limpeza * pega - i / (this.sujeiras.length + 1)) * 5)))));
+    }
+    const nas = pr ? macio(pega * 1.5 - 0.5) : 0, meio = a.palmas[0].clone().add(a.palmas[1]).multiplyScalar(0.5);
+    a.bate = k > 0.85 ? V(m.x, meio.y + (0.085 * s) * (1 - nas) + (pr ? pr.y * 0.44 * nas : 0), m.z) : null; a.largo = 0.13 * s * (1 - nas) + (pr ? Math.min(0.15, Math.max(0.07, pr.x * 0.42)) * nas : 0);
+    a.passo(dt, cam.quaternion);
+  }
+  /** Põe a comida num grupo com o meio dela no zero, do tamanho das mãos. */
+  private arruma(o: THREE.Object3D): void {
+    const g = new THREE.Group(); o.position.set(0, 0, 0); o.updateMatrixWorld(true);
+    const c = new THREE.Box3().setFromObject(o), t = c.getSize(V()), l = [t.x, t.y, t.z].sort((a, b) => b - a), k = (l[1] < l[0] * 0.5 ? 0.4 : 0.31) / Math.max(l[0], 0.01), meio = c.getCenter(V());
+    o.position.sub(meio); g.add(o); g.scale.setScalar(k); this.m.sala().add(g);
+    this.prato = { g, x: t.x * k, y: t.y * k, z: t.z * k };
+  }
+  /** Terrinha grudada na fruta, que sai com a água. */
+  private suja(): void {
+    const { g } = this.prato!, raio = new THREE.Raycaster(), b = this.m.sala(); g.updateMatrixWorld(true);
+    const c = g.getWorldPosition(V());
+    for (let i = 0; i < 9; i++) {
+      const a = i * 2.4, y = -0.55 + (i / 8) * 1.2, d = V(Math.cos(a), y, Math.sin(a) - 0.35).normalize(); raio.set(c.clone().addScaledVector(d, 1), d.clone().negate());
+      const h = raio.intersectObject(g, true)[0]; if (!h) continue;
+      const x = new THREE.Mesh(TERRA, BARRO); x.userData.r = (0.013 + (i % 3) * 0.004) / g.scale.x; x.scale.setScalar(x.userData.r); x.position.copy(g.worldToLocal(h.point.clone())); g.add(x); this.sujeiras.push(x);
+    }
+    b.updateMatrixWorld();
+  }
+  /** `comida`: o que ela vai comer, que espera do lado da pia; `lavaComida`: também passa pela água (só isso, se a mão já estiver limpa). */
+  async lava(depois: () => void, comida: THREE.Object3D | null = null, lavaComida = false, verdura = false): Promise<void> {
     const { m } = this, { capi, som } = m, mexe = m.mexe(), r = capi.raiz;
     if (this.ativa || mexe.ocupado) return;
     const vez = ++this.vez, saiu = () => vez !== this.vez;
     this.ativa = mexe.ocupado = true;
-    this.limpeza = this.quieta = this.t = this.junta = 0;
+    this.limpeza = this.quieta = this.t = this.junta = this.enxagua = this.pegou = this.ritmo = this.vaivem = 0;
     this.antes = null;
     document.body.classList.add('lavando');
     this.barra();
-    const s = this.s, largo = Math.min(1, m.largo() / 0.55), pequena = m.pequena(), alto = this.sobe, chao = V(PIA.x, 0, this.frente), longe = V(PIA.x, 0, PIA.z + (pequena ? 1.4 : 0.6));
+    const s = this.s, largo = Math.min(1, m.largo() / 0.55), pequena = m.pequena(), alto = this.sobe, longe = V(PIA.x, 0, PIA.z + (pequena ? 1.4 : 0.6));
     const casa = r.position.clone(), giro = r.rotation.y;
-    const fases = [...(this.sujas || !fruta ? ['maos'] : []), ...(fruta ? ['fruta'] : [])];
+    const fases = [...(this.sujas || !lavaComida ? ['maos'] : []), ...(comida && lavaComida ? ['fruta'] : [])];
     this.rotulo(fases[0] === 'maos' ? 'Esfregue as mãos' : verdura ? 'Lave a verdura' : 'Lave a fruta');
     void m.fala(fases[0] === 'maos' ? 'maos1' : verdura ? 'verdura1' : 'fruta1');
     // vai até a pia
@@ -122,7 +182,7 @@ export class Maos {
     m.olha(lado[0], lado[1], 0.8);
     if (pequena) {
       const b = (this.banco = banquinho(alto));
-      b.position.set(chao.x, 0, PIA.z + 0.42);
+      b.position.set(PIA.x, 0, PIA.z + 0.42);
       b.scale.setScalar(0.001);
       m.sala().add(b);
       som.toque();
@@ -138,63 +198,63 @@ export class Maos {
       if (saiu()) return;
     }
     // a câmera passa para o outro lado da pia, de frente para ela
+    m.semLuva(true);
     this.abre();
-    const g = (this.g = torneirao());
-    // de ladinho, para não tapar o rosto
-    g.position.set(PIA.x - 0.335, PIA.y, PIA.z - 0.715);
-    g.rotation.y = 0.9;
-    g.scale.setScalar(0.8);
-    this.agua = new THREE.Mesh(new THREE.PlaneGeometry(1.0, 0.92).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x58b9e4, roughness: 0.25 }));
-    this.agua.position.set(PIA.x, PIA.y - 0.09, PIA.z - 0.66);
-    m.sala().add(this.agua);
-    m.sala().add(g);
-    r.position.set(chao.x, alto, chao.z);
-    r.rotation.set(-0.3 + (s - 0.7) * 0.17, Math.PI, 0);
-    m.olha(V(PIA.x, 3.15, PIA.z - 1.1 - 3.8 / largo), V(PIA.x, 1.75 + 0.1 * s, PIA.z + 0.1), 0);
+    if (comida) this.arruma(comida);
+    r.position.copy(this.lugar);
+    r.rotation.set(-0.1, Math.PI, 0);
+    // saia rodada ou barriga grande: ela fica um passo mais para trás, sem entrar na cuba
+    r.updateMatrixWorld(true); let ate = 0; const beira = PIA.z + CUBA.z + CUBA.f + 0.03;
+    for (const p of pontos(capi)) if (p.y > CUBA.agua - 0.1 && p.y < TAMPO + 0.02 && Math.abs(p.x - PIA.x) < 0.6) ate = Math.max(ate, beira + Math.max(0, capi.peso) * 0.2 * s - p.z);
+    r.position.z += Math.min(0.8, ate);
+    const deitado = m.largo() > 1, d = deitado ? 3.5 : 4.05 / largo, alvo = V(PIA.x, deitado ? 1.93 : 1.98, PIA.z - 0.2), olho = (q: number) => alvo.clone().add(V(0, Math.sin(0.3), -Math.cos(0.3)).multiplyScalar(d * q));
+    m.olha(olho(1.14), alvo, 0); m.olha(olho(1), alvo, 1.6);
     this.perto(PIA.z - 1.36);
     capi.jeito = (p) => this.pose(p);
+    const agua = this.agua!;
     await mexe.faz(0.45, (k) => { this.junta = macio(k); });
     if (saiu()) return;
     som.agua();
-    (g.userData.jorro as THREE.Mesh).visible = true;
     this.junta = 1;
+    await mexe.faz(0.3, (k) => { agua.aberta = macio(k); });
+    if (saiu()) return;
     for (const q of fases) {
-    if (q === 'fruta') {
-      const f = (this.fruta = fruta!);
-      if (fases.length > 1) void m.fala(verdura ? 'verdura1' : 'fruta1');
-      this.rotulo(verdura ? 'Lave a verdura' : 'Lave a fruta');
-      f.position.copy(this.meio()).add(NA_AGUA);
-      m.sala().add(f);
-      const t = f.scale.x;
-      await mexe.faz(0.35, (k) => f.scale.setScalar(t * Math.max(0.01, macio(k))));
+      this.enxagua = 0;
+      if (q === 'fruta') {
+        if (fases.length > 1) void m.fala(verdura ? 'verdura1' : 'fruta1');
+        this.rotulo(verdura ? 'Lave a verdura' : 'Lave a fruta');
+        this.limpeza = 0;
+        this.suja();
+        som.toque();
+        await mexe.faz(0.55, (k) => { this.pegou = k; });
+        if (saiu()) return;
+        this.pegou = 1;
+      }
+      this.limpeza = 0;
+      this.antes = null;
+      this.barra();
+      this.quieta = 1;
+      await new Promise<void>((f) => { this.acabou = f; });
       if (saiu()) return;
+      // a água leva a espuma
+      som.agua();
+      void m.fala(q === 'fruta' ? 'fruta3' : 'maos3');
+      agua.enxagua();
+      await mexe.faz(q === 'maos' ? 1.25 : 0.7, (k) => { if (q === 'maos') this.enxagua = macio(k * 3); });
+      if (saiu()) return;
+      som.brilho();
+      agua.brilha(this.meio(), 0.2);
+      if (q === 'maos') this.sujas = false;
+      if (fases.length > 1 && q === 'maos') { await mexe.faz(0.6); if (saiu()) return; }
     }
-    this.limpeza = 0;
-    this.antes = null;
-    this.barra();
-    this.quieta = 1;
-    await new Promise<void>((f) => { this.acabou = f; });
+    await mexe.faz(0.45, (k) => { agua.aberta = 1 - macio(k); });
     if (saiu()) return;
-    // a água leva a espuma
-    som.agua();
-    void m.fala(q === 'fruta' ? 'fruta3' : 'maos3');
-    for (let i = 0; i < 14; i++) m.solta('agua', this.meio().add(V((Math.random() - 0.5) * 0.3, 0.05, -0.05)), 0.02, V((Math.random() - 0.5) * 1.1, 0.5 + Math.random() * 0.6, -0.5), 0.7, 4);
-    await mexe.faz(0.5, (k) => this.espumas.forEach((e) => e.scale.setScalar((e.userData.r as number) * (1 - k))));
-    if (saiu()) return;
-    this.espumas.forEach((e) => e.removeFromParent());
-    this.espumas = [];
-    som.brilho();
-    for (let i = 0; i < 10; i++) m.solta('brilho', this.meio().add(V((Math.random() - 0.5) * 0.4, Math.random() * 0.2, -0.1)), 0.03 + Math.random() * 0.03, V((Math.random() - 0.5) * 0.5, 0.5, -0.2), 1);
-    if (q === 'maos') this.sujas = false;
-    if (fases.length > 1 && q === 'maos') { await mexe.faz(0.7); if (saiu()) return; }
-    }
-    (g.userData.jorro as THREE.Mesh).visible = false;
-    await mexe.faz(0.6, (k) => { this.junta = 1 - macio(k * 1.4 - 0.4); });
+    await mexe.faz(0.45);
     if (saiu()) return;
     // desce e volta para o tapete
     this.fecha();
     r.rotation.set(0, Math.PI, 0);
-    if (pequena) r.position.z = PIA.z + 0.42; else r.position.copy(longe);
+    if (pequena) r.position.set(PIA.x, alto, PIA.z + 0.42); else r.position.copy(longe);
     m.olha(lado[0], lado[1], 0);
     if (pequena) {
       const de = r.position.clone();
@@ -219,15 +279,16 @@ export class Maos {
   }
   /** Volta a cozinha ao normal. */
   private fecha(): void {
+    const { capi } = this.m;
     this.perto(null);
     this.m.sol(false);
-    this.m.capi.jeito = null;
-    if (this.g) { this.g.removeFromParent(); solta3D(this.g); this.g = null; }
-    if (this.agua) { this.agua.removeFromParent(); solta3D(this.agua); this.agua = null; }
-    this.espumas.forEach((e) => e.removeFromParent());
-    this.espumas = [];
-    this.fruta?.removeFromParent();
-    this.fruta = null;
+    capi.jeito = null;
+    this.junta = 0;
+    if (this.repouso) { OSSOS.forEach((i, k) => { capi.osso(i).position.copy(this.repouso![k].p); capi.osso(i).scale.setScalar(this.repouso![k].e); }); this.repouso = null; }
+    this.agua?.larga(); this.agua = null;
+    if (this.g) { solta3D(this.g); this.g = null; }
+    if (this.prato) { this.sujeiras.forEach((x) => x.removeFromParent()); this.sujeiras = []; this.prato.g.removeFromParent(); this.prato = null; }
+    if (this.sumidos.length) this.m.semLuva(false);
     this.sumidos.forEach((x) => { x.visible = true; });
     this.sumidos = [];
   }
@@ -254,7 +315,10 @@ export class Maos {
       cam.near = Math.max(this.near, V(PIA.x, PIA.y + 0.02, this.corte).sub(cam.position).dot(d));
       cam.updateProjectionMatrix();
     }
-    if (!this.acabou) return;
+    const esfrega = !!this.acabou, quer = !esfrega ? 0 : this.quieta < 0.35 ? 1 : this.quieta > 5 ? 0.7 : 0.35;
+    this.ritmo += (quer - this.ritmo) * Math.min(1, dt * 6);
+    this.vaivem += dt * (3 + 8 * this.ritmo) * (esfrega || this.ritmo > 0.05 ? 1 : 0);
+    if (!esfrega) return;
     this.quieta += dt;
     this.espera -= dt;
     const m = this.meio(), p = apertado ? raio.intersectPlane(new THREE.Plane(V(0, 0, 1), -m.z), V()) : null;
@@ -262,26 +326,17 @@ export class Maos {
     if (p && this.antes) andou = Math.min(0.12, p.distanceTo(this.antes));
     else if (p) andou = 0.1; // só um toque também conta
     this.antes = p;
-    if (this.fruta && andou > 0.003) { this.fruta.rotation.y += andou * 5; this.fruta.rotation.x = Math.sin(this.t * 9) * 0.2; }
     if (andou > 0.003) { this.quieta = 0; this.mais(andou); }
     // ninguém esfregou: ela vai fazendo sozinha, devagar
     else if (this.quieta > 5) this.mais((ESFREGA / (SOZINHA - 5)) * dt);
   }
   private mais(q: number): void {
-    const m = this.meio();
+    const a = this.agua;
     this.limpeza += q / ESFREGA;
     this.barra();
-    if (this.espera <= 0) { this.espera = 0.16; this.m.som.bolha(); }
-    if (this.espumas.length < 22 && Math.random() < 0.5) {
-      const e = new THREE.Mesh(BOLA, ESPUMA);
-      e.userData.r = (0.03 + Math.random() * 0.04) * (0.5 + 0.5 * this.s);
-      e.scale.setScalar(e.userData.r as number);
-      e.position.copy(m).add(V((Math.random() - 0.5) * 0.34 * this.s, (Math.random() - 0.35) * 0.16, -0.02 - Math.random() * 0.1));
-      if (this.fruta) { const g = Math.random() * 6.3; e.position.copy(this.fruta.position).add(V(Math.cos(g) * 0.15, (Math.random() - 0.3) * 0.18, -Math.abs(Math.sin(g)) * 0.12)); }
-      this.m.cena.add(e);
-      this.espumas.push(e);
-    }
-    if (Math.random() < 0.25) this.m.solta('bolha', m.clone().add(V((Math.random() - 0.5) * 0.4, 0.1, -0.1)), 0.03 + Math.random() * 0.04, V((Math.random() - 0.5) * 0.3, 0.45, -0.1), 1.6, -0.08);
+    if (this.espera <= 0) { this.espera = 0.16; this.m.som.bolha(); if (a && this.pegou < 1) a.bolha(this.meio().add(V((Math.random() < 0.5 ? -1 : 1) * 0.17, 0.05, -0.05))); }
+    // fruta não leva sabão: só água
+    if (a && this.pegou < 1) a.quanta = Math.min(1, this.limpeza * 1.5);
     if (this.limpeza >= 1) { const f = this.acabou; this.acabou = null; f?.(); }
   }
 }
