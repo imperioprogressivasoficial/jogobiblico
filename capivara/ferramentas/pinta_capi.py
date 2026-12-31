@@ -7,7 +7,7 @@ g=np.stack([ns['tudo'](V+np.eye(3)[i]*e)-ns['tudo'](V-np.eye(3)[i]*e) for i in r
 c,ca,o,b,f,t=ns['campos'](V); x,y,z=V.T; s=np.abs(x); H=lambda q:np.array([int(q[i:i+2],16) for i in (0,2,4)])/255
 sm=lambda a,b_,v:(lambda q:q*q*(3-2*q))(np.clip((v-a)/(b_-a),0,1)); COR=ARG[3] if len(ARG)>3 else ''
 PAL={'capi':{'':'c08350 a96c3e cf9660 f7dcb0 8f5836 3d231b 4a2c20 e2a48c c08350','chocolate':'70442b 57321f 865538 dcb48a 4c2c1e 24130e 2c1810 c98a78 70442b','mel':'eda93f d58f2c f8c264 fff0c4 bd7a35 5c351c 7a4722 f3b08e eda93f','branca':'f3e9dc dccfc0 fbf5ec ffffff dcb9a2 7a5145 b08d7d f5b3a6 f3e9dc','cinza':'8c919e 737886 a3a8b4 e6e8ee 5f6370 2c2e37 3c3f4a d9a3a3 8c919e','rosa':'f08fb0 dc7499 f8abc5 fff0f4 cf6488 6d2b45 a04468 ffc2cf f08fb0'}[COR if E=='capi' else ''],'ovelha':'fff6e8 efe2cf fffaf0 fffdf6 f1c9ac c98a78 6b4a3f f5a99a fffaf0','coelho':'b9c3d6 9aa6bd c9d2e2 ffffff ffffff ffffff ffffff f7a8b4 ffffff','leao':'f2a93c d98d28 f8bb52 ffe2a0 ffe2a0 ffe2a0 e09a35 ffcf9a b4511c','tartaruga':'96bd70 7da35c abcb85 f8eec6 c0dc9c c0dc9c 86ae63 96bd70 a8703a','jumento':'9b8f8a 82766f aca09a efe6dc efe3d6 cbb6a6 4c4341 e8b7a4 4a3d3b',
- 'raposa':'e2813a c4692b ec9750 fff4e4 fff4e4 fff4e4 5b3a30 f7c9ae e2813a','panda':'fbf4ea ece2d4 fffaf2 fffdf8 fffdf8 fffdf8 4a4146 7d6f74 fbf4ea','preguica':'b39a7c 987f63 c4ad8e e2d0b2 eedfc4 eedfc4 8a7359 b39a7c a78d6e','macaco':'8d5f3f 754b30 9f7050 f3d3ac f3d3ac f3d3ac 6e4630 f0b896 8d5f3f'}[E].split()
+ 'principe':'f8ecda e9d6b8 faf0e0 fff6e8 fff6e8 fff6e8 fbefdc eab79c f8ecda','raposa':'e2813a c4692b ec9750 fff4e4 fff4e4 fff4e4 5b3a30 f7c9ae e2813a','panda':'fbf4ea ece2d4 fffaf2 fffdf8 fffdf8 fffdf8 4a4146 7d6f74 fbf4ea','preguica':'b39a7c 987f63 c4ad8e e2d0b2 eedfc4 eedfc4 8a7359 b39a7c a78d6e','macaco':'8d5f3f 754b30 9f7050 f3d3ac f3d3ac f3d3ac 6e4630 f0b896 8d5f3f'}[E].split()
 C=np.tile(H(PAL[0]),(len(V),1)); mix=lambda cor,w:C*(1-w[:,None])+H(cor)*w[:,None]
 C=mix(PAL[1],sm(-.05,-.45,z)*.8); C=mix(PAL[2],sm(1.5,1.85,y)*.55)                              # costas mais escuras, topo claro
 bar=(1-sm(.86,1.0,np.hypot(x/.41,(y-.56)/.47)))*sm(.12,.34,z)*(1-sm(-.03,.06,-(b)+0*b))*(b>.02); C=mix(PAL[3],bar*(E!='tartaruga'))
@@ -26,6 +26,10 @@ oc_,oa,orr=ns['ORE'][E]; q=ns['rotz'](np.stack([s,y,z],1)-oc_,oa); dentro=np.hyp
 if E=='raposa':  # bochechas e focinho claros, faixa laranja no nariz, pontinha da orelha e meias escuras, ponta do rabo branca
     lim=1.29+np.clip(s-.07,0,.6)*.42; C=mix(PAL[3],sm(.03,-.03,y-lim)*sm(.02,.16,z+np.clip(s-.35,0,1)*.6)*sm(.93,1.02,y)*sm(-.02,.04,b))
     C=mix(PAL[6],sm(.05,.17,q[:,1])*(o<.03)*sm(1.80,1.90,y)); C=mix('fff4e4',sm(.74,.82,y+.05*np.sin(x*40))*(t<.03)*(z<-.3))
+if E=='principe':  # orelhas caramelo que descem até o lado do olho, risca branca na testa e a gola tingida de creme
+    lado_=np.exp(-((np.maximum(s-.44,(.44-s)*1.25)/.155)**2+((y-1.62)/.21)**2))*sm(-.42,-.05,z); bo_=np.exp(-(((s-.62)/.17)**2+((y-1.24)/.25)**2)); C=mix('e6bb80',np.clip(bo_*.95,0,.85)); C=mix('cf9147',np.clip(lado_*1.5,0,.95)); C=mix('bf7d38',sm(.05,.0,o)*sm(1.70,1.82,y)*.97)
+    C=mix('fff6e8',sm(.21,.10,s+.06*np.sin(y*22))*sm(1.33,1.5,y)*sm(.0,.2,z)); C=mix(PAL[7],(1-sm(.5,1.0,dentro))*(Nn[:,2]>.25)*(o<.03)*.9); C=mix('e3bd88',np.exp(-(((s)/.30)**2+((y-.62)/.22)**2))*sm(-.45,-.62,z)*.7)
+    C=mix('b98a74',np.exp(-(((s-.232)/.150)**2+((y-1.455)/.160)**2)**3)*sm(.2,.3,z)*.55)  # contorno dos olhos
 if E=='panda':  # orelhas, braços, faixa do ombro, pernas e as manchas dos olhos
     pt=PAL[6]; om=sm(.76,.82,y)*sm(1.02,.95,y)*sm(-.03,.02,ca); C=mix(pt,np.maximum.reduce([sm(.05,.0,o)*sm(1.72,1.80,y),sm(.03,-.01,b)*1.,om*sm(.18,.30,s+np.clip(-z,0,1)),sm(.05,.0,f)]))
     u_,v_=(s-.300),(y-1.450); a_=.55; m_=np.hypot((u_*np.cos(a_)-v_*np.sin(a_))/.155,(u_*np.sin(a_)+v_*np.cos(a_))/.205); C=mix(pt,sm(1.05,.82,m_)*sm(.05,.2,z)); C=mix(PAL[0],sm(.03,.0,t)*(z<-.3))
@@ -42,6 +46,7 @@ for ex in (-.285,.285): fur*=sm(.135,.21,np.linalg.norm(V-[ex,1.475,.40],axis=1)
 boca=(1-sm(.03,.22,np.hypot(np.maximum(np.abs(x)-.15,0),np.maximum(np.abs(y-1.18)-.05,0))))*sm(.3,.5,z); fur*=1-(.72 if E=='capi' else .55)*boca
 foci=sm(.38,.60,z)*sm(1.0,1.08,y)*(1-sm(1.45,1.6,y)); fur*=1-.5*foci
 if E=='tartaruga': fur*=0
+if E=='principe': fur=np.clip(fur*(1-.35*np.clip((o<.02)*1.,0,1)),0,1)*np.where((t<.02)&(y<1.75),1,.62)  # o pelo comprido fica na juba, no peito e no rabo
 N=['Corpo','Cabeca','OrelhaE','OrelhaD','BracoE','BracoD','PernaE','PernaD']; W=np.zeros((len(V),8))
 cb=sm(-.10,.12,c-ca)*sm(.88,1.04,y); W[:,1]=cb; W[:,0]=1-cb
 def pega(i,w): W[:]=W*(1-w[:,None]); W[:,i]+=w
