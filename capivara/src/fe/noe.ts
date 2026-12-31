@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { Pet } from '../filhote';
+import type { PetComum } from '../filhote';
 import { arcoIris } from '../mundinho';
 import { sorte, v3 } from '../palco';
 import { ARCA, arca, chuvinha, faz, mar, nuvem, pomba, rampa } from './pecas';
@@ -33,9 +33,9 @@ export const noe: Conto = {
     await p.diz('ovelha', 'fe_no1');
 
     /* dois a dois */
-    const ordem: Pet[] = ['gatinho', 'patinho', 'cachorrinho', 'coelhinho'];
+    const ordem: PetComum[] = ['gatinho', 'patinho', 'cachorrinho', 'coelhinho'];
     const fila: Bichinho[] = [];
-    for (let i = 0; i < 4; i++) fila.push(await t.bichinho((['patinho', 'cachorrinho', 'coelhinho', 'gatinho'] as Pet[])[i], 0, -1.08 + i * 0.72, 1.5 + (i % 2) * 0.12, 0, 0.6));
+    for (let i = 0; i < 4; i++) fila.push(await t.bichinho((['patinho', 'cachorrinho', 'coelhinho', 'gatinho'] as PetComum[])[i], 0, -1.08 + i * 0.72, 1.5 + (i % 2) * 0.12, 0, 0.6));
     for (const b of fila) { const s = b.f.raiz.scale.x; b.f.raiz.scale.setScalar(0.001); void t.brota(b.f.raiz, s).catch(() => 0); som.pulo(); await p.espera(0.16); }
     void p.diz('ovelha', 'fe_no2', false).catch(() => 0);
     const noConves: Bichinho[] = [];

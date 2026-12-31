@@ -5,7 +5,7 @@ import type { Capivara } from '../capivara';
 import FALAS from '../falas.json';
 import { solta3D } from '../festas/obra';
 import { Teatro, macio, type Bichinho } from '../fe/teatro';
-import type { Pet } from '../filhote';
+import type { PetComum } from '../filhote';
 import type { Ato, Pose } from '../movimento';
 import { contrata, dispensa, v3, type Ator, type Palco, type Voz } from '../palco';
 import { Bicho, buscaPovo } from '../povo/bicho';
@@ -14,7 +14,7 @@ import * as P from './pecas';
 
 export type Lugar = 'campo' | 'deserto' | 'casa' | 'palacio' | 'rua';
 export interface Cena { (f: Filme): unknown }
-export interface Episodio { id: string; nome: string; ref: string; verso: [texto: string, onde: string]; /** A primeira é a certa. */ opcoes: [foto: string, texto: string][]; musica?: 'quintal' | 'igreja'; elenco: Record<string, Ficha>; pets?: Pet[]; cenas: Cena[] }
+export interface Episodio { id: string; nome: string; ref: string; verso: [texto: string, onde: string]; /** A primeira é a certa. */ opcoes: [foto: string, texto: string][]; musica?: 'quintal' | 'igreja'; elenco: Record<string, Ficha>; pets?: PetComum[]; cenas: Cena[] }
 /** O ator com o que só o elenco da TV tem. */
 type Artista = Capivara & { pose: ((p: Pose) => void) | null; senta(q: number): void; osso(i: number): THREE.Object3D; orar(s: number): void; dispose(): void };
 
@@ -92,7 +92,7 @@ export class Filme {
   veste(n: string, o: THREE.Object3D, onde: 'topo' | number, x = 0, y = 0, z = 0, tam = 1): THREE.Object3D { o.position.set(x, y, z); o.scale.setScalar(tam); const c = this.a(n).c as Artista; (onde === 'topo' ? c.topo : c.osso(onde)).add(o); this.daCena.push({ o }); return o; }
   /** Luz de Deus que cresce e respira. */
   luz(x: number, y: number, z: number, tam = 1, seg = 1.6): THREE.Group { const o = this.poe(P.luz(tam), x, y, z); let q = 0.01; void this.leva(seg, (k) => { q = Math.max(0.01, k); }); this.sempre((t) => { o.scale.setScalar(q * (1 + Math.sin(t * 1.6) * 0.06)); }); return o; }
-  async pet(e: Pet, n: number, x: number, z: number, giro = 0, tam = 0.4): Promise<Bichinho> { return this.t.bichinho(e, n, x, z, giro, tam); }
+  async pet(e: PetComum, n: number, x: number, z: number, giro = 0, tam = 0.4): Promise<Bichinho> { return this.t.bichinho(e, n, x, z, giro, tam); }
   /** Um pássaro que voa por uns pontos. */
   voa(p: P.Voa, pts: [number, number, number][], seg: number, tam = 1, some = false): Promise<void> {
     this.poe(p.g, ...pts[0], 0, tam); const c = new THREE.CatmullRomCurve3(pts.map((q) => v3(...q))), d = v3(); let u = 0, pousou = false;

@@ -104,6 +104,7 @@ import { larDela } from './lar/lar';
 import { mora } from './lar/dados';
 import { MUNDO_DO_LAR } from './lar/quintal';
 import { missoesGrandes } from './missoes/missoes';
+import { principeDaCasa } from './principe/historia';
 import * as grandesDados from './missoes/dados';
 import { convite } from './missoes/dados';
 import { GRANDES } from './missoes/lista';
@@ -508,6 +509,7 @@ function fala(id: string, quem: Quem = 'capi', semBalao = false): Promise<number
     const b = $('#fala');
     b.textContent = t;
     b.className = semBalao ? '' : `on ${quem}`;
+    if (id.startsWith('principe_')) b.dataset.nome = 'Príncipe';
     capi.falar(0);
     amigos.forEach((a) => a.falar(0));
     falaFim = performance.now() + lido * 1000;
@@ -958,6 +960,7 @@ let sonhos: ReturnType<typeof mundoDosSonhos> | null = null;
 let radio: ReturnType<typeof radioDaCasa> | null = null;
 let televisao: ReturnType<typeof tvDoQuarto> | null = null;
 let raposa: ReturnType<typeof raposaDoSusto> | null = null;
+let principe: ReturnType<typeof principeDaCasa> | null = null;
 let passeios: ReturnType<typeof passeiosDaIlha> | null = null;
 let maquina: ReturnType<typeof maquinaDoTempo> | null = null;
 let lar: ReturnType<typeof larDela> | null = null;
@@ -992,6 +995,12 @@ let lado = 1;
 const vemAndando = (): number => { const q = Math.max(0, (entrando - 0.16) / 0.84); return Math.min(1, 5 * q * (3.2 - 1.8 * q)); };
 /** Entrando, o amigo daquele lado vem logo atrás dela até o lugar dele, em vez de ela passar por dentro dele. */
 let atras: Capivara | null = null, passada = 0;
+/** Ela e o amigo que vinha atrás já estão no lugar: antes de um jogo ou uma cena pegar a turma, ninguém fica a meio caminho nem é puxado de volta. */
+function todosNoLugar(): void {
+  if (entrando) { entrando = 0; capi.raiz.position.set(0, piso(lugar), 0); capi.raiz.rotation.y = 0; }
+  if (!atras) return;
+  const r = atras.raiz; r.position.x = xAmigo(atras.especie); r.position.z = LUGAR_AMIGO[atras.especie][1]; r.rotation.y = -r.position.x * 0.22; atras = null; passada = 0;
+}
 function atrasDela(dt: number): void {
   if (!entrando && !atras) return;
   const comeca = !atras || entrando > 0.98, a = (atras ??= amigos.find((q) => { const l = LUGAR_AMIGO[q.especie]; return !!l && l[0] * lado > 0 && Math.abs(l[1]) < 0.6; }) ?? null);
@@ -1034,8 +1043,8 @@ function vai(l: Lugar): void {
   for (const q of bebendo.splice(0)) q.o.removeFromParent();
   lugar = l;
   giro.alvo = giro.k = 0;
+  todosNoLugar();
   for (const a of amigos) if (a.especie in LUGAR_AMIGO) { a.raiz.position.x = xAmigo(a.especie); a.raiz.position.z = LUGAR_AMIGO[a.especie][1]; }
-  if (atras) { atras.raiz.rotation.y = -atras.raiz.position.x * 0.22; atras = null; }
   mexe.chega(l);
   rotina.larga();
   vigilia.larga(); maos.larga(); vidro.larga(); geladeira.larga();
@@ -1345,11 +1354,12 @@ let fechando = false;
 let indo: Lugar | null = null;
 /** Passagem em tudo que troca de lugar, cada um com a sua: comidas, água, noite, folhas, estrada… */
 function cortina(troca: () => unknown, espera = 0, tema: Tema = 'cozinha'): void {
-  if (fechando || calmo) { void troca(); return; }
+  const faz = () => { todosNoLugar(); return troca(); };
+  if (fechando || calmo) { void faz(); return; }
   fechando = true;
   // desenha a cena nova por baixo antes de abrir, senão aparecia um pedaço preto
   // na primeira visita, os programas de desenho ficam prontos com a cortina fechada
-  const pronta = async () => { try { await troca(); } catch (err) { console.error('troca de lugar:', err); } voltas = 0; if (!semDesenho && !filme) { coberta = true; await aquece(rend, cena, cam).then(tentaSubir).finally(() => { coberta = false; }); } rend.shadowMap.needsUpdate = true; rend.render(cena, filme?.cam ?? cam); };
+  const pronta = async () => { try { await faz(); } catch (err) { console.error('troca de lugar:', err); } voltas = 0; if (!semDesenho && !filme) { coberta = true; await aquece(rend, cena, cam).then(tentaSubir).finally(() => { coberta = false; }); } rend.shadowMap.needsUpdate = true; rend.render(cena, filme?.cam ?? cam); };
   indo = (LUGARES as string[]).includes(tema) ? tema as Lugar : null;
   void passagem(tema, som, fotos, e.veiculo, pronta, espera).finally(() => { fechando = false; indo = null; });
 }
@@ -2282,7 +2292,7 @@ const dupla = ligaDupla({
   premia: () => { if (umaVez('dupla')) por('dupla')(6, 1); },
   guarda: (id) => { if (umaVez('dupla_fruta')) { e.despensa[id] = (e.despensa[id] ?? 0) + 1; gravar(e); } },
   anda: (q) => { mexe.andando = q; }, idade: () => fase(e.xp), descansada: (f) => descansada(f), pelos: () => perfil(forca).amigos, roupas: () => ROUPAS, cores: () => CORES.map((c) => c.id),
-  ocupa: (sim) => { larga(); if (sim) ajuda?.mudou(); entrando = 0; giro.alvo = 0; mexe.ocupado = sim; mexe.andando = 0; if (!sim) { capi.raiz.position.set(0, 0, 0); capi.raiz.rotation.y = 0; enquadra(); } for (const a of amigos) a.raiz.visible = comAmigos(lugar); },
+  ocupa: (sim) => { larga(); if (sim) { ajuda?.mudou(); todosNoLugar(); } entrando = 0; giro.alvo = 0; mexe.ocupado = sim; mexe.andando = 0; if (!sim) { capi.raiz.position.set(0, 0, 0); capi.raiz.rotation.y = 0; enquadra(); } for (const a of amigos) a.raiz.visible = comAmigos(lugar); },
   nova: async () => { const c = new Capivara(); await c.carregar('./modelos/capivara.bin'); return c; },
   veste: (c, usa) => { const u = PESO.u, a = armarios.get(c) ?? new Armario(c); armarios.set(c, a); PESO.u = c.base.uni.uPeso; a.veste(usa); PESO.u = u; }, acha: achaRoupa,
   coracao: () => coracoes(3), rosto: (c, tom) => retrato(c, tom, 160, 1.32, 3.5),
@@ -2459,7 +2469,7 @@ function passo(dt: number): void {
   historia?.vigia(dt); vivo?.passo(dt); surpresas?.passo(dt); achados?.passo(dt); cuida?.passo(dt); niver?.passo(dt);
   pet?.passo(dt);
 
-  sonhos?.passo(dt); grandes?.passo(dt); radio?.dormiu(dormindo); radio?.passo(dt); televisao?.dormiu(dormindo); televisao?.passo(dt); raposa?.passo(dt); parede?.passo(dt);
+  sonhos?.passo(dt); grandes?.passo(dt); radio?.dormiu(dormindo); radio?.passo(dt); televisao?.dormiu(dormindo); televisao?.passo(dt); raposa?.passo(dt); principe?.passo(dt); parede?.passo(dt);
   mexe.noite = (dormindo && !jogo) || vigilia.ativa;
   escuro += ((dormindo && !jogo ? 1 : vigilia.ativa ? 0.45 : 0) - escuro) * (1 - Math.exp(-dt * 3));
   sol.intensity = 2.5 - escuro * 2.2;
@@ -2799,6 +2809,7 @@ async function inicia(): Promise<void> {
     e, som, capi, turma, cena, cam, sol, fotos, arte, medida, premio, aviso, coracoes, brilhos, solta, olhaDe, enquadra, fechaJanela,
     fala: (id, quem) => fala(id, quem as Quem), alegra: (q) => ganha('alegria', q), salva: () => { gravar(e); pinta(); }, cortina: (f) => cortina(f, 0, 'jogo'), usa: (j) => { jogo = j; giro.alvo = 0; },
     jogou: (id, n) => aprende.jogou(e, id, (n - 1) / 2),
+    reune: todosNoLugar,
     quintal: (sim) => { cenarios[lugar].grupo.visible = sim; if (sim) { cena.background = new THREE.Color(cenarios[lugar].ceu); cena.fog = lugar === 'quintal' ? new THREE.Fog(cenarios[lugar].ceu, 17, 46) : null; festas?.chega(lugar); } else festas?.descansa(); },
   }, JOGOS);
   sonhos = mundoDosSonhos({
@@ -2879,6 +2890,10 @@ async function inicia(): Promise<void> {
     ...banca, grupo: (l) => cenarios[l].grupo, calma: () => mesa.livre() && aulaLivre() && !papeando() && !capi.ocupada && naCasa(lugar) && !dormindo, solto: !TESTE || new URLSearchParams(location.search).has('raposa'), convite: (c, sim) => educa.convite(c, sim),
     emCasa: (f) => { if (naCasa(lugar)) { f(); return; } cortina(() => vai('quintal'), 0, 'quintal'); const tenta = (n: number): void => { if (!fechando) f(); else if (n) setTimeout(() => tenta(n - 1), 120); }; setTimeout(() => tenta(120), 150); },
   });
+  principe = principeDaCasa({
+    ...banca, jogos: brinca, calma: () => mesa.livre() && aulaLivre() && !papeando() && !capi.ocupada && naCasa(lugar) && !dormindo && !pet?.cuidando, solto: !TESTE || new URLSearchParams(location.search).has('principe'), refaz: () => pet?.mudou(),
+    emCasa: (f) => { if (naCasa(lugar)) { f(); return; } cortina(() => vai('quintal'), 0, 'quintal'); const tenta = (n: number): void => { if (!fechando) f(); else if (n) setTimeout(() => tenta(n - 1), 120); }; setTimeout(() => tenta(120), 150); },
+  });
   companheira = amiga({
     ...banca, solto: !TESTE || CHAMA_AMIGA, pergunta: (...x) => conversa.pede(...x), bebeu: () => { sobe('sede', SEDE.agua); ganha('sede', SEDE.agua); pinta(); },
     emCasa: (f) => { if (naCasa(lugar)) { f(); return; } cortina(() => vai('quintal'), 0, 'quintal'); const tenta = (n: number): void => { if (!fechando) f(); else if (n) setTimeout(() => tenta(n - 1), 120); }; setTimeout(() => tenta(120), 150); },
@@ -2896,7 +2911,7 @@ async function inicia(): Promise<void> {
   surpresas = esconde({ ...mesa, grupo: (l) => cenarios[l].grupo, surpresa, conta: () => achados?.pinta() });
   vivo = cenarioVivo({ ...mesa, grupo: (l) => cenarios[l].grupo, surpresa, calma: () => mesa.livre() && aulaLivre() && !papeando() && !segurando && e.aprendeu });
   achados = descobertas({ ...mesa, grupo: (l) => cenarios[l].grupo, aberto: (l) => !trancado(e, l), vivos: () => (soltos?.vivos ?? []).filter((x) => x.visivel).map((x) => x.raiz), album: () => surpresas!.album(), especiais: () => [e.surpresas.length, ESPECIAIS.length] });
-  pet = mascote({ ...mesa, poupa: (segue) => educa.aconselha('gasta', () => {}, segue), forca: () => forca, rumo: () => ({
+  pet = mascote({ ...mesa, principe: { missoes: () => principe!.painel(), diz: (id) => principe!.diz(id) }, poupa: (segue) => educa.aconselha('gasta', () => {}, segue), forca: () => forca, rumo: () => ({
     onde: lugar, longe: lugar === 'vila' ? rua!.longe : lugar === 'shopping' ? -cenarios.shopping.salao.position.x : 0, veiculo: e.veiculo, andou: (academia?.agora as { andou?: number } | null | undefined)?.andou ?? 0,
     brinca: lugar === 'parque' ? parque?.brincando?.id ?? '' : lugar === 'academia' ? academia?.agora?.id ?? '' : lugar === 'praia' ? praia?.brincando?.id ?? '' : lugar === 'shopping' ? compras?.dentro ?? '' : '',
     peca: lugar === 'parque' ? parque?.brincando?.grupo ?? null : lugar === 'academia' ? academia?.agora?.grupo ?? null : null,
@@ -2988,4 +3003,4 @@ function retrato(id: string | Capivara, tom = 0xffefcf, lado = 420, alto = 1.3, 
   return url;
 }
 if (import.meta.env.DEV || new URLSearchParams(location.search).has('teste')) Object.assign(window, { __capi: { pedeTempo, diz: (id: string) => void fala(id), versos: () => { const x = { ...e }, l = Array.from({ length: totalVersos }, () => proximoVerso(x)); return { total: totalVersos, diferentes: new Set(l.map((v) => v[1])).size, ruins: l.filter((v) => !/^\S.{3,}[.!?”]$/.test(v[0]) || !/^[1-3]? ?[A-ZÊ][a-zà-ü]+ \d+:\d+$/.test(v[1])).map((v) => v.join('|')) }; }, vidro, rosto: retratoEmocao, xis: () => camera3x4, Anjinho, ANJOS, buscaAnjos, vigilia, maos, dia, orar: ora, mama, ajuda: () => ajuda, pet: () => pet, fotos, cortina, aula: (n: number) => aula.comeca(n), preso: () => [!!segurando, entrando, mordidas.length, bebendo.length, mexe.ocupado, dormindo, inicio, e.aprendeu], get mexe() { return mexe; }, festas: () => festas, casinha: () => casinha, get cenarios() { return cenarios; }, festaDoDia, get emocoes() { return emocoes; }, get camarim() { return camarim; }, raioEm: (x: number, y: number) => { mira({ clientX: x, clientY: y } as PointerEvent); return raio.ray; }, giro, anda: avanca, comeJa: (id: string) => { comida = COMIDAS.find((c) => c.id === id)!; segurando = modelo(`c_${id}`, 0.42); segurando.rotation.set(0.25, -0.4, 0); cena.add(segurando); come(); }, som, e, capi, cam, passo, vai, amigos, agir: (a: Ato) => capi.agir(a), fala, veste, lojinha, atelie, armario: () => armario, ROUPAS, achaRoupa, daParte, tiraRoupa, chamaAmigos, premio, rua: () => rua, desenha: (v: boolean) => { semDesenho = !v; }, retrato, jogo: () => jogo?.partida, brinca: () => brinca, solta, filme: () => filme, rend, cena } });
-if ('__capi' in window) Object.assign(window.__capi as object, { vivo: () => vivo, achados: () => achados, achadosRegras: { ...achadosLista, folha, figura, plano: achadosPlano }, grandes: () => grandes, televisao: () => televisao, raposa: () => raposa, tempo: () => maquina, passeios: () => passeios, lar: () => lar, parede: () => parede, receitas: () => caderno, receitasRegras, visitas: () => visitas, visitasRegras, niver: () => niver, amiga: () => companheira, amigaRegras, telaPais, coisaDaMissao, metades, niverRegras, radio: () => radio, porta: () => calcada, trancado: (p: string) => trancado(e, p), saude: () => saude, consulta: () => consulta, horta: () => horta, barraca: () => barraca, negocio: () => negocio, casas: () => casas, cuida: () => cuida, sonhos: () => sonhos, variar, cuidaDados: { ...cuidaDados, TRILHAS }, casasDados, negocios, ceuAgora: () => ceuDeAgora(e), momentos, respira, maisComidas, aulas: { ...aulas, TAMANHO }, licao: (id: string) => rua!.abreAula(id), dinheiro: { ...dinheiro, grandes: { ...grandesDados, GRANDES }, JOGOS: JOGOS.map(({ id, abre, natal }) => ({ id, abre, natal })), PETS, VEICULOS, COMIDAS, ROUPAS, nivel, fase, rende, TROFEUS, relogio: horario }, premios: { ...premios, mesa: mesaPremios, abreRoda, telaPasse, telaAdulto, passe, comeco, NIVEL_MAX }, dia, lili: () => lili, mama, ganhos, leva, historia: () => historia, surpresas: () => surpresas, educa, conversa, aprende, cofre, pausa, veste, dupla, pergunta, saber, DEGRAUS, parque: () => parque, academia: () => academia, praia: () => praia, compras: () => compras, caixote: () => caixote, povo: () => povo, soltos: () => soltos, pinca: () => pinca, onde: () => lugar, predios: PREDIOS, retrata: fotografa, vivas: () => { for (const k in fotos) if (fotos[k].startsWith('./fotos/')) delete fotos[k]; fotografa(); fotografa([...retratosSorvete(), ...retratosBrinquedos()]); return { ...fotos, ...Object.fromEntries(ROUPAS.filter((r) => r.lenda).map((r) => [r.id, traca(tiraRoupa(r)).toDataURL()])) }; } });
+if ('__capi' in window) Object.assign(window.__capi as object, { vivo: () => vivo, achados: () => achados, achadosRegras: { ...achadosLista, folha, figura, plano: achadosPlano }, grandes: () => grandes, televisao: () => televisao, raposa: () => raposa, principe: () => principe, tempo: () => maquina, passeios: () => passeios, lar: () => lar, parede: () => parede, receitas: () => caderno, receitasRegras, visitas: () => visitas, visitasRegras, niver: () => niver, amiga: () => companheira, amigaRegras, telaPais, coisaDaMissao, metades, niverRegras, radio: () => radio, porta: () => calcada, trancado: (p: string) => trancado(e, p), saude: () => saude, consulta: () => consulta, horta: () => horta, barraca: () => barraca, negocio: () => negocio, casas: () => casas, cuida: () => cuida, sonhos: () => sonhos, variar, cuidaDados: { ...cuidaDados, TRILHAS }, casasDados, negocios, ceuAgora: () => ceuDeAgora(e), momentos, respira, maisComidas, aulas: { ...aulas, TAMANHO }, licao: (id: string) => rua!.abreAula(id), dinheiro: { ...dinheiro, grandes: { ...grandesDados, GRANDES }, JOGOS: JOGOS.map(({ id, abre, natal }) => ({ id, abre, natal })), PETS, VEICULOS, COMIDAS, ROUPAS, nivel, fase, rende, TROFEUS, relogio: horario }, premios: { ...premios, mesa: mesaPremios, abreRoda, telaPasse, telaAdulto, passe, comeco, NIVEL_MAX }, dia, lili: () => lili, mama, ganhos, leva, historia: () => historia, surpresas: () => surpresas, educa, conversa, aprende, cofre, pausa, veste, dupla, pergunta, saber, DEGRAUS, parque: () => parque, academia: () => academia, praia: () => praia, compras: () => compras, caixote: () => caixote, povo: () => povo, soltos: () => soltos, pinca: () => pinca, onde: () => lugar, predios: PREDIOS, retrata: fotografa, vivas: () => { for (const k in fotos) if (fotos[k].startsWith('./fotos/')) delete fotos[k]; fotografa(); fotografa([...retratosSorvete(), ...retratosBrinquedos()]); return { ...fotos, ...Object.fromEntries(ROUPAS.filter((r) => r.lenda).map((r) => [r.id, traca(tiraRoupa(r)).toDataURL()])) }; } });

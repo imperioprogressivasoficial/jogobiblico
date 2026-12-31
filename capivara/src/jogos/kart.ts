@@ -6,12 +6,13 @@ import { veiculoDela } from '../oficina/enfeita';
 import { placa, type Veiculo } from '../vila';
 import { Ator, puxa, suave } from './ator';
 import type { Dedo, Jogo, Palco, Partida } from './nucleo';
-import { dados, LUGARES, MEIA, Pista, soltaPlacas } from './pista';
+import { dados, LUGARES, MEIA, NOITE, Pista, soltaPlacas, type Lugar } from './pista';
 import { terreiro } from './terreiro';
 import { treme } from '../opcoes';
 import { Volante } from './volante';
 
 const v3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
+export const BEIRADA = MEIA - 0.46;
 const acaso = (a: number, b: number) => a + Math.random() * (b - a);
 const { clamp, lerp } = THREE.MathUtils;
 /** `v` é a velocidade, `anda` o comprimento da pista, `poca` quantas poças lado a lado, `ritmo` o passo da turma, `puxa` o quanto ela cola quando você escapa e `abre` o quanto se espalha. */
@@ -162,75 +163,76 @@ export class Kart implements Partida {
   empurroes = 0;
   /** Colocação dela agora e, no fim, a que valeu. */
   posto = 3;
-  private t = 0;
+  protected t = 0;
   /** Quem dá o passo da turma: uma corredora de mentira que nunca se afasta muito dela. */
   passoDaTurma = 0;
-  private readonly regra: (typeof NIVEL)[number];
-  private readonly leves = new Map<string, Leveza>();
-  private readonly filas: Record<Tipo, { i: THREE.InstancedMesh; base: THREE.Matrix4 }>;
-  private readonly moldes: THREE.Object3D[] = [];
-  private readonly sombras: THREE.InstancedMesh;
-  private readonly fogo: THREE.InstancedMesh;
-  private readonly portal: THREE.Group;
-  private podio: { g: THREE.Group; quem: Ator[]; papel: THREE.InstancedMesh; l: { p: THREE.Vector3; v: number; g: number; f: number }[]; t: number; dela: number } | null = null;
-  private readonly painel = document.createElement('div');
-  private readonly botao = document.createElement('button');
-  private readonly numero = document.createElement('b');
-  private readonly veu = document.createElement('div');
-  private readonly caras = new Map<string, HTMLElement>();
-  private readonly ar: THREE.HemisphereLight;
-  private readonly antes: { nevoa: THREE.Scene['fog']; fundo: THREE.Scene['background']; fov: number; humor: Map<Capivara, Capivara['humor']>; sol: THREE.Color; ar: THREE.Color; chao: THREE.Color };
-  private contou = 4;
-  private motor = false;
-  private abriu = 0;
-  private desenhou = 0;
-  private troca = 0;
-  private bateu = 0;
-  private faisca = 0;
-  private espera = 0;
-  private primeiraCarga = true;
-  private tchau = false;
+  protected readonly regra: (typeof NIVEL)[number];
+  protected readonly leves = new Map<string, Leveza>();
+  protected readonly filas: Record<Tipo, { i: THREE.InstancedMesh; base: THREE.Matrix4 }>;
+  protected readonly moldes: THREE.Object3D[] = [];
+  protected readonly sombras: THREE.InstancedMesh;
+  protected readonly fogo: THREE.InstancedMesh;
+  protected readonly portal: THREE.Group;
+  protected podio: { g: THREE.Group; quem: Ator[]; papel: THREE.InstancedMesh; l: { p: THREE.Vector3; v: number; g: number; f: number }[]; t: number; dela: number } | null = null;
+  protected readonly painel = document.createElement('div');
+  protected readonly botao = document.createElement('button');
+  protected readonly numero = document.createElement('b');
+  protected readonly veu = document.createElement('div');
+  protected readonly caras = new Map<string, HTMLElement>();
+  protected readonly ar: THREE.HemisphereLight;
+  protected readonly antes: { nevoa: THREE.Scene['fog']; fundo: THREE.Scene['background']; fov: number; humor: Map<Capivara, Capivara['humor']>; sol: THREE.Color; ar: THREE.Color; chao: THREE.Color };
+  protected contou = 4;
+  protected motor = false;
+  protected abriu = 0;
+  protected desenhou = 0;
+  protected troca = 0;
+  protected bateu = 0;
+  protected faisca = 0;
+  protected espera = 0;
+  protected primeiraCarga = true;
+  protected tchau = false;
   readonly vol: Volante;
   /** Há quanto tempo ela derrapa por dentro da curva, e para que lado. */
   derrapa = 0;
   derrapadas = 0;
-  private ladoCurva = 1;
-  private giro = 0;
-  private perdeu = 0;
+  protected ladoCurva = 1;
+  protected giro = 0;
+  protected perdeu = 0;
   /** Há quanto tempo ela corre no ventinho de um amigo; negativo, espera para valer de novo. */
   vento = 0;
-  private riscos = 0;
-  private ventou = false;
-  private quisLargar = -9;
-  private largouBem = false;
+  protected riscos = 0;
+  protected ventou = false;
+  protected quisLargar = -9;
+  protected largouBem = false;
   /** A amiga do outro celular, se a corrida é para duas. */
   readonly amiga: Corredor | null = null;
-  private relogio = 0;
-  private avisa = 0;
-  private prontaDela = false;
-  private largou = false;
-  private ordem: number[] | null = null;
-  private pediu = false;
-  private abre = 0;
-  private readonly olho = { alvo: v3(), l: 4, a: 6, de: v3(0, 0.3, 1) };
-  private readonly tecla = (e: KeyboardEvent) => {
+  protected relogio = 0;
+  protected avisa = 0;
+  protected prontaDela = false;
+  protected largou = false;
+  protected ordem: number[] | null = null;
+  protected pediu = false;
+  protected abre = 0;
+  protected readonly olho = { alvo: v3(), l: 4, a: 6, de: v3(0, 0.3, 1) };
+  protected readonly tecla = (e: KeyboardEvent) => {
     if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { this.eu.alvo = clamp(this.eu.alvo + (e.key === 'ArrowLeft' ? -0.76 : 0.76), -BEIRA, BEIRA); e.preventDefault(); }
     if (e.key === ' ' || e.key === 'ArrowUp') { this.solta(); e.preventDefault(); }
   };
 
-  constructor(readonly p: Palco) {
+  /** `jeito`: a mesma corrida em outro lugar, mais comprida ou com menos amigos (a missão do Príncipe). */
+  constructor(readonly p: Palco, jeito: { lugar?: Lugar; anda?: number; amigos?: number } = {}) {
     const { m, nivel, fase } = p;
     this.regra = NIVEL[nivel];
-    this.fim = this.regra.anda + fase * this.regra.cresce;
+    this.fim = (this.regra.anda + fase * this.regra.cresce) * (jeito.anda ?? 1);
     const sorte = dados(nivel * 100 + fase * 7 + 3);
     this.ar = m.cena.children.find((o): o is THREE.HemisphereLight => (o as THREE.HemisphereLight).isHemisphereLight)!;
     this.antes = { nevoa: m.cena.fog, fundo: m.cena.background, fov: m.cam.fov, humor: new Map(), sol: m.sol.color.clone(), ar: this.ar.color.clone(), chao: this.ar.groundColor.clone() };
     terreiro().grupo.visible = false;
-    this.pista = new Pista(LUGARES[fase % 3], this.fim, sorte, [0.8, 1, 1.1][nivel]);
+    this.pista = new Pista(jeito.lugar ?? LUGARES[fase % 3], this.fim, sorte, [0.8, 1, 1.1][nivel]);
     m.cena.background = null; m.cena.fog = this.pista.nevoa();
     m.sol.position.set(4.5, 9, 4.5); m.sol.target.position.set(0, 0, -3);
     Object.assign(m.sol.shadow.camera, { left: -6, right: 6, top: 8, bottom: -6, far: 26 }); m.sol.shadow.camera.updateProjectionMatrix();
-    if (this.pista.lugar === 'noite') m.cena.onBeforeRender = () => { m.sol.intensity = 1.55; m.sol.color.set(0xc9d4ff); this.ar.intensity = 1.05; this.ar.color.set(0xa9b8ff); this.ar.groundColor.set(0x6f6a9e); m.cena.environmentIntensity = 0.3; };
+    if (NOITE.has(this.pista.lugar)) m.cena.onBeforeRender = () => { m.sol.intensity = 1.55; m.sol.color.set(0xc9d4ff); this.ar.intensity = 1.05; this.ar.color.set(0xa9b8ff); this.ar.groundColor.set(0x6f6a9e); m.cena.environmentIntensity = 0.3; };
 
     // ela e a turma, cada um no seu carrinho; a ordem dos amigos muda de fase em fase
     const monta = (id: string, c: Capivara, carro: Veiculo, escala: number, s: number, x: number, lugar: number): Corredor => {
@@ -252,7 +254,7 @@ export class Kart implements Partida {
       this.turma.push((this.amiga = monta('amiga', p.par.amiga, v, 1, 0, -this.eu.x, 0.4)));
       p.par.ouve = (q, s) => this.ouve(q, s);
     }
-    AMIGOS.forEach((_, i) => { const id = AMIGOS[(i + fase) % 4], c = m.turma.get(id); if (c && (!p.par || i < 3)) { const [s, x] = (p.par ? LARGADA2 : LARGADA)[i]; this.turma.push(monta(id, c, meu(id), 1, s, x, LUGAR[i] * this.regra.abre)); c.jeito = null; } });
+    AMIGOS.forEach((_, i) => { const id = AMIGOS[(i + fase) % 4], c = m.turma.get(id); if (c && i < (jeito.amigos ?? 4) && (!p.par || i < 3)) { const [s, x] = (p.par ? LARGADA2 : LARGADA)[i]; this.turma.push(monta(id, c, meu(id), 1, s, x, LUGAR[i] * this.regra.abre)); c.jeito = null; } });
 
     // o que há na pista
     const laranja = new Obra().cor(0xf5962e, 0.42).bola(0.19, 0, 0, 0, 1, 0.96, 1, 0, 0, 0, 20).cor(0x5a8f3a, 0.6).bola(0.075, 0.065, 0.185, 0, 1.15, 0.22, 0.6, 0, 0.3, 0.35, 10).cor(0x6b4a2c, 0.8).tubo(0.012, 0.016, 0.05, 0, 0.17, 0, 0, 0, 0, 6).fecha();
@@ -278,11 +280,13 @@ export class Kart implements Partida {
     addEventListener('keydown', this.tecla);
     this.poe(0);
     this.liga(true);
-    if (p.primeira) this.vol.ensina('j_kart'); else diz(p, 'j_kart_vamos');
+    this.oi();
   }
 
+  protected oi(): void { if (this.p.primeira) this.vol.ensina('j_kart'); else diz(this.p, 'j_kart_vamos'); }
+
   /* ---------- a tela ---------- */
-  private tela(): void {
+  protected tela(): void {
     const ui = document.querySelector('#ui')!;
     this.painel.id = 'kart';
     this.painel.innerHTML = '<b class="posto"><i>3</i><sup>o</sup></b><div class="trilha"><u></u></div>';
@@ -294,14 +298,14 @@ export class Kart implements Partida {
     this.numero.id = 'kconta'; this.veu.id = 'kveu';
     ui.append(this.painel, this.botao, this.numero, this.veu);
   }
-  private mostra(): void {
+  protected mostra(): void {
     // na barrinha a distância entre eles aparece maior, senão uma carinha tapa a outra; perto da largada e da chegada volta ao natural
     const { eu, fim } = this, k = clamp(Math.min(eu.s, fim - eu.s) / 14, 1, 5);
     for (const c of this.turma) this.caras.get(c.id)!.style.left = `${clamp((eu.s + (c.s - eu.s) * k) / fim, 0, 1) * 100}%`;
     const b = this.painel.querySelector<HTMLElement>('.posto')!;
     if (b.dataset.n !== String(this.posto)) { b.dataset.n = String(this.posto); b.querySelector('i')!.textContent = String(this.posto); b.classList.remove('pula'); void b.offsetWidth; b.classList.add('pula'); }
   }
-  private carrega(n: number): void {
+  protected carrega(n: number): void {
     this.cargas = n;
     this.botao.classList.toggle('vazio', !n);
     this.botao.querySelectorAll('i').forEach((q, i) => q.classList.toggle('cheio', i < n));
@@ -309,7 +313,7 @@ export class Kart implements Partida {
 
   /* ---------- a pista ---------- */
   /** O caminho: laranjas em fila ou em onda, setas, raios e poças, sempre com lugar para passar. */
-  private semeia(sorte: () => number): void {
+  protected semeia(sorte: () => number): void {
     const { regra, fim } = this, passo = regra.v * 1.62;
     const junta = (tipo: Tipo, s: number, x: number) => { this.coisas.push({ tipo, s, x, pegou: -1 }); };
     let saco: string[] = [], s = 15, f = 2;
@@ -356,17 +360,17 @@ export class Kart implements Partida {
     this.eu.alvo = this.vol.dedo(tipo, d, this.eu.alvo, this.eu.x);
   }
   /** Tocar bem na hora do "Já!" dá uma arrancada. */
-  private arranca(): void {
+  protected arranca(): void {
     this.quisLargar = this.t;
     if (this.estado === 'corre' && this.t < 0.45) this.largaBem();
   }
-  private largaBem(): void {
+  protected largaBem(): void {
     if (this.largouBem) return;
     this.largouBem = true; this.eu.turbo = Math.max(this.eu.turbo, 0.95); this.p.m.som.faz('acelera'); treme(25);
     this.p.letreiro('Largada perfeita!', v3(this.eu.x - this.pista.cam, 1.25, 0), '#ffd23f');
   }
   /** Um impulso curtinho: saiu bem da curva ou pegou o vento de um amigo. */
-  private embala(quanto: number, texto: string, vale: number): void {
+  protected embala(quanto: number, texto: string, vale: number): void {
     const { eu, p } = this, onde = v3(eu.x - this.pista.cam, 1.15, 0);
     eu.seta = Math.max(eu.seta, quanto); eu.salto = Math.max(eu.salto, 0.3); p.m.som.fx('vupt', 0.36, 1.25); treme(16);
     p.ganha(vale); p.letreiro(texto, onde, '#a6ee6a');
@@ -382,7 +386,7 @@ export class Kart implements Partida {
     p.m.som.faz('acelera');
     if (this.usou === 1) diz(p, 'j_kart_turbo');
   }
-  private liga(sim: boolean): void { if (this.motor === sim) return; this.motor = sim; const v = this.p.m.e.veiculo || 'corrida'; if (sim) this.p.m.som.motor(); this.p.m.som.roda(sim, v); }
+  protected liga(sim: boolean): void { if (this.motor === sim) return; this.motor = sim; const v = this.p.m.e.veiculo || 'corrida'; if (sim) this.p.m.som.motor(); this.p.m.som.roda(sim, v); }
 
   /* ---------- o jogo ---------- */
   passo(dt: number): number {
@@ -413,14 +417,14 @@ export class Kart implements Partida {
     p.m.capi.abrirBoca(eu.turbo > 0 ? 0.6 : 0);
     return 0;
   }
-  private conta(n: number): void {
+  protected conta(n: number): void {
     const b = this.numero;
     b.textContent = n ? String(n) : 'Já!';
     b.className = ''; void b.offsetWidth; b.className = n ? 'on' : 'on ja';
     this.p.m.som.contagem(n);
     if (n) for (const c of this.turma) c.tranco = 0.5;
   }
-  private larga(): void {
+  protected larga(): void {
     this.estado = 'corre'; this.t = 0; this.passoDaTurma = 0;
     this.botao.classList.remove('fora');
     for (const c of this.turma) if (c !== this.eu) c.v = 0;
@@ -429,7 +433,7 @@ export class Kart implements Partida {
 
   /* ---------- corrida em dupla ---------- */
   /** As duas prontas: quem chamou dá a largada. Se a outra demora ou ficou sem sinal, a corrida começa do mesmo jeito. */
-  private combina(dt: number): void {
+  protected combina(dt: number): void {
     const par = this.p.par!;
     if (this.t > 0.7) par.aviso('Esperando seu amigo');
     if ((this.avisa -= dt) <= 0) { this.avisa = 0.4; par.diz(PRONTA); }
@@ -444,7 +448,7 @@ export class Kart implements Partida {
     par.aviso('');
     this.estado = 'conta'; this.t = 0;
   }
-  private ouve(q: number, s: number[]): void {
+  protected ouve(q: number, s: number[]): void {
     const { amiga, p } = this;
     if (!amiga) return;
     if (q === PRONTA) { this.prontaDela = true; if (p.par!.manda && this.pediu) p.par!.diz(LARGOU); }
@@ -462,7 +466,7 @@ export class Kart implements Partida {
     } else if (q === CHEGUEI && s.length) { if (!amiga.tempo) amiga.tempo = Math.max(1, s[0]); }
     else if (q === PODIO && s.length === this.turma.length) this.ordem = s;
   }
-  private conta1(dt: number): void {
+  protected conta1(dt: number): void {
     const { eu } = this, par = this.p.par!;
     if ((this.avisa -= dt) > 0) return;
     this.avisa = 0.11;
@@ -471,7 +475,7 @@ export class Kart implements Partida {
     if (eu.tempo) par.diz(CHEGUEI, cem(eu.tempo));
   }
   /** Um carro que quem manda é o outro celular: anda liso entre um recado e outro. */
-  private segue(c: Corredor, dt: number): void {
+  protected segue(c: Corredor, dt: number): void {
     const l = c.longe!, idade = Math.min(0.9, performance.now() / 1000 - l.em + this.p.par!.atraso());
     const alvo = l.s + l.v * idade;
     c.v += (l.v - c.v) * puxa(dt, 8);
@@ -482,7 +486,7 @@ export class Kart implements Partida {
     if ((c.festeja -= dt) < 0) { c.festeja = acaso(6, 13); c.c.acenar(); }
   }
   /** Já pode subir ao pódio? Quem chegou antes espera a amiga, e as duas veem a mesma ordem. */
-  private chegaram(dt: number): boolean {
+  protected chegaram(dt: number): boolean {
     const par = this.p.par, { amiga, eu } = this;
     if (!par || !amiga || this.abre) return true;
     if (this.ordem && !par.manda) { this.arruma(this.ordem); return true; }
@@ -498,13 +502,13 @@ export class Kart implements Partida {
     return true;
   }
   /** A ordem vem com os números de quem chamou: lá, 0 é ela e 1 sou eu. */
-  private arruma(ordem: number[]): void {
+  protected arruma(ordem: number[]): void {
     this.p.par!.aviso('');
     ordem.forEach((q, i) => { const c = this.turma[q === 0 ? 1 : q === 1 ? 0 : q]; if (c) c.chegou = i + 1; });
     this.posto = this.eu.chegou;
   }
 
-  private corre(dt: number): void {
+  protected corre(dt: number): void {
     const { p, eu, regra, fim, amiga } = this, junto = !!amiga && p.par!.aqui();
     this.relogio += dt;
     // ela
@@ -535,7 +539,7 @@ export class Kart implements Partida {
     if (this.cargas && this.estado === 'corre') { this.espera += dt; if (this.espera > 1.6) this.botao.classList.add('chama'); }
   }
   /** Por dentro da curva o carro derrapa; quem segura até o fim dela sai com um empurrão. */
-  private curva(dt: number): void {
+  protected curva(dt: number): void {
     const { eu, p } = this, k = this.pista.rumo.curva(), l = Math.sign(k);
     const dentro = Math.abs(k) > FECHADA && eu.x * l > 0.42 && !eu.escorrega && (!this.derrapa || l === this.ladoCurva);
     if (dentro) {
@@ -554,7 +558,7 @@ export class Kart implements Partida {
     this.giro += ((this.derrapa ? -this.ladoCurva * 0.42 * suave(0, 0.3, this.derrapa) : 0) - this.giro) * puxa(dt, 9);
   }
   /** Logo atrás de um amigo o vento empurra: fica um pouquinho ali e ganha embalo para passar. */
-  private vacuo(dt: number): void {
+  protected vacuo(dt: number): void {
     const { eu, p } = this;
     if (this.vento < 0) { this.vento = Math.min(0, this.vento + dt); return; }
     const atras = eu.seta <= 0 && eu.turbo <= 0 && this.turma.some((c) => c !== eu && c.s - eu.s > 1.1 && c.s - eu.s < 4.6 && Math.abs(c.x - eu.x) < 0.5);
@@ -563,14 +567,14 @@ export class Kart implements Partida {
     if (this.vento > VACUO) { this.vento = -3.2; this.embala(0.85, 'Vento a favor!', 2); if (!this.ventou) { this.ventou = true; diz(p, 'j_vento'); } }
   }
   /** Vai para o lado do alvo, com o carro virando junto. */
-  private guia(c: Corredor, dt: number, pressa: number): void {
+  protected guia(c: Corredor, dt: number, pressa: number): void {
     const antes = c.x;
     c.x = clamp(c.x + (c.alvo - c.x) * puxa(dt, pressa) * Math.min(1, c.v / 2.2) * (1 - 0.55 * c.escorrega), -BEIRA, BEIRA);
     const lado = (c.x - antes) / Math.max(dt, 0.001);
     c.vira += (clamp(-lado * 0.11, -0.36, 0.36) - c.vira) * puxa(dt, 9);
   }
   /** Os amigos correm num elástico: cada um tem o seu lugar em volta de quem dá o passo, com ultrapassagens no caminho. */
-  private amigos(dt: number, junto = false): void {
+  protected amigos(dt: number, junto = false): void {
     const { eu, fim, regra } = this, u = clamp(eu.s / fim, 0, 1);
     for (const c of this.turma) {
       if (c === eu) continue;
@@ -600,7 +604,7 @@ export class Kart implements Partida {
     }
   }
   /** Encostou: um empurrãozinho macio para o lado, e ninguém para. */
-  private encosta(dt: number): void {
+  protected encosta(dt: number): void {
     const { turma, eu, p } = this;
     this.bateu = Math.max(0, this.bateu - dt);
     for (let i = 0; i < turma.length; i++) for (let k = i + 1; k < turma.length; k++) {
@@ -616,7 +620,7 @@ export class Kart implements Partida {
       if (junto > 0.12 && !this.bateu && this.estado === 'corre') { this.bateu = 1.1; this.empurroes++; treme(18); a.tranco = b.tranco = 1; p.m.som.faz('toing', 0.55); if (this.empurroes % 3 === 1) { if (b === this.amiga) p.m.som.cuic(); else p.m.som.amigo(b.id, 0.45); } }
     }
   }
-  private pega(): void {
+  protected pega(): void {
     const { p, eu } = this; const { som } = p.m;
     for (const i of this.coisas) {
       if (i.s > eu.s + 9) break;
@@ -639,7 +643,7 @@ export class Kart implements Partida {
     }
   }
   /** Põe todo mundo no lugar certo da pista. */
-  private poe(dt: number): void {
+  protected poe(dt: number): void {
     const { pista, eu, p } = this, T = p.t, corre = this.estado === 'corre' || this.estado === 'passou';
     pista.cam += (eu.x * SEGUE - pista.cam) * (dt ? puxa(dt, 9) : 1);
     pista.passo(eu.s, eu.x);
@@ -695,7 +699,7 @@ export class Kart implements Partida {
   }
 
   /* ---------- a chegada ---------- */
-  private passou(): void {
+  protected passou(): void {
     const { p, eu } = this;
     this.estado = 'passou'; this.t = 0; this.posto = eu.chegou; eu.alvo = clamp(eu.x, -0.7, 0.7); eu.turbo = eu.seta = 0;
     this.botao.classList.add('fora'); this.vol.mostra(false); this.derrapa = this.vento = this.giro = 0; this.botao.classList.remove('chama');
@@ -705,7 +709,7 @@ export class Kart implements Partida {
   }
   estrelas(): number { return this.posto === 1 ? 3 : this.posto <= 3 ? 2 : 1; }
   /** O pódio: os três primeiros em cima, os outros dois ao lado, todo mundo comemorando. */
-  private sobe(): void {
+  protected sobe(): void {
     const { p, eu, pista } = this; const { m } = p;
     this.estado = 'podio'; this.t = 0; this.liga(false); p.mao(null);
     const ordem = [...this.turma].sort((a, b) => (a.chegou || 9) - (b.chegou || 9) || b.s - a.s);
@@ -743,7 +747,7 @@ export class Kart implements Partida {
     m.som.festa();
     diz(p, this.posto === 1 ? 'j_kart_venci' : this.posto <= 3 ? 'j_kart_podio' : 'j_kart_fim');
   }
-  private comemora(dt: number): void {
+  protected comemora(dt: number): void {
     const q = this.podio!, antes = q.t;
     q.t += dt;
     if (antes < 0.12 && q.t >= 0.12) this.veu.classList.remove('on');
