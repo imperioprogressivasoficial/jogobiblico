@@ -1,5 +1,5 @@
 // Lavar as mãos e a comida: as mãos, a comida e a água aparecem de verdade na tela em toda idade, peso, roupa e tamanho de tela; nada fica para trás no fim. uso: pia.cjs [ve | volta]
-const { chromium } = require('playwright'), fs = require('fs');
+const copa = require('./copa.cjs'); const { chromium } = require('playwright'), fs = require('fs');
 const [, , parte = 've'] = process.argv, [w, h] = (process.env.TELA || '360x640').split('x').map(Number), PASTA = process.env.FOTOS; let ruim = 0;
 const ok = (n, c, x = '') => { if (!c) ruim++; console.log(parte, c ? 'ok ' : 'FALHOU', n, x); };
 (async () => {
@@ -32,7 +32,7 @@ const ok = (n, c, x = '') => { if (!c) ruim++; console.log(parte, c ? 'ok ' : 'F
     });
     return p;
   };
-  const come = async (p, id) => { await p.evaluate(() => { const x = document.querySelector('#puxador'); if (x?.offsetParent && x.getAttribute('aria-expanded') !== 'true') x.click(); }); await p.evaluate(() => anda(0.3)); await p.waitForTimeout(350); await p.evaluate((i) => { const q = document.querySelector(`[data-comida=${i}]`); q.scrollIntoView({ inline: 'center' }); }, id); await p.waitForTimeout(200); await p.click(`[data-comida=${id}]`); };
+  const come = async (p, id) => { await copa(p); await p.evaluate(() => anda(0.3)); await p.waitForTimeout(350); await p.evaluate((i) => { const q = document.querySelector(`[data-comida=${i}]`); q.scrollIntoView({ inline: 'center' }); }, id); await p.waitForTimeout(200); await p.click(`[data-comida=${id}]`); };
   const rotulo = (p) => p.evaluate(() => document.body.classList.contains('lavando') ? document.querySelector('#maos b').textContent : '');
   const esfrega = (p, s) => p.evaluate(async ([s, w, h]) => { const T = document.querySelector('#tela'), D = (t, x) => T.dispatchEvent(new PointerEvent('pointer' + t, { clientX: x, clientY: h * 0.62, bubbles: true, pointerId: 1 })); D('down', w / 2); for (let i = 0; i < s * 30; i++) { D('move', w / 2 + Math.sin(i * 0.5) * 30); await anda(1 / 30); } D('up', w / 2); }, [s, w, h]);
   const guarda = async (p, n) => { if (!PASTA) return; fs.mkdirSync(PASTA, { recursive: true }); fs.writeFileSync(`${PASTA}/${n}.png`, Buffer.from((await p.evaluate(() => foto())).split(',')[1], 'base64')); };

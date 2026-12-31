@@ -1,6 +1,6 @@
 /* missões grandes: o botão com o rosto de quem chama, o mapa das etapas e o cartão do prêmio */
 /* embaixo da máquina de fotos, que tem lugar fixo (xis.css) */
-#lado #b-grande { position: absolute; left: 0; top: 186px; background: #ffe9a8; overflow: visible; } @media (max-height: 640px) { #lado #b-grande { top: 183px; } } #b-grande[hidden], body:has(#b-tempo.on) #b-grande { display: none; }
+#lado #b-grande { position: absolute; left: 0; top: 186px; background: #ffe9a8; overflow: visible; } @media (max-height: 640px) { #lado #b-grande { top: 183px; } } @media (max-height: 480px) { #lado #b-grande { left: 62px; top: 59px; } .canhoto #lado #b-grande { left: -62px; } } #b-grande[hidden], body:has(#b-tempo.on) #b-grande { display: none; }
 #lado #b-grande img { width: 44px; height: 44px; border-radius: 11px; object-fit: cover; }
 #b-grande i { position: absolute; right: -8px; top: -8px; display: grid; place-content: center; width: 24px; height: 24px; border: 2.5px solid #fff; border-radius: 50%; background: #e5453c; color: #fff; font: 400 16px/19px 'Lilita One'; box-shadow: 0 0 0 2px var(--tinta); }
 #b-grande.pronta i { background: #ffd23f; animation: pulsa 1s ease-in-out infinite; } #b-grande i svg, #b-grande i img { width: 20px !important; height: 20px !important; }

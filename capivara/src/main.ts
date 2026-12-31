@@ -168,6 +168,7 @@ import { Vigilia } from './vigilia';
 import { carinho, comeu, papo, saco, varia } from './variar';
 import * as variar from './variar';
 import { Anjinho, ANJOS, buscaAnjos } from './anjos';
+import { gaveta } from './gaveta';
 import { Geladeira } from './geladeira';
 import { Maos } from './maos';
 import { Vidro } from './vidro';
@@ -757,6 +758,7 @@ function leva({ lugar: l, toca, ja, depois, filhotes, predio }: Rumo): void {
     if (filhotes) { pet?.loja(); return; }
     const b = toca ? document.querySelector<HTMLElement>(toca) : null;
     if (!b) return;
+    if (copa.guarda(b)) copa.abre();
     if (ja) b.click();
     if (ja && depois) quando(() => !!document.querySelector(depois), () => document.querySelector<HTMLElement>(depois)?.click(), () => !papeando() && !$('#janela').classList.contains('on')); // desistiu no caminho (foi dormir): não abre sozinho depois
     if (!ja) { b.classList.remove('quer'); void b.offsetWidth; b.classList.add('quer'); }
@@ -909,7 +911,9 @@ function abreCesta(): void {
   bandeja();
   pisca(CESTA);
 }
-function bandeja(): void {
+/** Refaz os botões de baixo e guarda na gaveta os que ficam guardados. */
+function bandeja(): void { enche(); copa.arruma(); if (copa.aberta) setas(); }
+function enche(): void {
   const b = $('#bandeja');
   b.className = lugar;
   if ((!dormindo && dia.arruma.botoes(lugar)) || rua?.botoes(lugar) || parque?.botoes(lugar) || academia?.botoes(lugar) || praia?.botoes(lugar) || compras?.botoes(lugar) || consulta?.botoes(lugar) || horta?.botoes(lugar) || (!dormindo && caixote?.botoes(lugar))) return;
@@ -926,7 +930,7 @@ function bandeja(): void {
     const cesta = document.querySelector<HTMLElement>('#b-cesta');
     if (cesta) { cesta.onclick = abreCesta; b.scrollLeft = 0; } // a cesta fica no começo: a bandeja volta até ela
     const receitas = document.querySelector<HTMLElement>('#b-receitas');
-    if (receitas) receitas.onclick = () => { if (mexe.ocupado || segurando) return; larga(); som.toque(); caderno!.abre(); };
+    if (receitas) receitas.onclick = () => { if (mexe.ocupado || segurando) return; larga(); copa.fecha(); som.toque(); caderno!.abre(); };
     marcaEnjoo();
     setas();
   } else if (lugar === 'banho') {
@@ -948,6 +952,14 @@ function bandeja(): void {
 }
 
 let rua: ReturnType<typeof passeio> | null = null;
+const copa = gaveta({
+  onde: () => lugar, som, sujeira: () => cuida?.pecas.length ?? 0,
+  livre: () => !dormindo && !segurando && !aula.dando && !dia.arruma.ativa && !vigilia.ativa && !temEspuma(),
+  quer: () => Math.min(e.fome, e.sede) < 45, calma: () => e.aprendeu && aulaLivre() && !papeando() && !dia.arruma.ativa,
+  mudou: (aberta) => { if (aberta) setas(); if (aula.dando) setTimeout(() => aula.aponta(), 330); },
+});
+/** Mudou a sujeira do chão: os botões do banho e do quarto se guardam, ou voltam. */
+let sujos = 0;
 /** Lavando as mãos: a luva espera do lado. */
 let deMaoLimpa = false;
 let pinca: Pinca | null = null;
@@ -1046,6 +1058,7 @@ function vai(l: Lugar): void {
   if (camarim.aberto) camarim.fecha();
   casinha?.fecha(); rua?.oficina.fecha(); momentos.limpa();
   document.body.dataset.lugar = l;
+  copa.chega();
   semEspuma();
   for (const x of LUGARES) cenarios[x].grupo.visible = x === l;
   if (pronto) faxina?.chega(cenarios[l].grupo, FICAM[forca]);
@@ -1671,6 +1684,7 @@ const aula = new Aula({
   lugar: () => lugar, bebe,
   fala: (id) => fala(id as never),
   livre: () => aulaLivre(),
+  guarda: (b) => copa.guarda(b),
   ponto: (n) => {
     const s = capi.tamanho;
     const p = (n === 'lago' ? v3(0, 0, 2.05) : capi.raiz.position.clone().add(v3(0, 1.05 * s, 0.4 * s))).project(cam);
@@ -1809,13 +1823,14 @@ function come(): void {
   const suja = precisaLavar(c.id);
   if ((maos.sujas || suja) && lavaAntes(c.id)) {
     some(prato);
+    copa.fecha();
     if (suja) viu(e, `lavei_${c.id}`);
     void maos.lava(() => { if (lugar === 'cozinha') engole(c, prato); }, suja ? comidaNaMao(c.id, fotos[c.id], 0.4) : naMaoDela(c.id), suja, VERDURAS.includes(c.id));
     return;
   }
   if (dica && educa.aconselha(dica, () => {
     if (dica === 'doce') pisca(FRUTAS); else cortina(() => vai(dica === 'cheia' ? 'quintal' : 'banho'), 0, dica === 'cheia' ? 'quintal' : 'banho');
-  }, () => { if (lugar === 'cozinha') engole(c, prato); })) { some(prato); return; }
+  }, () => { if (lugar === 'cozinha') engole(c, prato); })) { some(prato); if (dica !== 'doce') copa.fecha(); return; }
   engole(c, prato);
 }
 /** Fruta e verdura também passam pela água: uma vez por dia cada uma, e no máximo três por dia, para não cansar. */
@@ -1832,6 +1847,7 @@ function serve(prato: THREE.Object3D): void {
 const FRUTAS = ['laranja', 'maca', 'banana', 'melancia'];
 /** Mostra na fila as comidas que ela está pedindo. */
 function pisca(ids: string[]): void {
+  copa.abre();
   const l = [...document.querySelectorAll<HTMLElement>('.item[data-comida]')].filter((b) => ids.includes(b.dataset.comida!));
   for (const b of l) { b.classList.remove('quer'); void b.offsetWidth; b.classList.add('quer'); }
   l[0]?.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
@@ -1842,6 +1858,7 @@ function dicaDe(id: string): Dica | '' {
   return e.fome > 90 ? 'cheia' : e.banho < 20 ? 'suja' : DOCES.includes(id) && educa.doces >= 2 ? 'doce' : '';
 }
 function engole(c: (typeof COMIDAS)[number], prato: THREE.Object3D): void {
+  copa.fecha(); // escolheu: a gaveta se guarda e o chão fica à vista
   const guardada = (e.despensa[c.id] ?? 0) > 0;
   if (c.id in SEDE) {
     if (e.sede > 94) { some(prato); som.nao(); capi.negar(); void fala('semsede'); return; }
@@ -1873,6 +1890,7 @@ function engole(c: (typeof COMIDAS)[number], prato: THREE.Object3D): void {
     capi.negar();
     capi.balanca(0.8);
     void fala('enjoei');
+    copa.abre();
     document.querySelectorAll<HTMLElement>('.item[data-comida]').forEach((b) => { if (b.dataset.comida !== c.id && !(b.dataset.comida! in SEDE)) { b.classList.remove('quer'); void b.offsetWidth; b.classList.add('quer'); } });
     return;
   }
@@ -2461,7 +2479,8 @@ function passo(dt: number): void {
 
   voaGotas(dt);
   ajuda?.visitando(dt);
-  historia?.vigia(dt); vivo?.passo(dt); surpresas?.passo(dt); achados?.passo(dt); cuida?.passo(dt); niver?.passo(dt);
+  historia?.vigia(dt); vivo?.passo(dt); surpresas?.passo(dt); achados?.passo(dt); cuida?.passo(dt); niver?.passo(dt); copa.passo(dt);
+  if (sujos !== (cuida?.pecas.length ?? 0) && !segurando && !mexe.ocupado) { sujos = cuida?.pecas.length ?? 0; copa.arruma(); }
   pet?.passo(dt);
 
   sonhos?.passo(dt); grandes?.passo(dt); radio?.dormiu(dormindo); radio?.passo(dt); televisao?.dormiu(dormindo); televisao?.passo(dt); raposa?.passo(dt); parede?.passo(dt);
@@ -2505,6 +2524,7 @@ function passo(dt: number): void {
     // pediu a mesma coisa três vezes e ninguém veio: espera mais, para não virar ladainha
     pediu = pediu.m === m ? { m, n: pediu.n + 1 } : { m, n: 1 };
     pede = pediu.n > 3 ? 26 : 11;
+    if (m === 'fome' || m === 'sede') copa.chama();
     if (m === 'fome' && e.fome < 45) { som.ronco(); capi.balanca(); } else if (e[m] < 45) som.falta(m);
     if (!e.meta && !doDia(e).viu?.some((x) => /^g_(abriu|convite)$/.test(x))) { viu(e, 'g_convite'); void fala('g_convite'); }
     else if (e[m] >= 45 && vidro.quer()) pede = 14;

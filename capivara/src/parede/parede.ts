@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import type { Banca } from '../barraca/barraca';
 import type { Lugar } from '../cenarios';
+import { topoDosBotoes } from '../gaveta';
 import { I } from '../icones';
 import { v3 } from '../palco';
 import { CADA, TROFEUS_NIVEL, abreCartao, fotoTrofeu, ganhos, type MesaPremios } from '../premios';
@@ -74,7 +75,7 @@ export function paredeDoQuarto(m: Mesa) {
   }
   const aberta = () => document.querySelector('#janela')!.classList.contains('on');
   /** A abinha fica logo acima da bandeja, seja qual for o tamanho dela. */
-  function poe(): void { const b = document.querySelector('#bandeja')!.getBoundingClientRect(); if (b.height) ui.style.setProperty('--abas', `${Math.round(m.medida.a - b.top + 7)}px`); }
+  function poe(): void { const t = topoDosBotoes(); if (t) ui.style.setProperty('--abas', `${Math.round(m.medida.a - t + 7)}px`); }
   const tira = () => document.querySelector('.md-faixa')?.remove();
   function comeca(l: Medalha[], velhas = 0): void {
     const x = l[0], t = degrau(e, x); if (!esq || fila.length) return;

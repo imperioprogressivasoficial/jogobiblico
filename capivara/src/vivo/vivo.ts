@@ -9,6 +9,7 @@ import { paga } from '../dinheiro';
 import FALAS from '../falas.json';
 import { festanca } from '../forca';
 import { solta3D } from '../festas/obra';
+import { topoDosBotoes } from '../gaveta';
 import { mola } from '../mexe';
 import { chao } from '../ocupa';
 import { $, sorte, v3, type Mesa } from '../palco';
@@ -58,7 +59,7 @@ export function vivo(m: MesaV) {
   const deitado = (): number => Math.min(1, 0.75 / cam.aspect);
   const plano = (nx: number, ny: number, z: number): { p: THREE.Vector3; u: number } => { const r = doDedo(nx, ny), p = r.origin.clone().addScaledVector(r.direction, (z - r.origin.z) / r.direction.z), u = larguraEm(p) * deitado(); return { p: local(p), u }; };
   const topoTela = (): number => (1 - capi.topo.getWorldPosition(v3()).project(cam).y) / 2;
-  const topoBotoes = (): number => { const b = $('#bandeja').getBoundingClientRect(); return b.height > 20 ? b.top : m.medida.a * 0.74; };
+  const topoBotoes = (): number => topoDosBotoes() || m.medida.a * 0.74;
   /** A pergunta cabe logo acima dos botões? Se ali fosse tampar a cena, ela vai para o alto. */
   const noAlto: Kit['noAlto'] = () => lugar !== 'horta' && (topoBotoes() - 118 < cabeca() * m.medida.a + 45 || topoTela() < 0.3 || CASA.has(lugar));
   /** A altura da tela onde começa a cabeça dela. De longe, o que voa desce um pouco, para não ficar atrás do balão da fala. */
@@ -73,8 +74,8 @@ export function vivo(m: MesaV) {
   /** Até onde dá para andar na frente dela, sem bater no que já está ali. */
   const faixa: Kit['faixa'] = () => {
     if (lugar === 'vila') return null;
-    const chave = `${lugar}|${m.medida.l}x${m.medida.a}|${Math.round($('#bandeja').getBoundingClientRect().top / 8)}`, ja = faixas.get(chave); if (ja !== undefined) return ja;
-    const b = $('#bandeja').getBoundingClientRect(), topo = b.height > 20 ? b.top : m.medida.a * 0.74, dela = capi.raiz.position.z + 0.66; let f: Faixa | null = null;
+    const chave = `${lugar}|${m.medida.l}x${m.medida.a}|${Math.round(topoBotoes() / 8)}`, ja = faixas.get(chave); if (ja !== undefined) return ja;
+    const topo = topoBotoes(), dela = capi.raiz.position.z + 0.66; let f: Faixa | null = null;
     const r = doDedo(0.5, (topo - 14) / m.medida.a).clone(), z0 = r.direction.y < -0.02 ? r.at(-r.origin.y / r.direction.y, v3()).z : -99, naTela = ((1 - v3(0, 0, dela).project(cam).y) / 2) * m.medida.a;
     // onde o chão da frente fica atrás dos botões, vale passar rente a ela
     if (z0 > dela || naTela < topo + 26) {

@@ -317,7 +317,7 @@ body:has(#janela.on.inicio) footer { visibility: hidden; }
 /* aula do primeiro login */
 #foco { position: absolute; translate: -50% -50%; border-radius: 50%; pointer-events: none; opacity: 0; z-index: 3; box-shadow: 0 0 0 200vmax #1c0c3a8c; transition: opacity .35s; }
 #foco.on { opacity: 1; } #foco.leve { box-shadow: 0 0 0 0 #0000; }
-#foco::after { content: ''; position: absolute; inset: -4px; border: 6px solid #ffd23f; border-radius: 50%; animation: foco 1.1s ease-in-out infinite; }
+#foco::after { content: ''; position: absolute; inset: -4px; border: 6px solid #ffd23f; border-radius: inherit; animation: foco 1.1s ease-in-out infinite; }
 @keyframes foco { 50% { scale: 1.1; opacity: .55; } }
 #aula { display: none; position: absolute; left: 12px; right: 12px; top: calc(env(safe-area-inset-top) + 112px); z-index: 5; justify-content: space-between; align-items: center; }
 #aula.on { display: flex; }

@@ -1,4 +1,5 @@
 // as cenas que testes/trancos.cjs assiste: cada parte arruma o jogo, faz a coisa acontecer e deixa o gravador ver
+const copa = require('./copa.cjs');
 const ATOS = ['danca', 'gira', 'palmas', 'espreguica', 'boceja', 'coca', 'olha', 'comemora', 'abraca', 'forca', 'ruge'];
 const FAZ = { pular: 'pular()', acenar: 'acenar()', negar: 'negar()', comer: 'comer()', orar: 'orar(2)', falar: 'falar(2.5)', carinho: 'acariciar()' };
 const manda = (n) => (FAZ[n] ? `__capi.capi.${FAZ[n]}` : `__capi.capi.agir('${n}')`);
@@ -41,7 +42,7 @@ exports.corta = { faz: async (j) => {
 } };
 
 /* ---------- em casa ---------- */
-const meio = (j, q) => j.ev((q) => { const r = document.querySelector(q).getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }, q);
+const meio = async (j, q) => (/comida/.test(q) && await copa(j.p), j.ev)((q) => { const r = document.querySelector(q).getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }, q);
 /** Encosta o dedo, passa pelos pontos (em pontos da tela, com o tempo de cada trecho) e solta. */
 const dedo = async (j, pts, solta = true) => {
   const m = j.p.mouse; await m.move(...pts[0]); await m.down(); await j.anda(0.1);
