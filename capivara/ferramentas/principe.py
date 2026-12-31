@@ -1,7 +1,7 @@
 """O Príncipe: lulu da Pomerânia de quatro patas. Esculpe por volumes que se fundem, pinta, pesa os ossos e planta as mechas do pelo comprido.
 python principe.py esculpe <pasta>  ->  densa.npz (reduz_capi.py reduz)  ->  python principe.py veste <pasta> <saida.bin>
 Eixos: y para cima, z para a frente (o focinho). De pé, nas quatro patas."""
-import numpy as np, sys, json, struct
+import numpy as np, sys, json, struct, os
 # (rodar com python -I; precisa de numpy, scipy e scikit-image)
 P = sys.argv[2]
 f4 = np.float32
@@ -12,27 +12,31 @@ def tira(a, b, k): return -un(-a, b, k)
 def giraz(q, a): a = np.radians(a); return np.stack([q[..., 0] * np.cos(a) + q[..., 1] * np.sin(a), -q[..., 0] * np.sin(a) + q[..., 1] * np.cos(a), q[..., 2]], -1)
 def girax(q, a): a = np.radians(a); return np.stack([q[..., 0], q[..., 1] * np.cos(a) + q[..., 2] * np.sin(a), -q[..., 1] * np.sin(a) + q[..., 2] * np.cos(a)], -1)
 sm = lambda a, b, v: (lambda q: q * q * (3 - 2 * q))(np.clip((v - a) / (b - a), 0, 1))
-OLHO = np.array([.100, 1.234, .694]); ORE = np.array([.186, 1.492, .392]); RABO = [[0, .86, -.50], [0, 1.01, -.57], [0, 1.13, -.50], [0, 1.17, -.36]]
+# medidas do rosto; a variável LULU (json) troca qualquer uma para experimentar outro rosto
+K = dict(olho=.0270, ox=.093, oy=1.232, oz=.676, cara=1.0, nariz=1.0, ny=1.178, foc=0.0, boca='lingua', lb=.098, sorri=2.6, ore=.84, orex=.158, orey=1.456, oreg=-26, orep=1.0, juba=1.0, ouro=1.0, risca=1.0, bochecha=1.0, topete=1.0, dentes=1)
+K.update(json.loads(os.environ.get('LULU', '{}')))
+OLHO = np.array([K['ox'], K['oy'], K['oz']]); ORE = np.array([K['orex'], K['orey'], .375]); RABO = [[0, .86, -.50], [0, 1.01, -.57], [0, 1.13, -.50], [0, 1.17, -.36]]
 FE = [[.135, .64, .17], [.138, .36, .13], [.138, .12, .185]]                       # ombro, cotovelo, punho
 TR = [[.140, .60, -.38], [.165, .37, -.26], [.158, .205, -.50], [.155, .07, -.47]]  # quadril, joelho, jarrete, pata
 def orelha(m):
-    q = girax(giraz(m - ORE, -20), -8); w = .104 * np.clip(1 - (q[..., 1] + .135) / .305, .16, 1) ** .72
-    d = np.hypot(np.maximum(np.abs(q[..., 0]) - w + .03, 0), np.maximum(np.abs(q[..., 1]) - .135 + .03, 0)); d = np.hypot(d, np.maximum(np.abs(q[..., 2] + 1.2 * q[..., 0] ** 2) - .008, 0)) - .030
-    return tira(d, el(q - [0, -.035, .054], [.062, .102, .042]), .015), q
+    """Orelhinha redonda, em concha, virada para a frente."""
+    q = girax(giraz(m - ORE, K['oreg']), -10) / K['ore']; r = np.hypot(q[..., 0] / .92, q[..., 1]) - .088
+    d = np.hypot(np.maximum(r + .022, 0), np.maximum(np.abs(q[..., 2] + 2.4 * q[..., 0] ** 2 + .9 * q[..., 1] ** 2) - .006, 0)) - .022
+    return tira(d, el(q - [0, -.012, .040], [.058, .064, .034]), .014) * K['ore'], q
 def campos(p):
     m = np.concatenate([np.abs(p[..., :1]), p[..., 1:]], -1)
-    tronco = un(el(p - [0, .64, -.14], [.235, .235, .36]), el(p - [0, .68, .15], [.265, .285, .255]), .12)
+    tronco = un(el(p - [0, .64, -.14], [.262, .250, .36]), el(p - [0, .68, .15], [.265, .285, .255]), .12)
     tronco = un(tronco, el(p - [0, .65, -.38], [.250, .260, .21]), .10)
-    pescoco = un(cap(p, [0, .80, .18], [0, 1.07, .34], .245, .215), el(p - [0, .84, .24], [.325, .30, .235]), .12)
-    cabeca = un(el(p - [0, 1.240, .42], [.296, .268, .278]), el(m - [.125, 1.12, .49], [.170, .135, .180]), .10)       # crânio e bochecha
-    cabeca = un(cabeca, el(m - [.098, 1.352, .545], [.080, .040, .070]), .07)                                              # testa por cima do olho
-    foc = un(el(p - [0, 1.156, .705], [.084, .064, .112]), el(m - [.038, 1.124, .742], [.049, .043, .070]), .035)          # focinho curtinho
-    foc = un(foc, el(p - [0, 1.185, .762], [.045, .034, .055]), .03)
+    pescoco = un(cap(p, [0, .80, .18], [0, 1.07, .34], .245, .195), el(p - [0, .88, .22], [.330, .33, .240]), .14)
+    cabeca = un(el(p - [0, 1.245, .42], [.222 * K['cara'], .240, .262]), el(m - [.078, 1.135, .52], np.array([.122, .104, .165]) * K['bochecha']), .09)       # crânio e bochecha
+    cabeca = un(cabeca, el(m - [.082, 1.338, .560], [.075, .042, .066]), .07)                                              # testa por cima do olho
+    foc = un(el(p - [0, 1.146, .700 + K['foc']], [.084, .066, .108]), el(m - [.036, 1.120, .736 + K['foc']], [.047, .040, .066]), .035)          # focinho curtinho
+    foc = un(foc, el(p - [0, K['ny'] - .004, .755 + K['foc']], [.043, .032, .052]), .03)
     rosto = un(cabeca, foc, .075)
-    rosto = tira(rosto, el(m - OLHO - [0, 0, .030], [.027, .0265, .026]), .020)                                            # cova do olho
-    y0 = 1.076 + 3.6 * m[..., 0] ** 1.80 + .05 * np.clip(.76 - p[..., 2], 0, .3)                                         # risco da boca, subindo nos cantos
-    boca = np.maximum(np.abs(p[..., 1] - y0) - .0060, el(p - [0, 1.085, .738], [.064, .12, .096])) ; rosto = tira(rosto, boca, .008)
-    queixo = un(el(p - [0, 1.050, .700], [.047, .027, .088]), el(p - [0, 1.040, .62], [.085, .05, .10]), .045); queixo = np.maximum(queixo, p[..., 1] - y0 + .006)
+    rosto = tira(rosto, el(m - OLHO - [0, 0, .030], K['olho'] * np.array([.92, .90, .88])), .020)                                            # cova do olho
+    y0 = 1.076 + K['sorri'] * m[..., 0] ** 1.80 + .05 * np.clip(.76 - p[..., 2], 0, .3)                                         # risco da boca, subindo nos cantos
+    boca = np.maximum(np.abs(p[..., 1] - y0) - .0060, el(p - [0, 1.085, .690 + K['foc']], [K['lb'], .14, .140])) ; rosto = tira(rosto, boca, .008)
+    queixo = un(el(p - [0, 1.052, .686 + K['foc']], [.050, .025, .082]), el(p - [0, 1.046, .615], [.088, .046, .095]), .045); queixo = np.maximum(queixo, p[..., 1] - y0 + .006)
     ore, _ = orelha(m)
     fre = un(cap(m, *FE[:2], .100, .068), cap(m, *FE[1:], .066, .050), .03); pf = el(m - [.138, .058, .232], [.066, .052, .088])
     for dx in (-.040, -.0135, .0135, .040): pf = un(pf, cap(m, [.138 + dx * .8, .052, .275], [.138 + dx * 1.12, .034, .318 - abs(dx) * .45], .030, .023), .012)
@@ -64,44 +68,44 @@ from scipy.sparse import coo_matrix, diags
 d = np.load(P + '/reduzida.npz'); V = d['v'].astype(float); F = d['f']
 def normal(p, e=2e-3): g = np.stack([tudo(p + np.eye(3)[i] * e) - tudo(p - np.eye(3)[i] * e) for i in range(3)], 1); return g / np.maximum(np.linalg.norm(g, axis=1, keepdims=True), 1e-9)
 H = lambda q: np.array([int(q[i:i + 2], 16) for i in (0, 2, 4)]) / 255
-def pinta(p, n):
+def pinta(p, n, labio=1):
     """Cor de cada ponto, medida nas fotos dele: branco morno, caramelo nas orelhas e ao lado dos olhos, juba com creme."""
     c = campos(p); x, y, z = p.T; s = np.abs(x); m = np.c_[s, y, z]; C = np.tile(H('f2f1e8'), (len(p), 1)); B = [C]
     def mix(cor, w): B[0] = B[0] * (1 - w[:, None]) + H(cor) * w[:, None]
     mix('e4ddce', sm(.35, -.25, n[:, 1]) * .55)                                                    # por baixo, mais sombra morna
     # juba: mechas douradas misturadas com as claras, mais fortes ao lado do rosto
     veio = .5 + .5 * np.sin(s * 23 + y * 31 + np.sin(z * 17 + y * 9) * 2.2)
-    mix('dccfb3', np.exp(-(((s - .30) / .17) ** 2 + ((y - 1.02) / .22) ** 2 + ((z - .22) / .26) ** 2)) * (.55 + .40 * veio))
-    mix('ccb78f', np.exp(-(((s - .27) / .10) ** 2 + ((y - 1.14) / .13) ** 2 + ((z - .38) / .18) ** 2)) * (.45 + .50 * veio))
-    lado = np.exp(-(((s - .215) / .085) ** 2 + ((y - 1.345) / .115) ** 2)) * sm(.16, .34, z); mix('d0b58c', np.clip(lado * 1.55, 0, .97))      # mancha que desce da orelha ao lado do olho
-    mix('c9a87b', np.exp(-(((s - .205) / .075) ** 2 + ((y - 1.425) / .06) ** 2)) * sm(.2, .36, z) * .8)
+    mix('e6dcc6', np.exp(-(((s - .30) / .17) ** 2 + ((y - 1.02) / .22) ** 2 + ((z - .22) / .26) ** 2)) * np.clip((.35 + .45 * veio) * K['ouro'], 0, 1))
+    mix('d3bd96', np.exp(-(((s - .21) / .10) ** 2 + ((y - 1.13) / .13) ** 2 + ((z - .36) / .13) ** 2)) * np.clip((.40 + .50 * veio) * K['ouro'], 0, 1))
+    lado = np.exp(-(((s - .180) / .072) ** 2 + ((y - 1.340) / .115) ** 2)) * sm(.16, .34, z); mix('d0b58c', np.clip(lado * 1.4 * K['ouro'], 0, .88))      # mancha que desce da orelha ao lado do olho
+    mix('c9a87b', np.exp(-(((s - .165) / .065) ** 2 + ((y - 1.415) / .06) ** 2)) * sm(.2, .36, z) * .8)
     mix('c29d76', sm(.045, .0, c['ore']) * sm(1.375, 1.43, y) * .95)                               # orelhas
-    mix('f9f9f0', sm(.115, .045, s + .018 * np.sin(y * 31)) * sm(1.20, 1.30, y) * sm(.30, .50, z))                                                  # risca branca da testa
+    mix('f9f9f0', sm(.098, .038, (s + .010 * np.sin(y * 31)) / K['risca']) * sm(1.20, 1.30, y) * sm(.30, .50, z))                                                  # risca branca da testa
     mix('f8f7ec', sm(.75, .66, np.abs(y - 1.14) / .16 + s * 2.2) * sm(.52, .62, z))
-    q = orelha(m)[1]; mix('cfa895', sm(1.05, .55, np.hypot(q[:, 0] / .060, (q[:, 1] + .035) / .096)) * (q[:, 2] > -.004) * (c['ore'] < .02) * .85)     # dentro da orelha
+    q = orelha(m)[1]; mix('cfa895', sm(1.05, .55, np.hypot(q[:, 0] / .056, (q[:, 1] + .012) / .062)) * (q[:, 2] > -.004) * (c['ore'] < .02) * .40); mix('efe6d6', sm(.30, -.55, (q[:, 1] + .02) / .090) * sm(.030, .0, c['ore']) * (q[:, 2] > -.02) * .85)     # dentro da orelha, com pelo creme na base
     e = np.linalg.norm((m - OLHO) / [1, 1.02, 1.3], axis=1); mix('c3a48f', sm(.050, .030, e) * sm(.52, .60, z) * .55); mix('96705f', np.exp(-(((s - .070) / .016) ** 2 + ((y - 1.216) / .018) ** 2)) * sm(.62, .68, z) * .85); mix('4f362d', sm(.034, .027, e) * sm(.52, .60, z))           # rímel natural
     mix('e2d5c4', np.exp(-(((s - .052) / .030) ** 2 + ((y - 1.185) / .035) ** 2)) * sm(.66, .72, z) * .35)
-    lab = np.abs(y - (1.076 + 3.6 * s ** 1.80 + .05 * np.clip(.76 - z, 0, .3))); per = sm(.67, .72, z + s * .3) * sm(.078, .060, s); mix('4e352d', sm(.012, .003, lab) * per * .92); mix('7a4a48', sm(.012, .004, c['boca']) * sm(.60, .64, z) * sm(.075, .062, s))
-    mix('5e4238', np.exp(-(((s) / .010) ** 2)) * sm(1.10, 1.115, y) * sm(1.175, 1.16, y) * sm(.80, .82, z) * .6)
+    lab = np.abs(y - (1.076 + K['sorri'] * s ** 1.80 + .05 * np.clip(.76 - z, 0, .3))); per = labio * sm(.60, .66, z + s * .45) * sm(.110, .094, s); mix('4e352d', sm(.012, .003, lab) * per * .92); mix('4a322b', sm(.024, .012, lab) * (c['queixo'] < .004) * per * sm(.062, .040, s) * .95); mix('4a2529', sm(.012, .004, c['boca']) * sm(.53, .56, z) * sm(.108, .096, s))
+    mix('8a6a5c', np.exp(-((s / .016) ** 2)) * sm(1.085, 1.10, y) * sm(1.17, 1.15, y) * sm(.77, .80, z - K['foc']) * .75); mix('5e4238', np.exp(-((s / .006) ** 2)) * sm(1.085, 1.10, y) * sm(1.17, 1.15, y) * sm(.77, .80, z - K['foc']) * .7)
     return np.clip(B[0], 0, 1), c
 def sombra(p, n):
     oc = np.zeros(len(p))
     for q, pz in ((.02, .25), (.05, .30), (.10, .27), (.17, .18)): oc += pz * np.clip(tudo(p + n * q) / q, 0, 1)
     return np.clip(oc, 0, 1)
-N = normal(V); C, c = pinta(V, N); oc = sombra(V, N); C = C * (.66 + .34 * sm(.2, .92, oc))[:, None]
+N = normal(V); C, c = pinta(V, N); oc = sombra(V, N); claro = sm(1.18, 1.06, V[:, 1]) * sm(.72, .60, V[:, 2]); C = C * (1 - (1 - (.66 + .34 * sm(.2, .92, oc))) * (1 - .8 * claro))[:, None]
 x, y, z = V.T; s = np.abs(x); m = np.c_[s, y, z]
 # pelo curto: quase nada no focinho, na boca e em volta do olho
 curto = .055 * np.ones(len(V)); frente = sm(.40, .60, z) * sm(1.0, 1.06, y); curto = curto * (1 - frente) + .024 * frente
 curto = curto * (1 - sm(.63, .71, z) * sm(.95, 1.0, y)) + .0075 * sm(.63, .71, z) * sm(.95, 1.0, y); curto[c['ore'] < .015] = .016; pata = sm(.24, .10, y); curto = curto * (1 - pata) + .020 * pata
-e = np.linalg.norm((m - OLHO) / [1, 1.02, 1.3], axis=1); curto *= sm(.029, .052, e); lab = np.abs(y - (1.076 + 3.6 * s ** 1.80 + .05 * np.clip(.76 - z, 0, .3))); curto *= 1 - (1 - sm(.010, .036, lab)) * (z > .64) * (s < .095); curto *= sm(.0, .012, c['boca']); q = orelha(m)[1]; curto *= 1 - .9 * sm(1.0, .6, np.hypot(q[:, 0] / .060, (q[:, 1] + .035) / .096)) * (q[:, 2] > -.004) * (c['ore'] < .02)
-curto *= sm(.0, .035, np.hypot(x / 1.0, (y - 1.193) / .8) + 9 * (z < .785))  # debaixo do nariz
+e = np.linalg.norm((m - OLHO) / [1, 1.02, 1.3], axis=1); curto *= sm(.029, .052, e); lab = np.abs(y - (1.076 + K['sorri'] * s ** 1.80 + .05 * np.clip(.76 - z, 0, .3))); curto *= 1 - (1 - sm(.010, .036, lab)) * (z > .56) * (s < .115); curto *= sm(.0, .012, c['boca']); q = orelha(m)[1]; curto *= 1 - .9 * sm(1.0, .6, np.hypot(q[:, 0] / .056, (q[:, 1] + .012) / .062)) * (q[:, 2] > -.004) * (c['ore'] < .02)
+curto *= sm(.0, .035, np.hypot(x / 1.0, (y - K['ny'] - .003) / .8) + 9 * (z < .775 + K['foc']))  # debaixo do nariz
 
 # ---------- para onde o pelo deita ----------
 def rumo(p, n):
     x, y, z = p.T; lado = np.sign(x) * np.clip(np.abs(x) / .12, 0, 1); D = np.zeros_like(p)
     # rosto: do nariz para trás; juba: abre em volta da cara e cai; corpo: para trás e para baixo; rabo: abre em leque
-    face = p - [0, 1.15, .86]; face = face / np.linalg.norm(face, axis=1, keepdims=True); face[:, 2] = -np.abs(face[:, 2]) * .55; face[:, :2] *= 1.25
-    raio = np.c_[x, y - 1.10, np.zeros(len(p))]; raio /= np.linalg.norm(raio, axis=1, keepdims=True) + 1e-6; juba = raio * [1, .8, 0] + np.c_[0 * x, -.62 + 0 * x, -.22 + 0 * x]
+    face = p - [0, 1.15, .86]; face = face / np.linalg.norm(face, axis=1, keepdims=True); face[:, 2] = -np.abs(face[:, 2]) - .45; face[:, 1] -= .45 * sm(1.30, 1.18, y)
+    raio = np.c_[x, y - 1.10, np.zeros(len(p))]; raio /= np.linalg.norm(raio, axis=1, keepdims=True) + 1e-6; juba = raio * [.62, .55, 0] + np.c_[0 * x, -.92 + 0 * x, -.24 + 0 * x]
     corpo = np.c_[lado * .25, -.55 + 0 * x, -.80 + 0 * x]; saia = np.c_[lado * .22, -1 + 0 * x, -.35 + 0 * x]
     wf = sm(.44, .60, z) * sm(1.0, 1.08, y); wj = np.clip(sm(-.10, .16, z) * sm(.62, .80, y), 0, 1); ws = sm(.62, .42, y)
     D = corpo * (1 - ws[:, None]) + saia * ws[:, None]; D = D * (1 - wj[:, None]) + juba * wj[:, None]; D = D * (1 - wf[:, None]) + face * wf[:, None]
@@ -124,7 +128,7 @@ def pesos(p):
     W[:, 4] *= sm(.92, 1.04, y + .25 * (z - .3)); W[:, 3] *= sm(.70, .86, y); W[:, 2] *= sm(1.08, .92, y)
     W /= W.sum(1, keepdims=True)
     def pega(i, w): W[:] = W * (1 - w[:, None]); W[:, i] += w
-    pega(5, np.clip(sm(.010, -.006, c['queixo']) * sm(.60, .68, z) * (y < 1.13), 0, 1))
+    pega(5, np.clip(sm(.012, -.006, c['queixo']) * sm(.565, .655, z) * (y < 1.13), 0, 1))
     for i, l in ((6, x > 0), (7, x < 0)): pega(i, sm(.022, -.004, c['ore']) * sm(1.35, 1.42, y) * l)
     for l, base in ((1, 0), (-1, 1)):
         q = p * [l, 1, 1]; lad = sm(.0, .05, q[:, 0]); d = np.stack([cap(q, FE[0], FE[1], .08, .06), cap(q, FE[1], FE[2], .055, .05), cap(q, FE[2], [.138, .05, .27], .05, .05)], 1); w = np.exp(-np.clip(d - d.min(1, keepdims=True), 0, 9) / .018); w /= w.sum(1, keepdims=True); t = sm(.035, -.02, c['fre']) * sm(.64, .48, y) * lad * (z > -.05)
@@ -140,14 +144,14 @@ for _ in range(5): W = W * (1 - .5 * solto[:, None]) + (A @ W) * (.5 * solto[:, 
 
 # ---------- mechas do pelo comprido ----------
 def compr(p, c):
-    x, y, z = p.T; s = np.abs(x); L = .27 + 0 * x                                                   # costas e lados
-    L = np.maximum(L, .56 * np.exp(-(((y - 1.00) / .27) ** 2 + ((z - .20) / .24) ** 2)))                # juba
+    x, y, z = p.T; s = np.abs(x); L = .33 + 0 * x                                                   # costas e lados
+    L = np.maximum(L, .50 * np.exp(-(((y - 1.00) / .27) ** 2 + ((z - .20) / .24) ** 2)))                # juba
     L = np.maximum(L, .44 * np.exp(-(((y - .82) / .22) ** 2 + ((z - .38) / .18) ** 2)))                # peitoral
-    L = np.maximum(L, .31 * np.exp(-(((y - .58) / .24) ** 2 + ((z + .50) / .16) ** 2)))                # culote
-    L = np.maximum(L, .30 * np.exp(-(((y - .46) / .13) ** 2)) * (np.abs(z) < .36)); L = np.where(c['rabo'] < .02, .54, L)
-    cab = sm(1.04, 1.16, y) * sm(.12, .3, z); L = L * (1 - cab) + np.maximum(.46 * sm(.54, .28, z), .062 + .36 * sm(.15, .29, np.hypot(x * .95, y - 1.205))) * sm(.70, .60, z) * cab                            # a cara é de pelo curto
-    topo = sm(1.29, 1.37, y) * sm(.33, .41, z); L = L * (1 - topo) + .072 * topo; L = np.where(c['ore'] < .014, np.where(z > ORE[2] + .01, .046, .075), L); perna = sm(.40, .28, y); atras = np.where(z > -.1, sm(.17, .08, z), sm(-.42, -.52, z)); L = L * (1 - perna) + perna * .17 * atras * sm(.06, .16, y)
-    e = np.linalg.norm((np.c_[s, y, z] - OLHO), axis=1); L = L * (1 - sm(.56, .66, z) * sm(.17, .10, s) * sm(1.16, 1.10, y) * sm(.93, .98, y)); return L * sm(.062, .15, e)
+    L = np.maximum(L, .36 * np.exp(-(((y - .58) / .24) ** 2 + ((z + .50) / .16) ** 2)))                # culote
+    L = np.maximum(L, .34 * np.exp(-(((y - .50) / .16) ** 2)) * (np.abs(z) < .40)); L = np.where(c['rabo'] < .02, .62, L * (1 + (K['juba'] - 1) * sm(.72, .92, y)))
+    cab = sm(1.04, 1.16, y) * sm(.12, .3, z); L = L * (1 - cab) + np.maximum(.42 * K['juba'] * sm(.52, .30, z), .050 + .085 * sm(.10, .20, np.hypot(x, y - 1.205))) * sm(.70, .60, z) * cab                            # a cara é de pelo curto
+    topo = sm(1.30, 1.38, y) * sm(.30, .38, z); L = L * (1 - topo) + .072 * topo; L = np.where((y > 1.34) & (z < .34), L * K['topete'], L); q = orelha(np.c_[s, y, z])[1]; L = np.where(c['ore'] < .014, (.034 * K['orep']) + .115 * K['orep'] * sm(.05, -.80, q[:, 1] / .090), L); perna = sm(.40, .28, y); atras = np.where(z > -.1, sm(.17, .08, z), sm(-.42, -.52, z)); L = L * (1 - perna) + perna * .17 * atras * sm(.06, .16, y)
+    e = np.linalg.norm((np.c_[s, y, z] - OLHO), axis=1); L = L * (1 - sm(.62, .68, z) * sm(.13, .08, s) * sm(1.16, 1.10, y) * sm(1.00, 1.03, y)); return L * sm(.062, .15, e)
 rng = np.random.default_rng(7); tri = V[F]; ar = np.linalg.norm(np.cross(tri[:, 1] - tri[:, 0], tri[:, 2] - tri[:, 0]), axis=1); k = rng.choice(len(F), 120000, p=ar / ar.sum()); u = rng.random((120000, 2)); u = np.where(u.sum(1, keepdims=True) > 1, 1 - u, u); pt = tri[k, 0] + u[:, :1] * (tri[k, 1] - tri[k, 0]) + u[:, 1:] * (tri[k, 2] - tri[k, 0])
 cp = campos(pt); L = compr(pt, cp); ok = (L > .045) & (cp['boca'] > .03); pt, L = pt[ok], L[ok]
 # em rodadas, das mais espalhadas para as mais juntas: as primeiras já cobrem o corpo todo (celular simples usa só elas)
@@ -157,12 +161,13 @@ for r in (.105, .074, .052, .038, .029, .0235, .0195):
     for i in range(len(pt)):
         if livre[i]: fica.append(i); livre[arv.query_ball_point(pt[i], r * junto[i])] = False
     print('mechas ate', r, len(fica))
-pt, L = pt[fica], L[fica]; n = normal(pt, 6e-3); dr = rumo(pt, n); dr = dr + rng.normal(0, .20, dr.shape); dr -= (dr * n).sum(1, keepdims=True) * n; dr /= np.linalg.norm(dr, axis=1, keepdims=True); cor, cp = pinta(pt, n); som_ = sombra(pt, n)
+pt, L = pt[fica], L[fica]; n = normal(pt, 6e-3); dr = rumo(pt, n); dr = dr + rng.normal(0, .20, dr.shape); dr -= (dr * n).sum(1, keepdims=True) * n; dr /= np.linalg.norm(dr, axis=1, keepdims=True); cor, cp = pinta(pt, n, 0); som_ = sombra(pt, n)
 x, y, z = pt.T; s = np.abs(x)
 # pontas mais claras e quentes que a raiz; nos lados da juba, meio creme e ponta quase rosada, como na foto
-cor = cor * (.88 + .12 * sm(.1, .8, som_))[:, None] * (1 + (rng.random((len(pt), 1)) - .5) * .07)
-ergue = .46 + .34 * np.exp(-(((y - 1.0) / .22) ** 2 + ((z - .22) / .26) ** 2)); coroa = sm(1.02, 1.12, y) * sm(.62, .50, z) * sm(.16, .27, np.hypot(x * .92, y - 1.205)); ergue = ergue * (1 - coroa) + .62 * coroa; ergue = np.where(cp['rabo'] < .02, .62, ergue); ergue = np.where(cp['ore'] < .012, .5, ergue); ergue *= 1 - .45 * sm(.40, .28, y)
-cai = np.where(cp['rabo'] < .02, .08, .22 - .14 * coroa); larg = np.clip(L * .27, .026, .098)
+cor = cor * (.94 + .06 * sm(.1, .8, som_))[:, None] * (1 + (rng.random((len(pt), 1)) - .5) * .07)
+ergue = .44 + .20 * np.exp(-(((y - 1.0) / .22) ** 2 + ((z - .22) / .26) ** 2)); coroa = sm(1.02, 1.12, y) * sm(.62, .50, z) * sm(.12, .20, np.hypot(x, y - 1.205)); ergue = ergue * (1 - coroa) + .40 * coroa; ergue = np.where(cp['rabo'] < .02, .72, ergue); ergue = np.where(cp['ore'] < .012, .5, ergue); ergue *= 1 - .45 * sm(.40, .28, y)
+colar = np.exp(-(((y - 1.12) / .20) ** 2)) * sm(.50, .38, z) * sm(-.10, .06, z); ergue = np.maximum(ergue, .74 * colar)
+cai = np.where(cp['rabo'] < .02, .08, .34 - .10 * np.maximum(coroa, colar)); larg = np.clip(L * .19, .020, .070)
 PW = pesos(pt); # a mecha segue o osso de onde nasce
 for k_ in range(3): PW = (PW + W[cKDTree(V).query(pt)[1]]) / 2
 lin = lambda c_: np.where(c_ <= .04045, c_ / 12.92, ((c_ + .055) / 1.055) ** 2.4)
@@ -171,6 +176,6 @@ i16 = lambda a, e: np.clip(np.round(a / e * 32767), -32767, 32767).astype('<i2')
 ko, kw = quatro(W); mo, mw = quatro(PW); acaso = rng.random((len(pt), 4))
 partes = dict(pos=i16(V, 2), nor=i16(N, 1), cor=np.round(np.sqrt(np.clip(lin(C), 0, 1)) * 255).astype('u1'), pelo=np.round(curto / .064 * 255).astype('u1'), rumo=i16(R, 1), osso=ko, peso=kw, ind=F.astype('<u2') if len(V) < 65536 else F.astype('<u4'),
     mpos=i16(pt, 2), mnor=i16(n, 1), mrumo=i16(dr, 1), mcor=np.round(np.sqrt(np.clip(lin(cor), 0, 1)) * 255).astype('u1'), mtam=np.round(np.c_[L / .7, larg / .1, ergue, cai] * 255).astype('u1'), macaso=np.round(acaso * 255).astype('u1'), mosso=mo, mpeso=mw)
-h = dict(ossos=[[a, b, c_] for a, b, c_ in OSSOS], partes={}); o = 0; bs = []
+h = dict(rosto=K, ossos=[[a, b, c_] for a, b, c_ in OSSOS], partes={}); o = 0; bs = []
 for k_, a in partes.items(): b = a.tobytes(); b += b'\0' * (-len(b) % 4); h['partes'][k_] = [o, int(a.size), a.dtype.str[1:]]; o += len(b); bs.append(b)
 j = json.dumps(h).encode(); j += b' ' * (-len(j) % 4); open(sys.argv[3], 'wb').write(struct.pack('<I', len(j)) + j + b''.join(bs)); print(len(V), 'pontos', len(F), 'faces', len(pt), 'mechas', o, 'bytes')

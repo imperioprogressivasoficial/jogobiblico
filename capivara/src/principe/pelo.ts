@@ -23,6 +23,8 @@ export function camada(u: number, uni: Uni): THREE.Material {
     Object.assign(s.uniforms, uni, { uL: { value: u } });
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
       attribute float aPelo; attribute vec3 aRumo; uniform float uL, uArrepia, uMolha; uniform vec3 uVento; varying vec3 vRep; varying float vPelo;`)
+      // por baixo do queixo e da barriga o pelo branco continua claro: a luz se espalha entre os fios
+      .replace('#include <beginnormal_vertex>', 'vec3 objectNormal = normalize(mix(normal, vec3(0.0, 0.62, 0.62), clamp(0.15 - normal.y, 0.0, 1.0) * 0.8) + vec3(0.0, 0.14, 0.08));')
       .replace('#include <begin_vertex>', `#include <begin_vertex>
         vRep = position; vPelo = aPelo; float comp = aPelo * (1.0 - 0.6 * uMolha);
         transformed += normal * comp * uL * (0.80 - 0.34 * uL * (1.0 - uArrepia)) + (aRumo * 0.95 + uVento * 0.5) * comp * uL * uL;`);
@@ -55,14 +57,18 @@ export function mechas(folha: THREE.Texture, uni: Uni): THREE.Material {
       .replace('#include <beginnormal_vertex>', `vec3 nn = normalize(normal), dd = normalize(aRumo); float hh = aFita.y, cc = aFita.z * (1.0 - 0.22 * uMolha), er = mix(aSorte.z, 1.0, uArrepia * 0.6);
         vec3 ld = normalize(cross(nn, dd)); float gi = (aSorte.x - 0.5) * 1.5; vec3 lado = normalize(ld * cos(gi) + nn * sin(gi));
         // a luz bate na mecha como bateria no corpo, com a ponta virando para cima: fica fofo, sem listra dura
-        vec3 objectNormal = normalize(nn + dd * 0.28 * hh + ld * aFita.x * 0.26 + vec3(0.0, 0.16, 0.0) * hh);`)
+        // pelo branco espalha a luz: por baixo do queixo e da bochecha não fica escuro
+        vec3 na = mix(nn, vec3(nn.x * 0.4, 0.62, 0.62), clamp(0.15 - nn.y, 0.0, 1.0) * 0.85) + vec3(0.0, 0.18, 0.08);
+        vec3 objectNormal = normalize(na + dd * vec3(0.24, 0.05, 0.24) * hh + ld * aFita.x * 0.16);`)
       .replace('#include <begin_vertex>', `float ba = sin(uT * 1.7 + aSorte.x * 6.28 + position.x * 5.0) * 0.5 + sin(uT * 2.9 + aSorte.y * 6.28) * 0.3;
         vec3 eixo = nn * er * (hh - 0.38 * hh * hh) + dd * (1.0 - er * 0.55) * (0.55 * hh + 0.42 * hh * hh) + vec3(0.0, -1.0, 0.0) * aSorte.w * hh * hh * (0.6 + 0.4 * uMolha);
         vec3 transformed = position - nn * 0.012 + eixo * cc + (uVento * (0.65 + 0.5 * aSorte.y) + ld * ba * 0.045) * cc * hh * hh + lado * aFita.x * aFita.w * uLarga * (1.0 - 0.45 * uMolha) * (0.72 + 0.62 * hh - 0.5 * hh * hh);
-        vAlto = hh; vTom = aSorte.y; vRaiz = position;`);
+        vAlto = hh; vTom = aSorte.y; vRaiz = position;`)
+      // sentado ou deitado, a ponta do pelo encosta no chão em vez de atravessar
+      .replace('#include <skinning_vertex>', '#include <skinning_vertex>\n transformed.y = max(transformed.y, 0.008 + 0.03 * aSorte.y);');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uMolha; varying float vAlto, vTom; varying vec3 vRaiz;\n' + RUIDO)
-      .replace('#include <map_fragment>', `vec4 fo = texture2D(map, vMapUv); float al = clamp((fo.a - 0.24) / max(fwidth(fo.a), 0.30) + 0.5, 0.0, 1.0);
-        if (al < 0.06) discard; diffuseColor.a = al; diffuseColor.rgb *= (0.66 + 0.42 * fo.r) * mix(0.66, 1.04, smoothstep(0.0, 0.60, vAlto)) * (0.93 + 0.12 * vTom) * (0.93 + 0.12 * ru(vRaiz * 9.0)) * mix(vec3(1.0), vec3(0.98, 0.90, 0.91), smoothstep(0.62, 1.0, vAlto) * step(0.45, vTom)) * mix(1.0, 0.68, uMolha);`)
+      .replace('#include <map_fragment>', `vec4 fo = texture2D(map, vMapUv); float al = clamp((fo.a - 0.40) / max(fwidth(fo.a), 0.40) + 0.5, 0.0, 1.0);
+        al *= 1.0 - 0.62 * smoothstep(0.50, 1.0, vAlto); if (al < 0.06) discard; diffuseColor.a = al; diffuseColor.rgb *= (0.66 + 0.41 * fo.r) * mix(0.84, 1.03, smoothstep(0.0, 0.45, vAlto)) * (0.96 + 0.07 * vTom) * (0.94 + 0.10 * ru(vRaiz * 8.0)) * mix(vec3(1.0), vec3(0.98, 0.90, 0.91), smoothstep(0.62, 1.0, vAlto) * step(0.45, vTom)) * mix(1.0, 0.68, uMolha);`)
       // a fita é vista dos dois lados com a mesma luz
       .replace('#include <normal_fragment_begin>', 'vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;')
       .replace('#include <opaque_fragment>', BEIRA.replace('FORCA', '0.26 * (0.25 + 0.75 * vAlto)'));

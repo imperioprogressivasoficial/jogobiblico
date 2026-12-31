@@ -2,10 +2,10 @@
 import * as THREE from 'three';
 import { baixa } from '../baixa';
 import { camada, mechas, uniforme, type Uni } from './pelo';
-import { rosto, type Rosto } from './rosto';
+import { rosto, type Medidas, type Rosto } from './rosto';
 
 type Tipo = 'i2' | 'u1' | 'u2' | 'u4';
-interface Cabeca { ossos: [string, number, [number, number, number]][]; partes: Record<string, [number, number, Tipo]> }
+interface Cabeca { rosto: Medidas; ossos: [string, number, [number, number, number]][]; partes: Record<string, [number, number, Tipo]> }
 const DEGRAUS = 5, FAIXA = 4;
 const v3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), X = v3(1), lisa = (a: number, b: number, x: number) => { const q = Math.min(1, Math.max(0, (x - a) / (b - a))); return q * q * (3 - 2 * q); };
 /** Ossos pelo nome. */
@@ -36,7 +36,7 @@ export class Lulu {
   private nomes: Cabeca['ossos'] = [];
   private camadas: THREE.SkinnedMesh[] = [];
   private fios!: THREE.SkinnedMesh;
-  private quantas = 0;
+  private quantas = 0; private risonho = 0.1;
   private cara!: Rosto;
   private t = Math.random() * 20;
   private agora: Postura = { ...POSTURA.pe };
@@ -62,7 +62,7 @@ export class Lulu {
     poe('position', real('pos', 2), 3); poe('normal', real('nor', 1), 3); poe('color', cor('cor'), 3); poe('aPelo', Float32Array.from(le('pelo'), (v) => (v / 255) * 0.064), 1); poe('aRumo', real('rumo', 1), 3);
     poe('skinIndex', Uint16Array.from(le('osso')), 4); poe('skinWeight', inteiro(le('peso')), 4); g.setIndex(new THREE.BufferAttribute(le('ind') as Uint16Array, 1)); g.boundingSphere = caixa;
     for (let i = 0; i < 9; i++) {
-      const m = new THREE.SkinnedMesh(g, camada(i / 8, this.uni)); m.bind(esq, new THREE.Matrix4()); m.frustumCulled = false; m.castShadow = i === 0; m.receiveShadow = true; m.renderOrder = i; this.raiz.add(m); this.camadas.push(m);
+      const m = new THREE.SkinnedMesh(g, camada(i / 8, this.uni)); m.bind(esq, new THREE.Matrix4()); m.frustumCulled = false; m.castShadow = i === 0; m.renderOrder = i; this.raiz.add(m); this.camadas.push(m);
     }
     // as mechas: cada uma vira uma fita de alguns degraus
     const mp = real('mpos', 2), mn = real('mnor', 1), mr = real('mrumo', 1), mc = cor('mcor'), mt = le('mtam'), ma = le('macaso'), mo = le('mosso'), mw = inteiro(le('mpeso')), q = mp.length / 3, por = DEGRAUS * 2;
@@ -80,12 +80,12 @@ export class Lulu {
     }
     const f = new THREE.BufferGeometry(); for (const [n1, a, z] of [['position', A.p, 3], ['normal', A.n, 3], ['aRumo', A.r, 3], ['color', A.c, 3], ['aFita', A.f, 4], ['aSorte', A.s, 4], ['uv', A.uv, 2], ['skinIndex', A.o, 4], ['skinWeight', A.w, 4]] as const) f.setAttribute(n1, new THREE.BufferAttribute(a as Float32Array, z));
     f.setIndex(new THREE.BufferAttribute(ind, 1)); f.boundingSphere = caixa; this.quantas = q;
-    this.fios = new THREE.SkinnedMesh(f, mechas(folha, this.uni)); this.fios.bind(esq, new THREE.Matrix4()); this.fios.frustumCulled = false; this.fios.receiveShadow = true; this.fios.renderOrder = 10; this.raiz.add(this.fios);
+    this.fios = new THREE.SkinnedMesh(f, mechas(folha, this.uni)); this.fios.bind(esq, new THREE.Matrix4()); this.fios.frustumCulled = false;  this.fios.renderOrder = 10; this.raiz.add(this.fios);
 
     const onde = (i: number, x: number, y: number, z: number, o: THREE.Object3D) => { const p = h.ossos[i][2]; o.position.set(x - p[0], y - p[1], z - p[2]); this.ossos[i].add(o); };
     onde(O.cabeca, 0, 1.512, 0.395, this.topo);
-    this.cara = rosto((i, o) => { const p = h.ossos[i][2]; o.position.sub(v3(...p)); this.ossos[i].add(o); });
-    this.pelagem(2); this.atualizar(0);
+    this.cara = rosto(h.rosto, (i, o) => { const p = h.ossos[i][2]; o.position.sub(v3(...p)); this.ossos[i].add(o); });
+    this.risonho = { aberta: 0.16, lingua: 0.40, fechada: 0 }[h.rosto.boca]; this.pelagem(2); this.atualizar(0);
     return this;
   }
   /** Quanto pelo desenhar: 0 no celular simples, 1 no comum, 2 no melhor. */
@@ -129,7 +129,7 @@ export class Lulu {
     const atras = Math.max(co * 0.75, triste * 0.9, dorme * 0.6), tique = Math.max(0, Math.sin(t * 0.9) - 0.985) * 40; for (const [i, l] of [[O.oreE, 1], [O.oreD, -1]] as const) ossos[i].rotation.set(-atras * 0.55 + Math.sin(t * 24) * tique * +(l > 0) * 0.2 - reage * 0.15, l * atras * 0.45, l * (-atras * 0.32 - inc * 0.05) + sx * 0.7);
     // boca
     this.falaT = this.fala > 0 ? this.falaT + dt : 0; this.fala = Math.max(0, this.fala - dt);
-    const diz = this.fala > 0 ? Math.abs(Math.sin(this.falaT * 8.6) * 0.62 + Math.sin(this.falaT * 13.7 + 1) * 0.38) : 0, abre = this.solta('abre', Math.max(diz * 0.30, reage * 0.42, this.ofega * (0.27 + 0.04 * Math.sin(t * 15)), boc * 0.62, uiv * 0.26, (this.humor === 'feliz' ? 0.105 : 0.0) * (1 - dorme)), dt, 22, 0.8); ossos[O.queixo].rotation.set(Math.max(0, abre) - 0.04, 0, sx * 0.1);
+    const diz = this.fala > 0 ? Math.abs(Math.sin(this.falaT * 8.6) * 0.62 + Math.sin(this.falaT * 13.7 + 1) * 0.38) : 0, abre = this.solta('abre', Math.max(diz * 0.30, reage * 0.42, this.ofega * (0.42 + 0.04 * Math.sin(t * 15)), boc * 0.62, uiv * 0.26, (this.humor === 'feliz' ? this.risonho : 0.0) * (1 - dorme)), dt, 22, 0.8); ossos[O.queixo].rotation.set(Math.max(0, abre) - 0.04, 0, sx * 0.1);
     // rabo: a pluma sobre as costas, abanando
     const ab = this.abana ?? (this.humor === 'feliz' ? 0.8 : this.humor === 'normal' ? 0.35 : 0), am = this.solta('abana', ab * (1 - dorme), dt, 5, 1), ra = Math.sin(t * (7.5 + 6 * am)) * am; for (let i = 0; i < 3; i++) ossos[O.rabo + i].rotation.set((i ? 0 : a.rabo - triste * 1.35 - dorme * 0.7 - co * 0.42) - triste * 0.35, 0, 0), ossos[O.rabo + i].rotateZ(ra * [0.34, 0.26, 0.22][i] * (1 + 0.3 * co) + sx * 0.3);
     // pernas: cada pata tem um lugar no chão, e a perna se dobra para chegar lá
@@ -147,7 +147,7 @@ export class Lulu {
     }
     // pálpebras
     if ((this.piscar -= dt) <= 0) { this.piscar = 1.6 + Math.random() * 3.6; this.fecha = 0.17; } this.fecha = Math.max(0, this.fecha - dt);
-    this.cara.passo({ pisca: Math.max(this.fecha > 0 ? Math.sin((Math.PI * this.fecha) / 0.17) : 0, dorme, boc * 0.9, uiv * 0.85, sac), feliz: +(this.humor === 'feliz') * 0.22 + this.ofega * 0.15, triste, olha: this.olhar, lingua: Math.max(this.ofega, boc * 0.5), abre: Math.max(0, abre), t });
+    this.cara.passo({ pisca: Math.max(this.fecha > 0 ? Math.sin((Math.PI * this.fecha) / 0.17) : 0, dorme, boc * 0.9, uiv * 0.85, sac), feliz: +(this.humor === 'feliz') * 0.22 + this.ofega * 0.15, triste, olha: this.olhar, lingua: Math.max(this.ofega, boc * 0.5, this.humor === 'feliz' && this.risonho > 0.3 && this.fala <= 0 ? 0.82 : 0), abre: Math.max(0, abre), t });
     this.brisa(dt);
   }
   private t0(s: number): number { return s < 0 ? 0 : (this.t - s) * 7.3; }
