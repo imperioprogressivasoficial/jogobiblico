@@ -4,7 +4,7 @@ import { envolve, frenteDe } from './medidas';
 import { DURA, Movimento, SALTO, type Ato, type Fazendo, type Pose } from './movimento';
 export type { Ato, Pose } from './movimento';
 
-export type Especie = 'capi' | 'ovelha' | 'coelho' | 'leao' | 'jumento' | 'tartaruga' | 'principe';
+export type Especie = 'capi' | 'ovelha' | 'coelho' | 'leao' | 'jumento' | 'tartaruga';
 interface Traco { camadas: number; pelo: number; fio: number; nariz: 'capi' | 'bolinha' | 'fendas'; corNariz: number; orelha: [number, number, number]; olho: [number, number] }
 const TRACOS: Record<Especie, Traco> = {
   capi: { camadas: 15, pelo: 0.05, fio: 78, nariz: 'capi', corNariz: 0x2b1712, orelha: [0.32, 1.72, -0.08], olho: [0.285, 1.475] },
@@ -12,7 +12,6 @@ const TRACOS: Record<Especie, Traco> = {
   coelho: { camadas: 10, pelo: 0.05, fio: 74, nariz: 'bolinha', corNariz: 0xf27f97, orelha: [0.18, 1.8, -0.08], olho: [0.25, 1.47] },
   leao: { camadas: 10, pelo: 0.06, fio: 62, nariz: 'bolinha', corNariz: 0x6b3420, orelha: [0.36, 1.72, 0.02], olho: [0.25, 1.48] },
   jumento: { camadas: 10, pelo: 0.042, fio: 80, nariz: 'fendas', corNariz: 0x4a3735, orelha: [0.28, 1.76, -0.1], olho: [0.27, 1.5] },
-  principe: { camadas: 12, pelo: 0.105, fio: 54, nariz: 'bolinha', corNariz: 0x6b4336, orelha: [0.33, 1.72, 0], olho: [0.232, 1.462] },
   tartaruga: { camadas: 1, pelo: 0, fio: 80, nariz: 'fendas', corNariz: 0x4d6b35, orelha: [0.3, 1.7, -0.1], olho: [0.265, 1.485] },
 };
 /** Onde o pano cobre o corpo. uCorte: até onde vai a manga, altura da barra, abertura da frente; uGola: fundura, largura e jeito da gola. */

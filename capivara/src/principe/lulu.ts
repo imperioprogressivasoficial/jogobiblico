@@ -31,6 +31,7 @@ export class Lulu {
   jeito: Jeito = 'pe';
   /** 0 a 1: língua de fora, ofegando. */ ofega = 0;
   /** Boca aberta com a língua para fora, ou fechada sem língua. No automático ele alterna sozinho. */ boca: 'auto' | 'aberta' | 'fechada' = 'auto';
+  /** Segundos com o focinho na tigela. */ comendo = 0;
   /** 0 a 1: rabo abanando (sem dizer, segue o humor). */ abana: number | null = null;
   ossos: THREE.Bone[] = [];
   readonly uni: Uni = uniforme();
@@ -84,7 +85,7 @@ export class Lulu {
     this.fios = new THREE.SkinnedMesh(f, mechas(folha, this.uni)); this.fios.bind(esq, new THREE.Matrix4()); this.fios.frustumCulled = false;  this.fios.renderOrder = 10; this.raiz.add(this.fios);
 
     const onde = (i: number, x: number, y: number, z: number, o: THREE.Object3D) => { const p = h.ossos[i][2]; o.position.set(x - p[0], y - p[1], z - p[2]); this.ossos[i].add(o); };
-    onde(O.cabeca, 0, 1.512, 0.395, this.topo);
+    onde(O.cabeca, 0, 1.482, 0.385, this.topo); this.topo.rotation.x = -0.06;
     this.cara = rosto(h.rosto, (i, o) => { const p = h.ossos[i][2]; o.position.sub(v3(...p)); this.ossos[i].add(o); });
     { const r = h.rosto; this.uni.uLabio.value.set(r.ly, r.sorri, r.lb, 0.545); } this.risonho = { aberta: 0.16, lingua: 0.46, fechada: 0 }[h.rosto.boca]; this.pelagem(2); this.atualizar(0);
     return this;
@@ -123,16 +124,16 @@ export class Lulu {
     base.rotation.set(a.quadril + co * galope * 0.13 - ar * 0.10 + rev * 0.30, sx * 0.05 + (1 - co) * w * Math.sin(fa) * 0.035, sx * 0.24 + (1 - co) * w * Math.cos(fa) * 0.028);
     ossos[O.coluna].rotation.set(a.coluna - dobra * 0.20 + rev * 0.10, 0, sx * 0.10); ossos[O.peito].rotation.set(a.peito - dobra * 0.16 + resp * 0.012 + rev * 0.10, 0, sx * 0.08);
     // pescoço e cabeça: o olhar comanda, e no trote a cabeça compensa o corpo
-    const inc = q('inclina', 0.3, 0.35) * (Math.floor(this.t0(at('inclina'))) % 2 ? -1 : 1), ox = this.solta('ox', this.olhar.x, dt, 8, 0.8), oy = this.solta('oy', this.olhar.y, dt, 8, 0.8), che = q('cheira', 0.4, 0.4), uiv = q('uiva', 0.45, 0.5), boc = q('boceja', 0.5, 0.5), coc = q('cocar', 0.3, 0.35), reage = this.solta('reage', lat, dt, 24, 0.5);
+    const inc = q('inclina', 0.3, 0.35) * (Math.floor(this.t0(at('inclina'))) % 2 ? -1 : 1), ox = this.solta('ox', this.olhar.x, dt, 8, 0.8), oy = this.solta('oy', this.olhar.y, dt, 8, 0.8), coe = this.solta('come', +(this.comendo > 0), dt, 7, 1), che = Math.max(q('cheira', 0.4, 0.4), coe * 1.25), uiv = q('uiva', 0.45, 0.5), boc = q('boceja', 0.5, 0.5), coc = q('cocar', 0.3, 0.35), reage = this.solta('reage', lat, dt, 24, 0.5);
     ossos[O.pescoco].rotation.set(a.pescoco - oy * 0.18 + triste * 0.32 + dorme * 0.4 - uiv * 0.42 + che * 0.55 - co * 0.12 - rev * 0.36 - reage * 0.10, ox * 0.30, sx * 0.16 + coc * 0.28);
     ossos[O.cabeca].rotation.set(a.cabeca - oy * 0.32 + triste * 0.22 + dorme * 0.18 - uiv * 0.52 + che * (0.30 + 0.05 * Math.sin(t * 17)) - co * galope * 0.10 - w * (1 - co) * Math.abs(Math.sin(fa)) * 0.03 - reage * 0.22 - boc * 0.25 - rev * 0.12 + (this.fala > 0 ? Math.sin(t * 5.3) * 0.035 : 0), ox * 0.52 + Math.sin(t * 0.43) * 0.05, inc * 0.40 + sx * 0.36 + coc * 0.20 + Math.sin(t * 0.31) * 0.02);
     // orelhas: em pé quando presta atenção, para trás na corrida e na tristeza
     const atras = Math.max(co * 0.75, triste * 0.9, dorme * 0.6), tique = Math.max(0, Math.sin(t * 0.9) - 0.985) * 40; for (const [i, l] of [[O.oreE, 1], [O.oreD, -1]] as const) ossos[i].rotation.set(-atras * 0.55 + Math.sin(t * 24) * tique * +(l > 0) * 0.2 - reage * 0.15, l * atras * 0.45, l * (-atras * 0.32 - inc * 0.05) + sx * 0.7);
     // boca: aberta é com a língua para fora; fechada, sem língua nenhuma
     if ((this.troca -= dt) <= 0) { this.arfa = !this.arfa; this.troca = this.arfa ? 5 + Math.random() * 6 : 3.5 + Math.random() * 4; }
-    const ri = this.fala <= 0 && dorme < 0.3 && triste < 0.3 && (this.boca === 'aberta' || (this.boca === 'auto' && (this.corre * this.anda > 0.4 || (this.arfa && this.humor === 'feliz'))));
-    this.falaT = this.fala > 0 ? this.falaT + dt : 0; this.fala = Math.max(0, this.fala - dt);
-    const diz = this.fala > 0 ? Math.abs(Math.sin(this.falaT * 8.6) * 0.62 + Math.sin(this.falaT * 13.7 + 1) * 0.38) : 0, abre = this.solta('abre', Math.max(diz * 0.30, reage * 0.42, this.ofega * (0.42 + 0.04 * Math.sin(t * 15)), boc * 0.62, uiv * 0.26, ri ? this.risonho + 0.035 * Math.sin(t * 9) : 0), dt, 22, 0.8); ossos[O.queixo].rotation.set(Math.max(0, abre) - 0.085, 0, sx * 0.1);
+    const ri = this.fala <= 0 && this.comendo <= 0 && dorme < 0.3 && triste < 0.3 && (this.boca === 'aberta' || (this.boca === 'auto' && (this.corre * this.anda > 0.4 || (this.arfa && this.humor === 'feliz'))));
+    this.falaT = this.fala > 0 ? this.falaT + dt : 0; this.fala = Math.max(0, this.fala - dt); this.comendo = Math.max(0, this.comendo - dt);
+    const diz = this.fala > 0 ? Math.abs(Math.sin(this.falaT * 8.6) * 0.62 + Math.sin(this.falaT * 13.7 + 1) * 0.38) : 0, abre = this.solta('abre', Math.max(diz * 0.30, reage * 0.42, this.ofega * (0.42 + 0.04 * Math.sin(t * 15)), boc * 0.62, uiv * 0.26, coe * (0.10 + 0.10 * Math.sin(t * 16)), ri ? this.risonho + 0.035 * Math.sin(t * 9) : 0), dt, 22, 0.8); ossos[O.queixo].rotation.set(Math.max(0, abre) - 0.085, 0, sx * 0.1);
     // rabo: a pluma sobre as costas, abanando
     const ab = this.abana ?? (this.humor === 'feliz' ? 0.8 : this.humor === 'normal' ? 0.35 : 0), am = this.solta('abana', ab * (1 - dorme), dt, 5, 1), ra = Math.sin(t * (7.5 + 6 * am)) * am; for (let i = 0; i < 3; i++) ossos[O.rabo + i].rotation.set((i ? 0 : a.rabo - triste * 1.35 - dorme * 0.7 - co * 0.42) - triste * 0.35, 0, 0), ossos[O.rabo + i].rotateZ(ra * [0.34, 0.26, 0.22][i] * (1 + 0.3 * co) + sx * 0.3);
     // pernas: cada pata tem um lugar no chão, e a perna se dobra para chegar lá

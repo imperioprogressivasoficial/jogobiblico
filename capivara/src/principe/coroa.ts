@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import type { Lulu } from './lulu';
 
 /** Põe a coroa entre as orelhas dele. */
-export function coroaDe(k: Lulu): THREE.Group { const c = coroa(); k.topo.add(c); return c; }
+export function coroaDe(k: Lulu): THREE.Group { const c = coroa(); c.scale.setScalar(0.68); k.topo.add(c); return c; }
 export function coroa(): THREE.Group {
   const ouro = new THREE.MeshPhysicalMaterial({ color: 0xf6bd3f, metalness: 0.72, roughness: 0.27, clearcoat: 0.5, clearcoatRoughness: 0.2, envMapIntensity: 1.5 }), veludo = new THREE.MeshPhysicalMaterial({ color: 0x7a2fb0, roughness: 0.8, sheen: 1, sheenRoughness: 0.5, sheenColor: new THREE.Color(0xd9a2ff) }), perola = new THREE.MeshPhysicalMaterial({ color: 0xfff6ea, roughness: 0.22, clearcoat: 1 });
   const coroa = new THREE.Group(), R = 0.118, põe = (g: THREE.BufferGeometry, m: THREE.Material, p: THREE.Object3D = coroa) => { const o = new THREE.Mesh(g, m); o.castShadow = true; p.add(o); return o; };

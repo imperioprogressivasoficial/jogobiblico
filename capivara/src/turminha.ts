@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import type { Bichinho, Canil } from './canil';
 import { Obra, coracao, economia, solta3D } from './festas/obra';
-import type { Filhote, Pet } from './filhote';
+import type { Companheiro, Pet } from './filhote';
 import { areiaEm } from './praia/mar';
 import { sorte, v3 } from './palco';
 import { chao } from './ocupa';
@@ -25,11 +25,12 @@ const curva = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 const macio = THREE.MathUtils.smoothstep;
 const prende = THREE.MathUtils.clamp;
 
-/** Quem vai junto: o que está com ela primeiro, depois os outros que a criança escolheu, até onde o aparelho aguenta. */
-export function quemVai(c: Canil, max: number): Bichinho[] {
+/** Quem vai junto: o que está com ela primeiro, o Príncipe logo atrás (ele vai sempre) e depois os outros que a criança escolheu, até onde o aparelho aguenta. `folga`: no celular bom ele é um a mais, sem tirar o lugar de ninguém. */
+export function quemVai(c: Canil, max: number, folga = true): Bichinho[] {
   const eu = c.lista[c.com];
-  if (!eu) return [];
-  return [eu, ...c.junto.map((t) => c.lista.find((b) => b.tipo === t)).filter((b): b is Bichinho => !!b && b !== eu)].slice(0, max);
+  if (!eu || !max) return [];
+  const pr = c.lista.find((b) => b.tipo === 'principe'), outros = c.junto.map((t) => c.lista.find((b) => b.tipo === t)).filter((b): b is Bichinho => !!b && b !== eu && b !== pr);
+  return [eu, ...(pr && pr !== eu ? [pr] : []), ...outros].slice(0, max + +(!!pr && folga));
 }
 /** Quantos cabem sem pesar: três no celular bom; no simples, dois (um só no parquinho e nenhum no ateliê, que já são cheios). */
 export const cabem = (forca: number, onde: string): number => (forca > 1 ? 3 : forca ? 2 : onde === 'atelie' ? 0 : onde === 'parque' ? 1 : 2);
@@ -38,24 +39,24 @@ export const pelos = (forca: number, onde: string, i: number): number => (onde =
 
 /** Onde cada um espera sentado, em cada lugar [x, z]. O primeiro que estiver livre é o preferido. */
 const VAGAS: Record<string, XZ[]> = {
-  quintal: [[-1.04, 0.72], [1.04, 0.72], [-1.56, 0.86]],
-  horta: [[-0.78, 0.2], [-1.3, -0.1], [2.3, 0.1]],
-  igreja: [[-0.7, 0.92], [0.72, 0.9], [0.02, 1.28]],
-  escola: [[-0.7, 0.92], [0.72, 0.9], [0.02, 1.28]],
-  mercado: [[-0.66, 0.95], [0.52, 1.12], [-1.3, 0.95]],
-  atelie: [[-0.92, 0.55], [0.92, 0.6], [-0.4, 1.2]],
-  parque: [[0.08, 2.42], [-1.36, 2.42], [1.42, 2.42]],
-  praia: [[0.14, 2.5], [-1.16, 2.62], [1.22, 2.6]],
-  academia: [[-0.98, 2.2], [0.95, 2.3], [-1.55, 1.5]],
+  quintal: [[-1.04, 0.72], [1.04, 0.72], [-1.56, 0.86], [1.62, 0.9]],
+  horta: [[-0.78, 0.2], [-1.3, -0.1], [2.3, 0.1], [-1.8, 0.25]],
+  igreja: [[-0.7, 0.92], [0.72, 0.9], [0.02, 1.28], [-1.3, 1.1]],
+  escola: [[-0.7, 0.92], [0.72, 0.9], [0.02, 1.28], [-1.3, 1.1]],
+  mercado: [[-0.66, 0.95], [0.52, 1.12], [-1.3, 0.95], [1.15, 1.0]],
+  atelie: [[-0.92, 0.55], [0.92, 0.6], [-0.4, 1.2], [0.42, 1.25]],
+  parque: [[0.08, 2.42], [-1.36, 2.42], [1.42, 2.42], [-0.66, 2.8]],
+  praia: [[0.14, 2.5], [-1.16, 2.62], [1.22, 2.6], [-0.52, 3.0]],
+  academia: [[-0.98, 2.2], [0.95, 2.3], [-1.55, 1.5], [1.5, 1.6]],
 };
 /** De plateia: ao lado de cada brincadeira, fora do caminho (no espaço do brinquedo, se houver). */
 const PLATEIA: Record<string, XZ[]> = {
-  gangorra: [[-0.5, 1.55], [0.55, 1.6], [-1.5, 1.5]],
-  balanco: [[-2.2, 0.6], [-1.3, 2.3], [-1.02, 2.85]],
-  escorregador: [[1.9, 2.1], [2.35, 1.2], [1.4, 2.8]],
-  roda: [[-1.32, 2.3], [1.3, 2.3], [-1.85, 1.7]],
-  esteira: [[-0.1, 1.75], [0.75, 1.5], [1.4, 0.8]],
-  peso: [[-1.35, 1.75], [1.35, 1.75], [-1.9, 1.1]],
+  gangorra: [[-0.5, 1.55], [0.55, 1.6], [-1.5, 1.5], [1.5, 1.55]],
+  balanco: [[-2.2, 0.6], [-1.3, 2.3], [-1.02, 2.85], [-1.95, 2.3]],
+  escorregador: [[1.9, 2.1], [2.35, 1.2], [1.4, 2.8], [2.1, 2.8]],
+  roda: [[-1.32, 2.3], [1.3, 2.3], [-1.85, 1.7], [1.85, 1.7]],
+  esteira: [[-0.1, 1.75], [0.75, 1.5], [1.4, 0.8], [-0.75, 1.75]],
+  peso: [[-1.35, 1.75], [1.35, 1.75], [-1.9, 1.1], [1.9, 1.1]],
 };
 /** Aqui a câmera chega tão perto que não sobra chão para mais ninguém: eles esperam fora da cena. */
 const SEM_LUGAR = new Set(['castelo', 'conchas', 'ondas', 'surfe', 'protetor', 'historia', 'sorvete', 'beleza', 'brinquedo', 'roupas']);
@@ -73,9 +74,9 @@ export class Amiguinho {
   depois: (() => void) | null = null;
   /** A criança está cuidando dele: quem manda na pose é o cuidado. */
   preso = false;
-  constructor(readonly f: Filhote, public b: Bichinho) {}
+  constructor(readonly f: Companheiro, public b: Bichinho) {}
   /** Quanto chão ocupa. */
-  get raio(): number { return 0.42 * this.f.raiz.scale.x; }
+  get raio(): number { return (this.f.especie === 'principe' ? 0.5 : 0.42) * this.f.raiz.scale.x; }
   /** Vai até um ponto; ao chegar faz `ao`. */
   vaiPara(x: number, z: number, ao?: () => void): void { this.alvo.set(x, 0, z); this.depois = ao ?? null; this.f.pose = 'pe'; }
   /** Um passo na direção do alvo: primeiro vira, depois corre, e freia chegando. `olha`: para onde fica virado quando para. */
@@ -237,6 +238,8 @@ export class Turminha {
       return;
     }
     const plateia = PLATEIA[r.brinca], vagas = plateia ?? VAGAS[r.onde], shopping = r.onde === 'shopping';
+    // no quintal o Príncipe fica do lado do Pulinho: quem estava ali troca com ele
+    const pr = r.onde === 'quintal' && !plateia ? this.lista.findIndex((a) => a.f.especie === 'principe') : -1, lugarDe = (i: number): number => (pr < 0 || pr === 1 ? i : i === pr ? 1 : i === 1 ? pr : i);
     this.lista.forEach((a, i) => {
       // demora um pinguinho a perceber que ela saiu, e cada um um pouco depois do outro
       const segue = !this.fica && (this.andando > 0.1 + i * 0.12 || (this.rapidez > 0.16 && a.vel > 0.3) || this.parada < 0.3 + i * 0.1);
@@ -247,7 +250,7 @@ export class Turminha {
         a.move(dt, Math.max(1.6 * (naRua ? 1 : 1.4), this.rapidez * 1.5 + 0.8), a.giro);
       } else {
         let x: number, z: number;
-        const v = this.fica ? vaga(i) : vagas?.[i] ?? vaga(i); // com ela cuidando de um, quem manda é o cuidado
+        const v = this.fica ? vaga(i) : vagas?.[lugarDe(i)] ?? vaga(i); // com ela cuidando de um, quem manda é o cuidado
         if (plateia && r.peca) { r.peca.updateWorldMatrix(true, false); r.peca.localToWorld(Q.set(plateia[i][0], 0, plateia[i][1])); [x, z] = [Q.x, Q.z]; }
         else if (naRua || shopping) { const [dx, dz] = (naRua ? RODA_RUA : RODA_SHOPPING)[i]; [x, z] = [H.x + dx * E * (0.6 + 0.4 * this.capi.tamanho), H.z + dz * E]; }
         else if (v) [x, z] = v;
@@ -305,7 +308,7 @@ export class Turminha {
   tipos(): Pet[] { return this.lista.map((a) => a.f.especie); }
 }
 /** Onde sentam em volta dela quando ela para na rua e no shopping (em corpos dela). */
-const RODA_RUA: XZ[] = [[-1.12, 0.42], [1.18, 0.3], [-1.95, 0.05]];
-const RODA_SHOPPING: XZ[] = [[-0.58, 1.12], [0.58, 1.12], [0, 1.34]];
+const RODA_RUA: XZ[] = [[-1.12, 0.42], [1.18, 0.3], [-1.95, 0.05], [2.05, 0.05]];
+const RODA_SHOPPING: XZ[] = [[-0.58, 1.12], [0.58, 1.12], [0, 1.34], [-1.12, 1.0]];
 /** Altura e distância da cestinha da bicicleta. */
 const CESTA: XZ = [0.6, 0.38];

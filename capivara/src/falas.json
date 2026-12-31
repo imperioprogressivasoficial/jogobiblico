@@ -1764,7 +1764,11 @@
     "tm_fut_erra": "Opa, ele bateu! Vamos mudar o caminho?",
     "tm_fut_mais": "Nasceu uma árvore! Vamos plantar outra?",
     "tm_fut_fim": "O futuro começa com o que a gente faz hoje!",
-    "tm_fut_licao": "Só Deus conhece o amanhã. E ele cuida da gente!"
+    "tm_fut_licao": "Só Deus conhece o amanhã. E ele cuida da gente!",
+    "pr_oi": "Que fofura! Oi, Príncipe! Quer ser meu amigo?",
+    "pr_vamos": "Não fica triste, Príncipe! A gente vai lá buscar a sua coroa!",
+    "pr_casa": "Pode sim! Agora você é da nossa família!",
+    "pr_segura": "Segura firme, Príncipe! Lá vamos nós!"
   },
   "capim": {
     "ng_tchau": "Muito obrigado pela ajuda! Volte sempre!",
@@ -3335,6 +3339,21 @@
     "faisca_rp_v4": "Hoje eu tive uma vontade de aprontar. Aí eu respirei e passou! Toma um presente.",
     "faisca_rp_v5": "Eu vim agradecer. Ter amigos é muito mais gostoso do que dar susto!",
     "faisca_rp_v6": "Eu dormi com a lanterna acesa e não tive medo. Isso aqui é pra você!",
-    "bento_ps_fogo": "Deixa que o fogo eu acendo. Fogo é só com gente grande."
+    "bento_ps_fogo": "Deixa que o fogo eu acendo. Fogo é só com gente grande.",
+    "principe_oi": "Au, au! Oi! Eu sou o Príncipe!",
+    "principe_perdi": "Eu estou triste. Eu perdi a minha coroa!",
+    "principe_onde": "Foi lá em Glasgow, na Escócia. Um vento bem forte levou a minha coroa embora!",
+    "principe_casa": "Oba! E eu posso morar aqui com vocês?",
+    "principe_aviao": "Eu adoro voar! O vento faz cócegas na minha juba!",
+    "principe_luzes": "Olha lá embaixo! É Glasgow! Quantas luzes bonitas!",
+    "principe_la": "Olha a minha coroa ali na frente! Vai, vai, vai!",
+    "principe_quase": "Quase! O vento levou de novo!",
+    "principe_falta": "Está pertinho! Só mais uma vez!",
+    "principe_pegou": "A minha coroa! Você conseguiu!",
+    "principe_ajudar": "Ser príncipe de verdade é ajudar os outros. Obrigado por me ajudar!",
+    "principe_thank": "Lá na Escócia, a gente diz obrigado assim: thank you!",
+    "principe_tenta": "Tudo bem! O vento é muito forte. Vamos tentar de novo?",
+    "principe_passeia": "Eu adoro passear com vocês!",
+    "principe_coroa": "Olha como a minha coroa brilha!"
   }
 }

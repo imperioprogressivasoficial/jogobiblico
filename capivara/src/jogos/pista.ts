@@ -9,7 +9,7 @@ import { escolaFora, igrejaFora, mercadoFora, placa } from '../vila';
 
 const v3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const { clamp } = THREE.MathUtils;
-export type Lugar = 'campo' | 'praia' | 'noite';
+export type Lugar = 'campo' | 'praia' | 'noite' | 'glasgow';
 export const LUGARES: Lugar[] = ['campo', 'praia', 'noite'];
 /** Meia largura do asfalto. */
 export const MEIA = 2.2;
@@ -62,8 +62,12 @@ const CURVA_GLSL = `uniform vec3 uC[2], uM[2]; uniform float uS, uCam; varying f
 const TINTAS: Record<Lugar, { ceu: [number, number]; estrelas: number; nevoa: [number, number]; via: number; beira: number; zebra: [number, number]; fora: [number, number]; morro: number[] }> = {
   campo: { ceu: [0x58b8ee, 0xcfeefb], estrelas: 0, nevoa: [20, 60], via: 0x7b818c, beira: 0xe3cd9f, zebra: [0xe2675a, 0xfff4e2], fora: [0x6fa246, 0x8cb958], morro: [0x86bd5c, 0x79b252, 0x93c768] },
   praia: { ceu: [0x4fa5da, 0xd4eef0], estrelas: 0, nevoa: [20, 60], via: 0x8a8790, beira: 0xf0dcae, zebra: [0x3fa8a8, 0xfff6e2], fora: [0xdfc08a, 0xeed6a4], morro: [0x7fb07c, 0x8fbf86, 0x74a57a] },
+  /** Glasgow ao anoitecer: o rio Clyde de um lado, os prédios de pedra do outro (missão do Príncipe). */
+  glasgow: { ceu: [0x1c1f66, 0x8f6aa6], estrelas: 0.4, nevoa: [24, 64], via: 0x5b5f84, beira: 0xa79bb4, zebra: [0x7a4fc0, 0xf3ead8], fora: [0x6a6284, 0x7b7294], morro: [0x2b2f6e, 0x34377a, 0x262a62] },
   noite: { ceu: [0x141f55, 0x56649f], estrelas: 0.85, nevoa: [18, 58], via: 0x5d648c, beira: 0x8b86ac, zebra: [0xb57ad8, 0xf3ead8], fora: [0x3d6a62, 0x4f7f6c], morro: [0x34467f, 0x3b4f8a, 0x2f3f74] },
 };
+/** Onde os postes ficam acesos. */
+export const NOITE = new Set<Lugar>(['noite', 'glasgow']);
 function piso(r: Rumo, u: Record<string, THREE.IUniform>, lugar: Lugar): THREE.Mesh {
   // de lado a lado: mato, beirinha, zebra arredondada e asfalto
   const K = MEIA, Z = 0.05;
@@ -99,6 +103,15 @@ function piso(r: Rumo, u: Record<string, THREE.IUniform>, lugar: Lugar): THREE.M
           vec3 mar = mix(${c(0x74cfc9)}, ${c(0x2f93b4)}, smoothstep(0., 9., k)); float o = rp(vec2(vX * .8 - uT * .55, vS * .35)) * .6 + rp(vec2(vX * 2.1 - uT * .8, vS * .9)) * .4;
           mar = mix(mar, vec3(1.), smoothstep(.64, .74, o) * .34); float a = smoothstep(-.05, .05, k); fora = mix(fora, mar, a);
           fora = mix(fora, vec3(1., .99, .95), .9 * smoothstep(.34 + .16 * rp(q * 3.), .1, abs(k - .12))); brilhoP = mix(1., .38, a); }` : ''}
+        ${lugar === 'glasgow' ? `{ // à esquerda, calçada de pedra; à direita, a beira do cais e o rio com as luzes da cidade
+          vec2 pd = vec2(vX / .74, vS / 1.1 + .5 * step(1., mod(vX / .74, 2.))), pf = abs(fract(pd) - .5), pw = fwidth(pd) + .001; float junta = max(smoothstep(.5 - pw.x * 1.4 - .02, .5 - pw.x * .4, pf.x), smoothstep(.5 - pw.y * 1.4 - .02, .5 - pw.y * .4, pf.y));
+          fora = mix(fora * (.92 + .16 * hp(floor(pd))), fora * .72, junta * perto);
+          float k = vX - 4.75, on = rp(vec2(vX * 1.2 - uT * .35, vS * .5)) * .6 + rp(vec2(vX * 3.1 + uT * .5, vS * 1.4)) * .4;
+          vec3 rio = mix(${c(0x38408e)}, ${c(0x232a6c)}, smoothstep(0., 12., k)) * (.82 + .4 * on);
+          for (int i = 0; i < 3; i++) { float f = float(i), passo = 7.3 + f * 2.1, d = mod(vS + vX * (.55 + f * .12) + f * 2.7 + (on - .5) * 1.5, passo) - passo * .5; vec3 luz = i == 0 ? ${c(0xffc36a)} : i == 1 ? ${c(0xc07cff)} : ${c(0x7fb4ff)};
+            rio += luz * exp(-d * d * (2.6 + f)) * (.75 - .13 * f) * smoothstep(.34, .66, on) * smoothstep(0., 2.5, k); }
+          float a = smoothstep(0., .04, k); brilhoP = mix(1., .3, a); fora = mix(fora, rio, a);
+          fora = mix(fora, ${c(0xb9aec6)} * (.9 + .16 * rp(vec2(vX * 6., vS * 1.7))), step(-.42, k) * (1. - a)); }` : ''}
         float gr = ${leve ? '0.' : 'rp(q * 34.) - .5'};
         vec3 beira = ${c(t.beira)} * (.92 + .16 * rp(q * 5.)) * (1. + gr * .16 * perto);
         vec3 cor = mix(fora, beira, smoothstep(${(MEIA + 0.98).toFixed(2)}, ${(MEIA + 0.7).toFixed(2)}, ax + (rp(q * 2.2) - .5) * .34));
@@ -115,7 +128,7 @@ function piso(r: Rumo, u: Record<string, THREE.IUniform>, lugar: Lugar): THREE.M
         cor = mix(cor, via, smoothstep(${MEIA.toFixed(2)} + fx, ${MEIA.toFixed(2)} - fx, ax));
         diffuseColor.rgb = cor; }`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = brilhoP;');
-    if (lugar === 'noite') s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', `{ // a luz dos postes no chão e o farol dela
+    if (NOITE.has(lugar)) s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', `{ // a luz dos postes no chão e o farol dela
       float dp = mod(vS + ${(POSTE / 2).toFixed(1)}, ${POSTE.toFixed(1)}) - ${(POSTE / 2).toFixed(1)}, ax = abs(vX), k = exp(-(dp * dp * .16 + (ax - 2.5) * (ax - 2.5) * .34));
       float d = vS - uS, l = (vX - uFarol.x) / (.34 + .17 * max(d, 0.)), f = exp(-l * l * 1.4) * smoothstep(.5, 1.5, d) * smoothstep(9., 2., d) * uFarol.y;
       totalEmissiveRadiance += diffuseColor.rgb * (vec3(1., .66, .32) * k * .95 + vec3(1., .9, .68) * f * .8); }`);
@@ -191,10 +204,65 @@ const arco = (cores: number[]): THREE.Group => faz((o) => {
   for (const l of [-1, 1]) o.cor(0x3d4468, 0.6).tubo(0.05, 0.07, 3, 3.1 * l, 0, 0, 0, 0, 0, 10).cor(0xffc83d, 0.35, 'liso', 0.3).bola(0.1, 3.1 * l, 3.05, 0, 1, 1, 1, 0, 0, 0, 12);
   pisca(o, [[-3.1, 3, 0], [0, 3.25, 0], [3.1, 3, 0]], 0.3, economia.leve ? 14 : 20, cores, 0.13, 0x2f3860, 0.8);
 });
+/** Prédio de Glasgow: três andares de pedra, janelas salientes acesas e chaminés; um deles é o moderno do rio, de telhado azul. */
+function predioDeGlasgow(k: number): THREE.Group {
+  return faz((o) => {
+    const pedra = [0xa8655c, 0xc6a488, 0x6a6c9e, 0xb87a62][k], claro = [0xc98a7c, 0xe0c6aa, 0x8c8fc4, 0xd69c80][k], luz = [0xffcf7a, 0xffbd5c, 0xffe3a6], W = 5.3, acesa = (i: number) => (i * 7 + k * 3) % 5 !== 0;
+    const vidro = (x: number, y: number, z: number, w: number, h: number, i: number) => { o.cor(claro, 0.85).cubo(w + 0.1, h + 0.1, 0.05, x, y - 0.05, z); if (acesa(i)) o.cor(luz[i % 3], 0.5, 'liso', 0.95).cubo(w, h, 0.05, x, y, z + 0.015); else o.cor(0x343a78, 0.2, 'liso', 0.12).cubo(w, h, 0.05, x, y, z + 0.015); o.cor(claro, 0.8).cubo(0.035, h, 0.05, x, y, z + 0.03).cubo(w, 0.035, 0.05, x, y + h / 2, z + 0.03); };
+    if (k === 2) {
+      // o comprido de vidro, com o telhado azul da beira do rio
+      o.cor(pedra, 0.7).cubo(W, 3.3, 1.8, 0, 0, 0).cor(0x4a7fe0, 0.45, 'liso', 0.22).cubo(W + 0.3, 0.2, 2.2, 0, 3.3, 0.05, 0.06, 0, 0, 0.04);
+      for (let a = 0; a < 3; a++) for (let i = 0; i < 6; i++) vidro(-2.2 + i * 0.88, 0.25 + a * 1.02, 0.9, 0.6, 0.74, a * 6 + i);
+      for (let i = 0; i < 7; i++) o.cor(claro, 0.7).cubo(0.09, 3.3, 0.12, -2.62 + i * 0.873, 0, 0.94);
+      return;
+    }
+    o.cor(pedra, 0.95, 'pedra').cubo(W, 3.7, 1.8, 0, 0, 0).cor(claro, 0.85).cubo(W + 0.06, 0.14, 1.96, 0, 3.66, 0, 0, 0, 0, 0.03).cubo(W + 0.04, 0.09, 1.9, 0, 1.18, 0, 0, 0, 0, 0.02);
+    // telhado de ardósia e chaminés com os potinhos
+    o.cor(0x4a4a78, 0.9).cubo(W - 0.1, 0.36, 1.5, 0, 3.8, -0.1, -0.1, 0, 0, 0.04); for (const x of [-1.9, 1.9]) { o.cor(pedra, 0.95).cubo(0.8, 0.6, 0.4, x, 3.95, -0.2, 0, 0, 0, 0.02); for (const q of [-0.24, 0, 0.24]) o.cor(0xc98a6a, 0.9).tubo(0.06, 0.075, 0.2, x + q, 4.55, -0.2, 0, 0, 0, 8); }
+    // janelas salientes dos dois lados e as do meio
+    for (const x of [-1.6, 1.6]) { o.cor(pedra, 0.95, 'pedra').cubo(1.2, 2.4, 0.34, x, 1.22, 1.02, 0, 0, 0, 0.03).cor(claro, 0.85).cubo(1.28, 0.1, 0.42, x, 3.58, 1.02, 0, 0, 0, 0.02); for (const a of [0, 1]) for (const q of [-0.28, 0.28]) vidro(x + q, 1.42 + a * 1.16, 1.19, 0.4, 0.74, a * 4 + (x > 0 ? 9 : 2) + (q > 0 ? 1 : 0)); }
+    for (const a of [0, 1]) vidro(0, 1.42 + a * 1.16, 0.9, 0.56, 0.78, a + 5);
+    // no térreo: a porta e, em dois deles, a lojinha acesa com toldo xadrez
+    if (k === 1 || k === 3) {
+      vidro(-1.3, 0.24, 0.92, 1.7, 0.72, 1); vidro(1.3, 0.24, 0.92, 1.7, 0.72, 2);
+      for (const x of [-1.3, 1.3]) for (let i = 0; i < 6; i++) o.cor(i % 2 ? 0xf3ead8 : [0, 0x2f7a5c, 0, 0xb8404e][k], 0.85, 'pano').cubo(0.32, 0.04, 0.5, x - 0.8 + i * 0.32, 1.02, 1.14, 0.42, 0, 0, 0.01);
+    } else for (const x of [-1.6, 1.6]) for (const q of [-0.3, 0.3]) vidro(x + q, 0.28, 0.92, 0.42, 0.66, x > 0 ? 3 : 7);
+    o.cor([0x2f5a8a, 0x7a3040, 0, 0x2f6a4a][k], 0.6).cubo(0.52, 0.94, 0.08, 0, 0, 0.92, 0, 0, 0, 0.02).cor(0xffd45a, 0.3).bola(0.035, 0.16, 0.46, 0.98, 1, 1, 1, 0, 0, 0, 8).cor(0xffe3a6, 0.4, 'liso', 1).bola(0.075, 0, 1.06, 0.98, 1, 1, 1, 0, 0, 0, 10);
+  });
+}
+/** A cabine telefônica vermelha. */
+const cabine = (): THREE.Group => faz((o) => {
+  const V = 0xd63a3a; o.cor(V, 0.45).cubo(0.52, 0.09, 0.52, 0, 0, 0, 0, 0, 0, 0.02).cubo(0.52, 0.2, 0.52, 0, 1.2, 0, 0, 0, 0, 0.03).cubo(0.44, 0.08, 0.44, 0, 1.4, 0, 0, 0, 0, 0.04);
+  for (const x of [-0.22, 0.22]) for (const z of [-0.22, 0.22]) o.cubo(0.07, 1.15, 0.07, x, 0.07, z, 0, 0, 0, 0.01);
+  o.cor(0xffeec2, 0.4, 'liso', 0.7).cubo(0.4, 1.1, 0.4, 0, 0.09, 0).cor(0xfff6e2, 0.5, 'liso', 0.5).cubo(0.38, 0.09, 0.02, 0, 1.25, 0.262).cubo(0.02, 0.09, 0.38, 0.262, 1.25, 0);
+  o.cor(V, 0.45); for (const y of [0.32, 0.56, 0.8, 1.02]) o.cubo(0.44, 0.025, 0.02, 0, y, 0.21).cubo(0.02, 0.025, 0.44, 0.21, y, 0).cubo(0.02, 0.025, 0.44, -0.21, y, 0); for (const q of [-0.08, 0.08]) o.cubo(0.02, 1.1, 0.02, q, 0.09, 0.21).cubo(0.02, 1.1, 0.02, 0.21, 0.09, q);
+});
 function semeia(n: number, volta: number, sorte: () => number, de: number, ate: number, t: [number, number], lado = 0): Pe[] {
   return Array.from({ length: n }, (_, i) => ({ s: ((i + sorte() * 0.7) / n) * volta, x: (lado || (i % 2 ? 1 : -1)) * (de + sorte() * (ate - de)), t: t[0] + sorte() * (t[1] - t[0]), g: sorte() * 6.28 }));
 }
 
+/** Uma casinha de janela acesa, em escala de cidade grande: o fundo de Glasgow, com a ponte em arco sobre o rio. */
+function glasgowLonge(sorte: () => number, partes: THREE.BufferGeometry[], pinta: (geo: THREE.BufferGeometry, cor: number, some: number, claro?: number) => THREE.BufferGeometry): void {
+  const chapa = (g: THREE.BufferGeometry, cor: number, forca = 1): void => { const k = new THREE.Color(cor).multiplyScalar(forca), l = new Float32Array(g.attributes.position.count * 3); for (let i = 0; i < l.length; i += 3) k.toArray(l, i); g.setAttribute('color', new THREE.BufferAttribute(l, 3)); g.deleteAttribute('uv'); partes.push(g.index ? g : g); };
+  const janela = [0xffcf7a, 0xffb455, 0xffe6b0, 0xffa24a, 0xcfe0ff];
+  for (let i = 0; i < 46; i++) {
+    const a = (i / 46) * Math.PI * 2 + (sorte() - 0.5) * 0.05, D = 57 + sorte() * 5, w = 4 + sorte() * 4.4, h = 3 + sorte() * sorte() * 11 * (Math.abs(Math.atan2(Math.sin(a), Math.cos(a))) < 0.36 ? 0.5 : 1), onde = (x: number, y: number, z: number, g: THREE.BufferGeometry) => g.translate(x, y, z).rotateY(-a).translate(Math.sin(a) * D, -1.2, -Math.cos(a) * D);
+    partes.push(pinta(onde(0, h / 2, 0, new THREE.BoxGeometry(w, h, 2.4)), [0x2b2f6e, 0x373a7c, 0x413a78, 0x2a2c60][i % 4], 2.4, 0.2));
+    const nx = Math.floor(w / 0.72), ny = Math.floor((h - 1.4) / 0.95);
+    for (let x = 0; x < nx; x++) for (let y = 0; y < ny; y++) if (sorte() < 0.44) chapa(onde((x - (nx - 1) / 2) * 0.72, 1.7 + y * 0.95, 1.24, new THREE.PlaneGeometry(0.34, 0.46)), janela[Math.floor(sorte() * 5)], 0.75 + sorte() * 0.3);
+  }
+  // a Clyde Arc: um arco branco aceso de roxo que cruza o rio na diagonal, com os cabos e o tabuleiro cheio de luzes
+  const A = 0.10, L = 29, H = 14.5, R = 52, pe = (k: number): THREE.Vector3 => v3((k - 0.5) * L, 0, (k - 0.5) * -7), topo = (k: number): THREE.Vector3 => v3((0.06 + k * 0.88 - 0.5) * L, 0.3 + Math.sin(Math.PI * k) ** 0.82 * H, (0.94 - k * 0.88 - 0.44) * 11);
+  const leva = (g: THREE.BufferGeometry) => g.rotateY(-A).translate(Math.sin(A) * R, 0.9, -Math.cos(A) * R), tubo = (l: THREE.Vector3[], r: number, n: number) => leva(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(l), n, r, 7));
+  const pts = Array.from({ length: 25 }, (_, i) => topo(i / 24));
+  chapa(tubo(pts, 0.62, 48), 0xa45cff, 0.9); chapa(tubo(pts.map((p) => p.clone().add(v3(0, 0.12, 0.42))), 0.34, 48), 0xf6e6ff, 1.05);
+  for (let i = 1; i < 14; i++) { const k = i / 14, q = topo(k), b = pe(THREE.MathUtils.clamp(k + (i % 2 ? 0.05 : -0.05), 0.04, 0.96)).add(v3(0, 0.5, 0)); chapa(tubo([q, q.clone().lerp(b, 0.5), b], 0.055, 2), 0xd9b8ff, 0.8); }
+  partes.push(pinta(leva(new THREE.BoxGeometry(L * 1.5, 0.7, 1.8).rotateY(0.235).translate(0, 0.2, 0)), 0x4a4688, 0.1, 0.15));
+  for (let i = 0; i < 34; i++) { const q = pe(i / 33 * 1.44 - 0.22); chapa(leva(new THREE.SphereGeometry(0.2, 6, 5).translate(q.x, 0.95, q.z + 1.1)), 0xffcf7a, 1.05); }
+  // o guindaste grande do porto
+  const G = -0.62, gu = (g: THREE.BufferGeometry) => g.rotateY(-G).translate(Math.sin(G) * 55, 0, -Math.cos(G) * 55);
+  partes.push(pinta(gu(new THREE.BoxGeometry(1.7, 11, 1.7).translate(0, 5.5, 0)), 0x4b4a8c, 1, 0.2), pinta(gu(new THREE.BoxGeometry(14, 1.1, 1.5).translate(2.4, 11.4, 0)), 0x55529a, 0.1, 0.2)); chapa(gu(new THREE.SphereGeometry(0.28, 8, 6).translate(9.2, 12.4, 0)), 0xff6a5a, 1);
+}
 /** O fundo: morros, nuvens, lua, ilha. Fica longe e só gira com as curvas. */
 function fundo(lugar: Lugar, sorte: () => number): THREE.Group {
   const g = new THREE.Group(), t = TINTAS[lugar], base = new THREE.Color(t.ceu[1]), c = new THREE.Color(), luz = v3(0.45, 0.75, 0.5).normalize(), q = v3();
@@ -206,20 +274,21 @@ function fundo(lugar: Lugar, sorte: () => number): THREE.Group {
     return geo;
   };
   const partes: THREE.BufferGeometry[] = [];
-  const n = lugar === 'praia' ? 11 : 21;
+  if (lugar === 'glasgow') glasgowLonge(sorte, partes, pinta);
+  const n = lugar === 'praia' ? 11 : lugar === 'glasgow' ? 0 : 21;
   for (let i = 0; i < n; i++) {
     const a = lugar === 'praia' ? 0 - i * 0.3 - 0.4 : (i / n) * Math.PI * 2, D = 58 + sorte() * 4, r = 11 + sorte() * 8, h = (lugar === 'praia' ? 3 : 4.4) + sorte() * 3.6;
     partes.push(pinta(new THREE.SphereGeometry(1, 20, 7, 0, Math.PI * 2, 0, Math.PI / 2).scale(r, h, r * 0.4).rotateY(-a).translate(Math.sin(a) * D, -1.2, -Math.cos(a) * D), t.morro[i % 3], 4.2));
   }
   if (lugar === 'praia') for (const [a, r, h] of [[0.75, 6, 3.4], [0.88, 4, 2.2]]) partes.push(pinta(new THREE.SphereGeometry(1, 22, 12, 0, Math.PI * 2, 0, Math.PI / 2).scale(r, h, r * 0.4).rotateY(-a).translate(Math.sin(a) * 60, -0.8, -Math.cos(a) * 60), 0x6fae8a, 1.6));
-  if (lugar !== 'noite') for (const [a, y, r] of [[-0.62, 17, 1.7], [-0.2, 22, 2.2], [0.24, 18, 1.8], [0.66, 23, 2.4], [1.2, 18, 2], [-1.15, 21, 2.2]])
+  if (!NOITE.has(lugar)) for (const [a, y, r] of [[-0.62, 17, 1.7], [-0.2, 22, 2.2], [0.24, 18, 1.8], [0.66, 23, 2.4], [1.2, 18, 2], [-1.15, 21, 2.2]])
     for (const [x, b, k] of [[0, 0, 1], [1.05, -0.12, 0.78], [-1.1, -0.15, 0.72], [0.5, 0.45, 0.72], [-0.45, 0.38, 0.66], [1.85, -0.3, 0.45], [-1.85, -0.32, 0.42]]) {
       const e = new THREE.SphereGeometry(k, 10, 7).translate(x, b, 0).scale(r, r * 0.62, r * 0.7).rotateY(-a).translate(Math.sin(a) * 60, y, -Math.cos(a) * 60), w = new Float32Array(e.attributes.position.count * 3);
       for (let i = 0; i < w.length; i += 3) { c.set(0xffffff).lerp(base, 0.55 * (0.5 - 0.5 * e.attributes.normal.getY(i / 3))); c.toArray(w, i); }
       e.setAttribute('color', new THREE.BufferAttribute(w, 3)); e.deleteAttribute('uv'); partes.push(e);
     }
   else {
-    const e = new THREE.SphereGeometry(3, 26, 18).translate(-15, 27, -56), w = new Float32Array(e.attributes.position.count * 3);
+    const e = new THREE.SphereGeometry(lugar === 'glasgow' ? 2.1 : 3, 26, 18).translate(-15, 27, -56), w = new Float32Array(e.attributes.position.count * 3);
     for (let i = 0; i < w.length; i += 3) { const k = i / 3; c.set(0xfff2cc).multiplyScalar(0.93 + 0.07 * Math.sin(e.attributes.position.getX(k) * 2.1 + e.attributes.position.getY(k) * 1.7)); c.toArray(w, i); }
     e.setAttribute('color', new THREE.BufferAttribute(w, 3)); e.deleteAttribute('uv'); partes.push(e);
   }
@@ -269,7 +338,7 @@ export class Pista {
     const chao = piso(this.rumo, this.u, lugar);
     this.feitas.push(chao, this.atras, this.ceu.malha);
     this.grupo.add(this.ceu.malha, this.atras, chao);
-    if (lugar === 'campo') this.campo(sorte); else if (lugar === 'praia') this.praia(sorte); else { this.noite(sorte); this.luzes = clarao(16); this.grupo.add(this.luzes); this.feitas.push(this.luzes); }
+    if (lugar === 'campo') this.campo(sorte); else if (lugar === 'praia') this.praia(sorte); else { if (lugar === 'glasgow') this.glasgow(sorte); else this.noite(sorte); this.luzes = clarao(16); this.grupo.add(this.luzes); this.feitas.push(this.luzes); }
     this.passo(0, 0);
   }
   /** Cor da neblina e de onde até onde ela vai. */
@@ -322,6 +391,19 @@ export class Pista {
     this.peca(arco([0xffd45a, 0xff8fa0, 0x8fd0ff, 0x9be08a]), this.VOLTA * 0.2, 0); this.peca(arco([0xffc46a, 0xffe6a8]), this.VOLTA * 0.7, 0);
     for (const [q, t, s, x] of [[0xe0b98a, 0x9a4a52, 0.08, -6], [0x8fa8d8, 0x4d4a8a, 0.36, 6.1], [0xd89a9a, 0x5a4a7a, 0.58, -6.2], [0xb0c89a, 0x7a4a5a, 0.86, 6]]) this.predio(casinha(q, t, true), this.VOLTA * s, x, 1.3);
     this.predio(igrejaFora(), this.VOLTA * 0.46, -7.2);
+  }
+  private glasgow(sorte: () => number): void {
+    const { leve } = economia, V = this.VOLTA;
+    // a rua: uma parede de prédios de pedra com as janelas acesas, cada um de um jeito
+    const n = Math.round(V / 5.4), jeitos = [0, 1, 2, 3].map((k) => this.feita(predioDeGlasgow(k)));
+    jeitos.forEach((o, k) => this.mata(Array.from({ length: Math.ceil((n - k) / 4) }, (_, i) => ({ s: ((k + i * 4) / n) * V, x: -7.35, t: 1, g: Math.PI / 2 })), o, undefined, 70, false));
+    // a grade do cais, as cabines vermelhas e os canteiros
+    this.mata(Array.from({ length: 32 }, (_, i) => ({ s: (i / 32) * V, x: 4.5, t: 1, g: 0 })), this.feita(faz((o) => { o.cor(0x2f3260, 0.5).tubo(0.028, 0.034, 0.62, 0, 0, 0, 0, 0, 0, 8).cor(0xffd45a, 0.35, 'liso', 0.25).bola(0.045, 0, 0.65, 0, 1, 1, 1, 0, 0, 0, 8).cor(0x3a3e74, 0.5); for (const y of [0.24, 0.5]) o.cubo(0.03, 0.035, V / 32 + 0.05, 0, y, 0, 0, 0, 0, 0.01); })), undefined, 34, false);
+    this.mata([0.14, 0.62].map((s) => ({ s: s * V, x: -3.75, t: 1, g: 0.5 })), this.feita(cabine()), undefined, 60, !leve);
+    this.mata(semeia(leve ? 5 : 8, V, sorte, 3.5, 3.9, [0.3, 0.4], -1), modelo('n_bush_a'), undefined, 26, false);
+    const p = this.feita(poste()), m = new Mata(Array.from({ length: Math.ceil(60 / POSTE) * 2 }, (_, i) => ({ s: (i >> 1) * POSTE, x: (i % 2 ? 1 : -1) * 2.9, t: 1, g: 0 })), Math.ceil(60 / POSTE) * POSTE, 60, p);
+    this.matas.push(m); this.grupo.add(...m.malhas);
+    this.peca(arco([0xb48cff, 0xffffff, 0x8fb8ff, 0xffd45a]), V * 0.3, 0); this.peca(arco([0xffc46a, 0xffe6a8, 0xd0a8ff]), V * 0.8, 0);
   }
   /** Casa virada para a pista, um pouquinho de frente para quem vem. */
   private predio(o: THREE.Object3D, s: number, x: number, t = 1.45): void { o.scale.multiplyScalar(t); this.peca(o, s, x, -Math.sign(x) * 0.7); }

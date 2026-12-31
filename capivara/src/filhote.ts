@@ -6,12 +6,16 @@ import { Capivara } from './capivara';
 import { envolve, frenteDe } from './medidas';
 import { pisada } from './movimento';
 
-export type Pet = 'cachorrinho' | 'gatinho' | 'coelhinho' | 'patinho' | 'ursinho' | 'porquinho' | 'macaquinho';
+export type PetComum = 'cachorrinho' | 'gatinho' | 'coelhinho' | 'patinho' | 'ursinho' | 'porquinho' | 'macaquinho';
+/** O Príncipe tem corpo próprio (principe/pet.ts) e anda na mesma turminha. */
+export type Pet = PetComum | 'principe';
+/** O que a turminha e os cuidados usam de um bichinho, seja qual for o corpo dele. */
+export type Companheiro = Omit<Pick<Filhote, keyof Filhote>, 'especie' | 'carregar'> & { readonly especie: Pet };
 export type Pose = 'pe' | 'senta' | 'deita';
 export type Graca = 'pula' | 'gira' | 'sacode' | 'cheira' | 'late' | 'empina';
 const DURA: Record<Graca, number> = { pula: 0.62, gira: 1.1, sacode: 1.1, cheira: 1.7, late: 0.7, empina: 1.9 };
 interface Jeito { orelha: number[]; rabo: number[]; olho: [number, number, number]; pelo: number; fio: number; nariz: number; coleira: number; abana: number }
-const JEITOS: Record<Pet, Jeito> = {
+const JEITOS: Record<PetComum, Jeito> = {
   cachorrinho: { orelha: [0.27, 1.0, 0.14], rabo: [0, 0.5, -0.45], olho: [0.155, 0.885, 0.074], pelo: 0.03, fio: 105, nariz: 0x3a2119, coleira: 0xe8505b, abana: 1 },
   gatinho: { orelha: [0.19, 1.02, 0.13], rabo: [0, 0.48, -0.45], olho: [0.158, 0.885, 0.076], pelo: 0.026, fio: 115, nariz: 0xf08a94, coleira: 0x3f9fe0, abana: 0.45 },
   coelhinho: { orelha: [0.115, 1.09, 0.1], rabo: [0, 0.42, -0.44], olho: [0.158, 0.885, 0.074], pelo: 0.034, fio: 105, nariz: 0xf08a9a, coleira: 0xff8fb0, abana: 0.7 },
@@ -22,7 +26,7 @@ const JEITOS: Record<Pet, Jeito> = {
 };
 /** O focinho: altura e tamanho do nariz, altura e largura da boquinha. `sorriso` é um arco só, sem o tracinho do meio. */
 interface Focinho { nariz: number; raio: number; boca: number; largura: number; sorriso?: boolean }
-const FOCINHO: Record<Exclude<Pet, 'patinho'>, Focinho> = {
+const FOCINHO: Record<Exclude<PetComum, 'patinho'>, Focinho> = {
   cachorrinho: { nariz: 0.795, raio: 0.05, boca: 0.713, largura: 0.075 },
   gatinho: { nariz: 0.787, raio: 0.033, boca: 0.705, largura: 0.075 },
   coelhinho: { nariz: 0.787, raio: 0.033, boca: 0.705, largura: 0.075 },
@@ -81,7 +85,7 @@ export class Filhote {
   private readonly j: Jeito;
   readonly pato: boolean;
 
-  constructor(readonly especie: Pet) {
+  constructor(readonly especie: PetComum) {
     const j = (this.j = JEITOS[especie]);
     this.pato = especie === 'patinho';
     const [ox, oy, oz] = j.orelha;
@@ -177,7 +181,7 @@ export class Filhote {
       for (const l of [1, -1]) { const o = new THREE.Mesh(new THREE.SphereGeometry(0.008, 8, 6), linha); poe(o, 0.028 * l, 0.866, frente(0, 0.835) + 0.09); }
       return;
     }
-    const { nariz: ny, raio: nr, boca: by, largura: larg, sorriso } = FOCINHO[this.especie as Exclude<Pet, 'patinho'>];
+    const { nariz: ny, raio: nr, boca: by, largura: larg, sorriso } = FOCINHO[this.especie as Exclude<PetComum, 'patinho'>];
     if (this.especie === 'porquinho') { // os dois furinhos da tomada
       const furo = (l: number) => { const o = new THREE.Mesh(new THREE.SphereGeometry(nr, 16, 12), cor); o.scale.set(0.95, 1.55, 0.4); o.position.set(0.04 * l, ny - cy, frente(0.04 * l, ny) + 0.002 - cz); return o; };
       cab.add(une([furo(1), furo(-1)]));
