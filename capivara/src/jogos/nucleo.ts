@@ -28,6 +28,8 @@ export interface Mesa {
   /** Acabou uma partida, com 1 a 3 estrelas. */
   jogou?(id: string, estrelas: number): void;
   /** Mostra ou esconde o quintal de verdade. */
+  /** Quem ainda estava entrando chega ao lugar, para o jogo guardar cada um onde mora. */
+  reune(): void;
   quintal(sim: boolean): void;
 }
 export interface Rodando { passo(dt: number): number; enquadra(): void; sai(): void; olhar: THREE.Vector2; partida: Partida }
@@ -193,6 +195,7 @@ export function joguinhos(m: Mesa, lista: Jogo[]) {
   }
   function monta(x: Jogo, n: Nivel, fase: number, par: Par | null = null, sonho: Fora | null = null): void {
     m.fechaJanela();
+    m.reune();
     fora = sonho;
     atual = x;
     guardado = [capi, ...m.turma.values()].map((c) => ({ c, jeito: c.jeito, pai: c.raiz.parent, p: c.raiz.position.clone(), g: c.raiz.rotation.clone(), s: c.raiz.scale.clone(), v: c.raiz.visible }));

@@ -994,6 +994,12 @@ let lado = 1;
 const vemAndando = (): number => { const q = Math.max(0, (entrando - 0.16) / 0.84); return Math.min(1, 5 * q * (3.2 - 1.8 * q)); };
 /** Entrando, o amigo daquele lado vem logo atrás dela até o lugar dele, em vez de ela passar por dentro dele. */
 let atras: Capivara | null = null, passada = 0;
+/** Ela e o amigo que vinha atrás já estão no lugar: antes de um jogo ou uma cena pegar a turma, ninguém fica a meio caminho nem é puxado de volta. */
+function todosNoLugar(): void {
+  if (entrando) { entrando = 0; capi.raiz.position.set(0, piso(lugar), 0); capi.raiz.rotation.y = 0; }
+  if (!atras) return;
+  const r = atras.raiz; r.position.x = xAmigo(atras.especie); r.position.z = LUGAR_AMIGO[atras.especie][1]; r.rotation.y = -r.position.x * 0.22; atras = null; passada = 0;
+}
 function atrasDela(dt: number): void {
   if (!entrando && !atras) return;
   const comeca = !atras || entrando > 0.98, a = (atras ??= amigos.find((q) => { const l = LUGAR_AMIGO[q.especie]; return !!l && l[0] * lado > 0 && Math.abs(l[1]) < 0.6; }) ?? null);
@@ -1036,8 +1042,8 @@ function vai(l: Lugar): void {
   for (const q of bebendo.splice(0)) q.o.removeFromParent();
   lugar = l;
   giro.alvo = giro.k = 0;
+  todosNoLugar();
   for (const a of amigos) if (a.especie in LUGAR_AMIGO) { a.raiz.position.x = xAmigo(a.especie); a.raiz.position.z = LUGAR_AMIGO[a.especie][1]; }
-  if (atras) { atras.raiz.rotation.y = -atras.raiz.position.x * 0.22; atras = null; }
   mexe.chega(l);
   rotina.larga();
   vigilia.larga(); maos.larga(); vidro.larga(); geladeira.larga();
@@ -1347,11 +1353,12 @@ let fechando = false;
 let indo: Lugar | null = null;
 /** Passagem em tudo que troca de lugar, cada um com a sua: comidas, água, noite, folhas, estrada… */
 function cortina(troca: () => unknown, espera = 0, tema: Tema = 'cozinha'): void {
-  if (fechando || calmo) { void troca(); return; }
+  const faz = () => { todosNoLugar(); return troca(); };
+  if (fechando || calmo) { void faz(); return; }
   fechando = true;
   // desenha a cena nova por baixo antes de abrir, senão aparecia um pedaço preto
   // na primeira visita, os programas de desenho ficam prontos com a cortina fechada
-  const pronta = async () => { try { await troca(); } catch (err) { console.error('troca de lugar:', err); } voltas = 0; if (!semDesenho && !filme) { coberta = true; await aquece(rend, cena, cam).then(tentaSubir).finally(() => { coberta = false; }); } rend.shadowMap.needsUpdate = true; rend.render(cena, filme?.cam ?? cam); };
+  const pronta = async () => { try { await faz(); } catch (err) { console.error('troca de lugar:', err); } voltas = 0; if (!semDesenho && !filme) { coberta = true; await aquece(rend, cena, cam).then(tentaSubir).finally(() => { coberta = false; }); } rend.shadowMap.needsUpdate = true; rend.render(cena, filme?.cam ?? cam); };
   indo = (LUGARES as string[]).includes(tema) ? tema as Lugar : null;
   void passagem(tema, som, fotos, e.veiculo, pronta, espera).finally(() => { fechando = false; indo = null; });
 }
@@ -2284,7 +2291,7 @@ const dupla = ligaDupla({
   premia: () => { if (umaVez('dupla')) por('dupla')(6, 1); },
   guarda: (id) => { if (umaVez('dupla_fruta')) { e.despensa[id] = (e.despensa[id] ?? 0) + 1; gravar(e); } },
   anda: (q) => { mexe.andando = q; }, idade: () => fase(e.xp), descansada: (f) => descansada(f), pelos: () => perfil(forca).amigos, roupas: () => ROUPAS, cores: () => CORES.map((c) => c.id),
-  ocupa: (sim) => { larga(); if (sim) ajuda?.mudou(); entrando = 0; giro.alvo = 0; mexe.ocupado = sim; mexe.andando = 0; if (!sim) { capi.raiz.position.set(0, 0, 0); capi.raiz.rotation.y = 0; enquadra(); } for (const a of amigos) a.raiz.visible = comAmigos(lugar); },
+  ocupa: (sim) => { larga(); if (sim) { ajuda?.mudou(); todosNoLugar(); } entrando = 0; giro.alvo = 0; mexe.ocupado = sim; mexe.andando = 0; if (!sim) { capi.raiz.position.set(0, 0, 0); capi.raiz.rotation.y = 0; enquadra(); } for (const a of amigos) a.raiz.visible = comAmigos(lugar); },
   nova: async () => { const c = new Capivara(); await c.carregar('./modelos/capivara.bin'); return c; },
   veste: (c, usa) => { const u = PESO.u, a = armarios.get(c) ?? new Armario(c); armarios.set(c, a); PESO.u = c.base.uni.uPeso; a.veste(usa); PESO.u = u; }, acha: achaRoupa,
   coracao: () => coracoes(3), rosto: (c, tom) => retrato(c, tom, 160, 1.32, 3.5),
@@ -2801,6 +2808,7 @@ async function inicia(): Promise<void> {
     e, som, capi, turma, cena, cam, sol, fotos, arte, medida, premio, aviso, coracoes, brilhos, solta, olhaDe, enquadra, fechaJanela,
     fala: (id, quem) => fala(id, quem as Quem), alegra: (q) => ganha('alegria', q), salva: () => { gravar(e); pinta(); }, cortina: (f) => cortina(f, 0, 'jogo'), usa: (j) => { jogo = j; giro.alvo = 0; },
     jogou: (id, n) => aprende.jogou(e, id, (n - 1) / 2),
+    reune: todosNoLugar,
     quintal: (sim) => { cenarios[lugar].grupo.visible = sim; if (sim) { cena.background = new THREE.Color(cenarios[lugar].ceu); cena.fog = lugar === 'quintal' ? new THREE.Fog(cenarios[lugar].ceu, 17, 46) : null; festas?.chega(lugar); } else festas?.descansa(); },
   }, JOGOS);
   sonhos = mundoDosSonhos({
