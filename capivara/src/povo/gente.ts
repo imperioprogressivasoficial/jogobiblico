@@ -16,6 +16,8 @@ export interface Morador {
 /** A posição de cada um em `BAIRROS` (vila.ts); primeiro as Viagens e a Avenida. */
 const [VIAGEM, AVENIDA, SHOP, CENTRO, PARQUE, PRAIA] = [0, 1, 2, 3, 4, 5];
 /** Do mais importante de cada bairro para o que some primeiro no celular simples. */
+/** A foto do rosto de cada um. */
+export const rosto = (id: string): string => `./amigos/viz_${id}.webp`;
 export const GENTE: Morador[] = [
   { id: 'rubi', nome: 'Rubi', bairro: SHOP, raca: 'raposa', tam: 0.4, roupa: { jeito: 2, cor: 0xc9a5d8, barra: 0xfff1dc }, veste: [C.fitaMetrica(), C.flor(0xf2a2b6)], mao: [C.vassoura()],
     manha: { onde: [-0.7, 1.45, 0.35], faz: 'varre' }, tarde: { onde: [-0.7, 1.45, 0.35], faz: 'acena' }, noite: { onde: [-0.7, 1.45, 0.35], faz: 'varre' }, ajuda: { peca: 'botao', quantas: 4 } },

@@ -4,6 +4,7 @@
 /* a conversa de perto: some tudo que não é dos dois */
 .proseando :is(header, footer, #placas, #lado, #chama, #quer-pet, #b-xis, #b-amigos, #b-pinca, #b-relogio, #b-surpresas, #b-tempo, #bandeja) { display: none !important; }
 [data-lugar=vila].proseando #fala { top: calc(env(safe-area-inset-top) + 176px); font-size: 22px; padding: 14px 20px 10px; }
+[data-lugar=vila].proseando #fala { width: max-content; max-width: min(380px, calc(100vw - 30px)); } @media (max-width: 400px) { [data-lugar=vila].proseando #fala { font-size: 20px; padding: 14px 15px 10px; } }
 #prosa { display: none; position: absolute; inset: 0; pointer-events: none; z-index: 3; } #prosa.on { display: block; }
 #prosa .sai { position: absolute; top: calc(env(safe-area-inset-top) + 12px); right: 12px; width: 48px; height: 48px; background: #fff6e6; color: var(--tinta); pointer-events: auto; } #prosa .sai svg { width: 26px; height: 26px; } #prosa.solta .sai { display: none; }
 #prosa .pe { position: absolute; inset: auto 0 0; padding: 0 12px calc(env(safe-area-inset-bottom) + 24px); display: flex; justify-content: center; } #prosa.solta .pe { bottom: 96px; }
@@ -11,6 +12,25 @@
 .laco { display: flex; align-items: center; gap: 14px; padding: 10px 20px 10px 10px; background: var(--creme); border: var(--traco); border-radius: 24px; box-shadow: 0 6px 0 #0003; animation: brota .3s cubic-bezier(.2,1.6,.4,1); }
 .laco > img { width: 76px; height: 76px; border-radius: 50%; border: 2px solid var(--tinta); object-fit: cover; background: #cfe9c2; } .laco > div { display: grid; gap: 3px; } .laco strong { font: 400 22px 'Lilita One'; } .laco small { font-size: 14px; }
 .amor { display: inline-flex; gap: 3px; } .amor i { width: 21px; height: 19px; background: #e2d3bd; clip-path: path('M10.5 18.5C-3 9.5 1-1 7.4 1c1.7.5 2.6 1.7 3.1 2.7C11 2.7 11.9 1.5 13.6 1 20-1 24 9.5 10.5 18.5Z'); } .amor .cheio { background: #ef4d6d; } .amor .agora { animation: bate .5s cubic-bezier(.2,1.8,.4,1) .25s backwards; } @keyframes bate { from { scale: 0; } }
+/* a tarefa entre uma parte da história e a outra */
+.pedido { width: 100%; max-width: 380px; display: grid; gap: 10px; padding: 12px; background: var(--creme); border: var(--traco); border-radius: 26px; box-shadow: 0 6px 0 #0003; pointer-events: auto; animation: brota .3s cubic-bezier(.2,1.6,.4,1); }
+.pedido .laco { padding: 0; background: none; border: 0; border-radius: 0; box-shadow: none; animation: none; } .pedido .laco > img { width: 62px; height: 62px; }
+.tarefa { display: flex; align-items: center; gap: 12px; padding: 8px; background: #fff; border-radius: 18px; } .tarefa img { width: 74px; height: 74px; border-radius: 14px; object-fit: cover; } .tarefa strong { font: 400 23px/1.12 'Lilita One'; text-align: left; text-wrap: balance; }
+.pedido .passos .acao { margin: 0; min-height: 56px; }
+/* quem pediu é quem ensina: o rosto dele fica dentro do balão */
+@media (orientation: portrait) { .com-mestre.jogando:not(.no-ceu) #fala.povo { top: calc(env(safe-area-inset-top) + 152px); } }
+.com-mestre #fala.povo { min-height: 66px; display: grid; align-items: center; padding: 14px 16px 10px 70px; text-align: left; }
+.com-mestre.jogando #fala.povo::after { left: 10px; top: 50%; bottom: auto; width: 50px; height: 50px; margin: 0; translate: 0 -50%; rotate: 0deg; border: 2px solid var(--tinta); border-radius: 50%; background: #cfe9c2 var(--mestre) center / cover; }
+.com-mestre #meta img { border-radius: 50%; border: 2px solid var(--tinta); background: #cfe9c2; object-fit: cover; }
+.tarefa-fim .acao { font-size: 22px; white-space: nowrap; padding-inline: 8px; } .tarefa-fim .quem { display: flex; align-items: center; justify-content: center; gap: 12px; margin: 4px 0 14px; } .tarefa-fim .quem img { width: 66px; height: 66px; border-radius: 50%; border: 2px solid var(--tinta); object-fit: cover; background: #cfe9c2; } .tarefa-fim .quem p { margin: 0; font-size: 19px; line-height: 1.2; text-align: left; text-wrap: balance; }
+@media (max-height: 480px) and (orientation: landscape) {
+  .proseando:not(.jogando) #fala, [data-lugar=vila].proseando #fala { left: calc(50% + 16vw); top: calc(env(safe-area-inset-top) + 132px); max-width: min(330px, 46vw); font-size: 20px; } .proseando #fala::after { left: -9px; bottom: auto; top: 50%; margin: -8px 0 0; rotate: 135deg; }
+  /* o joguinho fica no meio: quem ensina fala do lado, sem cobrir */
+  .com-mestre.jogando:not(.no-ceu) #fala.povo { left: 17vw; top: calc(env(safe-area-inset-top) + 200px); width: 32vw; max-width: 32vw; padding: 14px 10px 10px 70px; font-size: 16px; }
+  .proseando #prosa { position: fixed; } .proseando #prosa .pe { left: 40vw; padding: 0 14px calc(env(safe-area-inset-bottom) + 14px) 0; }
+  .pedido { max-width: 440px; grid-template-columns: auto minmax(0, 1fr); gap: 8px 12px; padding: 10px; } .pedido .laco { gap: 9px; } .pedido .laco > img { width: 54px; height: 54px; } .pedido .laco strong { font-size: 19px; } .pedido .amor i { scale: .85; margin-inline: -2px; }
+  .tarefa { padding: 5px; gap: 8px; } .tarefa img { width: 52px; height: 52px; } .tarefa strong { font-size: 18px; } .pedido .passos { grid-column: 1 / -1; } .pedido .passos .acao { min-height: 50px; }
+}
 /* meus amigos */
 #b-amigos { display: none; position: absolute; left: 12px; top: calc(env(safe-area-inset-top) + 254px); width: 50px; height: 50px; background: #fff3d6; } #b-amigos img { width: 38px; height: 38px; object-fit: contain; }
 [data-lugar=vila] #b-amigos { display: grid; place-items: center; } @media (max-height: 640px) { #b-amigos { top: calc(env(safe-area-inset-top) + 236px); } }
