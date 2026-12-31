@@ -481,12 +481,12 @@ export class Movimento {
       this.gira(a, 'cabeca', 0.05 * f, 0.1 * f, -0.3 * f); this.gira(r, 'cabeca', 0, 0, c * 0.022 * f);
       this.gira(a, 'peito', 0, 0, 0.09 * f); a[E.qx] -= 0.04 * f;
     } else if (nome === 'abraca') {
-      // os dois braços abrem e fecham em volta do amigo, balançando de leve
-      const abre = suave(0, 0.35, t) * (1 - suave(0.4, 0.8, t));
-      const fecha = suave(0.45, 0.85, t) * suave(0, 0.5, d - t);
-      for (const l of dois) { this.braco(a, l, 1.0 * abre + 0.75 * fecha, 0.3 * abre + 0.95 * fecha, 0.75 * fecha); this.mao(a, l, 0.2 * abre + 0.2 * fecha, 0.5 * fecha); }
-      this.gira(a, 'peito', 0.12 * fecha, 0, Math.sin(t * 3) * 0.08 * fecha);
-      this.gira(a, 'cabeca', -0.04 * fecha, 0, 0.2 * fecha + Math.sin(t * 3 - 0.5) * 0.05 * fecha);
+      // sozinha: abre os braços para quem está olhando e fecha no peito, balançando de leve (em dupla quem cuida é `abraco.ts`)
+      const abre = suave(0, 0.35, t) * (1 - suave(0.45, 0.85, t));
+      const fecha = suave(0.45, 0.9, t) * suave(0, 0.5, d - t), bal = Math.sin(t * 2.6);
+      for (const l of dois) { this.braco(a, l, 1.05 * abre - 0.36 * fecha, 0.45 * abre + 0.82 * fecha, 0.98 * fecha); this.mao(a, l, 0.25 * abre + 0.04 * fecha, 0.2 * abre + 0.78 * fecha); }
+      this.gira(a, 'peito', 0.07 * fecha - 0.05 * abre, 0, bal * 0.06 * fecha);
+      this.gira(a, 'cabeca', 0.06 * fecha - 0.05 * abre, 0, 0.14 * fecha + Math.sin(t * 2.6 - 0.5) * 0.05 * fecha);
     } else if (nome === 'forca') {
       // puxa com o corpo todo para trás
       const v = Math.sin(t * 9) * 0.05 * f;

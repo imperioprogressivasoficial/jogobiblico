@@ -58,6 +58,8 @@ export class Capivara {
   respiro = 0;
   /** Bem quietinha, olhando para a frente, enquanto a criança passa a maquiagem. */
   quieta = false;
+  /** Olhinhos fechados de carinho, sorrindo (no abraço). */
+  fechaOlhos = false;
   readonly topo = new THREE.Group();
   readonly olhosAcessorio = new THREE.Group();
   humor: Humor = 'normal';
@@ -540,7 +542,7 @@ export class Capivara {
     f.salto = this.salto;
     f.tam = tam;
     let bocao = 0;
-    let fechado = false;
+    let fechado = this.fechaOlhos;
     if (this.ato) {
       this.ato.t += dt;
       const { nome, t: at } = this.ato;
@@ -553,7 +555,7 @@ export class Capivara {
       else if (nome === 'coca') fechado = u > 0.15 && u < 0.85;
       else if (nome === 'gira') bocao = 0.5;
       else if (nome === 'ruge') { fechado = u > 0.3 && u < 0.8; bocao = u > 0.26 && u < 0.84 ? 1.25 : 0; }
-      else if (nome === 'abraca') { fechado = u > 0.14 && u < 0.86; bocao = 0.3; }
+      else if (nome === 'abraca') { fechado = u > 0.14 && u < 0.86; }
       else if (nome === 'forca') fechado = u > 0.15 && u < 0.85;
     }
     f.ato = this.ato;

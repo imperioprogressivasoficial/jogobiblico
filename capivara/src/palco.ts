@@ -1,5 +1,6 @@
 /** O palquinho das histórias: a clareira, os bichos que andam e falam, o dedo da criança e os botões grandes. */
 import * as THREE from 'three';
+import { Abraco } from './abraco';
 import { chaoLargo } from './leve/chao';
 import { vizinho } from './brigas/elenco';
 import { embala } from './caminho';
@@ -256,6 +257,33 @@ export class Palco {
     return this.ate(() => feito);
   }
   vira(voz: Voz, giro: number): void { this.a(voz).giro = giro; }
+  private abracos: Abraco[] = [];
+  /**
+   * Os dois andam até perto, se abraçam de verdade (`abraco.ts`) e se soltam. `x` e `z`: onde fica o meio do abraço (sem isso, onde eles já estão); `seg`: quanto dura o aperto.
+   * Termina quando se soltam. `coracoes`: quantos soltam a cada vez.
+   */
+  async abraca(a: Voz, b: Voz, o: { x?: number; z?: number; seg?: number; vel?: number; coracoes?: number } = {}): Promise<void> {
+    const [A, B] = [this.a(a), this.a(b)], [p0, q0] = [A.c.raiz.position.clone(), B.c.raiz.position.clone()], seg = o.seg ?? 2.2;
+    const ab = new Abraco(A.c, B.c, { meio: v3(o.x ?? (p0.x + q0.x) / 2, 0, o.z ?? (p0.z + q0.z) / 2), seg });
+    await Promise.all([[a, A] as const, [b, B] as const].map(([v, k]) => {
+      const l = ab.lugar(k.c), r = k.c.raiz.position, m = o.x ?? (p0.x + q0.x) / 2;
+      // já está perto: não anda para trás, só se vira
+      if (Math.abs(r.z - l.z) < 0.25 && Math.abs(r.x - m) <= Math.abs(l.x - m) + 0.05 && (r.x - m) * (l.x - m) > 0) { this.vira(v, l.giro); return this.espera(0.25); }
+      return this.anda(v, l.x, l.z, l.giro, o.vel ?? 1.5);
+    }));
+    for (const k of [A, B]) { k.livre = true; k.c.falar(0); }
+    this.abracos.push(ab.comeca()); this.m.som.fx('esponja', 0.26, 0.9, 0.35);
+    const n = o.coracoes ?? 3; let k = 0;
+    if (n) void (async () => { for (await this.espera(0.8); !ab.acabou && k < seg / 0.7; k++) { this.coracoes(A, n); this.coracoes(B, n); await this.espera(0.7); } })().catch(() => 0);
+    await this.ate(() => { for (const x of [A, B]) x.anda = ab.acabou ? 0 : ab.passinho; return ab.acabou; });
+    for (const x of [A, B]) if (x.livre) { x.giro = x.c.raiz.rotation.y; x.livre = false; x.vira = 0; }
+  }
+  /** Estão no aperto do abraço agora. */
+  get abracados(): boolean { return this.abracos.some((x) => x.apertado); }
+  /** Pede para quem está abraçado se soltar, com calma. */
+  solta(): void { this.abracos.forEach((x) => x.seg(0)); }
+  /** Solta na hora (a cena mudou). */
+  larga(): void { this.abracos.splice(0).forEach((x) => x.larga()); }
   faz(ato: Ato, ...vozes: Voz[]): void { for (const v of vozes) this.a(v).c.agir(ato); }
   alegres(...vozes: Voz[]): void { for (const v of vozes) { const c = this.a(v).c; c.careta = ''; c.humor = 'feliz'; } }
   cabeca(a: Ator, mais = 0.25): THREE.Vector3 { return a.c.topo.getWorldPosition(v3()).add(v3(0, mais * a.c.raiz.scale.y, 0)); }
@@ -380,6 +408,7 @@ export class Palco {
       else a.c.olhar.set(Math.sin(this.t / 2 + r.position.x * 3) * 0.3, 0.08);
       a.c.atualizar(dt, mexe, a.ritmo);
     }
+    for (let i = this.abracos.length - 1; i >= 0; i--) { this.abracos[i].passo(dt); if (this.abracos[i].acabou) this.abracos.splice(i, 1); }
     for (let i = this.voando.length - 1; i >= 0; i--) {
       const g = this.voando[i];
       g.vida -= dt;
@@ -397,6 +426,7 @@ export class Palco {
   /** Desmonta tudo e devolve cada bicho para o seu lugar, do jeito que estava. */
   fecha(): void {
     this.acabou = true;
+    this.abracos.splice(0).forEach((x) => x.larga());
     this.esperas.splice(0).forEach((x) => x.nao(new Saiu()));
     for (const a of this.atores.values()) {
       const { c, antes } = a;

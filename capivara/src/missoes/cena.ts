@@ -81,9 +81,7 @@ export async function agradece(p: Palco, g: Grande): Promise<void> {
     p.vira(q, 0.42); p.vira('capi', -0.6);
     await p.diz(q, `mi${g.nivel}f`);
     // o abraço é atrás da coisa, para nada passar por dentro dela
-    await Promise.all([p.anda(q, -0.41, -0.45, 1.15), p.anda('capi', 0.41, -0.45, -1.15)]);
-    p.faz('abraca', ...todos); som.fx('esponja', 0.3, 0.9);
-    for (let k = 0; k < 2; k++) { await p.espera(0.6); p.coracoes(p.a(q), 3); p.coracoes(p.a('capi'), 3); }
+    await p.abraca(q, 'capi', { x: 0, z: -0.45, seg: 1.8 });
     await Promise.all([p.anda(q, -0.86, -0.1, 0.2), p.anda('capi', 0.86, -0.1, -0.2)]);
     p.confete(); som.festa();
     p.faz((['danca', 'gira', 'palmas'] as const)[n], q); p.faz('danca', 'capi');

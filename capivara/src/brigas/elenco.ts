@@ -38,6 +38,7 @@ class DaCidade {
     this.nome = this.b.careta = c;
     for (const s of this.cilios) { s.visible = !!c; s.rotation.z = (Math.PI / 2) + (c === 'bravo' ? 0.42 : -0.36) * s.userData.l; s.position.y = this.b.olho.y + (c === 'bravo' ? 0.145 : 0.175) - 1; }
   }
+  /** Olhinhos fechados de carinho (abraco.ts). */ get fechaOlhos(): boolean { return this.b.dorme; } set fechaOlhos(q: boolean) { this.b.dorme = q || this.jeito === 'dormindo'; }
   get agindo(): boolean { return this.b.agindo; }
   get ocupada(): boolean { return this.b.fala > 0; }
   agir(a: Parameters<Bicho['agir']>[0]): void { this.b.agir(a); }
