@@ -231,13 +231,15 @@ const estrelas = (f: string, e: string) => desenho(128, 128, 7, 4, (c) => { c.fi
 
 export function sala(parede: THREE.Texture, chao: THREE.Texture, rodape: number): THREE.Group {
   const g = new THREE.Group();
-  const p = new THREE.Mesh(new THREE.PlaneGeometry(14, 8), sombreia(new THREE.MeshStandardMaterial({ map: parede, roughness: 1 }), 'parede', true));
+  // a parede e o chão vão bem mais longe do que se vê: a lente aberta e o celular deitado não encontram o fim. O desenho continua do mesmo tamanho (14 por 8 e 14 por 15).
+  const plano = (l: number, a: number, dl: number, da: number, sobe: number) => { const q = new THREE.PlaneGeometry(l, a).translate(0, sobe, 0), u = q.attributes.uv, v = q.attributes.position; for (let i = 0; i < u.count; i++) u.setXY(i, 0.5 + v.getX(i) / dl, 0.5 + v.getY(i) / da); return q; };
+  const p = new THREE.Mesh(plano(44, 16, 14, 8, 4), sombreia(new THREE.MeshStandardMaterial({ map: parede, roughness: 1 }), 'parede', true));
   p.position.set(0, 4, -2.7);
   chao.repeat.y *= 15 / 9;
-  const f = new THREE.Mesh(new THREE.PlaneGeometry(14, 15), sombreia(new THREE.MeshStandardMaterial({ map: chao, roughness: 0.85 }), 'chao', true));
+  const f = new THREE.Mesh(plano(44, 21, 14, 15, -3), sombreia(new THREE.MeshStandardMaterial({ map: chao, roughness: 0.85 }), 'chao', true));
   f.rotation.x = -Math.PI / 2;
   f.position.z = 4.8;
-  const r = new THREE.Mesh(new THREE.BoxGeometry(14, 0.24, 0.08), new THREE.MeshStandardMaterial({ color: rodape, roughness: 0.8 }));
+  const r = new THREE.Mesh(new THREE.BoxGeometry(44, 0.24, 0.08), new THREE.MeshStandardMaterial({ color: rodape, roughness: 0.8 }));
   r.position.set(0, 0.12, -2.66);
   for (const m of [p, f, r]) m.receiveShadow = true;
   g.add(p, f, r);

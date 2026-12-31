@@ -2626,7 +2626,7 @@ $('#b-ajustes').onclick = () => {
   if (povo?.proseando) { povo.conto.sai(); return true; }
   if (mama.ativa) { mama.fecha(); return true; }
   if (geladeira.volta()) return true;
-  if (pinca?.aberto || (pinca && pinca.u > 0.05)) { pinca.fecha(); return true; }
+  if (pinca?.aberto || (pinca && Math.abs(pinca.u) > 0.05)) { pinca.fecha(); return true; }
   if (camarim.aberto) { camarim.fecha(); return true; }
   if (parque?.sair() || academia?.sair() || praia?.sair() || compras?.sair() || caixote?.sair()) return true;
   if (horta?.sair()) return true;

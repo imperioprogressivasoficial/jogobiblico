@@ -1,4 +1,4 @@
-/** A pinça: juntar dois dedos sobe a câmera até ver a ilha toda; abrir os dedos chega mais perto. Vale para a rua e para os cômodos. */
+/** A pinça. Abrir os dedos chega mais perto. Juntar os dedos afasta: na rua sobe a câmera até ver a ilha toda; nos outros lugares a lente abre e mostra mais do lugar. */
 import * as THREE from 'three';
 import type { Capivara } from '../capivara';
 import type { Lugar } from '../cenarios';
@@ -19,6 +19,15 @@ export interface MesaPinca {
 }
 /** Até quanto dá para chegar perto dela, e quanto o botão aproxima. */
 const PERTO = Math.log(2.6), BOTAO = Math.log(1.9);
+/** Quanto a lente abre em cada lugar, com o celular em pé e deitado (0,5 mostra o dobro). Para onde ainda tem cenário para mostrar. */
+const ABRE: Record<Exclude<Lugar, 'vila'>, [number, number]> = {
+  cozinha: [0.5, 0.64], quarto: [0.5, 0.64], banho: [0.5, 0.64], quintal: [0.55, 0.62], escola: [0.56, 0.66], igreja: [0.56, 0.66], mercado: [0.56, 0.66], medico: [0.54, 0.66],
+  atelie: [0.56, 0.66], parque: [0.55, 0.62], horta: [0.55, 0.62], academia: [0.56, 0.8], praia: [0.58, 0.68], shopping: [0.68, 0.64],
+};
+/** Onde o cenário acaba no alto (altura e distância): a lente aberta desce um pouco para não passar dali. */
+const TOPO: Partial<Record<Lugar, [number, number]>> = {};
+/** Sem ninguém mexer, a lente volta sozinha. */
+const VOLTA = 20;
 const T = Math.tan(THREE.MathUtils.degToRad(17));
 const { clamp, lerp, smoothstep } = THREE.MathUtils;
 export class Pinca {
@@ -56,15 +65,21 @@ export class Pinca {
   private placa(id: string, nome: string, classe: string, faz: () => void): void { const b = document.createElement('button'); b.className = classe; b.textContent = nome; b.onclick = () => { this.m.som.toque(); faz(); }; this.camada.append(b); this.placas.set(id, b); }
   private get naRua(): boolean { return this.m.onde() === 'vila' && !!this.m.rua(); }
   private get pode(): boolean { return this.m.livre(); }
-  /** Quanto a câmera ainda pode subir na rua. */
-  private get teto(): number { const { l, a } = this.m.medida(), r = l / a; return Math.log(Math.max(36, 41 / r) / Math.max(9.2, 7.2 / r)); }
+  /** Quanto dá para afastar: na rua, até ver a ilha; nos outros lugares, até onde a lente abre. */
+  private get teto(): number {
+    const { l, a } = this.m.medida(), r = l / a;
+    if (!this.naRua) { const q = ABRE[this.m.onde() as keyof typeof ABRE]; return q ? -Math.log(lerp(q[0], q[1], smoothstep(r, 0.7, 1.6))) : 0; }
+    return Math.log(Math.max(36, 41 / r) / Math.max(9.2, 7.2 / r));
+  }
   /** 0 na rua, 1 na ilha toda. */
   get subiu(): number { return this.naRua && this.u < 0 ? Math.min(1, -this.u / this.teto) : 0; }
   get aberto(): boolean { return this.subiu > 0.12; }
 
   /* ---------- o botão ---------- */
   private aperta(): void {
-    this.m.som.toque();
+    this.m.som.toque(); this.quieto = 0;
+    // nos cômodos o botão vai do rosto dela para o lugar inteiro, e depois volta
+    if (this.alvo > 0.05 && !this.naRua && this.pode) { this.rosto = false; this.alvo = -this.teto; return; }
     if (Math.abs(this.alvo) > 0.05) { this.fecha(); return; }
     if (!this.pode) return;
     if (this.naRua) { this.alvo = -this.teto; this.centra(); this.abriu(); } else { this.noRosto(); this.alvo = BOTAO; }
@@ -94,7 +109,8 @@ export class Pinca {
   private semClique = 0;
   private desce(ev: PointerEvent): void {
     if (!this.minha(ev)) return;
-    this.dedos.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+    this.dedos.set(ev.pointerId, { x: ev.clientX, y: ev.clientY }); this.quieto = 0;
+    if (this.dedos.size === 1) this.toque = { x: ev.clientX, y: ev.clientY, t: performance.now() };
     if (this.dedos.size === 2 && this.pode) {
       const [a, b] = [...this.dedos.values()], x = (a.x + b.x) / 2, y = (a.y + b.y) / 2;
       this.m.larga(); this.engole = true; this.um = null;
@@ -118,13 +134,14 @@ export class Pinca {
   }
   private sobe(ev: PointerEvent): void {
     const era = this.dedos.delete(ev.pointerId);
+    if (era && !this.engole && this.lenteAberta) this.duasVezes(ev);
     if (!this.engole) return;
     ev.stopImmediatePropagation();
     if (!era) return;
     if (this.gesto && this.dedos.size < 2) {
       this.gesto = null; this.semClique = performance.now() + 400;
       // quase no lugar: encaixa
-      if (Math.abs(this.alvo) < 0.16) this.alvo = 0; else if (this.alvo < 0) this.abriu();
+      if (Math.abs(this.alvo) < 0.16) this.alvo = 0; else if (this.alvo < 0 && this.naRua) this.abriu();
     }
     if (this.dedos.size) return;
     this.engole = false;
@@ -133,10 +150,19 @@ export class Pinca {
     if (q?.placa) this.semClique = performance.now() + 400;
     if (q && performance.now() - q.t > 90) this.p.vx = this.p.vz = 0;
   }
+  /** Com a lente aberta, tocar duas vezes no mesmo lugar volta ao normal. */
+  private toque = { x: 0, y: 0, t: 0 }; private antes = { x: 0, y: 0, t: -1e9 }; private quieto = 0;
+  private get lenteAberta(): boolean { return !this.naRua && this.alvo < -0.05; }
+  private duasVezes(ev: PointerEvent): void {
+    const q = this.toque, t = performance.now();
+    if (ev.type !== 'pointerup' || ev.target !== this.m.tela || t - q.t > 260 || Math.hypot(ev.clientX - q.x, ev.clientY - q.y) > 12) { this.antes.t = -1e9; return; }
+    if (t - this.antes.t < 420 && Math.hypot(q.x - this.antes.x, q.y - this.antes.y) < 44) { this.antes.t = -1e9; this.fecha(); return; }
+    this.antes = { x: q.x, y: q.y, t };
+  }
   /** Muda o zoom mantendo embaixo do dedo o que já estava ali. */
   private aponta(u: number, x: number, y: number, ja = false): void {
     const { l, a } = this.m.medida(), fx = x / l, fy = y / a;
-    u = clamp(u, this.naRua ? -this.teto : 0, PERTO);
+    u = clamp(u, -this.teto, PERTO);
     if (this.naRua && u < -0.02 && this.u >= -0.02) this.centra();
     if (u > 0) { const z0 = Math.exp(Math.max(0, ja ? this.u : this.alvo)), z = Math.exp(u); this.c.x += (fx - 0.5) * (1 / z0 - 1 / z); this.c.y += (fy - 0.5) * (1 / z0 - 1 / z); }
     this.alvo = u;
@@ -188,6 +214,11 @@ export class Pinca {
         this.c.x = lerp(this.c.x, clamp(this.c.x, x - 0.5 * q, x + 0.5 * q), k); this.c.y = lerp(this.c.y, clamp(this.c.y, y - 0.1 * q, y + 0.5 * q), k);
       }
       cam.setViewOffset(l, a, (this.c.x - q) * l, (this.c.y - q) * a, l / z, a / z);
+    } else if (this.u < -0.001 && !this.naRua) {
+      // a lente abre em volta do mesmo meio: a câmera não sai do lugar, então não entra em parede nenhuma
+      const z = Math.exp(this.u), q = 0.5 / z, t = TOPO[this.m.onde()]; let y = 0.5; this.c.x = this.c.y = 0.5;
+      if (t) { cam.clearViewOffset(); cam.updateMatrixWorld(); y = Math.max(0.5, (1 - new THREE.Vector3(0, t[0], t[1]).project(cam).y) / 2 + q); }
+      cam.setViewOffset(l, a, (0.5 - q) * l, (y - q) * a, l / z, a / z);
     } else if (cam.view?.enabled) cam.clearViewOffset();
     if (!this.naRua) { cam.updateProjectionMatrix(); return; }
     const b = this.base(), s = smoothstep(m, 0, 0.45), longe = this.m.rua()!.longe;
@@ -215,15 +246,17 @@ export class Pinca {
   private semCeu = false; private deLonge = false; private povo: THREE.Object3D | null = null;
   private classes(): void {
     const q = this.subiu > 0.5; if (q !== this.deLonge) { this.deLonge = q; this.m.pelo(q); this.m.cidade.traverse((o) => { if (o.name === 'mato') o.castShadow = !q; else if (o.name === 'povo') this.povo = o; }); }
-    const c = document.body.classList; c.toggle('no-mapa', this.aberto || (this.naRua && this.alvo < -0.05)); c.toggle('no-perto', this.alvo > 0.05);
-    const longe = Math.abs(this.alvo) > 0.05, img = this.botao.querySelector('img')!, f = `./fotos/${longe ? (this.alvo < 0 ? 'q_pinca2' : 'q_pinca') : this.naRua ? 'q_pinca' : 'q_pinca2'}.webp`;
-    if (img.getAttribute('src') !== f) { img.src = f; this.botao.setAttribute('aria-label', longe ? 'Voltar para perto dela' : this.naRua ? 'Ver o mapa' : 'Chegar mais perto'); }
+    const c = document.body.classList; c.toggle('no-mapa', this.aberto || (this.naRua && this.alvo < -0.05)); c.toggle('no-perto', this.alvo > 0.05); c.toggle('no-longe', this.lenteAberta);
+    const longe = Math.abs(this.alvo) > 0.05, abre = longe ? this.alvo < 0 : !this.naRua, img = this.botao.querySelector('img')!, f = `./fotos/${abre ? 'q_pinca2' : 'q_pinca'}.webp`;
+    if (img.getAttribute('src') !== f) { img.src = f; }
+    const nome = !longe ? (this.naRua ? 'Ver o mapa' : 'Chegar mais perto') : this.lenteAberta ? 'Voltar ao normal' : this.naRua || !this.teto ? 'Voltar para perto dela' : 'Ver o lugar inteiro'; if (this.botao.ariaLabel !== nome) this.botao.setAttribute('aria-label', nome);
   }
   passo(dt: number): void {
     this.t += dt;
     // o mundo de fora vai sendo construído enquanto ela está calma na rua
     if (this.naRua && !this.mundo?.pronto && this.t > 1 && !this.m.rua()!.andando) { if (!this.mundo) { this.mundo = new Mundo(); this.m.cidade.add(this.mundo.grupo); this.pino = pino(); this.pino.visible = false; this.m.cena.add(this.pino); } else if (Math.floor(this.t * 4) !== Math.floor((this.t - dt) * 4) || this.alvo < 0) this.mundo.monta(this.subiu > 0.05); }
     if (!this.pode && this.alvo) { this.fecha(); this.gesto = null; }
+    if (this.lenteAberta && !this.dedos.size && (this.quieto += dt) > VOLTA) this.fecha();
     const parado = Math.abs(this.alvo - this.u) < 0.0015;
     if (!this.gesto) {
       if (parado) this.u = this.alvo; else this.u += (this.alvo - this.u) * (1 - Math.exp(-dt * (this.alvo ? 4.2 : 5)));
