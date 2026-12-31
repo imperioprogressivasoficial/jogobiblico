@@ -69,7 +69,7 @@ export interface Par {
 }
 /** Uma partida que não está na lista dos joguinhos (os sonhos dela): quem chamou cuida do céu, da saída e do prêmio. */
 /** Uma partida que não começa na tela dos joguinhos: os sonhos (com o céu deles) e as etapas das missões (`ceu` vazio: no quintal de sempre). */
-export interface Fora { ceu?: THREE.Color | THREE.Texture; nevoa?: [cor: number, perto: number, longe: number]; musica: string; primeira: boolean; foto: string; fim(estrelas: number, pontos: number): void; sai(): void }
+export interface Fora { ceu?: THREE.Color | THREE.Texture; nevoa?: [cor: number, perto: number, longe: number]; musica: string; primeira: boolean; foto: string; /** Quem ensina no lugar dela (o morador que pediu a tarefa): recebe todas as falas do joguinho. */ fala?: Mesa['fala']; fim(estrelas: number, pontos: number): void; sai(): void }
 /** O que cada joguinho usa para falar com a tela. */
 export class Palco {
   readonly grupo = new THREE.Group();
@@ -212,7 +212,7 @@ export function joguinhos(m: Mesa, lista: Jogo[]) {
     luz.p.copy(m.sol.position); luz.a.copy(m.sol.target.position);
     const s = m.sol.shadow.camera;
     luz.c = { left: s.left, right: s.right, top: s.top, bottom: s.bottom, far: s.far };
-    const p = (palco = new Palco(m, n, fase, sonho ? sonho.primeira : !ficha(x.id).viu, (q) => (sonho ? sonho.fim(q, p.pontos) : par ? acabaramJuntas(q) : acabou(q)), par));
+    const p = (palco = new Palco(sonho?.fala ? { ...m, fala: sonho.fala } : m, n, fase, sonho ? sonho.primeira : !ficha(x.id).viu, (q) => (sonho ? sonho.fim(q, p.pontos) : par ? acabaramJuntas(q) : acabou(q)), par));
     m.cena.add(p.grupo);
     document.body.classList.add('jogando');
     $('#meta img').setAttribute('src', sonho?.foto ?? icone(x));

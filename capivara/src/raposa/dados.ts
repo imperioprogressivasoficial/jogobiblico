@@ -1,4 +1,4 @@
-/** A raposa que dava susto: sete capítulos, um por dia. A criança ajuda a Faísca a descobrir que ser do bem é mais gostoso. */
+/** A raposa que dava susto: sete capítulos, um puxando o outro. A criança ajuda a Faísca a descobrir que ser do bem é mais gostoso. */
 
 /** Nível em que ela aparece pela primeira vez. */
 export const COMECA = 3;
@@ -16,18 +16,17 @@ export const QUANTOS = CAPITULOS.length;
 
 export interface EstadoRaposa {
   /** Quantos capítulos já foram. */ cap: number;
-  /** O dia do último capítulo: o próximo só no outro dia. */ dia: string;
   /** O dia em que já foi chamada. */ viu: string;
   /** Depois de amiga: o dia da última visita e quantas foram. */ veio: string; n: number;
 }
-export const raposaNova = (): EstadoRaposa => ({ cap: 0, dia: '', viu: '', veio: '', n: 0 });
+export const raposaNova = (): EstadoRaposa => ({ cap: 0, viu: '', veio: '', n: 0 });
 const data = (v: unknown): string => (typeof v === 'string' && /^\d{4}-\d\d-\d\d$/.test(v) && !Number.isNaN(Date.parse(v)) ? v : '');
 const int = (v: unknown, b: number): number => (typeof v === 'number' && Number.isFinite(v) ? Math.max(0, Math.min(b, Math.floor(v))) : 0);
 export function lerRaposa(v: unknown): EstadoRaposa {
   const q = (v && typeof v === 'object' ? v : {}) as Partial<EstadoRaposa>;
-  return { cap: int(q.cap, QUANTOS), dia: data(q.dia), viu: data(q.viu), veio: data(q.veio), n: int(q.n, 99999) };
+  return { cap: int(q.cap, QUANTOS), viu: data(q.viu), veio: data(q.veio), n: int(q.n, 99999) };
 }
 /** Virou amiga: a história toda já passou. */
 export const amigaDela = (s: EstadoRaposa): boolean => s.cap >= QUANTOS;
-/** O capítulo de hoje, ou `null` (nível baixo, já foi um hoje, ou acabou). */
-export const doDia = (s: EstadoRaposa, nivel: number, hoje: string): Capitulo | null => (nivel < COMECA || amigaDela(s) || s.dia === hoje ? null : CAPITULOS[s.cap]);
+/** O capítulo da vez, ou `null` (nível baixo, ou a história acabou). Ajudou num, o próximo já pode começar. */
+export const daVez = (s: EstadoRaposa, nivel: number): Capitulo | null => (nivel < COMECA || amigaDela(s) ? null : CAPITULOS[s.cap]);
