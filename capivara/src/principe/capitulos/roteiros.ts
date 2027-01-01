@@ -5,6 +5,7 @@ import type { Palco } from '../../palco';
 import type { Missao } from '../dados';
 import type { LuluAtor } from '../ator';
 import { conserto } from './conserto';
+import { egito } from './egito';
 import { paris } from './paris';
 import { veneza } from './veneza';
 
@@ -17,4 +18,4 @@ export interface Roteiro {
   cria(p: PalcoJogo): Partida;
   antes?(c: Cena): Promise<void>; depois?(c: Cena): Promise<void>;
 }
-export const ROTEIROS: Partial<Record<Missao, Roteiro>> = { conserto, paris, veneza };
+export const ROTEIROS: Partial<Record<Missao, Roteiro>> = { conserto, paris, veneza, egito };
