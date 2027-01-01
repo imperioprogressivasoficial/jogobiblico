@@ -5,14 +5,15 @@ import type { Palco } from '../../palco';
 import type { Missao } from '../dados';
 import type { LuluAtor } from '../ator';
 import { conserto } from './conserto';
+import { paris } from './paris';
 
 /** A cena montada: o palquinho, o Príncipe e se é a primeira vez. */
 export interface Cena { p: Palco; dog: LuluAtor; primeira: boolean }
 export interface Roteiro {
   /** Quem mais entra na cena, além dela e do Príncipe. */ elenco?: Nome[];
-  musica: string; ceu?: Fora['ceu']; nevoa?: Fora['nevoa'];
+  musica: string; /** O céu do jogo, feito na hora. */ ceu?(): Fora['ceu']; nevoa?: Fora['nevoa'];
   /** O que precisa chegar antes do jogo. */ prepara?(m: MesaJogo): Promise<unknown>;
   cria(p: PalcoJogo): Partida;
   antes?(c: Cena): Promise<void>; depois?(c: Cena): Promise<void>;
 }
-export const ROTEIROS: Partial<Record<Missao, Roteiro>> = { conserto };
+export const ROTEIROS: Partial<Record<Missao, Roteiro>> = { conserto, paris };

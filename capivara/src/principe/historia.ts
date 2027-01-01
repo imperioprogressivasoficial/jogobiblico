@@ -10,7 +10,7 @@ import { saco } from '../variar';
 import { buscaPrincipe, comoBicho, poeCoroa, type LuluAtor } from './ator';
 import { LE, chegaNaNave, visitaDoLeleco } from './chegada';
 import { buscaGente, comoBicho as comoGente, type Nome } from '../gente/ator';
-import { CAPITULOS, JOIAS, type Capitulo } from './capitulos/lista';
+import { CAPITULOS, JOIAS, PROXIMA, type Capitulo } from './capitulos/lista';
 import { ROTEIROS } from './capitulos/roteiros';
 import { ficha, type Missao } from './dados';
 import { prepara } from './jogos/base';
@@ -82,7 +82,7 @@ export function principeDaCasa(m: Mesa) {
     j.className = 'on';
     j.innerHTML = `<div class="cartao pr-cartao pr-lista"><button class="redondo fechar" aria-label="Fechar">${I.fechar}</button><h2>Missões do Príncipe</h2>
       <div class="pr-joias" aria-label="Joias da coroa">${JOIAS.map((q, k) => `<i style="--c:${q.cor}" class="${CAPITULOS.some((c) => c.joia === k && feita(c)) ? 'acesa' : ''}"></i>`).join('')}</div>
-      ${CAPITULOS.map((c, k) => { const t = tranca(c), f = feita(c); return `<button class="pr-missao${f ? ' feita' : t ? ' presa' : ''}" data-missao="${c.id}"${t ? ' aria-disabled="true"' : ''}><img src="./principe/${c.id}.webp" alt=""><span><small>${k + 1}. ${c.onde}</small><strong>${f ? c.denovo : c.nome}</strong></span><em>${f ? '✓' : t === 'anterior' ? I.cadeado : t ? `<b class="pr-nivel">Nível ${t}</b>` : `${MOEDA}${c.premio}`}</em></button>`; }).join('')}</div>`;
+      ${CAPITULOS.map((c, k) => { const t = tranca(c), f = feita(c); return `<button class="pr-missao${f ? ' feita' : t ? ' presa' : ''}" data-missao="${c.id}"${t ? ' aria-disabled="true"' : ''}><img src="./principe/${c.id}.webp" alt=""><span><small>${k + 1}. ${c.onde}</small><strong>${f ? c.denovo : c.nome}</strong></span><em>${f ? '✓' : t === 'anterior' ? I.cadeado : t ? `<b class="pr-nivel">Nível ${t}</b>` : `${MOEDA}${c.premio}`}</em></button>`; }).join('')}<p class="pr-proxima">${PROXIMA}</p></div>`;
     j.querySelector<HTMLElement>('.fechar')!.onclick = () => { som.toque(); m.fechaJanela(); };
     j.querySelectorAll<HTMLElement>('[data-missao]').forEach((b) => { b.onclick = () => { som.toque(); const c = CAPITULOS.find((x) => x.id === b.dataset.missao)!, t = tranca(c); if (t) { m.aviso(t === 'anterior' ? 'Primeiro termine a missão de cima!' : `Abre no nível ${t}!`); return; } m.fechaJanela(); if (c.id === 'glasgow') glasgow(); else missao(c); }; });
   }
@@ -105,7 +105,7 @@ export function principeDaCasa(m: Mesa) {
   function jogaCap(c: Capitulo, n: Nivel = dureza()): void {
     const r = ROTEIROS[c.id]!; agora = c.id;
     const x: Jogo = { id: `cap_${c.id}`, nome: c.nome, abre: 1, foco: 50, icone: `./principe/${c.id}.webp`, cria: r.cria };
-    void prepara(m.mesaJogo()).then(() => r.prepara?.(m.mesaJogo())).then(() => m.jogos.fora(x, n, 0, { ceu: r.ceu, nevoa: r.nevoa, musica: r.musica, primeira: !feita(c), foto: `./principe/${c.id}.webp`, fim: (q) => venceu(c, q), sai: () => m.cortina(() => { volta(); painel(); }) })).catch(erro);
+    som.cala(); void prepara(m.mesaJogo()).then(() => r.prepara?.(m.mesaJogo())).then(() => m.jogos.fora(x, n, 0, { ceu: r.ceu?.(), nevoa: r.nevoa, musica: r.musica, primeira: !feita(c), foto: `./principe/${c.id}.webp`, fim: (q) => venceu(c, q), sai: () => m.cortina(() => { volta(); painel(); }) })).catch(erro);
   }
   function venceu(c: Capitulo, estrelas: number): void {
     const s = e.principe, nova = !feita(c), r = ROTEIROS[c.id]!; let q = 0;

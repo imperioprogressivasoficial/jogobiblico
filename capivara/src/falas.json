@@ -1816,7 +1816,11 @@
     "pc_radio": "Ouviu? O rádio voltou a falar!",
     "pc_ajudo": "Claro que eu ajudo! Com amigo, tudo fica mais fácil!",
     "pc_fumaca": "Olha, a nave do Leleco! Ela está soltando fumaça!",
-    "pc_paris": "Paris! Arrume a coroa, Príncipe! Lá vamos nós!"
+    "pc_paris": "Paris! Arrume a coroa, Príncipe! Lá vamos nós!",
+    "pc_paris1": "Toque na tela para o Príncipe pular! Por onde ele passa, a cor volta!",
+    "pc_paris2": "Vamos respirar com o Crisinhe? Segure para puxar o ar… e solte!",
+    "pc_cinza": "Cadê o vermelho? Cadê o azul? Paris ficou toda cinza!",
+    "pc_amor": "A joia do amor acendeu! Amor não se compra. A gente dá de presente!"
   },
   "capim": {
     "ng_tchau": "Muito obrigado pela ajuda! Volte sempre!",
@@ -3461,6 +3465,17 @@
     "leleco_pronta": "Ficou novinha! Que equipe boa!",
     "leleco_faisca": "Sabe como o Príncipe nasceu? De uma faísca de carinho, na Oficina das Estrelas!",
     "tom_radio": "Alô, nave! Aqui é o capitão Tom! Vi uma luz vermelha no alto de uma torre, em Paris!",
-    "leleco_joias": "É a joia do amor! A coroa dele tem cinco joias apagadas. Vamos acender todas!"
+    "leleco_joias": "É a joia do amor! A coroa dele tem cinco joias apagadas. Vamos acender todas!",
+    "tom_chegou": "Que bom que vocês vieram! Olhem que torre bonita!",
+    "crisinhe_rara": "Rá, rá! Com um estalo, a cor de Paris vai ser só minha!",
+    "crisinhe_alto": "Ai, ai, ai! É muito alto aqui em cima!",
+    "leleco_plano": "A capibara vai na minha nave, e o Príncipe sobe correndo!",
+    "tom_vai": "Coragem, Príncipe! Por onde você passar, a cor vai voltar!",
+    "crisinhe_calma": "Ufa! O medo ficou pequenininho. Toma, a luz é sua!",
+    "crisinhe_obrigado": "Obrigado… Eu fiz bagunça, e vocês me ajudaram mesmo assim.",
+    "tom_medo": "Todo mundo tem medo de alguma coisa. Amigo ajuda até quem errou.",
+    "crisinhe_presente": "Amor de presente? Hum, que esquisito! Mas eu ainda quero uma coroa!",
+    "leleco_veneza": "Achei! O meu radar diz que ele foi para Veneza!",
+    "crisinhe_sobe": "Agora vou me esconder lá no alto! Ninguém vai me achar!"
   }
 }
