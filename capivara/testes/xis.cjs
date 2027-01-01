@@ -15,8 +15,8 @@ const { chromium } = require('playwright');
   const inteiro = async (q) => p.evaluate((q) => [...document.querySelectorAll(q)].every((x) => { const r = x.getBoundingClientRect(); return r.width > 40 && r.left >= 0 && r.right <= innerWidth + 0.5 && r.top >= 0 && r.bottom <= innerHeight + 0.5; }), q);
   const lugares = parte === 'praia' ? ['praia', 'vila', 'parque'] : ['cozinha', 'quarto', 'quintal'];
   if (parte === 'casa' || parte === 'praia') for (const l of lugares) {
-    await vai(l); ok(l + ': botão na tela', await p.locator('#b-mochila').isVisible());
-    const bate = await p.evaluate(() => { const a = document.querySelector('#b-mochila').getBoundingClientRect(), r = []; for (const x of document.querySelectorAll('button')) { if (x.id === 'b-mochila') continue; const b = x.getBoundingClientRect(), s = getComputedStyle(x); if (b.width && s.visibility !== 'hidden' && s.opacity !== '0' && b.left < a.right && b.right > a.left && b.top < a.bottom && b.bottom > a.top) r.push(x.id || x.className || x.textContent); } return r; }); ok(l + ': não cobre outro botão', !bate.length, bate.join());
+    await vai(l); ok(l + ': botão na tela', await p.locator('#b-bolsa').isVisible());
+    const bate = await p.evaluate(() => { const a = document.querySelector('#b-bolsa').getBoundingClientRect(), r = []; for (const x of document.querySelectorAll('button')) { if (x.id === 'b-bolsa') continue; const b = x.getBoundingClientRect(), s = getComputedStyle(x); if (b.width && s.visibility !== 'hidden' && s.opacity !== '0' && b.left < a.right && b.right > a.left && b.top < a.bottom && b.bottom > a.top) r.push(x.id || x.className || x.textContent); } return r; }); ok(l + ': não cobre outro botão', !bate.length, bate.join());
     await tela(l + '_0'); await p.evaluate(() => document.querySelector('#b-xis').click()); await passa(); await p.waitForSelector('.revelada canvas'); await p.waitForTimeout(700); ok(l + ': botões inteiros', await inteiro('#janela button')); await tela(l + '_1'); await p.evaluate(() => document.querySelector('#janela .fechar').click());
   }
   if (parte === 'album' || parte === 'manda') {

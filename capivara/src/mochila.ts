@@ -15,14 +15,14 @@ const AVISOS: [id: string, quer: (b: HTMLElement) => boolean][] = [
   ['b-cuida', (b) => !b.hidden],
   ['b-tempo', (b) => b.classList.contains('on')],
   ['b-grande', (b) => !b.hidden && (b.classList.contains('pronta') || b.classList.contains('nova'))],
-  ['b-limpar', (b) => !b.hidden],
+  ['b-limpar', (b) => !b.hidden], // este também aparece junto do recado do cômodo (b-cuida), que mora embaixo
 ];
 /** Dá para usar este botão aqui e agora? Cada um já sabe em que lugares aparece (CSS dele). */
 const serve = (b: HTMLElement | null): b is HTMLElement => !!b && !b.hidden && getComputedStyle(b).display !== 'none' && (!b.parentElement || b.parentElement.id !== 'lado' || getComputedStyle(b.parentElement).display !== 'none');
 
 export function mochila(m: Mesa) {
   const ui = $('#ui')!, b = document.createElement('button');
-  b.id = 'b-mochila'; b.type = 'button'; b.setAttribute('aria-label', 'Abrir a mochila'); b.innerHTML = '<img src="./arte/i/mochila.webp" alt=""><i></i>';
+  b.id = 'b-bolsa'; b.type = 'button'; b.setAttribute('aria-label', 'Abrir a mochila'); b.innerHTML = '<img src="./arte/i/mochila.webp" alt=""><i></i>';
   ui.append(b);
   let aviso = '';
 
