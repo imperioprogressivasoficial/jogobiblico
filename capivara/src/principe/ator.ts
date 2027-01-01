@@ -1,7 +1,7 @@
 /** O Príncipe nas histórias: o palquinho (palco.ts) fala com ele como fala com os outros bichos. */
 import * as THREE from 'three';
 import type { Ato, Capivara } from '../capivara';
-import { coroaDe } from './coroa';
+import { veste } from './chapeu';
 import { Lulu, type Gesto } from './lulu';
 
 /** Cada ato dos outros bichos, do jeito que um lulu faz. */
@@ -38,9 +38,9 @@ export class LuluAtor {
 let guardado: Promise<LuluAtor> | null = null;
 /** Um só para todas as histórias. */
 export function buscaPrincipe(pelo: number, coroa: boolean): Promise<LuluAtor> {
-  guardado ??= new Lulu().carregar().then((l) => { const a = new LuluAtor(l); coroaDe(l).name = 'coroa'; return a; });
+  guardado ??= new Lulu().carregar().then((l) => { return new LuluAtor(l); });
   guardado.catch(() => { guardado = null; });
   return guardado.then((a) => { a.pelagem(pelo); poeCoroa(a, coroa); return a; });
 }
-export function poeCoroa(a: LuluAtor, sim: boolean): void { const c = a.topo.getObjectByName('coroa'); if (c) c.visible = sim; }
+export function poeCoroa(a: LuluAtor, sim: boolean): void { veste(a.lulu, sim); }
 export const comoBicho = (a: LuluAtor): Capivara => a as unknown as Capivara;

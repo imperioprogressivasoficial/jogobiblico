@@ -1,7 +1,7 @@
 /** O Príncipe em casa: o mesmo jeito dos outros filhotes por fora (filhote.ts), com o corpo de lulu por dentro. */
 import * as THREE from 'three';
 import type { Companheiro, Graca, Pose } from '../filhote';
-import { coroaDe } from './coroa';
+import { naCabeca, veste } from './chapeu';
 import { Lulu, type Gesto } from './lulu';
 
 /** Tamanho dele perto dela: menor que o Pulinho, maior que os filhotinhos. */
@@ -19,13 +19,13 @@ export class PrincipeDeCasa implements Companheiro {
   humor: 'normal' | 'feliz' | 'saudade' = 'normal';
   idade = 1; sujo = 0; molhado = 0; vento = 0;
   readonly lulu = new Lulu();
-  private enfeite: THREE.Group | null = null;
+  private temCoroa = false; private usando = '';
   private carinho = 0; private ultima: Gesto | null = null; private t = 0;
 
   async carregar(): Promise<this> { await this.lulu.carregar(); this.raiz.add(this.lulu.raiz); return this; }
   /** A coroa só aparece depois que ele a recupera. */
-  set coroa(sim: boolean) { if (sim && !this.enfeite) this.enfeite = coroaDe(this.lulu); if (this.enfeite) this.enfeite.visible = sim; }
-  get coroa(): boolean { return !!this.enfeite?.visible; }
+  set coroa(sim: boolean) { this.temCoroa = sim; this.usando = naCabeca(); veste(this.lulu, sim); }
+  get coroa(): boolean { return this.temCoroa; }
   /** A conta vem em camadas de pelo dos outros: aqui vira simples, comum ou caprichado. */
   pelagem(q: number): void { this.lulu.pelagem(q >= 9 ? 2 : q >= 4 ? 1 : 0); }
   sombra(sim: boolean): void { let feito = false; this.lulu.raiz.traverse((o) => { if (!feito && (o as THREE.SkinnedMesh).isSkinnedMesh) { o.castShadow = sim; feito = true; } }); }
@@ -47,6 +47,7 @@ export class PrincipeDeCasa implements Companheiro {
     const feliz = this.humor === 'feliz' || this.carinho > 0.1;
     l.humor = this.pose === 'deita' && l.comendo <= 0 ? 'dormindo' : this.humor === 'saudade' && !feliz ? 'triste' : 'feliz';
     l.abana = l.humor === 'feliz' ? (feliz ? 0.95 : 0.4) : null;
+    if (this.temCoroa && this.usando !== naCabeca()) this.coroa = true; // trocou o chapéu
     l.olhar.copy(this.olhar);
     l.uni.uMolha.value += (this.molhado - l.uni.uMolha.value) * k; l.uni.uSujo.value += (this.sujo - l.uni.uSujo.value) * k;
     l.extra.set(Math.sin(this.t * 7) * 0.06, 0.16 + Math.sin(this.t * 11) * 0.05, -0.62).multiplyScalar(this.vento);
