@@ -1851,7 +1851,13 @@
     "pc_islandia3": "Olha! O Crisinhe congelou também!",
     "pc_islandia4": "Ele está com frio. Leve o cobertor até ele!",
     "pc_cobertor": "Quem está com frio precisa de cobertor, e não de bronca.",
-    "pc_paz": "Olhe só! A joia da paz está acesa!"
+    "pc_paz": "Olhe só! A joia da paz está acesa!",
+    "pc_baloes": "Quanto balão! E as pombinhas ficaram presas!",
+    "pc_ny1": "Passe o dedo nos balões da mesma cor!",
+    "pc_ny2": "O Príncipe vai entrar na caixa. Fique de olho nele!",
+    "pc_ny3": "Cadê o Príncipe? Toque na caixa dele!",
+    "pc_ny4": "Estoure um balão de cada vez, bem devagar!",
+    "pc_verdade": "Balão não dá abraço. Amigo de verdade, sim!"
   },
   "capim": {
     "ng_tchau": "Muito obrigado pela ajuda! Volte sempre!",
@@ -3535,6 +3541,13 @@
     "crisinhe_paz": "Que quentinho! Toma, esta luz é de vocês.",
     "crisinhe_dividiram": "Vocês dividiram o cobertor comigo? Obrigado!",
     "crisinhe_baloes": "Mas em Nova York eu vou soltar mil balões!",
-    "tom_novayork": "Nova York! Time, vamos voar!"
+    "tom_novayork": "Nova York! Time, vamos voar!",
+    "crisinhe_milbaloes": "Um estalinho, e um balão vira mil! Agora ninguém acha o Príncipe!",
+    "leleco_armadura": "Armadura ligada! Eu vou pelo alto!",
+    "tom_escudo": "O meu escudo vai e volta! Você mostra o caminho!",
+    "crisinhe_socorro": "Socorro! Eu subi demais! Eu tenho medo de altura!",
+    "crisinhe_sozinho": "Eu queria um Príncipe só meu. Mas balão não faz carinho.",
+    "crisinhe_caminhos": "Na Austrália ninguém me acha. Eu vou apagar os caminhos!",
+    "leleco_australia": "Austrália! Lá tem canguru! Vamos, time!"
   }
 }
