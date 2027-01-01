@@ -11,5 +11,6 @@ export const NOVAS: readonly Novidade[] = [
   { id: 'principetoquio', nome: 'Festival no Japão', texto: 'Toque os tambores na batida da música e vença o duelo de dança. Abre no nível 13!', foto: './principe/toquio.webp', principe: true },
   { id: 'principeislandia', nome: 'Trenó na Islândia', texto: 'Desça a neve com o Príncipe, derreta o gelo com o dedo e acenda a joia da paz. Abre no nível 16!', foto: './principe/islandia.webp', principe: true },
   { id: 'principenovayork', nome: 'Balões em Nova York', texto: 'Ligue os balões iguais, e o escudo do Tom estoura todos! Depois ache o Príncipe nas caixas. Abre no nível 20!', foto: './principe/novayork.webp', principe: true },
+  { id: 'principeaustralia', nome: 'Cangurus na Austrália', texto: 'Limpe a areia, siga as pegadas e pule de carona na bolsa da mamãe canguru. Abre no nível 25!', foto: './principe/australia.webp', principe: true },
   { id: 'principepapel', nome: 'O papel do Príncipe', texto: 'Ele late quando está apertado. Leve ele ao papel e troque por um limpinho!', foto: './principe/papel.webp', principe: true },
 ];

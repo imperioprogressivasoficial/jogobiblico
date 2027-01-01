@@ -2,7 +2,7 @@
 export interface EstadoPrincipe { /** Já mora com ela. */ veio: boolean; /** Já recuperou a coroa. */ coroa: boolean; /** Missões terminadas. */ feitas: string[]; /** Quantas vezes a coroa escapou: a cada uma, o vento fica mais fraco. */ tentou: number; /** Já viu a nave do Leleco no quintal (na chegada ou na visita). */ nave: boolean; /** O papel dele no banheiro: segundos até a próxima vontade, o que tem nele agora, quantas trocas e se acabou de comer. */ papel: { falta: number; sujo: '' | 'xixi' | 'coco'; vezes: number; comeu: boolean } }
 export const principeNovo = (): EstadoPrincipe => ({ veio: false, coroa: false, feitas: [], tentou: 0, nave: false, papel: { falta: 80, sujo: '', vezes: 0, comeu: false } });
 /** Os capítulos da história dele, na ordem. */
-export const MISSOES = ['glasgow', 'conserto', 'paris', 'veneza', 'egito', 'toquio', 'islandia', 'novayork'] as const;
+export const MISSOES = ['glasgow', 'conserto', 'paris', 'veneza', 'egito', 'toquio', 'islandia', 'novayork', 'australia'] as const;
 export type Missao = (typeof MISSOES)[number];
 
 function lerPapel(v: unknown): EstadoPrincipe['papel'] { const o = (v && typeof v === 'object' ? v : {}) as Partial<EstadoPrincipe['papel']>, n = (x: unknown, d: number, max: number) => (Number.isFinite(Number(x)) && x !== null && x !== undefined ? Math.min(max, Math.max(0, Number(x))) : d); return { falta: n(o.falta, 80, 900), sujo: o.sujo === 'xixi' || o.sujo === 'coco' ? o.sujo : '', vezes: Math.floor(n(o.vezes, 0, 99999)), comeu: o.comeu === true }; }
