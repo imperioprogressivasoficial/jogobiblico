@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import type { Banca } from '../barraca/barraca';
 import type { Lugar } from '../cenarios';
+import { topoDosBotoes } from '../gaveta';
 import { I } from '../icones';
 import { v3 } from '../palco';
 import { CADA, TROFEUS_NIVEL, abreCartao, fotoTrofeu, ganhos, type MesaPremios } from '../premios';
@@ -19,7 +20,7 @@ type Lado = -1 | 1;
 const foto = (m: Medalha, t: number) => `./fotos/md_${m.id}_${t}.webp`;
 const suave = (k: number) => k * k * (3 - 2 * k);
 
-export function paredeDoQuarto(m: Mesa) {
+export function paredeDoQuarto(m: Mesa & { /** Tem brinquedo no chão no canto da abinha, entre estas duas alturas da tela? Ela sobe para não ficar em cima dele. */ sujo(de: number, ate: number): boolean }) {
   const { e, som } = m;
   let lugar: Lugar = 'cozinha', dono: unknown = null, esq: THREE.Group | null = null, dir: THREE.Group | null = null, ripas: THREE.Object3D | null = null, fila: (() => void)[] = [], tem = -1, parado = 0, olha = 0, avisou = '', vendo: Lado | 0 = 0, chegou = 0, embalo = false;
   const pend = new Map<string, Pendurada>(), estantes: THREE.Object3D[] = [], pulo = [0, 0, 0, 0];
@@ -74,7 +75,10 @@ export function paredeDoQuarto(m: Mesa) {
   }
   const aberta = () => document.querySelector('#janela')!.classList.contains('on');
   /** A abinha fica logo acima da bandeja, seja qual for o tamanho dela. */
-  function poe(): void { const b = document.querySelector('#bandeja')!.getBoundingClientRect(); if (b.height) ui.style.setProperty('--abas', `${Math.round(m.medida.a - b.top + 7)}px`); }
+  function poe(): void {
+    let t = topoDosBotoes(); if (!t) return;
+    for (let i = 0; i < 3 && m.sujo(t - 53, t - 7); i++) t -= 50;
+    ui.style.setProperty('--abas', `${Math.round(m.medida.a - t + 7)}px`); }
   const tira = () => document.querySelector('.md-faixa')?.remove();
   function comeca(l: Medalha[], velhas = 0): void {
     const x = l[0], t = degrau(e, x); if (!esq || fila.length) return;
@@ -128,7 +132,7 @@ export function paredeDoQuarto(m: Mesa) {
   }
 
   return {
-    album, ficha, abre, sai, enquadra, get vendo() { return vendo; },
+    album, ficha, abre, sai, enquadra, /** A fila de baixo abriu ou se guardou: a abinha acompanha. */ mede: poe, get vendo() { return vendo; },
     chega(l: Lugar): void { if (vendo) sai(0); lugar = l; if (l !== 'quarto') return; if (!esq || dono !== e.medalhas) monta(); else if (tem !== ganhos(e)) { tem = ganhos(e); for (let k = 0; k < 4; k++) fila.push(() => estante(k)); } },
     /** Toque na parede: a medalha balança e mostra de onde veio; o troféu pula e conta a qualidade. */
     toca(r: THREE.Ray): boolean {

@@ -20,7 +20,6 @@
 .conversa-hoje { display: grid; gap: 3px; margin: 14px 0 4px; padding: 12px; background: #ffe9a8; border: var(--traco); border-radius: 14px; text-align: left; } .conversa-hoje span { font-size: 15px; line-height: 1.15; } .conversa-hoje strong { font: 400 20px/1.15 'Lilita One'; }
 /* jeito da tela */
 .letrona #fala { font-size: 26px; } .letrona .cartao :is(p, em, small, .menor, .problema, li span, .opcao em) { font-size: 118%; } .letrona .cartao .menor { font-size: 19px; }
-.canhoto #lado { left: auto; right: 12px; } .canhoto :is(#b-relogio, #b-surpresas) { right: auto; left: 12px; } @media (min-width: 700px) { .canhoto #lado { right: calc(300px - 50vw); } .canhoto :is(#b-relogio, #b-surpresas) { left: calc(300px - 50vw); } }
 .calminha *, .calminha *::before, .calminha *::after { animation-iteration-count: 1 !important; }
 @media (max-width: 380px) { .ficha, .fichas li { padding: 7px 8px; } .fichas li p button { padding: 0 6px; font-size: 15px; } .carinha { width: 46px; height: 46px; } }
 /* a tela principal das configurações cabe sem rolar: o nome fica em cima da barra, e a chave ao lado dos dois */

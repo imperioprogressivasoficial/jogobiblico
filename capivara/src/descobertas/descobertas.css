@@ -1,5 +1,5 @@
 /* Caderno de descobertas: o cartão de quem achou e as páginas */
-body.ds-achando :is(#ui, #menu, #lado, #aviso) { visibility: hidden; } body.ds-voando #b-surpresas { display: grid !important; visibility: visible !important; z-index: 6; } body.ds-voando #ui { visibility: visible; }
+body.ds-achando :is(#ui, #menu, #lado, #aviso) { visibility: hidden; } body.ds-voando #ui { visibility: visible; }
 #ds-achado { position: fixed; inset: auto 0 0; z-index: 7; display: grid; justify-items: center; padding: 0 14px calc(env(safe-area-inset-bottom) + 20px); pointer-events: none; }
 .ds-carta { width: min(100%, 400px); padding: 14px 16px 16px; border: var(--traco) var(--tinta); border-radius: 26px; background: var(--creme); color: var(--tinta); text-align: center; translate: 0 calc(100% + 40px); transition: translate .42s cubic-bezier(.2,1.25,.4,1); pointer-events: auto; } #ds-achado.on .ds-carta { translate: 0 0; }
 .ds-col { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin: 0; font: 400 15px/1.1 'Lilita One'; opacity: .85; } .ds-col b { font-weight: 400; white-space: nowrap; }

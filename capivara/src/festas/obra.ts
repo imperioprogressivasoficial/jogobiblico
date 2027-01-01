@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { CaixaRedonda } from '../leve/caixa';
 import { grandesPrimeiro, semMiudos } from '../leve/fatias';
+import { economia } from '../leve/economia';
 
 type P3 = [number, number, number];
 /** Relógio de tudo que balança ou pisca. */
@@ -48,7 +49,7 @@ const luzes = new THREE.ShaderMaterial({
 });
 
 /** No aparelho fraco (main.ts avisa), o que for montado dali em diante sai com menos lados. */
-export const economia = { leve: false };
+export { economia };
 
 /** Bolinha de 12 pontos, para as miudezas do aparelho simples. */
 let molde12: THREE.BufferGeometry | null = null;

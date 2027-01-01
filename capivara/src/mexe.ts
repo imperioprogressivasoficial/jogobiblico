@@ -153,6 +153,8 @@ export class Mexe {
   private junta(l: Lugar, nome: string, acao: (o: THREE.Object3D) => unknown, mais: THREE.Object3D[] = []): void {
     for (const o of this.c[l].grupo.children) if (o.children[0]?.name === nome) { this.poe(l, o, () => acao(o)); for (const m of mais) this.poe(l, m, () => acao(o)); }
   }
+  /** As alas dos cômodos (alas/alas.ts) também registram aqui o que responde ao toque. */
+  coisa(l: Lugar, o: THREE.Object3D, acao: () => unknown): void { this.poe(l, o, acao); }
   private poe(l: Lugar, o: THREE.Object3D, acao: () => unknown): void {
     if (!this.coisas.has(l)) this.coisas.set(l, []);
     o.updateWorldMatrix(true, true);
@@ -229,13 +231,13 @@ export class Mexe {
     const sobra = this.acabou < 0 || this.tempo - this.acabou > 0.16 ? 0 : this.tempo - this.acabou;
     return new Promise((ok) => this.passos.push({ t: Math.min(sobra, dur * 0.5), dur, f, fim: () => { if (vez === this.vez) ok(); } }));
   }
-  private async sozinho(o: THREE.Object3D, f: () => Promise<unknown>): Promise<void> {
+  async sozinho(o: THREE.Object3D, f: () => Promise<unknown>): Promise<void> {
     if (o.userData.mexendo) return;
     o.userData.mexendo = true;
     await f();
     o.userData.mexendo = false;
   }
-  private solta(tipo: Gota, p: THREE.Vector3, n: number, tam = 0.04, sobe = 0.8, vida = 0.9, peso = 0, abre = 0.5): void {
+  solta(tipo: Gota, p: THREE.Vector3, n: number, tam = 0.04, sobe = 0.8, vida = 0.9, peso = 0, abre = 0.5): void {
     for (let i = 0; i < n; i++) this.p.solta(tipo, p.clone().add(V(sorte(0.2), sorte(0.1), sorte(0.1))), tam * (0.7 + Math.random() * 0.6), V(sorte(abre), sobe * (0.7 + Math.random() * 0.6), sorte(abre * 0.6)), vida, peso);
   }
 

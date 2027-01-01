@@ -5,6 +5,7 @@ import { Goles, copo } from '../bebida';
 import type { Capivara } from '../capivara';
 import type { Lugar } from '../cenarios';
 import type { Estado } from '../dados';
+import { topoGuardado } from '../gaveta';
 import { I } from '../icones';
 import type { Mundo } from '../parque/base';
 import type { Som } from '../som';
@@ -112,10 +113,10 @@ export class Academia {
   private vao(): [number, number] {
     const alto = (x: HTMLElement | null) => { let y = 0; for (let e = x; e; e = e.offsetParent as HTMLElement | null) y += e.offsetTop; return y; };
     const cima = document.querySelector<HTMLElement>('.estrelinhas') ?? document.querySelector<HTMLElement>('.energia');
-    const baixo = document.querySelector<HTMLElement>('#b-impulso, #bandeja .brinq');
+    const baixo = document.querySelector<HTMLElement>('#b-impulso');
     const de = cima ? alto(cima) + cima.offsetHeight : 150;
     // em tela alta sobra lugar para o balão de fala em cima da cabeça
-    return [de + 6 + THREE.MathUtils.clamp(innerHeight - 610, 0, 50), (baixo ? alto(baixo) : innerHeight * 0.7) - 12];
+    return [de + 6 + THREE.MathUtils.clamp(innerHeight - 610, 0, 50), (baixo ? alto(baixo) : topoGuardado() || innerHeight * 0.7) - 12];
   }
   enquadra(seg = 0): void {
     const { cam, capi } = this.m;

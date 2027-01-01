@@ -114,6 +114,8 @@ export class Filme {
   }
   olha(n: string, x: number, y = 0.1): void { this.a(n).olha = new THREE.Vector2(x, y); }
   anda(n: string, x: number, z: number, giro = 0, vel = 1.1): Promise<void> { return this.so(this.p.anda(`tv_${n}` as Voz, x, z, giro, vel)); }
+  /** Os dois se abraçam de verdade; termina quando se soltam. */
+  abraca(a: string, b: string, o: { x?: number; z?: number; seg?: number } = {}): Promise<void> { return this.so(this.p.abraca(`tv_${a}` as Voz, `tv_${b}` as Voz, { ...o, coracoes: 0 })); }
   faz(ato: Ato, ...l: string[]): void { for (const n of l) this.c(n).agir(ato); }
   alegre(...l: string[]): void { for (const n of l) { const c = this.c(n); c.careta = ''; c.humor = 'feliz'; } }
   /** O ator mexe a boca enquanto o Vô Bento conta o que ele disse. */
@@ -123,7 +125,7 @@ export class Filme {
 
   /* ---------- a fila de cenas ---------- */
   private limpa(): void {
-    this.vez++; this.dura = 0;
+    this.vez++; this.dura = 0; this.p.larga();
     this.lacos.splice(0).forEach((f) => f());
     this.p.tela.querySelectorAll('[data-et]').forEach((x) => x.remove());
     for (const { o } of this.daCena.splice(0)) solta3D(o);

@@ -2,13 +2,13 @@
 import * as THREE from 'three';
 import { nuvem } from '../fe/pecas';
 import { Obra } from '../festas/obra';
-import { v3, type Palco, type Voz } from '../palco';
+import { v3, type Palco } from '../palco';
 import { Roda, segura } from '../raposa/conto';
 import type { Som } from '../som';
 import { aviao } from '../viagem/fora';
 import type { LuluAtor } from './ator';
+import { PR, ladra } from './late';
 
-const PR = 'principe' as Voz;
 const faz = (f: (o: Obra) => void): THREE.Group => { const o = new Obra(); f(o); const g = o.fecha(); g.traverse((q) => { q.castShadow = q.receiveShadow = false; }); return g; };
 
 export async function voo(p: Palco, som: Som, comCoroa: boolean): Promise<void> {
@@ -61,10 +61,10 @@ export async function voo(p: Palco, som: Som, comCoroa: boolean): Promise<void> 
     const fala = p.diz('capi', 'pr_segura', false).catch(() => 0);
     await x.c.anima(1.7, (k) => { const s = 1 - (1 - k) ** 3; onde.set(-3.6 + 3.5 * s, 0.2 + 1.3 * s, 0); });
     await fala; await p.espera(1.5);
-    l.boca = 'aberta'; await p.diz(PR, 'aviao'); await p.espera(0.4);
+    l.boca = 'aberta'; await ladra(p, 'feliz', true, true); await p.diz('capi', 'pr_aviao'); await p.espera(0.4);
     // descem, e a cidade aparece
     void x.c.anima(2.6, (k) => { const s = k * k * (3 - 2 * k); cidade.position.y = -4.5 + 5.6 * s; mar.position.y = -4.4 * s; fundo.position.y = 3.2 + 4.4 * s; }).catch(() => 0);
-    await p.espera(1.6); l.olhar.set(0.5, -0.5); await p.diz(PR, 'luzes'); await p.espera(0.5);
+    await p.espera(1.6); l.olhar.set(0.5, -0.5); await ladra(p, 'curto', true, true); await p.diz('capi', 'pr_luzes'); await p.espera(0.5);
     rapido = 1.6; await x.c.anima(1.3, (k) => { onde.x = -0.1 + 4 * k * k; onde.y = 1.5 - 0.8 * k; });
   } finally { x.fecha(); p.cenario.g.visible = true; }
 }

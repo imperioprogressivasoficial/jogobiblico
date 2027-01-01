@@ -1,8 +1,10 @@
 // o jogo não trava no celular simples. uso: leve.cjs parte   (qualidade, modelos, abertura, quadro, memoria). as duas primeiras não precisam do jogo aberto
 const fs=require('fs'),path=require('path'),{pathToFileURL}=require('url');const [,,parte='qualidade']=process.argv;const URL_=`http://localhost:${process.env.PORTA||4330}/`;let ruim=0;const RAIZ=path.join(__dirname,'..');
+// o código do jogo chama os vizinhos sem dizer a terminação: aqui fora do vite a gente completa com .ts
+require('node:module').registerHooks?.({resolve:(s,c,n)=>n(c.parentURL?.includes('/src/')&&/^\.{1,2}\//.test(s)&&!/\.\w+$/.test(s)?s+'.ts':s,c)});
 const ok=(n,c,x='')=>{if(!c)ruim++;console.log(parte,c?'ok ':'FALHOU',n,x)};const usa=f=>import(pathToFileURL(path.join(RAIZ,'src',f)).href);process.removeAllListeners('warning');
 (async()=>{
-if(parte==='qualidade'){const mem={};globalThis.location={search:''};globalThis.localStorage={getItem:k=>mem[k]??null,setItem:(k,v)=>{mem[k]=v}};const {Medidor}=await usa('leve/medidor.ts'),F=await usa('forca.ts');
+if(parte==='qualidade'){const mem={};globalThis.location={search:''};globalThis.document??={addEventListener(){},hidden:false,body:{classList:{toggle(){},add(){},remove(){}}}};globalThis.localStorage={getItem:k=>mem[k]??null,setItem:(k,v)=>{mem[k]=v}};const {Medidor}=await usa('leve/medidor.ts'),F=await usa('forca.ts');
  // aparelho de mentira: milésimos por quadro em cada degrau (2, 1, 0 e os dois apertos do desenho mais leve)
  const roda=(ms,extra=()=>0,seg=40)=>{const m=new Medidor(),l=[];let n=0;for(let t=0;t<seg;){const b=Math.max(1/60,ms[n]/1000+extra(t));t+=b;const d=m.quadro(b,n<2?.037:.05);if(d){const de=n;n=n<2?Math.min(2,n+d):Math.min(4,n+1);if(n!==de)l.push([t,de,n])}}return l};const diz=l=>l.map(([t,a,b])=>`${t.toFixed(1)}s ${a}>${b}`).join(' ');
  let l=roda([16,16,16,16,16]);ok('a 60 quadros não mexe',!l.length,diz(l));l=roda([33.4,33.4,33.4,33.4,33.4]);ok('a 30 firmes (economia de bateria) não mexe',!l.length,diz(l));

@@ -1,12 +1,12 @@
 // ela tem que ficar paradinha enquanto a criança passa a maquiagem: node testes/maquia.cjs [foto]
-const {chromium}=require('playwright');const PORTA=process.env.PORTA||4330;let ruim=0;const ok=(n,c,x='')=>{if(!c)ruim++;console.log('maquia',c?'ok ':'FALHOU',n,x)};
+const copa = require('./copa.cjs'); const {chromium}=require('playwright');const PORTA=process.env.PORTA||4330;let ruim=0;const ok=(n,c,x='')=>{if(!c)ruim++;console.log('maquia',c?'ok ':'FALHOU',n,x)};
 (async()=>{const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--autoplay-policy=no-user-gesture-required']});const p=await b.newPage({viewport:{width:+(process.env.TELA||'428x926').split('x')[0],height:+(process.env.TELA||'428x926').split('x')[1]}});p.setDefaultTimeout(60000);
 p.on('pageerror',e=>ok('sem erro',false,e.message));
 await p.addInitScript(()=>{if(localStorage.getItem('capivara.perfis'))return;localStorage.setItem('capivara.perfis','[{"id":"a","jogador":"Ana"}]');localStorage.setItem('capivara.v1.a',JSON.stringify({aprendeu:true,nome:'Pipoca',xp:5000,regua:2,quando:Date.now(),moedas:90,fome:90,sono:90,banho:90,alegria:90,sede:90}))});
 await p.goto(`http://localhost:${PORTA}/?teste&festa=nenhuma&clima=sol`);await p.waitForFunction(()=>document.body.classList.contains('pronto'));await p.evaluate(()=>__capi.desenha(false));
 const seca=()=>p.waitForFunction(()=>!document.querySelector('#cortina'));const anda=s=>p.evaluate(s=>{for(let i=0;i<s*30;i++)__capi.passo(1/30)},s);
 await p.click('#b-jogar-ja');await p.click('[data-p]');await seca();await anda(1);while(await p.locator('#janela.on .fechar').isVisible())await p.click('#janela.on .fechar');
-await p.click('nav [data-lugar=quarto]');await seca();await anda(2);await p.click('#b-maquia');await anda(2.5);
+await p.click('nav [data-lugar=quarto]');await seca();await anda(2);await copa(p);await p.click('#b-maquia');await anda(2.5);
 // quanto a cabeça e o peito saem do lugar, em pontos da tela, com o dedo passeando pelo rosto
 const mede=(pote)=>p.evaluate(async pote=>{document.querySelector(`[data-pote=${pote}]`).click();const c=__capi.capi,L=innerWidth,A=innerHeight,T=document.querySelector('#tela');const ev=(t,x,y)=>T.dispatchEvent(new PointerEvent(t,{bubbles:true,clientX:x,clientY:y,pointerId:1}));
  const V=c.raiz.position.constructor;const ponto=()=>[[1,.45,.35,.5],[1,-.45,.1,.5],[8,0,0,.4]].map(([o,x,y,z])=>{const v=c.osso(o).localToWorld(new V(x,y,z)).project(__capi.cam);return[(v.x+1)*L/2,(1-v.y)*A/2]});

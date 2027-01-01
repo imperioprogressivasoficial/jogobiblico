@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { baixa } from './baixa';
 import { envolve, frenteDe } from './medidas';
+import { economia } from './leve/economia';
+import { Tosa } from './leve/leves';
 import { DURA, Movimento, SALTO, type Ato, type Fazendo, type Pose } from './movimento';
 export type { Ato, Pose } from './movimento';
 
@@ -58,6 +60,8 @@ export class Capivara {
   respiro = 0;
   /** Bem quietinha, olhando para a frente, enquanto a criança passa a maquiagem. */
   quieta = false;
+  /** Olhinhos fechados de carinho, sorrindo (no abraço). */
+  fechaOlhos = false;
   readonly topo = new THREE.Group();
   readonly olhosAcessorio = new THREE.Group();
   humor: Humor = 'normal';
@@ -79,6 +83,7 @@ export class Capivara {
   private readonly tr: Traco;
   private readonly pivos: number[][];
   private camadas: THREE.SkinnedMesh[] = [];
+  private tosa: Tosa | null = null;
   private geo!: THREE.BufferGeometry;
   private esq!: THREE.Skeleton;
 
@@ -186,6 +191,7 @@ export class Capivara {
       if (i === 0) this.corpo = m;
       if (this.especie === 'tartaruga') (m.material as THREE.MeshStandardMaterial).roughness = 0.62;
     }
+    this.tosa = new Tosa(url.split('/').pop()!.replace('.bin', ''), g, this.camadas);
     // fecha a sola: a malha é aberta embaixo e aparecia vazada quando ela deita
     const sola = new THREE.Mesh(new THREE.CircleGeometry(0.44, 28), new THREE.MeshStandardMaterial({ color: this.especie === 'capi' ? 0x5a3520 : this.tr.corNariz, roughness: 1 }));
     sola.rotation.x = Math.PI / 2;
@@ -293,10 +299,11 @@ export class Capivara {
   get base() { return { raiz: this.raiz, geo: this.geo, esq: this.esq, ossos: this.ossos, uni: this.uni, pivos: this.pivos }; }
 
   /** Quantas camadas de pelo desenhar: menos camadas em celular simples, bem espalhadas para o pelo continuar cheio. */
-  pelagem(q: number): void {
+  pelagem(q: number, longe = false): void {
     const n = this.camadas.length;
     const quais = new Set(Array.from({ length: Math.min(q, n) }, (_, i) => Math.round((i * (n - 1)) / Math.max(1, Math.min(q, n) - 1))));
     this.camadas.forEach((m, i) => { m.visible = quais.has(i); });
+    this.tosa?.poe(economia.leve ? (longe ? 2 : 1) : longe ? 1 : 0);
   }
   /** De 0 a 1: rostinho verde de enjoo. */
   set enjoo(v: number) { this.uni.uEnjoo.value = v; }
@@ -540,7 +547,7 @@ export class Capivara {
     f.salto = this.salto;
     f.tam = tam;
     let bocao = 0;
-    let fechado = false;
+    let fechado = this.fechaOlhos;
     if (this.ato) {
       this.ato.t += dt;
       const { nome, t: at } = this.ato;
@@ -553,7 +560,7 @@ export class Capivara {
       else if (nome === 'coca') fechado = u > 0.15 && u < 0.85;
       else if (nome === 'gira') bocao = 0.5;
       else if (nome === 'ruge') { fechado = u > 0.3 && u < 0.8; bocao = u > 0.26 && u < 0.84 ? 1.25 : 0; }
-      else if (nome === 'abraca') { fechado = u > 0.14 && u < 0.86; bocao = 0.3; }
+      else if (nome === 'abraca') { fechado = u > 0.14 && u < 0.86; }
       else if (nome === 'forca') fechado = u > 0.15 && u < 0.85;
     }
     f.ato = this.ato;

@@ -79,14 +79,10 @@ export async function brigar(p: Palco, b: Briga): Promise<void> {
     c.dois.forEach((a) => { a.c.careta = ''; a.c.humor = 'feliz'; a.olha = null; });
     /* ---------- pedem desculpa e se abraçam ---------- */
     c.longe(0.9, b.jeito === 'dividir' || b.jeito === 'troca' ? 3.55 : undefined); // as cestas e as toalhas ficam na foto
-    await Promise.all([p.anda(b.a, -0.62, 0.3, 1.1, 1.8), p.anda(b.b, 0.62, 0.3, -1.1, 1.8), p.anda('capi', 0, -1.0, 0, 2)]);
+    const z = c.vaga(); await Promise.all([p.anda(b.a, -0.78, z, 1.1, 1.8), p.anda(b.b, 0.78, z, -1.1, 1.8), p.anda('capi', 0, Math.min(-1, z - 1.05), 0, 2)]);
     await p.diz(b.a, 'bg_desculpa');
     await p.diz(b.b, 'bg_perdoa');
-    await Promise.all([p.anda(b.a, -0.4, 0.3, 1.15), p.anda(b.b, 0.4, 0.3, -1.15)]);
-    p.faz('abraca', b.a, b.b);
-    som.fx('esponja', 0.3, 0.9);
-    for (let k = 0; k < 3; k++) { await p.espera(0.6); p.coracoes(A, 3); p.coracoes(B, 3); }
-    await p.espera(0.6);
+    await p.abraca(b.a, b.b, { x: 0, z });
     p.vira(b.a, 0.2); p.vira(b.b, -0.2);
     void p.diz('capi', 'bg_viva', false);
     p.faz('danca', b.a, b.b, 'capi');

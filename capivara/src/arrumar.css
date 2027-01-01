@@ -1,5 +1,5 @@
 /* Arrumar para a escola: a faixa de passos fica no lugar das medidas */
-#arruma { display: none; } .arrumando #arruma { display: flex; align-items: center; gap: 6px; margin-top: 9px; } .arrumando .medidas { display: none; }
+#arruma { display: none; } .arrumando #arruma { display: flex; align-items: center; gap: 6px; margin-top: 9px; }
 #arruma button { position: relative; flex: 0 1 50px; min-width: 0; height: 50px; padding: 0; border: var(--traco); border-radius: 14px; background: #fff3d6; box-shadow: 0 3px 0 var(--tinta); display: grid; place-content: center; }
 #arruma img { width: 40px; height: 40px; object-fit: contain; } #arruma button:active { translate: 0 2px; }
 #arruma .vez { background: #ffd24a; } #arruma .vez img { animation: arruma-vez 1s ease-in-out infinite; } @keyframes arruma-vez { 50% { transform: scale(1.14) rotate(-4deg); } }

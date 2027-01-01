@@ -3,7 +3,7 @@
 //      PORTA=4330 node testes/lugares.cjs sinal <parado|lento|cai>   o sinal do celular some depois que o jogo abriu
 //      PORTA=4330 node testes/lugares.cjs cartao              ela puxou conversa: o toque no lugar passa pelo cartão
 //      PORTA=4330 node testes/lugares.cjs cai                 o celular toma de volta o desenho: volta sozinho para o mesmo lugar
-const {chromium}=require('playwright');const PORTA=process.env.PORTA||4330;
+const copa=require('./copa.cjs');const {chromium}=require('playwright');const PORTA=process.env.PORTA||4330;
 const [,,parte='sorte',semente='1',segundos='45',freio='1',cel='android']=process.argv;
 (async()=>{let ruim=0,bom=0;const nome=`${parte} ${semente}`;const ok=(n,v,x='')=>{if(v)bom++;else ruim++;if(!v||process.env.TUDO)console.log(nome,v?'ok ':'FALHOU',n,x)};
 let s=(+semente||5)*7919+17;const sorte=()=>{s=(s*1103515245+12345)%2147483648;return s/2147483648};const um=l=>l[Math.floor(sorte()*l.length)];
@@ -47,7 +47,7 @@ while(Date.now()<fim){const e=await est();if(e.cortina){await p.waitForTimeout(1
  const t=um(['nada','nada','ela','gira','item','item','dois']);let feito=t;
  if(t==='ela')await p.touchscreen.tap(180+sorte()*20,320);
  if(t==='gira')await p.evaluate(async()=>{const t=document.querySelector('#tela'),f=(n,x)=>t.dispatchEvent(new PointerEvent(n,{bubbles:true,pointerId:5,pointerType:'touch',isPrimary:true,clientX:x,clientY:330}));f('pointerdown',90);for(let x=110;x<300;x+=30){f('pointermove',x);await new Promise(r=>setTimeout(r,14))}f('pointerup',300)});
- if(t==='item'){const l=await p.evaluate(()=>[...document.querySelectorAll('#bandeja button')].filter(b=>{const r=b.getBoundingClientRect();return r.width&&r.left>=0&&r.right<=innerWidth}).map(b=>b.id?'#'+b.id:b.dataset.comida?`[data-comida=${b.dataset.comida}]`:b.dataset.ferramenta?`[data-ferramenta=${b.dataset.ferramenta}]`:'').filter(Boolean));if(l.length){feito=um(l);await dedo(feito)}}
+ if(t==='item'){await copa(p);const l=await p.evaluate(()=>[...document.querySelectorAll('#bandeja button')].filter(b=>{const r=b.getBoundingClientRect();return r.width&&r.left>=0&&r.right<=innerWidth}).map(b=>b.id?'#'+b.id:b.dataset.comida?`[data-comida=${b.dataset.comida}]`:b.dataset.ferramenta?`[data-ferramenta=${b.dataset.ferramenta}]`:'').filter(Boolean));if(l.length){feito=um(l);await dedo(feito)}}
  await p.waitForTimeout(um([0,60,250,900,2200]));
  let a=await est();if(a.janela.includes('on')||a.cortina)continue;
  const alvo=um(['cozinha','banho','quarto','quintal','quintal','vila'].filter(l=>l!==a.lugar));

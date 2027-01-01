@@ -1,4 +1,4 @@
-/* o mapa: nomes em cima dos lugares e o botão da pinça */
+/* o mapa: nomes em cima dos lugares, e o que sai da frente quando a câmera afasta */
 #mapa { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .25s; z-index: 1; overflow: hidden; }
 .no-mapa #mapa { opacity: 1; }
 #mapa button { position: absolute; left: 0; top: 0; padding: 2px 9px; min-height: 30px; border: 2.5px solid var(--tinta); border-radius: 9px; background: #ffd98a; font: 400 15px/1.1 'Lilita One'; box-shadow: 0 3px 0 var(--tinta); white-space: nowrap; visibility: hidden; transition: none; pointer-events: none; }
@@ -6,14 +6,13 @@
 #mapa .bairro { min-height: 38px; padding: 3px 13px; font-size: 18px; background: #fff6e6; border-radius: 13px; } #mapa .bairro.aqui { background: #ff8b7c; }
 #mapa.longe .bairro { min-height: 28px; padding: 2px 8px; font-size: 14px; border-radius: 10px; }
 #mapa .preso { background: #d9d0c4; color: #6d6259; }
-.no-mapa #ui > :is(header, footer, #placas, #lado, #b-relogio, #b-surpresas, #chama, #quer-pet, #b-xis, #b-tempo), .no-perto #ui > :is(#placas, #b-surpresas, #quer-pet) { opacity: 0; pointer-events: none; transition: opacity .2s; }
-.no-mapa #ui > :is(header, footer, #placas, #lado, #b-relogio, #b-surpresas, #chama, #quer-pet, #b-xis, #b-tempo) * { pointer-events: none !important; }
-#b-pinca { display: none; position: absolute; right: 9px; top: calc(env(safe-area-inset-top) + 276px); width: 54px; height: 54px; background: #a9dcf5; z-index: 2; } #b-pinca img { width: 48px; height: 48px; object-fit: contain; scale: 1.32; translate: 3px 0; }
-body:is([data-lugar=cozinha], [data-lugar=quarto], [data-lugar=banho], [data-lugar=quintal]) #b-pinca { top: calc(env(safe-area-inset-top) + 338px); } @media (max-height: 640px) { body:is([data-lugar=cozinha], [data-lugar=quarto], [data-lugar=banho], [data-lugar=quintal]) #b-pinca { top: calc(env(safe-area-inset-top) + 314px); } }
-body:is([data-lugar=vila], [data-lugar=cozinha], [data-lugar=quarto], [data-lugar=banho], [data-lugar=quintal]) #b-pinca, .no-perto #b-pinca { display: grid; place-items: center; }
-body:is(.orando, .ajudando, .comecando, .aprendendo, .jogando, .dormindo, .na-loja, .no-atelie, .cuidando, .maquiando, .escovando, .lavando, .na-geladeira, .sentindo, .em-dupla, .arrumando, .brincando, .mamando, .estudando, .com-anjo, .no-vidro, .no-xis) #b-pinca, body:has(#janela.on) #b-pinca { display: none; }
-#b-pinca.chama { animation: pulsa2 1.1s ease-in-out infinite; }
-.canhoto #b-pinca { right: auto; left: 9px; } @media (min-width: 700px) { #b-pinca { right: calc(300px - 50vw); } .canhoto #b-pinca { right: auto; left: calc(300px - 50vw); } }
-
-/* tela bem pequena: no quintal o lugar já é da placa da horta (os dois dedos continuam valendo) */
-@media (max-height: 600px) { body[data-lugar=quintal]:not(.no-perto) #b-pinca { display: none; } }
+/* o mapa aberto: ficam o topo e a barra dos cômodos, e tocar na barra volta */
+.no-mapa :is(header, footer) { z-index: 2; }
+.no-mapa #ui > :is(#placas, #lado, #chama, #quer-pet, button), .no-mapa footer > :not(nav), .no-perto #ui > :is(#placas, #b-surpresas, #quer-pet) { opacity: 0; pointer-events: none; transition: opacity .2s; }
+.no-mapa #ui > :is(#placas, #lado, #chama, #quer-pet) *, .no-mapa footer > :not(nav) * { pointer-events: none !important; }
+/* câmera afastada: os botões escorregam para a beirada e o chão fica livre para tocar */
+.no-longe #ui > :is(button:not(#b-outra-parede), #lado, #fe-lado, #corredor, #placas, #chama, #quer-pet, #hortinha), .no-longe footer > :not(nav) { opacity: 0 !important; visibility: hidden !important; pointer-events: none !important; transition: transform .36s cubic-bezier(.45, .05, .6, 1), opacity .28s, visibility 0s .36s; }
+.no-longe #ui > :is(button, #lado, #fe-lado, #corredor, #placas, #chama, #quer-pet, #hortinha) *, .no-longe footer > :not(nav) * { pointer-events: none !important; visibility: inherit !important; }
+.no-longe #ui > :is(button:not(#b-outra-parede), #lado) { transform: translateX(var(--fora, 0)); } .no-longe footer > :not(nav) { transform: translateY(90px); }
+.voltando #ui > :is(button, #lado, #fe-lado, #corredor, #placas, #chama, #quer-pet, #hortinha), .voltando footer > :not(nav) { transition: transform .4s cubic-bezier(.2, 1, .35, 1), opacity .3s; }
+@media (prefers-reduced-motion: reduce) { .no-longe #ui > :is(button, #lado), .no-longe footer > :not(nav) { transform: none; } }

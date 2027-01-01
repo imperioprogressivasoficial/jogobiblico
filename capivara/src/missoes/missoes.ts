@@ -33,7 +33,7 @@ export function missoesGrandes(m: MesaGrandes) {
   const $ = <T extends HTMLElement>(q: string) => document.querySelector<T>(q)!;
   $('#lado').insertAdjacentHTML('beforeend', '<button class="redondo" id="b-grande" hidden aria-label="Missão do nível"><img alt=""><i>!</i></button>');
   const botao = $('#b-grande');
-  botao.onclick = () => { if (!m.livre()) return; som.toque(); abre(); };
+  botao.onclick = () => { if (!m.livre()) return; som.toque(); botao.classList.remove('nova'); abre(); };
   // o convite aparece em várias telas; todas levam para o mapa
   $('#janela').addEventListener('click', (ev) => { const b = (ev.target as HTMLElement).closest<HTMLElement>('[data-grande]'); if (!b) return; som.toque(); m.fechaJanela(); abre(GRANDES[Number(b.dataset.grande) - 1]); });
   /** Em qual etapa ela está jogando. */
@@ -124,7 +124,7 @@ export function missoesGrandes(m: MesaGrandes) {
       espera = 1; marca();
       const g = daVez(e);
       if (!g || !m.solto || !m.livre() || som.conversando() || g.nivel in e.grandes || doDia(e).viu?.includes(`gr_${g.nivel}`)) return;
-      viu(e, `gr_${g.nivel}`); espera = 8; botao.classList.remove('chama'); void botao.offsetWidth; botao.classList.add('chama'); void m.fala('mi_nova');
+      viu(e, `gr_${g.nivel}`); espera = 8; botao.classList.remove('chama'); void botao.offsetWidth; botao.classList.add('chama'); void m.fala('mi_nova'); botao.classList.add('nova'); setTimeout(() => botao.classList.remove('nova'), 25000);
     },
     /** Só para testes e fotos. */
     lista: () => GRANDES, desde: (id: string) => sonho(id)?.abre ?? m.jogos.acha(id)?.abre, comeca: (n: number) => comeca(GRANDES[n - 1]), termina: (n: number) => termina(GRANDES[n - 1]), direto: (n: number, i: number) => { if (agora) volta(); return monta(GRANDES[n - 1], i); }, volta, vale, dureza: (n: number, i: number) => dureza(e, GRANDES[n - 1], i),

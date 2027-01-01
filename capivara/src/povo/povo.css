@@ -2,7 +2,7 @@
 #fala.povo { padding-top: 13px; }
 #fala.povo::before { content: attr(data-nome); position: absolute; left: 50%; top: -15px; translate: -50% 0; background: #ffd98a; border: var(--traco); border-radius: 14px; padding: 1px 12px; font-size: 15px; line-height: 1.35; white-space: nowrap; }
 /* a conversa de perto: some tudo que não é dos dois */
-.proseando :is(header, footer, #placas, #lado, #chama, #quer-pet, #b-xis, #b-amigos, #b-pinca, #b-relogio, #b-surpresas, #b-tempo, #bandeja) { display: none !important; }
+.proseando :is(header, footer, #placas, #lado, #chama, #quer-pet, #b-xis, #b-amigos, #b-relogio, #b-surpresas, #b-tempo, #bandeja) { display: none !important; }
 [data-lugar=vila].proseando #fala { top: calc(env(safe-area-inset-top) + 176px); font-size: 22px; padding: 14px 20px 10px; }
 [data-lugar=vila].proseando #fala { width: max-content; max-width: min(380px, calc(100vw - 30px)); } @media (max-width: 400px) { [data-lugar=vila].proseando #fala { font-size: 20px; padding: 14px 15px 10px; } }
 #prosa { display: none; position: absolute; inset: 0; pointer-events: none; z-index: 3; } #prosa.on { display: block; }
@@ -32,11 +32,10 @@
   .tarefa { padding: 5px; gap: 8px; } .tarefa img { width: 52px; height: 52px; } .tarefa strong { font-size: 18px; } .pedido .passos { grid-column: 1 / -1; } .pedido .passos .acao { min-height: 50px; }
 }
 /* meus amigos */
-#b-amigos { display: none; position: absolute; left: 12px; top: calc(env(safe-area-inset-top) + 254px); width: 50px; height: 50px; background: #fff3d6; } #b-amigos img { width: 38px; height: 38px; object-fit: contain; }
-[data-lugar=vila] #b-amigos { display: grid; place-items: center; } @media (max-height: 640px) { #b-amigos { top: calc(env(safe-area-inset-top) + 236px); } }
+#b-amigos { display: none; width: 50px; height: 50px; background: #fff3d6; } #b-amigos img { width: 38px; height: 38px; object-fit: contain; }
+[data-lugar=vila] #b-amigos { display: grid; place-items: center; }
 body:is(.orando, .ajudando, .comecando, .aprendendo, .jogando, .dormindo, .na-loja, .no-atelie, .cuidando, .em-dupla, .arrumando, .brincando, .no-xis, .com-anjo) #b-amigos, body:has(#janela.on) #b-amigos { display: none; }
 #b-amigos.novo::after { content: ''; position: absolute; right: -6px; top: -6px; width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--tinta); background: #f0463b; animation: pulsa2 1.1s ease-in-out infinite; }
-.canhoto #b-amigos { left: auto; right: 12px; } @media (min-width: 700px) { #b-amigos { left: calc(300px - 50vw); } .canhoto #b-amigos { right: calc(300px - 50vw); left: auto; } }
 .vizinhos > p { margin: -4px 0 8px; text-align: center; font-size: 15px; }
 .vizinhos ul { list-style: none; margin: 0; padding: 2px 2px 8px; display: grid; gap: 9px; max-height: min(58vh, 560px); overflow-y: auto; -webkit-overflow-scrolling: touch; }
 .vizinhos li button { position: relative; display: flex; align-items: center; gap: 12px; width: 100%; padding: 9px 12px 14px 9px; border: 2.5px solid var(--tinta); border-radius: 18px; background: #fff; text-align: left; color: inherit; overflow: hidden; }

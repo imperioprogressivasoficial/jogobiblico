@@ -43,6 +43,13 @@ export class Cena {
   longe(seg = 0.9, largo = this.largo ? 3.12 : 2.85): void { this.p.camera(0, 1.18, 0, largo, 4.1, seg, 0.19); }
   /** De perto e um pouco de cima, para mexer nas coisas do chão. */
   mesa(seg = 0.9, x = 1.0, z = -0.15): void { this.p.camera(0, 0.92, 0.35, 3.3, 4.1, seg, 0.3); void Promise.all([this.p.anda(this.b.a, -x, z, 0.25), this.p.anda(this.b.b, x, z, -0.25)]).catch(() => 0); }
+  /** Onde cabem dois bichos lado a lado sem pisar nas coisas do chão nem ficar atrás delas demais: perto de `z`, um pouco para trás ou na frente. */
+  vaga(z = 0.3, meio = 0, largo = 0.95): number {
+    const l = this.coisas.filter((o) => o.parent === this.p.grupo && o.visible).map((o) => new THREE.Box3().setFromObject(o)).filter((b) => !b.isEmpty() && b.max.x > meio - largo && b.min.x < meio + largo && b.min.y < 1.2 && b.max.y > 0.05);
+    const cabe = (q: number) => l.every((b) => b.min.z > q + 0.4 || b.max.z < q - 0.36);
+    for (let k = 0; k <= 0.9; k += 0.05) { if (cabe(z - k)) return z - k; if (k <= 0.7 && cabe(z + k)) return z + k; }
+    return z;
+  }
   /** Quantos pixels tem um passo (1 m) na altura da mesa. */
   px(z = 0.9): number { return this.p.naTela(v3(1, 0, z)).x - this.p.naTela(v3(0, 0, z)).x; }
   meio(a: Ator): THREE.Vector3 { const r = a.c.raiz; return r.position.clone().add(v3(0, 1.0 * r.scale.y, 0.1)); }
