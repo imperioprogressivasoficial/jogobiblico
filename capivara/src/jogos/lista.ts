@@ -58,9 +58,11 @@ import { caixotes } from './novos/caixotes';
 import { nave } from './novos/nave';
 import { bolhas } from './novos/bolhas';
 import { varetas } from './varetas';
+import { JOGOS_DELE } from '../principe/jogos/lista';
 
 export const JOGOS: Jogo[] = [encaixa, chamines, corrida, kart, laranjas, corda, amarelinha, varetas,
   baloes, sombras, toupeiras, pesca, separa, labirinto, torre, balanca, sequencia, boliche,
   ovelha, abc, diferente, sorvete, trem, tinta, arcaDeNoe, sapo, palavra, espelho, abelha, argola,
   vagalume, estrelas, vogais, jardim, ordem, mana, banda, coposJogo, reparte, pizza, gol, correio, relogio,
-  mm, escondido, liga, domino, bolo, basquete, sopa, canos, latas, muro, rebate, davi, caixotes, nave, bolhas];
+  mm, escondido, liga, domino, bolo, basquete, sopa, canos, latas, muro, rebate, davi, caixotes, nave, bolhas,
+  ...JOGOS_DELE];
