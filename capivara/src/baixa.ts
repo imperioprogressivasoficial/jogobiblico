@@ -29,7 +29,7 @@ async function pega(url: string, id: string, aperta: boolean): Promise<ArrayBuff
 export async function baixa(url: string): Promise<ArrayBuffer> {
   conta(url, 0);
   let b: ArrayBuffer | null = null;
-  if (NA_WEB && !/(cor_\w+|povo)\.bin$/.test(url)) b = await pega(`${url}.y`, url, true).then(solta).catch(() => null);
+  if (NA_WEB && !/(cor_\w+|povo|leves)\.bin$/.test(url)) b = await pega(`${url}.y`, url, true).then(solta).catch(() => null);
   if (NA_WEB && !b) b = await pega(`${url}.z`, url, true).catch(() => null);
   // sinal fraco: tenta de novo antes de desistir
   for (let i = 0; !b; i++) {

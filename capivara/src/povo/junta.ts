@@ -1,7 +1,7 @@
 /** Junta tudo que está parado num grupo em poucas malhas: a cidade fica igual, com uma fração dos desenhos por quadro. */
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { economia } from '../festas/obra';
+import { economia } from '../leve/economia';
 import { grandesPrimeiro, semMiudos } from '../leve/fatias';
 
 /** Tinta única das peças sem desenho: a cor e a aspereza vão em cada ponto. */
