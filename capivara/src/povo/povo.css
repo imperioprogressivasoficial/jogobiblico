@@ -2,7 +2,7 @@
 #fala.povo { padding-top: 13px; }
 #fala.povo::before { content: attr(data-nome); position: absolute; left: 50%; top: -15px; translate: -50% 0; background: #ffd98a; border: var(--traco); border-radius: 14px; padding: 1px 12px; font-size: 15px; line-height: 1.35; white-space: nowrap; }
 /* a conversa de perto: some tudo que não é dos dois */
-.proseando :is(header, footer, #placas, #lado, #chama, #quer-pet, #b-xis, #b-amigos, #b-pinca, #b-relogio, #b-surpresas, #b-tempo, #bandeja) { display: none !important; }
+.proseando :is(header, footer, #placas, #lado, #chama, #quer-pet, #b-xis, #b-amigos, #b-relogio, #b-surpresas, #b-tempo, #bandeja) { display: none !important; }
 [data-lugar=vila].proseando #fala { top: calc(env(safe-area-inset-top) + 176px); font-size: 22px; padding: 14px 20px 10px; }
 [data-lugar=vila].proseando #fala { width: max-content; max-width: min(380px, calc(100vw - 30px)); } @media (max-width: 400px) { [data-lugar=vila].proseando #fala { font-size: 20px; padding: 14px 15px 10px; } }
 #prosa { display: none; position: absolute; inset: 0; pointer-events: none; z-index: 3; } #prosa.on { display: block; }

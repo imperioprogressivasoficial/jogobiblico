@@ -1,4 +1,4 @@
-/** A pinça. Abrir os dedos chega mais perto. Juntar os dedos afasta: na rua sobe a câmera até ver a ilha toda; nos outros lugares a lente abre e mostra mais do lugar. */
+/** A pinça: sempre com os dois dedos na tela, sem botão nenhum. Abrir os dedos chega mais perto. Juntar os dedos afasta: na rua sobe a câmera até ver a ilha toda; nos outros lugares a lente abre, mostra o cômodo inteiro e os botões saem da frente. */
 import * as THREE from 'three';
 import type { Capivara } from '../capivara';
 import type { Lugar } from '../cenarios';
@@ -14,11 +14,11 @@ interface Rua { longe: number; bairro: number; andando: boolean; editando: boole
 export interface MesaPinca {
   e: Estado; cam: THREE.PerspectiveCamera; cena: THREE.Scene; cidade: THREE.Object3D; capi: Capivara; som: Som; tela: HTMLCanvasElement; nomes: Record<Predio, string>;
   medida(): { l: number; a: number }; onde(): Lugar; rua(): Rua | null; /** Pode mexer na câmera agora? */ livre(): boolean; /** O dedo que já estava na tela não vale mais para o jogo. */ larga(): void;
-  olha(p: THREE.Vector3, a: THREE.Vector3): void; /** O sol acompanha o que aparece: tamanho da sombra e para onde ela anda. */ sol(k: number, x: number): void; sombra(): void; /** De longe o pelo dela não aparece: menos camadas. */ pelo(longe: boolean): void; /** Volta a câmera e o sol do lugar. */ volta(): void;
-  fala(id: string): void; vista(id: string): boolean; viu(id: string): void; aviso(t: string): void; leve(): boolean; /** Está nevando na cidade? */ neve(): boolean; /** E chovendo? */ chuva(): boolean; /** Tocou num passeio da ilha. */ passeio(id: string): void;
+  olha(p: THREE.Vector3, a: THREE.Vector3): void; /** O sol acompanha o que aparece: tamanho da sombra e para onde ela anda. */ sol(k: number, x: number): void; sombra(): void; /** De longe o pelo dela não aparece: menos camadas. */ pelo(longe: boolean): void; /** Volta a câmera e o sol do lugar. */ volta(): void; /** A lente abriu ou fechou. */ abriu(): void;
+  fala(id: string): void; vista(id: string): boolean; viu(id: string): void; aviso(t: string): void; leve(): boolean; /** Está nevando na cidade? */ neve(): boolean; /** E chovendo? */ chuva(): boolean; /** Tocou num passeio da ilha. */ passeio(id: string): void; /** Tem sujeira ou bagunça para limpar embaixo do dedo? */ suja(r: THREE.Ray): boolean;
 }
-/** Até quanto dá para chegar perto dela, e quanto o botão aproxima. */
-const PERTO = Math.log(2.6), BOTAO = Math.log(1.9);
+/** Até quanto dá para chegar perto dela. */
+const PERTO = Math.log(2.6);
 /** Quanto a lente abre em cada lugar, com o celular em pé e deitado (0,5 mostra o dobro). Para onde ainda tem cenário para mostrar. */
 const ABRE: Record<Exclude<Lugar, 'vila'>, [number, number]> = {
   cozinha: [0.5, 0.64], quarto: [0.5, 0.64], banho: [0.5, 0.64], quintal: [0.55, 0.62], escola: [0.56, 0.66], igreja: [0.56, 0.66], mercado: [0.56, 0.66], medico: [0.54, 0.66],
@@ -48,11 +48,10 @@ export class Pinca {
   private inclina = 0.52; private espera = 0; private t = 0; private mudou = true; private sombraT = 0;
   /** O pedaço da cidade que aparece agora. */
   private vista: Vista = { x: 0, z: 0, larga: 4, alto: 9, ponto: 0.014 };
-  readonly camada: HTMLElement; readonly botao: HTMLElement;
+  readonly camada: HTMLElement;
   constructor(private m: MesaPinca) {
-    document.querySelector('#ui')!.insertAdjacentHTML('beforeend', '<div id="mapa"></div><button class="redondo" id="b-pinca" aria-label="Ver o mapa"><img src="./fotos/q_pinca.webp" alt=""></button>');
-    this.camada = document.querySelector('#mapa')!; this.botao = document.querySelector('#b-pinca')!;
-    this.botao.onclick = () => this.aperta();
+    document.querySelector('#ui')!.insertAdjacentHTML('beforeend', '<div id="mapa"></div>');
+    this.camada = document.querySelector('#mapa')!;
     for (const p of Object.keys(PREDIOS) as Predio[]) this.placa(`p_${p}`, m.nomes[p], 'lugar', () => this.leva(p));
     BAIRROS.forEach((b, k) => this.placa(`b_${k}`, b.nome, 'bairro', () => { this.fecha(); this.m.rua()?.vai(k); }));
     for (const q of PASSEIOS) this.placa(`i_${q.id}`, q.nome, 'passeio', () => this.passeia(q.id));
@@ -76,49 +75,37 @@ export class Pinca {
   /** 0 na rua, 1 na ilha toda. */
   get subiu(): number { return this.naRua && this.u < 0 ? Math.min(1, -this.u / this.teto) : 0; }
   get aberto(): boolean { return this.subiu > 0.12; }
+  /** Está perto ou longe, fora do normal? */
+  get mexida(): boolean { return Math.abs(this.alvo) > 0.05; }
 
-  /* ---------- o botão ---------- */
-  private aperta(): void {
-    this.m.som.toque(); this.quieto = 0;
-    // nos cômodos o botão vai do rosto dela para o lugar inteiro, e depois volta
-    if (this.alvo > 0.05 && !this.naRua && this.pode) { this.rosto = false; this.alvo = -this.teto; return; }
-    if (Math.abs(this.alvo) > 0.05) { this.fecha(); return; }
-    if (!this.pode) return;
-    if (this.naRua) { this.alvo = -this.teto; this.centra(); this.abriu(); } else { this.noRosto(); this.alvo = BOTAO; }
-  }
   /** Volta para perto dela. */
   fecha(): void { this.alvo = 0; this.p.vx = this.p.vz = 0; }
   /** Trocou de lugar: tudo como era. */
-  zera(): void { const mexido = this.u !== 0; this.u = this.alvo = 0; this.gesto = this.um = null; this.engole = this.rosto = false; if (mexido) this.poe(); this.classes(); }
+  zera(): void { const mexido = this.u !== 0; this.u = this.alvo = 0; this.gesto = this.um = null; this.engole = false; if (mexido) this.poe(); this.classes(); }
   private centra(): void { this.p.x = this.m.rua()!.longe; this.p.z = 0; }
-  /** O botão chega perto do rosto e acompanha ela, mesmo se ela andar. `k`: quanto anda até lá agora. */
-  private rosto = false;
-  private noRosto(k = 1): void {
-    const { cam } = this.m, liga = cam.view?.enabled; if (liga) { cam.clearViewOffset(); cam.updateMatrixWorld(); }
-    const v = this.m.capi.pontoBoca(new THREE.Vector3()).project(cam); this.rosto = true;
-    this.c.x = lerp(this.c.x, clamp((v.x + 1) / 2, 0.2, 0.8), k); this.c.y = lerp(this.c.y, clamp((1 - v.y) / 2 + 0.03, 0.2, 0.8), k);
-  }
   private abriu(): void {
     if (!this.m.vista('mapa')) this.m.viu('mapa');
-    this.botao.classList.remove('chama');
     if (this.t - this.espera > 40 || !this.espera) { this.espera = this.t || 0.01; this.m.fala(this.m.vista('mapa_toca') ? 'mapa_abre' : 'mapa_toca'); this.m.viu('mapa_toca'); }
   }
 
   /* ---------- os dedos ---------- */
   /** O dedo que cai em cima de uma placa ou de um botão também vale para a pinça. */
   private minha(ev: Event): boolean { const t = ev.target as HTMLElement; return t === this.m.tela || !!t.closest?.('#ui'); }
+  /** O topo e a barra dos cômodos continuam valendo com o mapa aberto. */
+  private barra(ev: Event): boolean { return !!(ev.target as HTMLElement).closest?.('header, nav'); }
   /** Depois da pinça, o dedo que estava num botão não aperta o botão. */
   private semClique = 0;
   private desce(ev: PointerEvent): void {
     if (!this.minha(ev)) return;
     this.dedos.set(ev.pointerId, { x: ev.clientX, y: ev.clientY }); this.quieto = 0;
+    if (this.dedos.size === 1) this.semClique = 0; // dedo novo: este toque vale
     if (this.dedos.size === 1) this.toque = { x: ev.clientX, y: ev.clientY, t: performance.now() };
     if (this.dedos.size === 2 && this.pode) {
       const [a, b] = [...this.dedos.values()], x = (a.x + b.x) / 2, y = (a.y + b.y) / 2;
       this.m.larga(); this.engole = true; this.um = null;
       if (this.naRua && this.u >= -0.02) this.centra();
-      this.rosto = false; this.gesto = { d: Math.max(40, Math.hypot(a.x - b.x, a.y - b.y)), u: this.u, x, y };
-    } else if (this.dedos.size === 1 && this.aberto && ev.target !== this.botao && !this.botao.contains(ev.target as Node)) { this.engole = true; this.um = { x: ev.clientX, y: ev.clientY, x0: ev.clientX, y0: ev.clientY, t: performance.now(), placa: this.camada.contains(ev.target as Node) && ev.target !== this.camada }; this.p.vx = this.p.vz = 0; }
+      this.gesto = { d: Math.max(40, Math.hypot(a.x - b.x, a.y - b.y)), u: this.u, x, y };
+    } else if (this.dedos.size === 1 && this.aberto && !this.barra(ev)) { this.engole = true; this.um = { x: ev.clientX, y: ev.clientY, x0: ev.clientX, y0: ev.clientY, t: performance.now(), placa: this.camada.contains(ev.target as Node) && ev.target !== this.camada }; this.p.vx = this.p.vz = 0; }
     if (this.engole) ev.stopImmediatePropagation();
   }
   private anda(ev: PointerEvent): void {
@@ -152,12 +139,12 @@ export class Pinca {
     if (q?.placa) this.semClique = performance.now() + 400;
     if (q && performance.now() - q.t > 90) this.p.vx = this.p.vz = 0;
   }
-  /** Com a lente aberta, tocar duas vezes no mesmo lugar volta ao normal. */
+  /** Com a lente aberta, tocar duas vezes no mesmo lugar volta ao normal. Esfregar a sujeira não conta. */
   private toque = { x: 0, y: 0, t: 0 }; private antes = { x: 0, y: 0, t: -1e9 }; private quieto = 0;
-  private get lenteAberta(): boolean { return !this.naRua && this.alvo < -0.05; }
+  get lenteAberta(): boolean { return !this.naRua && this.alvo < -0.05; }
   private duasVezes(ev: PointerEvent): void {
     const q = this.toque, t = performance.now();
-    if (ev.type !== 'pointerup' || ev.target !== this.m.tela || t - q.t > 260 || Math.hypot(ev.clientX - q.x, ev.clientY - q.y) > 12) { this.antes.t = -1e9; return; }
+    if (ev.type !== 'pointerup' || ev.target !== this.m.tela || t - q.t > 260 || Math.hypot(ev.clientX - q.x, ev.clientY - q.y) > 12 || this.m.suja(this.mira(ev.clientX, ev.clientY))) { this.antes.t = -1e9; return; }
     if (t - this.antes.t < 420 && Math.hypot(q.x - this.antes.x, q.y - this.antes.y) < 44) { this.antes.t = -1e9; this.fecha(); return; }
     this.antes = { x: q.x, y: q.y, t };
   }
@@ -241,18 +228,23 @@ export class Pinca {
   private nomeia(): void {
     const { l, a } = this.m.medida(), m = this.subiu, longe = this.m.rua()!.longe, v = new THREE.Vector3(), b = this.camada.getBoundingClientRect();
     const larga = (Math.max(9.2, 7.2 / (l / a)) * Math.exp(-this.u) * l) / a / 2, perto = l / larga > 62; this.camada.classList.toggle('longe', l / larga < 26);
-    const poe = (el: HTMLElement, x: number, y: number, z: number, sim: boolean) => { v.set(x - longe, y, z).project(this.m.cam); const px = ((v.x + 1) / 2) * l - b.left, py = ((1 - v.y) / 2) * a; el.classList.toggle('on', sim && px > -20 && px < b.width + 20); el.style.transform = `translate(${px}px, ${py}px) translate(-50%, -50%)`; };
+    const cima = document.querySelector('header')!.getBoundingClientRect().bottom + 12, baixo = document.querySelector('nav')!.getBoundingClientRect().top - 46;
+    const poe = (el: HTMLElement, x: number, y: number, z: number, sim: boolean) => { v.set(x - longe, y, z).project(this.m.cam); const px = ((v.x + 1) / 2) * l - b.left, py = ((1 - v.y) / 2) * a; el.classList.toggle('on', sim && px > -20 && px < b.width + 20 && py > cima && py < baixo); el.style.transform = `translate(${px}px, ${py}px) translate(-50%, -50%)`; };
     for (const p of Object.keys(PREDIOS) as Predio[]) { const [x, z, y] = PREDIOS[p], el = this.placas.get(`p_${p}`)!; el.classList.toggle('preso', !!trancado(this.m.e, p)); poe(el, x, y + 0.25, z, m > 0.12 && perto); }
     const n = nivel(this.m.e.xp); for (const q of PASSEIOS) { const el = this.placas.get(`i_${q.id}`)!, [X, Z, Y] = q.mapa; el.classList.toggle('preso', !!presoAte(q, n, this.m.e.passeios)); poe(el, X, Y, Z, m > 0.3 && !!this.mundo?.pronto); }
     BAIRROS.forEach((q, k) => { const el = this.placas.get(`b_${k}`)!; el.classList.toggle('aqui', k === this.m.rua()!.bairro); poe(el, q.x, 0, 4.2, m > 0.12 && !perto); });
   }
+  /** Lente aberta: cada botão escorrega para a beirada mais perto e sai da frente. Ficam o topo e a barra dos cômodos. */
+  private voltou = 0;
+  private afasta(sim: boolean): void {
+    const c = document.body.classList; clearTimeout(this.voltou);
+    if (sim && !c.contains('voltando')) for (const b of document.querySelectorAll<HTMLElement>('#ui > button, #lado')) { const r = b.getBoundingClientRect(), x = (r.left + r.right) / 2 / innerWidth; if (r.width) b.style.setProperty('--fora', `${x < 0.4 ? -Math.ceil(r.right + 12) : x > 0.6 ? Math.ceil(innerWidth - r.left + 12) : 0}px`); }
+    c.toggle('no-longe', sim); c.toggle('voltando', !sim); if (!sim) this.voltou = window.setTimeout(() => c.remove('voltando'), 420); this.m.abriu();
+  }
   private semCeu = false; private deLonge = false; private povo: THREE.Object3D | null = null;
   private classes(): void {
     const q = this.subiu > 0.5; if (q !== this.deLonge) { this.deLonge = q; this.m.pelo(q); this.m.cidade.traverse((o) => { if (o.name === 'mato') o.castShadow = !q; else if (o.name === 'povo') this.povo = o; }); }
-    const c = document.body.classList; c.toggle('no-mapa', this.aberto || (this.naRua && this.alvo < -0.05)); c.toggle('no-perto', this.alvo > 0.05); c.toggle('no-longe', this.lenteAberta);
-    const longe = Math.abs(this.alvo) > 0.05, abre = longe ? this.alvo < 0 : !this.naRua, img = this.botao.querySelector('img')!, f = `./fotos/${abre ? 'q_pinca2' : 'q_pinca'}.webp`;
-    if (img.getAttribute('src') !== f) { img.src = f; }
-    const nome = !longe ? (this.naRua ? 'Ver o mapa' : 'Chegar mais perto') : this.lenteAberta ? 'Voltar ao normal' : this.naRua || !this.teto ? 'Voltar para perto dela' : 'Ver o lugar inteiro'; if (this.botao.ariaLabel !== nome) this.botao.setAttribute('aria-label', nome);
+    const c = document.body.classList; c.toggle('no-mapa', this.aberto || (this.naRua && this.alvo < -0.05)); c.toggle('no-perto', this.alvo > 0.05); if (c.contains('no-longe') !== this.lenteAberta) this.afasta(this.lenteAberta);
   }
   passo(dt: number): void {
     this.t += dt;
@@ -265,7 +257,6 @@ export class Pinca {
       if (parado) this.u = this.alvo; else this.u += (this.alvo - this.u) * (1 - Math.exp(-dt * (this.alvo ? 4.2 : 5)));
       if (!this.um && this.aberto && Math.abs(this.p.vx) + Math.abs(this.p.vz) > 0.05) { this.p.x += this.p.vx * dt; this.p.z += this.p.vz * dt; const q = Math.exp(-dt * 4.5); this.p.vx *= q; this.p.vz *= q; }
     }
-    if (this.rosto && this.u > 0 && !this.naRua && !this.gesto) { this.noRosto(1 - Math.exp(-dt * 3)); this.poe(); }
     const { u, x, z, longe, a } = this.ultima, ll = this.naRua ? this.m.rua()!.longe : 0, r = this.m.medida().l / this.m.medida().a;
     if (this.u !== u || (this.u && (this.p.x !== x || this.p.z !== z || ll !== longe || r !== a))) { this.poe(); if (this.naRua && !this.subiu) { this.m.volta(); this.m.rua()!.placas(); } }
     this.ultima = { u: this.u, x: this.p.x, z: this.p.z, longe: ll, a: r };
@@ -285,22 +276,4 @@ export class Pinca {
 function pino(): THREE.Group {
   const o = new Obra(); o.cor(0xe8443a, 0.35, 'liso', 0.25).torno([[0.001, 0], [0.09, 0.2], [0.24, 0.46], [0.33, 0.7], [0.33, 0.86], [0.25, 1.04], [0.1, 1.13], [0.001, 1.14]], 0, 0, 0, 20).cor(0xffffff, 0.4, 'liso', 0.3).em(0, 0.78, 0.335, () => o.forma(coracao(), 0.05, 0, 0, 0, 0, 0, 0, 0.17, 0.02));
   const g = o.fecha(); g.children[0].castShadow = false; return g;
-}
-/** A mão de luva fazendo a pinça, para o botão. `abre`: os dedos estão se afastando (chegar perto). */
-export function maoPinca(abre = false): THREE.Group {
-  const o = new Obra(), b = 0xb47a45, s = 0xc58d56, q = abre ? 0.34 : 0.13;
-  o.em(0, 0, 0, () => {
-    o.cor(b, 0.75).bola(0.42, 0.18, -0.3, 0, 1, 1.05, 0.72, 0, 0, 0, 22);
-    // indicador e polegar
-    o.fio([[0.3, -0.05, 0.05], [0.24, 0.38, 0.12], [-0.02, 0.62 + q * 0.1, 0.16], [-0.3 - q * 0.02, 0.44 + q * 0.75, 0.18]], 0.165, 22).bola(0.167, -0.3 - q * 0.02, 0.44 + q * 0.75, 0.18, 1, 1, 1, 0, 0, 0, 16);
-    o.fio([[0, -0.4, 0.12], [-0.28, -0.26, 0.2], [-0.42, -0.02, 0.22], [-0.42 - q * 0.3, 0.26 - q * 0.55, 0.22]], 0.17, 20).bola(0.172, -0.42 - q * 0.3, 0.26 - q * 0.55, 0.22, 1, 1, 1, 0, 0, 0, 16);
-    // os outros dedos dobrados e o punho
-    for (let i = 0; i < 3; i++) o.cor(i % 2 ? s : b, 0.75).bola(0.15, 0.44 - i * 0.02, -0.02 - i * 0.2, 0.14, 1.2, 0.85, 1.1, 0, 0, -0.2, 14);
-    o.cor(0x4f9bc9, 0.8, 'pano').tubo(0.33, 0.36, 0.2, 0.32, -0.86, -0.02, 0, 0, 0.28, 20).cor(0xf6cf4f, 0.7).aro(0.35, 0.05, 0.345, -0.66, -0.02, Math.PI / 2, 0.28, 0, 6.2832, 24);
-  }, 0, 1);
-  // as setinhas
-  o.cor(0xf0563f, 0.55, 'liso', 0.15);
-  const seta = (x: number, y: number, r: number) => { const f = new THREE.Shape(); f.moveTo(0, 0.2); f.lineTo(0.17, 0); f.lineTo(0.07, 0); f.lineTo(0.07, -0.17); f.lineTo(-0.07, -0.17); f.lineTo(-0.07, 0); f.lineTo(-0.17, 0); f.closePath(); o.forma(f, 0.06, x, y, 0.3, 0, 0, r, 1.15, 0.02); };
-  if (abre) { seta(-0.62, 0.86, 0.6); seta(-0.8, -0.3, 2.3); } else { seta(-0.62, 0.86, 3.6); seta(-0.86, -0.12, -0.95); }
-  return o.fecha();
 }

@@ -102,13 +102,17 @@ export function casaCuidada(m: Mesa) {
   }
 
   /* ---------- o toque ---------- */
-  const aqui = v3();
+  const aqui = v3(), folgada = new THREE.Box3(), meio = v3();
+  /** A coisinha embaixo do dedo. `longe`: com a câmera afastada tudo fica miúdo, então vale tocar um pouco do lado, e ganha a que estiver mais perto do dedo. */
+  function pega(raio: THREE.Ray, longe = false, nela = false): Peca | undefined {
+    return pecas.filter((p) => !p.indo && (!nela || p.c.z > 0.9)).map((p) => ({ p, d: raio.intersectBox(folgada.copy(p.caixa).expandByScalar(longe ? 0.16 : 0), aqui) ? (longe ? raio.distanceToPoint(p.caixa.getCenter(meio)) : aqui.distanceTo(raio.origin)) : Infinity })).filter((x) => x.d < Infinity).sort((a, b) => a.d - b.d)[0]?.p;
+  }
   /** Tocou numa coisinha suja? `nela`: o dedo está em cima dela, então só vale o que está na frente. */
-  function toca(raio: THREE.Ray, nela: boolean): boolean {
+  function toca(raio: THREE.Ray, nela: boolean, longe = false): boolean {
     if (!eh(lugar)) return false;
     if (limpando) nela = false;
     if (hospede && !limpando && !botao.hidden && !nela && raio.intersectBox(new THREE.Box3().setFromObject(hospede.o), aqui)) { comeca(); return true; }
-    const q = pecas.filter((p) => !p.indo && (!nela || p.c.z > 0.9)).map((p) => ({ p, d: raio.intersectBox(p.caixa, aqui) ? aqui.distanceTo(raio.origin) : Infinity })).filter((x) => x.d < Infinity).sort((a, b) => a.d - b.d)[0]?.p;
+    const q = pega(raio, longe, nela);
     if (!q) return limpando;
     if (!limpando) { som.toque(); entra(); } // tocou na sujeira: já abre a hora de arrumar e limpa a que tocou
     if (q.c.jeito === 'esfrega') void esfrega(q); else void guarda(q);
@@ -165,5 +169,5 @@ export function casaCuidada(m: Mesa) {
       if (hospede) void m.fala(VISITAS[hospede.quem].fala, 'capi'); else if (primeira || pecas.length >= 3) void m.fala(FALA[lugar], 'capi');
     }
   }
-  return { chega, fez, toca, passo, comeca, entra, sai, enquadra, get ativa() { return limpando; }, get jogo() { return jogo; }, get pecas() { return pecas; }, get visita() { return !!hospede; } };
+  return { chega, fez, toca, pega, passo, comeca, entra, sai, enquadra, get ativa() { return limpando; }, get jogo() { return jogo; }, get pecas() { return pecas; }, get visita() { return !!hospede; } };
 }

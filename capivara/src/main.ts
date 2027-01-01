@@ -147,7 +147,7 @@ import type { Praca } from './academia/lugar';
 import { querMexer } from './academia/energia';
 import { retratosAcademia } from './academia/pecas';
 import { maquininha, xis } from './xis';
-import { Pinca, maoPinca } from './mapa/pinca';
+import { Pinca } from './mapa/pinca';
 import './mapa/mapa.css';
 import { jonasNoMar } from './praia/bichos';
 import { MODELOS, pronto as castelao } from './praia/castelos';
@@ -425,7 +425,6 @@ function fotografa(lista?: [string, THREE.Object3D, number][], so?: string[]): v
   for (const [n, o] of costura()) tira(n, o, 0.3, -0.4);
   tira('p_estrela', new THREE.Mesh(geoE, mats.brilho), 0, -0.3);
   tira('q_camera', fazAreia(maquininha), 0.18, -0.35);
-  tira('q_pinca', maoPinca(), 0.02, 0); tira('q_pinca2', maoPinca(true), 0.02, 0);
   for (const f of ROUPAS_FESTA) tira(`r_${f.id}`, roupa(f.id), 0.22, -0.35);
   tira('esponja', esponja());
   tira('escova', escova());
@@ -1759,6 +1758,8 @@ function porCima(p: THREE.Vector3, l: number, a: number, f: number): number {
   }
   return z;
 }
+/** Está mesmo levando alguma coisa na mão? Dois dedos que caem juntos em cima da bandeja são a pinça, não um pedido. */
+const pegouMesmo = (): boolean => !!segurando && (voando > 0 || performance.now() - inicioToque.t > 260);
 function larga(): void {
   if (segurando) some(segurando);
   segurando = null;
@@ -2052,11 +2053,11 @@ function solto(ev: PointerEvent): void {
   if (achados?.toca(raio.ray) || vivo?.toca(raio.ray, true)) return;
   if (lugar === 'vila') { tocaPredio(); return; }
   if (lugar === 'horta' && (horta?.brincando || !encosta()) && horta?.toca(raio.ray)) return;
-  if (cuida?.ativa) { cuida.toca(raio.ray, false); return; }
+  if (cuida?.ativa) { cuida.toca(raio.ray, false, !!pinca?.lenteAberta); return; }
   if (mexe.ocupado || consulta?.toca()) return;
   const nela = encosta();
   // os presentes ficam na frente de todo mundo
-  if (festas?.tocaPresente(raio) || cuida?.toca(raio.ray, !!nela) || (!nela && (radio?.toca(raio.ray) || televisao?.toca(raio.ray) || raposa?.toca(raio.ray) || parede?.toca(raio.ray)))) return;
+  if (festas?.tocaPresente(raio) || cuida?.toca(raio.ray, !!nela, !!pinca?.lenteAberta) || (!nela && (radio?.toca(raio.ray) || televisao?.toca(raio.ray) || raposa?.toca(raio.ray) || parede?.toca(raio.ray)))) return;
   if (!nela) {
     if (soltos?.toca(raio.ray) || (lugar !== 'praia' && vivo?.quer(raio.ray))) return;
     // no quintal a borboleta vem na frente; no quarto, os brinquedos à mostra vêm antes da parede de estrelas
@@ -2246,7 +2247,7 @@ function enquadra(seg = 0): void {
   if (ajuda?.ativa) { ajuda.enquadra(); return; }
   if (historia?.ativa) { historia.enquadra(); return; }
   if (pet?.cuidando) { pet.enquadra(seg); return; }
-  if (cuida?.ativa) { cuida.enquadra(seg); return; }
+  if (cuida?.ativa && !pinca?.lenteAberta) { cuida.enquadra(seg); return; } // com a câmera já aberta pelos dedos, ela fica onde está
   if (parede?.vendo) { cam.updateProjectionMatrix(); parede.enquadra(seg); return; }
   if (lugar === 'vila' && povo?.proseando) { cam.updateProjectionMatrix(); povo.conto.enquadra(seg); return; }
   if (lugar === 'vila') {
@@ -2673,7 +2674,7 @@ $('#b-ajustes').onclick = () => {
 };
 $('#b-sair').onclick = () => jogo?.sai();
 $('#b-escovou').onclick = () => { som.toque(); rotina.pronto(); };
-document.querySelectorAll<HTMLElement>('nav button').forEach((b) => { b.onclick = () => { const l = b.dataset.lugar as Lugar; educa.sai(); conversa.fecha(); if ((l === lugar && !dormindo) || papeando()) return; som.toque(); cortina(() => vai(l), 0, l); }; });
+document.querySelectorAll<HTMLElement>('nav button').forEach((b) => { b.onclick = () => { const l = b.dataset.lugar as Lugar; educa.sai(); conversa.fecha(); if (l === lugar && pinca?.mexida) { som.toque(); pinca.fecha(); return; } if ((l === lugar && !dormindo) || papeando()) return; som.toque(); cortina(() => vai(l), 0, l); }; });
 
 /**
  * Atrás da tela de carregar, passa uma vez por tudo o que vai aparecer: assim as formas, as cores e as luzes
@@ -2824,9 +2825,9 @@ async function inicia(): Promise<void> {
   povo.forca(forca); };
   pinca = new Pinca({
     e, cam, cena, cidade: cenarios.vila.grupo, capi, som, tela, nomes: NOME_PREDIO, medida: () => medida, onde: () => lugar, rua: () => rua, olha: (p, a) => olhaDe(p, a), sol: solDe, sombra: () => { rend.shadowMap.needsUpdate = true; }, pelo: (longe) => capi.pelagem(longe ? 2 : daRua(lugar)),
-    livre: () => pronto && !inicio && !filme && !jogo && !papeando() && !dormindo && !segurando && !fechando && !entrando && !vigilia.ativa && !maos.ativa && !geladeira.ativa && !vidro.ativa && !mama.ativa && !lojinha.aberta && !atelie.aberto && !camarim.aberto && !casinha?.aberta && !rua?.oficina.aberta && !rua?.editando && !ajuda?.ativa && !historia?.ativa && !pet?.cuidando && !dupla.ativa && !aula.dando && (!mexe.ocupado || (lugar !== 'vila' && !document.body.matches('.escovando, .lavando, .arrumando, .na-geladeira, .sentindo, .orando, .cuidando, .mamando, .brincando, .com-anjo'))) && !parque?.brincando && !praia?.brincando && !$('#janela').classList.contains('on') && !document.querySelector('#cortina') && !document.body.classList.contains('no-xis'),
-    larga: () => { apertado = false; noFundo = false; mimo = 0; if (puxa) soltaPuxao(); }, volta: () => { solDe(2.1); rend.shadowMap.autoUpdate = perfil(forca).cada === 1; rend.shadowMap.needsUpdate = true; },
-    fala: (id) => { void fala(id as never); }, vista: (id) => (localStorage.getItem('capivara.mapa') ?? '').includes(`${id};`), viu: (id) => { if (!(localStorage.getItem('capivara.mapa') ?? '').includes(`${id};`)) localStorage.setItem('capivara.mapa', `${localStorage.getItem('capivara.mapa') ?? ''}${id};`); }, aviso, neve: () => !!festas?.nevando, chuva: () => !!festas?.chovendo, leve: () => !forca, passeio: (id) => passeios?.ficha(id),
+    livre: () => pronto && !inicio && !filme && !jogo && !papeando() && !dormindo && !pegouMesmo() && !fechando && !entrando && !vigilia.ativa && !maos.ativa && !geladeira.ativa && !vidro.ativa && !mama.ativa && !lojinha.aberta && !atelie.aberto && !camarim.aberto && !casinha?.aberta && !rua?.oficina.aberta && !rua?.editando && !ajuda?.ativa && !historia?.ativa && !pet?.cuidando && !dupla.ativa && !aula.dando && (!mexe.ocupado || (lugar !== 'vila' && !document.body.matches('.escovando, .lavando, .arrumando, .na-geladeira, .sentindo, .orando, .cuidando, .mamando, .brincando, .com-anjo'))) && !parque?.brincando && !praia?.brincando && !$('#janela').classList.contains('on') && !document.querySelector('#cortina') && !document.body.classList.contains('no-xis'),
+    larga: () => { apertado = false; noFundo = false; mimo = 0; if (puxa) soltaPuxao(); if (segurando) larga(); }, abriu: () => { if (cuida?.ativa) enquadra(0.5); }, volta: () => { solDe(2.1); rend.shadowMap.autoUpdate = perfil(forca).cada === 1; rend.shadowMap.needsUpdate = true; },
+    fala: (id) => { void fala(id as never); }, vista: (id) => (localStorage.getItem('capivara.mapa') ?? '').includes(`${id};`), viu: (id) => { if (!(localStorage.getItem('capivara.mapa') ?? '').includes(`${id};`)) localStorage.setItem('capivara.mapa', `${localStorage.getItem('capivara.mapa') ?? ''}${id};`); }, aviso, neve: () => !!festas?.nevando, chuva: () => !!festas?.chovendo, leve: () => !forca, passeio: (id) => passeios?.ficha(id), suja: (r) => !!cuida?.pega(r, true),
   });
   casinha = new Casinha({
     cena, cam, rend, sol, tela, cenarios, capi, e, som, fotos, fala: (id) => fala(id as never), aviso, olha: olhaDe, enquadra, pinta, salva: () => gravar(e), soCasa: (sim) => cenarios.vila.soCasa(sim), some: (sim) => rua!.some(sim),
