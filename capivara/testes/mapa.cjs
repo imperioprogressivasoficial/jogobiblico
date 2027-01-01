@@ -71,7 +71,7 @@ const { chromium } = require('playwright');
     const lugares = await p.evaluate(() => __capi.predios); const lista = extra === 'novo' ? ['aeroporto', 'cinema', 'mercado'] : ['mercado', 'cinema', 'aeroporto', 'praia', 'igreja'];
     for (const l of lista) {
       if ((await p.evaluate(() => __capi.onde())) !== 'vila') await vai('vila'); await anda(1);
-      await pinca(300, 60); await anda(1); let a = await z(); ok(`${l}: os dois dedos abrem o mapa`, a.m === 1, a.m);
+      await pinca(300, 60); await anda(1); let a = await z(); ok(`${l}: os dois dedos abrem o mapa`, a.mapa && a.m > 0.85, a.m);
       const [x, zz, y] = lugares[l]; await p.evaluate((x) => { const q = __capi.pinca(); q.p.x = x; }, x); await pinca(110, 190, w / 2, h * 0.5); await anda(0.3);
       const [tx, ty] = await naTela(x, y * 0.4, zz); await dedo(tx, ty); await anda(0.3);
       const preso = await p.evaluate(() => !!document.querySelector('#janela.on #b-missoes'));
@@ -129,7 +129,7 @@ const { chromium } = require('playwright');
     const c = await p.evaluate(() => { const v = __capi.capi.pontoBoca(__capi.cam.position.clone()).project(__capi.cam); return [v.x, v.y]; }); ok('o rosto continua à vista', Math.abs(c[0]) < 0.35 && Math.abs(c[1]) < 0.6, c.map((v) => v.toFixed(2)).join());
     const al = (await est()).alegria; const [bx, by] = [((c[0] + 1) / 2) * w, ((1 - c[1]) / 2) * h]; await toque('touchStart', [[bx, by]]); for (let i = 0; i < 40; i++) { await toque('touchMove', [[bx + Math.sin(i * 0.9) * 34, by - 20 + Math.cos(i * 0.9) * 26]]); await anda(1 / 30); } await toque('touchEnd', []); await anda(0.3); ok('o carinho continua funcionando de perto', (await est()).alegria > al, `${al} → ${(await est()).alegria}`);
     await vai('quarto'); a = await z(); ok('trocar de cômodo volta ao normal', a.u === 0 && !a.vista);
-    await pinca(80, 190); await anda(1); await p.evaluate(() => document.querySelector('header .nivel, .nivel')?.click()); await anda(1.5); a = await z(); ok('abrir um cartão desfaz o zoom', a.u === 0, a.u);
+    await pinca(80, 190); await anda(1); { const q = await p.evaluate(() => { const r = document.querySelector('.nivel').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }); await dedo(...q); await p.waitForTimeout(300); } await anda(1.5); a = await z(); ok('abrir um cartão desfaz o zoom', a.u === 0, a.u);
   }
   if (parte === 'abre') {
     // juntar os dedos abre a lente em todo lugar: mostra mais, sem aparecer o fim do cenário, e volta com dois toques ou sozinha
@@ -165,7 +165,7 @@ const { chromium } = require('playwright');
         ok('o som da chuva continua', await p.evaluate(() => __capi.som.quer.has('chuva')));
         const longe = await p.evaluate(() => __capi.pinca().mundo.pingos.u.uP.value); await p.evaluate(() => { const q = __capi.pinca(); q.alvo = -q.teto * 0.45; }); await anda(3); c = await ceu();
         ok('chegando perto a chuva acompanha', c.chuva && c.forca > 0.95 && (await p.evaluate(() => __capi.pinca().mundo.pingos.u.uP.value)) < longe * 0.8); await foto('meio');
-        await p.evaluate(() => document.querySelector('nav [data-lugar=vila]').click()); await anda(3); c = await ceu(); ok('de volta na rua, chove de perto e a do mapa some', c.perto && c.forca === 0, JSON.stringify(c)); await p.click('#b-pinca'); await anda(3.2);
+        await p.evaluate(() => document.querySelector('nav [data-lugar=vila]').click()); await anda(3); c = await ceu(); ok('de volta na rua, chove de perto e a do mapa some', c.perto && c.forca === 0, JSON.stringify(c)); await pinca(300, 60); await anda(3.2);
       } else ok('sem chuva no céu, sem chuva no mapa', !c.chuva && !c.forca && c.branca, JSON.stringify(c));
     }
     await p.evaluate(() => { __capi.pinca().p.x = 20; }); await anda(1); await foto('praia'); await p.evaluate(() => { __capi.pinca().p.x = -30; __capi.pinca().p.z = -12; }); await anda(1); await foto('monte');

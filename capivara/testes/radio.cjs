@@ -1,5 +1,5 @@
 // o rádio da casa: node testes/radio.cjs telas|estacoes|quiz|salvo ; TELA=360x640 FOTOS=pasta NIVEL=12
-const { chromium } = require('playwright'); const fs = require('fs');
+const copa = require('./copa.cjs'); const { chromium } = require('playwright'); const fs = require('fs');
 (async () => {
   const parte = process.argv[2] || 'telas', FOTOS = process.env.FOTOS || '/tmp/radio'; let ruim = 0; fs.mkdirSync(FOTOS, { recursive: true });
   const ok = (n, v, x = '') => { if (!v) ruim++; console.log(parte, v ? 'ok ' : 'FALHOU', n, x); };
@@ -20,7 +20,7 @@ const { chromium } = require('playwright'); const fs = require('fs');
   const r = () => p.evaluate(() => ({ faixa: __capi.som.faixaDeAgora, no: __capi.som.noRadio, st: structuredClone(__capi.e.radio), moedas: __capi.e.moedas })), vai = async (l) => { await p.evaluate((l) => __capi.vai(l), l); await anda(1.5); await p.waitForTimeout(200); };
   await entra();
   if (parte === 'telas') {
-    await vai('quarto'); await p.waitForTimeout(700); await cabe('os cinco botões do quarto cabem', '#bandeja > *', 50); await foto('quarto');
+    await vai('quarto'); await p.waitForTimeout(700); await copa(p); await cabe('os cinco botões do quarto cabem', '#bandeja > *', 50); await foto('quarto');
     await clica('#b-tv'); await clica('[data-sala=radio]'); await p.waitForTimeout(700); await cabe('as seis estações cabem', '[data-radio]', 70); await foto('desligado');
     await clica('[data-radio=alegria]'); await p.waitForTimeout(900); await cabe('botões com o rádio ligado', '.rd button', 42); await foto('alegria');
     await clica('[data-radio=mundo]'); await p.waitForTimeout(900); await cabe('a rádio Mundo cabe inteira', '.rd button', 42); ok('o balão do Zeca não cobre a régua', await p.evaluate(() => { const b = document.querySelector('.rd-fala p')?.getBoundingClientRect(), s = document.querySelector('.rd-sintonia').getBoundingClientRect(); return !!b && b.bottom <= s.top + 1; })); await foto('mundo');

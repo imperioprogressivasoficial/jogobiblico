@@ -5,27 +5,31 @@ import { quanto, paga } from '../dinheiro';
 import type { Jogo, Fora, Nivel, Palco as PalcoJogo } from '../jogos/nucleo';
 import { nivel as nivelDe } from '../dados';
 import { I } from '../icones';
-import { contrata, dispensa, v3, type Palco, type Voz } from '../palco';
+import { contrata, dispensa, type Palco } from '../palco';
+import { saco } from '../variar';
 import { buscaPrincipe, comoBicho, poeCoroa, type LuluAtor } from './ator';
+import { LE, chegaNaNave, visitaDoLeleco } from './chegada';
 import { ficha } from './dados';
 import { Glasgow } from './glasgow';
+import { PR, ladra, late } from './late';
+import { buscaLeleco } from './leleco';
+import type { Lulu } from './lulu';
 import { voo } from './voo';
 import './principe.css';
 
-export const PR = 'principe' as Voz;
 /** Ele chega quando a criança alcança este nível. */
 const NIVEL = 3;
 /** O prêmio de recuperar a coroa, uma vez só. */
 export const PREMIO = 500;
 type Mesa = Omit<Banca, 'falta' | 'acabou' | 'negocio'> & {
-  /** Ela está em casa, sem nada acontecendo. */ calma(): boolean; solto: boolean; emCasa(f: () => void): void; /** Refaz a turminha que anda com ela. */ refaz(): void;
+  /** Ela está em casa, sem nada acontecendo. */ calma(): boolean; solto: boolean; emCasa(f: () => void): void; /** Refaz a turminha que anda com ela. */ refaz(): void; /** Balão na tela de casa com o latido, sem voz de gente. */ late(t: string, seg: number): void;
   jogos: { fora(x: Jogo, n: Nivel, fase: number, f: Fora): PalcoJogo; desmonta(): void };
 };
 const MOEDA = '<img src="./arte/moeda.webp" alt="">';
 
 export function principeDaCasa(m: Mesa) {
   const { e, som } = m, j = document.querySelector<HTMLElement>('#janela')!;
-  let calma = 0, agora = '', partida: Glasgow | null = null, disse = 0, ultima = '';
+  let calma = 0, agora = '', partida: Glasgow | null = null, disse = -99;
   const erro = () => { agora = ''; m.aviso('A internet falhou. Tente de novo!'); };
   const pelo = () => m.pelo();
 
@@ -33,30 +37,32 @@ export function principeDaCasa(m: Mesa) {
   function chega(): void {
     if (agora) return; agora = 'chega';
     m.emCasa(() => { void (async () => {
-      const a = await buscaPrincipe(pelo(), false); contrata(PR, comoBicho(a)); let ok = false;
-      m.palquinho(['capi', PR], async (p) => { try { await chegada(p, a); ok = true; } finally { dispensa(PR); if (!ok) agora = ''; } }, () => { if (ok) morar(); });
+      const [a, l] = await Promise.all([buscaPrincipe(pelo(), false), buscaLeleco()]); contrata(PR, comoBicho(a)); contrata(LE, l); let ok = false;
+      m.palquinho(['capi', PR, LE], async (p) => { try { await chegaNaNave(p, a); await chegada(p, a); ok = true; } finally { dispensa(PR); dispensa(LE); if (!ok) { agora = ''; calma = -45; } } }, () => { if (ok) morar(); });
     })().catch(erro); });
   }
   async function chegada(p: Palco, a: LuluAtor): Promise<void> {
     // o balão dos dois sai sempre acima da cabeça dela: não tampa o rosto de ninguém
-    p.camera(0, 0.7, 0, 2.55, 2.5, 0); p.teto = () => p.naTela(p.cabeca(p.a('capi'))).y - 14;
-    await p.entra('capi', -0.66, -0.1, 0.35, 0.72); const pr = await p.entra(PR, 3.6, 0.6, -1.4, 0.74); a.lulu.jeito = 'pe';
-    await p.espera(0.5); som.fx('../../bichos/auau', 0.45, 1.12);
-    p.a('capi').olha = null; p.vira('capi', 0.9); p.faz('olha', 'capi');
-    await p.anda(PR, 0.6, 0.4, -0.35, 2.3);
-    a.lulu.faz('late'); som.fx('../../bichos/auau', 0.5, 1.12); await p.espera(0.5); a.lulu.jeito = 'senta'; p.vira('capi', 0.35);
-    await p.diz(PR, 'oi'); p.alegres('capi');
-    await p.diz('capi', 'pr_oi');
-    // triste: a coroa
-    pr.c.careta = 'triste' as never; await p.diz(PR, 'perdi');
-    await p.diz(PR, 'onde');
+    p.teto = () => p.naTela(p.cabeca(p.a('capi'))).y - 14;
+    const pr = p.a(PR); await p.espera(0.3); p.alegres('capi'); await p.diz('capi', 'pr_oi'); await ladra(p, 'feliz');
+    // ele só late: quem entende e conta para a criança é a capibara
+    pr.c.careta = 'triste' as never; await ladra(p, 'triste'); await p.diz('capi', 'pr_perdeu');
+    await ladra(p, 'triste'); await p.diz('capi', 'pr_vento');
     p.faz('abraca', 'capi'); await p.diz('capi', 'pr_vamos');
-    pr.c.careta = ''; a.lulu.jeito = 'pe'; a.lulu.faz('gira'); som.fx('../../bichos/auau', 0.5, 1.2); await p.espera(1.4);
-    await p.diz(PR, 'casa'); p.faz('comemora', 'capi');
+    pr.c.careta = ''; a.lulu.jeito = 'pe'; a.lulu.faz('gira'); await ladra(p, 'feliz', true, true);
+    await ladra(p, 'curto'); await p.diz('capi', 'pr_morar'); p.faz('comemora', 'capi');
     await p.diz('capi', 'pr_casa'); p.coracoes(p.a('capi'), 6); p.coracoes(pr, 6); a.lulu.faz('pula'); som.festa(); await p.espera(1.6);
   }
+  /** Quem já tem o Príncipe também conhece a nave: o Leleco vem uma vez só. */
+  function visita(): void {
+    if (agora) return; agora = 'visita';
+    m.emCasa(() => { void (async () => {
+      const [a, l] = await Promise.all([buscaPrincipe(pelo(), e.principe.coroa), buscaLeleco()]); contrata(PR, comoBicho(a)); contrata(LE, l); let ok = false;
+      m.palquinho(['capi', PR, LE], async (p) => { try { await visitaDoLeleco(p, a, () => { if (!e.principe.nave) { e.principe.nave = true; m.alegra(10); m.salva(); } }); ok = true; } finally { dispensa(PR); dispensa(LE); agora = ''; calma = -45; } }, () => { if (ok) m.cortina(() => m.sai()); });
+    })().catch(erro); });
+  }
   function morar(): void {
-    const s = e.principe; if (!s.veio || !e.mascote.lista.some((x) => x.tipo === 'principe')) { s.veio = true; e.mascote.lista.push(ficha()); if (e.mascote.com < 0) e.mascote.com = 0; m.premio(20, 0, 'principe'); m.alegra(20); m.salva(); m.pinta(); }
+    const s = e.principe; s.nave = true; if (!s.veio || !e.mascote.lista.some((x) => x.tipo === 'principe')) { s.veio = true; e.mascote.lista.push(ficha()); if (e.mascote.com < 0) e.mascote.com = 0; m.premio(20, 0, 'principe'); m.alegra(20); m.salva(); m.pinta(); }
     m.refaz(); som.brilho(); j.className = 'on';
     j.innerHTML = `<div class="cartao pr-cartao"><h2>O Príncipe chegou!</h2><img class="pr-foto" src="./bichos/principe.webp" alt=""><strong>Agora ele mora com você e vai junto em todo lugar.</strong><button class="acao verde" id="pr-vai"><span>Buscar a coroa</span></button><button class="texto" id="pr-fica">Depois</button></div>`;
     document.querySelector<HTMLElement>('#pr-vai')!.onclick = () => { som.toque(); m.fechaJanela(); agora = ''; m.cortina(() => { m.sai(); setTimeout(() => glasgow(), 900); }); };
@@ -105,15 +111,21 @@ export function principeDaCasa(m: Mesa) {
 
   return {
     painel, chega, glasgow, corre: () => { agora = 'glasgow'; corre(); },
-    /** Uma frase dele no dia a dia, sem repetir a última e sem interromper ninguém. */
-    diz(id: string): boolean { const t = performance.now() / 1000; if (som.conversando() || t - disse < 28 || id === ultima) return false; disse = t; ultima = id; void m.fala(`principe_${id}`, 'povo'); return true; },
+    visita,
+    /** No dia a dia ele late de um jeito diferente a cada vez, sem interromper ninguém. De vez em quando a capibara conta o que ele quis dizer. */
+    late(l: Lulu, triste: boolean): boolean {
+      const t = performance.now() / 1000; if (som.conversando() || t - disse < 28) return false; disse = t;
+      const conta = !triste && Math.random() < 0.45 ? saco('pr_casa', ['pr_passeia', 'pr_gosta', 'pr_brinca', ...(e.principe.coroa ? ['pr_brilha'] : [])]) : '';
+      const { t: diz, seg } = late(som, l, triste ? 'triste' : conta === 'pr_brinca' ? 'brinca' : conta === 'pr_gosta' ? 'duas' : saco('pr_humor', ['feliz', 'curto', 'brinca', 'chama']), 0.8); m.late(diz, seg);
+      if (conta) setTimeout(() => { if (!som.conversando() && m.calma()) void m.fala(conta, 'capi'); }, (seg + 0.5) * 1000);
+      return true;
+    },
     get partida() { return partida; }, get agora() { return agora; },
     passo(dt: number): void {
-      if (e.principe.veio || agora || !m.solto || nivelDe(e.xp) < NIVEL) return;
+      const s = e.principe; if (agora || !m.solto || (s.veio ? s.nave : nivelDe(e.xp) < NIVEL)) return;
       // as folgas somam: ela conversa tanto que nove segundos seguidos quase nunca aconteciam
       if (!m.calma()) return;
-      if ((calma += dt) > 3) { calma = 0; chega(); }
+      if ((calma += dt) > 3) { calma = 0; if (s.veio) visita(); else chega(); }
     },
   };
 }
-void v3;

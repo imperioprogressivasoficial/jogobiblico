@@ -21,6 +21,9 @@ import { Oficina, type Bancada } from './oficina/oficina';
 import { cartaoTranca, trancado } from './estrada';
 import { BAIRROS, CENTRO, PREDIOS, bairroDe, type Predio, type Veiculo } from './vila';
 
+/** O desenho de cada botão que só tem letras, para a barrinha de baixo mostrar o que tem dentro. */
+const FOTO: Record<string, string> = { garagem: './fotos/of_roda_dourada.webp', obra: './fotos/casa_casinha.webp', vender: './fotos/b_t1.webp', historia: './fe/biblia.webp', canta: './arte/i/cantar.webp', orar: './arte/i/orar.webp', conta: './fotos/j_abc.webp', compras: './fotos/p_cesta.webp' };
+
 export interface Mesa extends Pick<Bancada, 'sol' | 'tela' | 'olha' | 'faisca' | 'retrata'> {
   e: Estado; som: Som; capi: Capivara; cena: THREE.Scene; cam: THREE.PerspectiveCamera; amigos: Capivara[]; fotos: Record<string, string>;
   fala(id: string, quem?: never | string, semBalao?: boolean): Promise<number>;
@@ -451,7 +454,7 @@ export function passeio(m: Mesa) {
     if (!lista) return false;
     b.classList.toggle('materias', lista.length > 3);
     b.classList.toggle('seis', lista.length > 5);
-    b.innerHTML = lista.map(([id, n, c, , i]) => `<button class="acao ${c}" id="b-${id}" aria-label="${n || (id === 'vender' ? 'Vender' : NOME_MATERIA[id as Materia])}">${i ? `<img src="${i}" alt="">` : ''}${n ? `<span>${n}</span>` : ''}</button>`).join('');
+    b.innerHTML = lista.map(([id, n, c, , i]) => `<button class="acao ${c}" id="b-${id}"${i || !FOTO[id] ? '' : ` data-foto="${FOTO[id]}"`} aria-label="${n || (id === 'vender' ? 'Vender' : NOME_MATERIA[id as Materia])}">${i ? `<img src="${i}" alt="">` : ''}${n ? `<span>${n}</span>` : ''}</button>`).join('');
     for (const [id, , , f] of lista) $(`#b-${id}`).onclick = () => { if (!rota) { som.toque(); f(); } };
     return true;
   }

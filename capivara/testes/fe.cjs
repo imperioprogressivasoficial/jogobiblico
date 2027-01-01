@@ -72,7 +72,7 @@ const { chromium } = require('playwright');
     ok('não vaza memória do desenho', await p.evaluate(() => __capi.rend.info.memory.geometries) - geo0 < 90, `${geo0} e depois ${await p.evaluate(() => __capi.rend.info.memory.geometries)}`);
   }
   if (parte === 'prateleira') {
-    await p.evaluate(() => __capi.vai('igreja')); await anda(1.8); await cl('#b-historia');
+    await p.evaluate(() => __capi.vai('igreja')); await anda(1.8); await require('./copa.cjs')(p); await cl('#b-historia');
     ok('doze histórias', await p.locator('.fe-livros [data-h]').count() === 12);
     ok('capas carregam', await p.evaluate(async () => { const l = [...document.querySelectorAll('.fe-livros img')]; await Promise.all(l.map((i) => i.decode().catch(() => 0))); return l.every((i) => i.naturalWidth > 0); }));
     ok('no nível 1 abrem as quatro antigas, Noé e Jonas', await p.locator('.fe-livros .fechada').count() === 6, await p.locator('.fe-livros .fechada').count());

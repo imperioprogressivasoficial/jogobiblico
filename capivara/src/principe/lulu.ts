@@ -100,6 +100,9 @@ export class Lulu {
   faz(g: Gesto): void { if (!this.ato || this.ato.t > DURA[this.ato.g] * 0.7) this.ato = { g, t: 0 }; }
   get agindo(): boolean { return !!this.ato; }
   falar(seg: number): void { this.fala = Math.max(0, seg); }
+  private latidos: [quando: number, forca: number, dura: number][] = [];
+  /** A boca abre em cada latido: daqui a quanto tempo, com que força e por quanto tempo (late.ts). */
+  late(l: [number, number, number][]): void { this.latidos = l; this.fala = 0; }
 
   /* ---------- o corpo ---------- */
   /** Mola: vai até o alvo com embalo, sem tranco. */
@@ -119,7 +122,9 @@ export class Lulu {
     // cadência de cada andadura: o pé recua no chão tanto quanto o corpo avança
     const cad = (1.5 + 0.62 * Math.min(ritmo, 5)) * (1 - 0.18 * co), apoio = 0.60 - 0.12 * lisa(0.8, 1.8, ritmo) - 0.20 * co, meio = Math.min(0.27, (ritmo * apoio) / Math.max(0.5, cad) / 2); this.passo = (this.passo + dt * cad * Math.min(1, w * 1.5)) % 1;
     const fa = this.passo * Math.PI * 2, resp = Math.sin(t * (this.ofega > 0.3 ? 15 : 2.1)) * (this.ofega > 0.3 ? 0.35 : 1), sac = q('sacode', 0.12, 0.35), sx = sac * Math.sin(t * 34);
-    const pul = at('pula'), ar = pul < 0 ? 0 : Math.max(0, Math.sin(Math.PI * Math.min(1, Math.max(0, (pul - 0.18) / 0.5)))), agacha = pul < 0 ? 0 : lisa(0, 0.12, pul) * (1 - lisa(0.14, 0.24, pul)) + lisa(0.66, 0.74, pul) * (1 - lisa(0.76, 0.95, pul)), rev = q('reverencia', 0.35, 0.4), lt = at('late'), lat = lt < 0 ? 0 : Math.sin(Math.PI * Math.min(1, lt / 0.24)) * (lt < 0.24 ? 1 : 0) + (lt > 0.3 ? 0.8 * Math.sin(Math.PI * Math.min(1, (lt - 0.3) / 0.24)) : 0);
+    const pul = at('pula'), ar = pul < 0 ? 0 : Math.max(0, Math.sin(Math.PI * Math.min(1, Math.max(0, (pul - 0.18) / 0.5)))), agacha = pul < 0 ? 0 : lisa(0, 0.12, pul) * (1 - lisa(0.14, 0.24, pul)) + lisa(0.66, 0.74, pul) * (1 - lisa(0.76, 0.95, pul)), rev = q('reverencia', 0.35, 0.4), lt = at('late'), lat0 = lt < 0 ? 0 : Math.sin(Math.PI * Math.min(1, lt / 0.24)) * (lt < 0.24 ? 1 : 0) + (lt > 0.3 ? 0.8 * Math.sin(Math.PI * Math.min(1, (lt - 0.3) / 0.24)) : 0);
+    let lat = lat0; for (const l of this.latidos) { l[0] -= dt; if (l[0] <= 0 && -l[0] < l[2]) lat = Math.max(lat, l[1] * Math.sin((Math.PI * -l[0]) / l[2])); }
+    if (this.latidos.length) this.latidos = this.latidos.filter((l) => -l[0] < l[2]);
     const galope = Math.sin(fa), dobra = co * Math.sin(fa + 0.6);
     // tronco
     const base = ossos[O.quadril]; base.position.set(sx * 0.012, B[0][2][1] + a.y + w * (1 - co) * Math.abs(Math.sin(fa)) * 0.018 + co * (0.05 + 0.055 * Math.sin(fa * 1 - 0.9)) + ar * 0.42 - agacha * 0.10 + resp * 0.003, B[0][2][2] + a.z);

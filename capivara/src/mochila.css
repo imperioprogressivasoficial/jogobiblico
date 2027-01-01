@@ -1,7 +1,7 @@
 /* A tela limpa. Os botões dos lados continuam existindo (cada um sabe onde aparece), mas quem a criança vê é a mochila. */
 #b-loja { position: absolute; } :is(#b-loja, #b-album, #b-pet, #b-amigos, #b-xis, #b-surpresas) { visibility: hidden !important; pointer-events: none !important; }
 /* um aviso por vez: só o da vez fica à mostra */
-body:not([data-aviso=b-novidade]) #b-novidade, body:not([data-aviso=b-relogio]) #b-relogio, body:not([data-aviso=b-cuida]) #b-cuida, body:not([data-aviso=b-tempo]) #b-tempo, body:not([data-aviso=b-grande]) #b-grande, body:not(:is([data-aviso=b-limpar], [data-aviso=b-cuida])) #b-limpar { visibility: hidden !important; pointer-events: none !important; animation: none !important; }
+body:not([data-aviso=b-novidade]) #b-novidade, body:not([data-aviso=b-relogio]) #b-relogio, body:not([data-aviso=b-tempo]) #b-tempo, body:not([data-aviso=b-grande]) #b-grande, body:not([data-aviso=b-limpar]) #b-limpar { visibility: hidden !important; pointer-events: none !important; animation: none !important; }
 
 /* de um lado a mochila, com o aviso da vez embaixo; do outro, os prêmios. Tudo logo abaixo do balão de fala */
 #ui { --lados: calc(env(safe-area-inset-top) + 152px); --beira: 12px; }
@@ -57,3 +57,9 @@ nav .medida.fome img { right: auto; left: -3px; } nav .medida.baixa img { displa
 nav button:not([data-lugar=vila]).chama::after { display: none; }
 .medida .sobe { right: 50%; top: -34px; translate: 50% 0; font-size: 23px; }
 @media (prefers-reduced-motion: reduce) { nav .medida.baixa img { animation: none; } }
+/* a visita do cômodo (o ratinho, as formigas, o espelho) mora embaixo da roleta e do presente */
+#b-cuida { top: calc(var(--lados) + 148px); right: var(--beira); width: 58px; height: 58px; } .canhoto #b-cuida { right: auto; left: var(--beira); }
+@media (max-height: 700px) { #premiar { gap: 10px; } #premiar button, #b-cuida { width: 52px; height: 52px; border-radius: 17px; } #premiar span, #premiar svg, #premiar img { width: 42px; height: 42px; } #b-cuida { top: calc(var(--lados) + 124px); } }
+@media (max-height: 480px) { #b-cuida { top: var(--lados); right: calc(var(--beira) + 64px); } .canhoto #b-cuida { right: auto; left: calc(var(--beira) + 64px); } }
+/* quarto bagunçado: a aba das medalhas espera, para não tapar os brinquedos do chão */
+#ui:has(#b-limpar:not([hidden])) .md-aba { display: none; }

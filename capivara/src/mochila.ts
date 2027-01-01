@@ -12,10 +12,9 @@ const DENTRO: [id: string, nome: string, foto?: string][] = [
 const AVISOS: [id: string, quer: (b: HTMLElement) => boolean][] = [
   ['b-relogio', (b) => b.classList.contains('soa')],
   ['b-novidade', (b) => !b.hidden],
-  ['b-cuida', (b) => !b.hidden],
   ['b-tempo', (b) => b.classList.contains('on')],
   ['b-grande', (b) => !b.hidden && (b.classList.contains('pronta') || b.classList.contains('nova'))],
-  ['b-limpar', (b) => !b.hidden], // este também aparece junto do recado do cômodo (b-cuida), que mora embaixo
+  ['b-limpar', (b) => !b.hidden],
 ];
 /** Dá para usar este botão aqui e agora? Cada um já sabe em que lugares aparece (CSS dele). */
 const serve = (b: HTMLElement | null): b is HTMLElement => !!b && !b.hidden && getComputedStyle(b).display !== 'none' && (!b.parentElement || b.parentElement.id !== 'lado' || getComputedStyle(b.parentElement).display !== 'none');

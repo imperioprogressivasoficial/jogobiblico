@@ -7,6 +7,7 @@ import type { Palco } from '../jogos/nucleo';
 import { treme } from '../opcoes';
 import { poeCoroa, type LuluAtor } from './ator';
 import { coroa as fazCoroa } from './coroa';
+import { late, type Latindo } from './late';
 
 const v3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), { clamp } = THREE.MathUtils;
 const acaso = (a: number, b: number) => a + Math.random() * (b - a);
@@ -54,8 +55,9 @@ export class Glasgow extends Kart {
     this.diz('la');
   }
   protected override oi(): void { if (this.p.primeira) this.vol.ensina('j_kart'); else this.p.fala('pr_segura'); }
-  private diz(id: string): void { this.p.fala(`principe_${id}`, 'povo'); this.dog.falar(1.8); }
-  private latido(vol = 0.4): void { this.dog.lulu.faz('late'); this.p.m.som.fx('../../bichos/auau', vol, 1.1 + Math.random() * 0.08); }
+  /** Ele late, e quem fala com a criança é a capibara. */
+  private diz(id: string): void { this.p.fala(`pr_${id}`, 'capi'); }
+  private latido(humor: Latindo = 'curto', vol = 1): { t: string; seg: number } { return late(this.p.m.som, this.dog.lulu, humor, vol, true); }
 
   /** A câmera recua um pouco: a carretinha também aparece. */
   override vista() {
@@ -75,7 +77,7 @@ export class Glasgow extends Kart {
     // de pertinho ela escapa para o lado
     if ((voa.muda -= dt) < 0) { const perto = falta < 6.5; voa.muda = perto ? acaso(1.25, 1.9) + this.ajuda * 0.15 : acaso(1.6, 2.8); const l = voa.alvo > 0 ? -1 : 1; voa.alvo = clamp(l * acaso(0.3, 1.35), -1.4, 1.4); }
     voa.x += (voa.alvo - voa.x) * puxa(dt, voa.foge > 0 ? 3 : 1.7);
-    if (falta < 5 && (this.late -= dt) < 0) { this.late = acaso(1.6, 2.6); this.latido(0.34); }
+    if (falta < 5 && (this.late -= dt) < 0) { this.late = acaso(1.6, 2.6); this.latido('curto', 0.8); }
     if (!voa.livre && voa.foge <= 0 && falta < 1.35 && Math.abs(voa.x - eu.x) < 0.92) this.encostou();
     if (voa.s > this.fim - 1.5 && falta < 2.5) voa.s = this.fim - 1.5 + 0.001;
   }
@@ -83,8 +85,8 @@ export class Glasgow extends Kart {
     const { p, voa } = this, onde = this.coroa.position.clone(); this.toques++; this.pisca = 1; treme(28);
     for (let i = 0; i < 14; i++) p.m.solta('brilho', onde.clone(), acaso(0.04, 0.08), v3(acaso(-1.6, 1.6), acaso(0.4, 2.2), acaso(-0.4, 1)), 0.8, 2);
     p.ganha(20, onde, '#ffd23f'); p.m.som.bonus(); this.placar.querySelectorAll('img')[this.toques - 1]?.classList.add('foi');
-    if (this.toques >= VEZES) { this.pegou = true; this.eu.chegou = 1; for (const c of this.turma) if (c !== this.eu) c.chegou ||= 2; this.passou(); this.latido(0.5); return; }
-    p.letreiro('Quase!', onde.add(v3(0, 0.6, 0)), '#ffd23f'); p.m.som.fx('sopro', 0.45, 0.9); voa.foge = 3.2; voa.livre = 2.2; voa.alvo = -Math.sign(voa.x || 1) * acaso(0.5, 1.3); this.latido(0.42);
+    if (this.toques >= VEZES) { this.pegou = true; this.eu.chegou = 1; for (const c of this.turma) if (c !== this.eu) c.chegou ||= 2; this.passou(); this.latido('feliz'); return; }
+    p.letreiro('Quase!', onde.add(v3(0, 0.6, 0)), '#ffd23f'); p.m.som.fx('sopro', 0.45, 0.9); voa.foge = 3.2; voa.livre = 2.2; voa.alvo = -Math.sign(voa.x || 1) * acaso(0.5, 1.3); this.latido('chama');
     const id = this.toques === VEZES - 1 ? 'falta' : 'quase'; if (this.t - this.disse > 4) { this.disse = this.t; this.diz(id); }
   }
   protected override mostra(): void {
@@ -134,7 +136,7 @@ export class Glasgow extends Kart {
     // desce rodando, encolhe e pousa entre as orelhas
     const k = suave(0.6, 3.0, q.t), alvo = dog.topo.getWorldPosition(v3());
     if (q.t < 3.0) { const a = (1 - k) * 5; coroa.position.lerpVectors(q.de, alvo, k); coroa.position.x += Math.sin(a) * 0.5 * (1 - k); coroa.position.z += Math.cos(a) * 0.4 * (1 - k); coroa.position.y += Math.sin(k * Math.PI) * 0.25; coroa.rotation.set(0, (1 - k) * 7, Math.sin(a) * 0.25 * (1 - k)); coroa.scale.setScalar(THREE.MathUtils.lerp(GRANDE, 0.68 * 0.62, k)); this.brilho.position.copy(coroa.position); if ((this.risco += dt) > 0.06) { this.risco = 0; p.m.solta('brilho', coroa.position.clone(), acaso(0.03, 0.05), v3(acaso(-0.4, 0.4), acaso(-0.2, 0.5), 0.2), 0.7, 0.8); } }
-    if (passou(3.0)) { coroa.visible = this.brilho.visible = false; poeCoroa(dog, true); q.papel.visible = true; p.m.som.festa(); p.m.brilhos(14); p.m.coracoes(6); l.olhar.set(0, 0.1); l.faz('reverencia'); this.latido(0.45); for (const a of q.quem) a.c.agir('comemora'); this.diz('pegou'); }
+    if (passou(3.0)) { coroa.visible = this.brilho.visible = false; poeCoroa(dog, true); q.papel.visible = true; p.m.som.festa(); p.m.brilhos(14); p.m.coracoes(6); l.olhar.set(0, 0.1); l.faz('reverencia'); { const g = this.latido('feliz'); p.letreiro(g.t, l.topo.getWorldPosition(v3()).add(v3(0, 0.35, 0)), '#fff3d6'); } for (const a of q.quem) a.c.agir('comemora'); this.diz('pegou'); }
     if (passou(5.6)) { l.faz('pula'); for (const a of q.quem) a.salta(0.18, 0.42); }
     if (passou(6.6)) { this.diz('ajudar'); q.quem[0]?.c.agir('abraca'); }
     if (passou(11.6)) { this.diz('thank'); l.faz('patinha'); q.quem[0]?.c.acenar(); }
