@@ -12,6 +12,7 @@ import { LE, chegaNaNave, visitaDoLeleco } from './chegada';
 import { buscaGente, comoBicho as comoGente, type Nome } from '../gente/ator';
 import { CAPITULOS, JOIAS, PROXIMA, type Capitulo } from './capitulos/lista';
 import { ROTEIROS } from './capitulos/roteiros';
+import { acendeJoias } from './coroa';
 import { ficha, type Missao } from './dados';
 import { prepara } from './jogos/base';
 import { Glasgow } from './glasgow';
@@ -162,7 +163,8 @@ export function principeDaCasa(m: Mesa) {
     },
     get partida() { return partida; }, get agora() { return agora; },
     passo(dt: number): void {
-      const s = e.principe; if (agora || !m.solto || (s.veio ? s.nave : nivelDe(e.xp) < NIVEL)) return;
+      const s = e.principe; if (s.coroa) { let n = 0; for (const c of CAPITULOS) if (c.joia !== undefined && feita(c)) n++; acendeJoias(n); }
+      if (agora || !m.solto || (s.veio ? s.nave : nivelDe(e.xp) < NIVEL)) return;
       // as folgas somam: ela conversa tanto que nove segundos seguidos quase nunca aconteciam
       if (!m.calma()) return;
       if ((calma += dt) > 3) { calma = 0; if (s.veio) visita(); else chega(); }

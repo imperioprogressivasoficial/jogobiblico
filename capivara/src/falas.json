@@ -1876,7 +1876,14 @@
     "pc_of2": "Gire o céu com o dedo até as estrelas formarem um desenho!",
     "pc_of2b": "Tem mais um desenho escondido. Gire o céu!",
     "pc_of3": "Aquela estrelinha está sozinha. Ligue os amigos a ela!",
-    "pc_amado": "Ninguém precisa de coroa para ser amado!"
+    "pc_amado": "Ninguém precisa de coroa para ser amado!",
+    "pc_castelo": "Uau! Um castelo inteiro de lata!",
+    "pc_ca1": "Arraste cada amigo para o buraco do formato dele!",
+    "pc_ca2": "Gire o escudo! E deixe os presentes passarem!",
+    "pc_ca3": "Segure com o dedo e a ponte cresce. Depois, solte!",
+    "pc_ca4": "O robô tem corda demais. Gire a chave ao contrário!",
+    "pc_fiel": "Amigo de verdade não vai embora!",
+    "pc_festa": "A coroa está inteira! Viva o Príncipe!"
   },
   "capim": {
     "ng_tchau": "Muito obrigado pela ajuda! Volte sempre!",
@@ -3584,6 +3591,15 @@
     "crisinhe_estrela": "Tem estrela para todo mundo. Menos para mim.",
     "crisinhe_confessa": "Eu só queria que gostassem de mim. Por isso eu peguei a coroa.",
     "leleco_sempre": "Eu gosto de você desde o primeiro dia. Olha ali a sua estrela!",
-    "crisinhe_robo": "Obrigado! Ai, o meu robô ficou sozinho no castelo. E ele não me obedece mais!"
+    "crisinhe_robo": "Obrigado! Ai, o meu robô ficou sozinho no castelo. E ele não me obedece mais!",
+    "crisinhe_corda": "Eu dei corda demais no meu robô. Agora ele não para!",
+    "tom_juntos": "Então vamos todos juntos. Ninguém fica para trás!",
+    "crisinhe_estalo": "Deixa comigo! Eu paro ele com um estalo!",
+    "crisinhe_sumiu": "Ih! Eu sumi com o chão!",
+    "tom_segura": "Eu seguro você! O Príncipe já vem!",
+    "crisinhe_joia": "Príncipe, me desculpa. Esta é a última joia da sua coroa.",
+    "crisinhe_amigo": "Eu posso ser amigo de vocês?",
+    "tom_ja": "Você já é, Crisinhe!",
+    "leleco_nave": "A nave agora é de vocês. É só escolher o lugar e viajar!"
   }
 }
