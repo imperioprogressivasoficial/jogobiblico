@@ -585,7 +585,7 @@ function ajustaForca(f: Forca): void {
   if (sol.shadow.mapSize.x !== p.sombra) { sol.shadow.mapSize.setScalar(p.sombra); sol.shadow.map?.dispose(); sol.shadow.map = null; }
   rend.shadowMap.autoUpdate = p.cada === 1;
   rend.shadowMap.needsUpdate = true;
-  capi.pelagem(daRua(lugar));
+  capi.pelagem(daRua(lugar), lugar === 'vila');
   new Set([...amigos, ...turma.values()]).forEach((a) => a.pelagem(p.amigos));
   povo?.forca(f); soltos?.forca(f);
   enquadra();
@@ -1074,7 +1074,7 @@ function vai(l: Lugar): void {
   rua?.chega();
   pinca?.zera();
   povo?.chega(); marcaAmigos();
-  capi.pelagem(daRua(l));
+  capi.pelagem(daRua(l), l === 'vila');
   atelie.chega(l === 'atelie');
   ajuda?.mudou();
   pet?.mudou();

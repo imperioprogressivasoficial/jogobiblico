@@ -1,7 +1,18 @@
 /** A coroa do Príncipe. */
 import * as THREE from 'three';
+import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { Lulu } from './lulu';
 
+/** As vinte e tantas pecinhas viram uma por tinta: a mesma coroa, com bem menos desenhos por quadro. Só o ouro e o veludo fazem sombra (o resto fica dentro do contorno deles). */
+function umaSo(c: THREE.Group): void {
+  const l = new Map<string, { m: THREE.MeshPhysicalMaterial; g: THREE.BufferGeometry[] }>(); c.updateMatrixWorld(true);
+  for (const o of c.children.slice() as THREE.Mesh[]) {
+    const m = o.material as THREE.MeshPhysicalMaterial, id = `${m.color.getHex()}|${m.metalness}|${m.roughness}`, g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
+    for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal') g.deleteAttribute(k);
+    o.updateMatrix(); g.applyMatrix4(o.matrix); o.geometry.dispose(); o.removeFromParent(); const q = l.get(id); if (q) q.g.push(g); else l.set(id, { m, g: [g] });
+  }
+  for (const { m, g } of l.values()) { const o = new THREE.Mesh(mergeVertices(mergeGeometries(g)), m); o.castShadow = m.metalness > 0.5 || m.sheen > 0; c.add(o); g.forEach((x) => x.dispose()); }
+}
 /** Põe a coroa entre as orelhas dele. */
 export function coroaDe(k: Lulu): THREE.Group { const c = coroa(); c.scale.setScalar(0.68); k.topo.add(c); return c; }
 export function coroa(): THREE.Group {
@@ -23,7 +34,7 @@ export function coroa(): THREE.Group {
   }
   const pano = põe(new THREE.SphereGeometry(R * 0.93, 40, 18, 0, Math.PI * 2, 0, Math.PI / 2), veludo); pano.scale.y = 0.80; pano.position.y = 0.018; { const p = pano.geometry.getAttribute('position'); for (let i = 0; i < p.count; i++) { const a = Math.atan2(p.getX(i), p.getZ(i)), q = 1 + 0.03 * Math.cos(a * 10) * (1 - p.getY(i) / R); p.setXYZ(i, p.getX(i) * q, p.getY(i), p.getZ(i) * q); } pano.geometry.computeVertexNormals(); }
   const botao = põe(new THREE.SphereGeometry(0.016, 16, 12), ouro); botao.position.y = 0.112;
-  coroa.rotation.set(-0.10, 0, 0.03); 
+  umaSo(coroa); coroa.rotation.set(-0.10, 0, 0.03);
 
   return coroa;
 }

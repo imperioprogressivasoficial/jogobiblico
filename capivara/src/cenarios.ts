@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import { junta } from './povo/junta';
+import { economia } from './leve/economia';
 import { chaoLargo } from './leve/chao';
 import { baixa } from './baixa';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
@@ -122,8 +124,9 @@ export async function carregarModelos(): Promise<void> {
 
 export function modelo(nome: string, tam = 1, x = 0, y = 0, z = 0, giro = 0): THREE.Object3D {
   const g = new THREE.Group();
-  const o = moldes.get(nome);
-  if (o) g.add(o.clone());
+  // aparelho simples: árvore do fundo usa o modelo de longe e não faz sombra
+  const fundo = economia.leve && z < -5 && moldes.get(`${nome}_far`), o = fundo || moldes.get(nome);
+  if (o) { const c = o.clone(); if (fundo) c.traverse((q) => { q.castShadow = false; }); g.add(c); }
   else console.warn('modelo não encontrado:', nome);
   g.scale.setScalar(tam);
   g.position.set(x, y, z);
@@ -301,6 +304,7 @@ export function montar(): Record<Lugar, Cenario> & { vila: ReturnType<typeof Vil
   const semente = (i: number) => { const v = Math.sin(i * 127.1) * 43758.5; return v - Math.floor(v); };
   const poe = (n: string, s: number, x: number, z: number, i: number) => qui.add(modelo(`n_${n}`, s, x, 0, z, semente(i) * 6.28));
   [['tree_a', 0.62, -3.6, -6.5], ['tree_b', 0.6, 3.7, -6.2], ['tree_c', 0.62, -5.6, -11], ['tree_d', 0.6, 6.2, -10.5], ['pine_a', 0.75, -2.6, -14], ['tree_a', 0.7, 2.9, -14.5], ['tree_b', 0.8, 0.2, -18], ['tree_c', 0.7, -8.5, -15], ['tree_a', 0.7, 9, -15], ['bush_a', 0.55, -2.1, -3.2], ['bush_b', 0.55, 2.3, -3.6], ['bush_a', 0.7, -4.2, -5], ['bush_b', 0.75, 4.6, -5.2], ['bush_a', 0.8, 0.9, -9], ['bush_b', 0.8, -1.2, -9.4], ['rock_a', 0.24, 1.75, -1.9], ['rock_b', 0.2, -1.8, -1.5]].forEach(([n, s, x, z], i) => poe(n as string, s as number, x as number, z as number, i));
+  const antes = qui.children.length;
   for (let i = 0; i < 70; i++) {
     const z = -7 + semente(i + 120) * 8.6;
     const x = (semente(i + 50) - 0.5) * (4.5 - z * 0.9);
@@ -309,6 +313,8 @@ export function montar(): Record<Lugar, Cenario> & { vila: ReturnType<typeof Vil
     // trevo e florzinha lá de trás são tão pequenos que a sombra deles nem aparece, e custava um desenho cada
     if (z < -2.5) qui.children[qui.children.length - 1].traverse((o) => { o.castShadow = false; });
   }
+  // as setenta florzinhas ninguém toca: viram uma peça só
+  const mato = new THREE.Group(); mato.add(...qui.children.slice(antes)); qui.add(junta(mato));
   let minha = casaPadrao();
   // quem trancou uma porta antes de a cidade ficar pronta vê o cadeado assim que ela nasce
   const portas = new Map<Vila.Predio, boolean>();

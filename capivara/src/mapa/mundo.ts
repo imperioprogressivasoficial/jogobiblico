@@ -295,16 +295,17 @@ export class Mundo {
     if (!this.corNuvem && this.nuvens.children.length) { this.corNuvem = ((this.nuvens.children[0] as THREE.Mesh).material as THREE.MeshStandardMaterial).clone(); for (const c of this.nuvens.children) (c as THREE.Mesh).material = this.corNuvem; }
     this.corNuvem?.color.setRGB(1, 1, 1).lerp(CINZA, q.k);
   }
+  private mar?: THREE.Object3D;
   /** `m`: quanto a câmera subiu, de 0 (na rua) a 1 (a ilha toda). */
   passo(dt: number, m: number): void {
     this.subida = m; this.grupo.visible = m > 0.02;
-    if (!this.grupo.visible) { if (this.praia[0]?.visible) { for (const o of this.praia) o.visible = false; const mar = this.grupo.parent?.getObjectByName('mar-perto'); if (mar) mar.visible = true; } return; }
+    if (!this.grupo.visible) { if (this.praia[0]?.visible) { for (const o of this.praia) o.visible = false; const mar = (this.mar ??= this.grupo.parent?.getObjectByName('mar-perto')); if (mar) mar.visible = true; } return; }
     this.t += dt; this.nubla(dt);
     for (const p of this.pecas) { const k = THREE.MathUtils.smoothstep(m, p.de * 0.7, p.de * 0.7 + 0.24), y = k <= 0 ? 0.001 : k * (1 + Math.sin(k * Math.PI) * 0.12); p.g.visible = k > 0; if (y !== p.k) { p.k = y; p.g.scale.y = y * p.g.scale.x; } }
     this.nuvens.scale.setScalar(Math.max(0.001, THREE.MathUtils.smoothstep(m, 0.5, 0.85)));
     this.nuvens.visible = m > 0.5;
     const b = THREE.MathUtils.smoothstep(m, 0.24, 0.46); for (const o of this.praia) { o.visible = b > 0; const k = o.material as THREE.MeshStandardMaterial; k.opacity = b; if (k.transparent !== b < 1) { k.transparent = b < 1; k.needsUpdate = true; } }
-    const mar = this.grupo.parent?.getObjectByName('mar-perto'); if (mar) mar.visible = b < 1;
+    const mar = (this.mar ??= this.grupo.parent?.getObjectByName('mar-perto')); if (mar) mar.visible = b < 1;
     for (const f of this.mexe) f(this.t, dt);
   }
   solta(): void { solta3D(this.grupo); }

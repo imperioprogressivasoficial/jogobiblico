@@ -1,5 +1,6 @@
 /** O Príncipe: um lulu da Pomerânia de verdade, nas quatro patas. Senta, anda, corre, late, abana o rabo e balança a juba. */
 import * as THREE from 'three';
+import { sombraLeve } from '../leve/leves';
 import { baixa } from '../baixa';
 import { camada, mechas, uniforme, type Uni } from './pelo';
 import { rosto, type Medidas, type Rosto } from './rosto';
@@ -66,6 +67,7 @@ export class Lulu {
     for (let i = 0; i < 9; i++) {
       const m = new THREE.SkinnedMesh(g, camada(i / 8, this.uni)); m.bind(esq, new THREE.Matrix4()); m.frustumCulled = false; m.castShadow = i === 0; m.renderOrder = i; this.raiz.add(m); this.camadas.push(m);
     }
+    void sombraLeve('principe', g, this.camadas[0]).then((c) => { if (c) this.camadas[0].geometry = c; });
     // as mechas: cada uma vira uma fita de alguns degraus
     const mp = real('mpos', 2), mn = real('mnor', 1), mr = real('mrumo', 1), mc = cor('mcor'), mt = le('mtam'), ma = le('macaso'), mo = le('mosso'), mw = inteiro(le('mpeso')), q = mp.length / 3, por = DEGRAUS * 2;
     const A = { p: new Float32Array(q * por * 3), n: new Float32Array(q * por * 3), r: new Float32Array(q * por * 3), c: new Float32Array(q * por * 3), f: new Float32Array(q * por * 4), s: new Float32Array(q * por * 4), uv: new Float32Array(q * por * 2), o: new Uint16Array(q * por * 4), w: new Float32Array(q * por * 4) }, ind = new Uint32Array(q * (DEGRAUS - 1) * 6);

@@ -4,6 +4,8 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { baixa } from './baixa';
 import { Capivara } from './capivara';
 import { envolve, frenteDe } from './medidas';
+import { economia } from './leve/economia';
+import { Tosa } from './leve/leves';
 import { pisada } from './movimento';
 
 export type PetComum = 'cachorrinho' | 'gatinho' | 'coelhinho' | 'patinho' | 'ursinho' | 'porquinho' | 'macaquinho';
@@ -131,13 +133,15 @@ export class Filhote {
   pelagem(q: number): void {
     const n = this.camadas.length, k = Math.min(q, n), quais = new Set(Array.from({ length: k }, (_, i) => Math.round((i * (n - 1)) / Math.max(1, k - 1))));
     this.camadas.forEach((m, i) => { m.visible = quais.has(i); });
+    (this.tosa ??= new Tosa(this.especie, this.camadas[0].geometry, this.camadas)).poe(economia.leve ? 2 : 0);
   }
+  private tosa: Tosa | null = null;
   sombra(sim: boolean): void { if (this.camadas[0]) this.camadas[0].castShadow = sim; }
   /** Ficou em casa: devolve a memória da placa. */
   solta(): void {
     this.raiz.removeFromParent();
     this.raiz.traverse((o) => { const m = o as THREE.Mesh; if (!m.isMesh) return; m.geometry.dispose(); (m.material as THREE.Material).dispose(); });
-    this.camadas[0]?.skeleton.dispose();
+    this.camadas[0]?.skeleton.dispose(); this.tosa?.solta();
   }
   private pai(i: number): number { return i === ORE || i === ORD ? CABECA : this.pato && (i === TE || i === TD) ? CORPO : CORPO; }
 
