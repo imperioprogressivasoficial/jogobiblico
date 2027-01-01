@@ -5,7 +5,7 @@ import type { Dedo, Jogo, Palco } from '../nucleo';
 import { Rodada, inteiro, macio, mistura, sorteio, um, v3 } from './base';
 import { coisa } from './objetos';
 
-function ovelhinha(): THREE.Group {
+export function ovelhinha(): THREE.Group {
   const o = new Obra();
   o.cor(0xfffaf0, 1, 'pano').bola(0.3, 0, 0.36, 0, 1.05, 0.95, 0.95);
   for (let i = 0; i < 16; i++) { const [a, b] = [i * 2.4, 0.5 + (i % 5) * 0.42]; o.bola(0.11, Math.cos(a) * Math.sin(b) * 0.26, 0.38 + Math.cos(b) * 0.25, Math.sin(a) * Math.sin(b) * 0.24); }

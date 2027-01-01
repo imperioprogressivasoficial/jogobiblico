@@ -5,7 +5,7 @@ import { saco } from '../variar';
 import type { LuluAtor } from './ator';
 import type { Gesto, Lulu } from './lulu';
 
-export type Latindo = 'feliz' | 'chama' | 'triste' | 'brinca' | 'conta' | 'curto' | 'duas';
+export type Latindo = 'feliz' | 'chama' | 'triste' | 'brinca' | 'conta' | 'curto' | 'duas' | 'um';
 /** Gravações em domínio público (ferramentas/efeitos_bichos.py): dois latidos de filhote, um bem curtinho, o gemidinho e o ronco de brincadeira. */
 const VOZ = { l: 'auau', m: 'uau', c: 'au', g: 'gane', r: 'ronrom' } as const;
 /** Quanto demora para a boca abrir depois que a gravação começa. */
@@ -45,6 +45,12 @@ const JEITOS: Record<Latindo, Record<string, Jeito>> = {
     a: { t: 'Au, au!', s: [['l', 0, 1.18, 0.4], ['m', 0.4, 1.16, 0.42]], seg: 1.3, g: 'patinha' },
     b: { t: 'Au! Au!', s: [['m', 0, 1.1, 0.42], ['l', 0.55, 1.22, 0.4]], seg: 1.5, g: 'inclina' },
     c: { t: 'Au, au!', s: [['c', 0, 0.98, 0.38], ['m', 0.34, 1.22, 0.42]], seg: 1.2, g: 'pula' },
+  },
+  // um latido só, para contar junto (jogo dos pedacinhos da palavra)
+  um: {
+    a: { t: 'Au!', s: [['l', 0, 1.18, 0.42]], seg: 0.36 },
+    b: { t: 'Au!', s: [['m', 0, 1.12, 0.44]], seg: 0.36 },
+    c: { t: 'Au!', s: [['c', 0, 1.02, 0.42]], seg: 0.36 },
   },
   curto: {
     a: { t: 'Au!', s: [['l', 0, 1.18, 0.4]], seg: 0.9 },
