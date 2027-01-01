@@ -28,7 +28,7 @@ export function casaCuidada(m: Mesa) {
   const botao = document.createElement('button'); botao.id = 'b-cuida'; botao.hidden = true; document.querySelector('#ui')!.append(botao);
   document.querySelector('#ui')!.insertAdjacentHTML('beforeend', `<button class="redondo" id="b-limpar" hidden aria-label="Limpar e arrumar"><img alt=""><i></i></button><div id="limpa" hidden><img alt=""><span class="nc-barra"><i></i></span><button class="redondo sai-limpa" aria-label="Voltar">${I.fechar}</button></div>`);
   const chama = document.querySelector<HTMLButtonElement>('#b-limpar')!, topo = document.querySelector<HTMLElement>('#limpa')!;
-  let limpando = false, total = 1, pisca = 0;
+  let limpando = false, total = 1, pisca = 0, visto = 0;
   chama.onclick = () => { if (m.livre()) { som.toque(); entra(); } };
   topo.querySelector<HTMLElement>('button')!.onclick = () => { som.toque(); sai(); };
   const leva = (seg: number, f: (k: number) => void): Promise<void> => new Promise((ok) => levas.push({ t: 0, seg, f, ok }));
@@ -52,6 +52,8 @@ export function casaCuidada(m: Mesa) {
     limpando = true; total = pecas.length; n = 0; espera = 0; document.body.classList.add('limpando'); topo.hidden = false; barra(); marca(); m.ocupa(true); m.volta(0.8); void m.fala(FALA[lugar], 'capi');
   }
   function sai(): void { if (!limpando) return; limpando = false; document.body.classList.remove('limpando'); topo.hidden = true; m.ocupa(false); m.volta(0.8); marca(); }
+  const noChao = (): [number, number][] => pecas.filter((p) => !p.c.rx && p.caixa.min.y < 0.5).map((p) => [p.caixa.min.y, p.caixa.max.z]);
+  const frente = () => Math.max(0, ...noChao().map((q) => q[1]));
   const barra = () => { topo.querySelector<HTMLElement>('i')!.style.width = `${(1 - pecas.length / total) * 100}%`; };
   function enquadra(seg = 0): void {
     const a = m.medida.l / m.medida.a, d = Math.max(4.7, 2.95 / a) / 2 / Math.tan(THREE.MathUtils.degToRad(m.cam.fov / 2)), i = 0.3, olha = v3(0, 0.92, 0.3);
@@ -64,7 +66,7 @@ export function casaCuidada(m: Mesa) {
     limpaTudo(); lugar = l; n = 0; espera = 2.2; marca();
     if (!eh(l) || !abre()) return;
     for (const k of e.cuida.sujo[l]) poe(l, k, false);
-    recebe(); marca();
+    recebe(); marca(); visto = frente();
   }
   /** Aconteceu alguma coisa (comeu, tomou banho, brincou...): suja um pouquinho. */
   function fez(id: string): void {
@@ -157,6 +159,7 @@ export function casaCuidada(m: Mesa) {
     t += dt;
     for (const l of levas.slice()) { l.t = Math.min(l.seg, l.t + dt); l.f(l.t / l.seg); if (l.t >= l.seg) { levas.splice(levas.indexOf(l), 1); l.ok(); } }
     if (!eh(lugar)) return;
+    if (!limpando && m.calma() && Math.abs(frente() - visto) > 0.02) { visto = frente(); m.volta(1); } // caiu coisa no chão, ou ele ficou limpo: a câmera se ajeita quando ela está quieta
     if (limpando && (pisca -= dt) <= 0) { pisca = 0.9; const p = pecas.filter((x) => !x.indo); if (p.length) { const q = p[Math.floor(Math.random() * p.length)]; brilha(q.o.position, 3); } }
     if (hospede) {
       hospede.mexe(t, dt);
@@ -169,5 +172,5 @@ export function casaCuidada(m: Mesa) {
       if (hospede) void m.fala(VISITAS[hospede.quem].fala, 'capi'); else if (primeira || pecas.length >= 3) void m.fala(FALA[lugar], 'capi');
     }
   }
-  return { chega, fez, toca, pega, passo, comeca, entra, sai, enquadra, get ativa() { return limpando; }, get jogo() { return jogo; }, get pecas() { return pecas; }, get visita() { return !!hospede; } };
+  return { chega, fez, toca, pega, passo, comeca, entra, sai, enquadra, get ativa() { return limpando; }, get jogo() { return jogo; }, get pecas() { return pecas; }, /** A beirada da frente de cada coisa do chão: altura e distância. */ get chao() { return noChao(); }, get visita() { return !!hospede; } };
 }

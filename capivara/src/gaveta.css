@@ -1,27 +1,26 @@
-/* A barrinha das comidas: guardada, só ela aparece; aberta, vira a alcinha em cima da fila. */
-#puxador { display: none; position: relative; align-items: center; justify-content: center; gap: 8px; min-width: 60px; height: 50px; margin: 0 auto -8px; padding: 0 14px 4px 10px; border: var(--traco); border-radius: 26px; background: var(--creme); color: var(--tinta); box-shadow: inset 0 -5px 0 #0000000f, 0 4px 0 #0003; font: 400 19px/1 'Lilita One'; touch-action: none; pointer-events: auto; }
+/* A barrinha dos botões de baixo: guardada, só ela aparece; aberta, vira a alcinha em cima da fila. */
+#puxador { display: none; position: relative; z-index: 1; align-items: center; justify-content: center; gap: 8px; min-width: 60px; height: 50px; margin: 0 auto -8px; padding: 0 14px 4px 10px; border: var(--traco); border-radius: 26px; background: var(--creme); color: var(--tinta); box-shadow: inset 0 -5px 0 #0000000f, 0 4px 0 #0003; font: 400 19px/1 'Lilita One'; touch-action: none; pointer-events: auto; }
 .gaveta #puxador { display: flex; }
 #puxador::before { content: ''; position: absolute; inset: -6px -12px; }
-#puxador b { display: none; font-weight: 400; } #puxador.comidas b { display: block; }
+#puxador b { font-weight: 400; } #puxador b:empty { display: none; }
 .gv-fotos { display: flex; pointer-events: none; }
 .gv-fotos img { width: 42px; height: 42px; margin: -10px -13px 0 0; padding: 3px; object-fit: contain; border: 2.5px solid var(--tinta); border-radius: 50%; background: #fff; }
 .gv-fotos img:last-child { margin-right: 0; }
 #puxador i { width: 11px; height: 11px; margin: 7px 3px 0 4px; border: solid var(--tinta); border-width: 4px 0 0 4px; border-radius: 2px; rotate: 45deg; transition: rotate .25s, margin .25s; }
 .fechada #bandeja, .fechada .seta, [data-lugar=cozinha] .fechada .seta { display: none; }
+/* a energia da academia e o mapa dos piratas ficam lá em cima: só a fila se guarda */
+.fechada #bandeja:is(.academia, .praia) { display: flex; height: 0; padding: 0; } .fechada #bandeja:is(.academia, .praia) > :not(.energia, .pi-lado) { display: none; }
 /* aberta */
 .gaveta:not(.fechada) #puxador { height: 34px; margin-bottom: 2px; padding: 0 20px 2px; }
 .gaveta:not(.fechada) #puxador :is(b, .gv-fotos) { display: none; }
 .gaveta:not(.fechada) #puxador i { rotate: 225deg; margin: -5px 3px 0; }
 .gaveta:not(.fechada) #puxador::before { inset: -14px -26px -4px; }
 [data-lugar=cozinha] .gaveta:not(.fechada) .seta { top: 60px; }
-.guardando #bandeja, .guardando .seta { opacity: 0; translate: 0 26px; transition: opacity .17s, translate .17s; pointer-events: none; } .guardando #bandeja * { pointer-events: none; }
-#puxador.chama { animation: gv-pulo .62s cubic-bezier(.3,.1,.4,1) 2; }
-@keyframes gv-pulo { 0%, 100% { translate: 0; scale: 1 } 14% { scale: 1.06 .9 } 45% { translate: 0 -15px; scale: .97 1.06 } 78% { translate: 0; scale: 1.05 .93 } }
+.guardando #bandeja:not(.academia, .praia), .guardando #bandeja:is(.academia, .praia) > :not(.energia, .pi-lado), .guardando .seta { opacity: 0; translate: 0 26px; transition: opacity .17s, translate .17s; pointer-events: none; } .guardando #bandeja * { pointer-events: none; }
+/* no meio do banho a fila não se guarda: a alcinha espera */
+.presa #puxador { opacity: 0; pointer-events: none; transition: opacity .25s; }
+#puxador.chama { animation: gv-pulo 1s ease-in-out 2; }
+@keyframes gv-pulo { 0%, 100% { translate: 0; background-color: var(--creme) } 40% { translate: 0 -5px; background-color: #ffe7a6 } 70% { translate: 0 0; background-color: #fff0c8 } }
 :is(.sentindo, .maquiando, .na-geladeira) #puxador { visibility: hidden; } :is(.bebendo, .no-vidro, .brincando) #puxador { opacity: 0; pointer-events: none; transition: opacity .25s; } .orando #puxador { opacity: .4; pointer-events: none; }
-/* com a gaveta guardada, o convite desce e encosta na barrinha */
-#ui:has(footer.fechada) #b-cuida { bottom: calc(env(safe-area-inset-bottom) + 158px); }
-@media (max-height: 640px) { #puxador { height: 46px; } #puxador::before { inset: -6px -12px; } [data-lugar=cozinha] .gaveta:not(.fechada) .seta { top: 53px; } #ui:has(footer.fechada) #b-cuida { bottom: calc(env(safe-area-inset-bottom) + 148px); } }
+@media (max-height: 640px) { #puxador { height: 46px; } #puxador::before { inset: -6px -12px; } [data-lugar=cozinha] .gaveta:not(.fechada) .seta { top: 53px; } }
 @media (prefers-reduced-motion: reduce) { #puxador.chama { animation: none; background: #ffe08a; } }
-/* aberta, a fila é a dona do espaço: o convite espera ela se guardar */
-#ui:has(footer.gaveta:not(.fechada)) #b-cuida { display: none; }
-#ui:has(footer.fechada) #b-cuida { min-height: 50px; padding: 3px 16px 4px 5px; font-size: 18px; } #ui:has(footer.fechada) #b-cuida img { width: 40px; height: 40px; }

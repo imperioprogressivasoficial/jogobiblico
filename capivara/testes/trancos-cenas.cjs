@@ -42,7 +42,7 @@ exports.corta = { faz: async (j) => {
 } };
 
 /* ---------- em casa ---------- */
-const meio = async (j, q) => (/comida/.test(q) && await copa(j.p), j.ev)((q) => { const r = document.querySelector(q).getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }, q);
+const meio = async (j, q) => (/comida|ferramenta/.test(q) && await copa(j.p), j.ev)((q) => { const r = document.querySelector(q).getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }, q);
 /** Encosta o dedo, passa pelos pontos (em pontos da tela, com o tempo de cada trecho) e solta. */
 const dedo = async (j, pts, solta = true) => {
   const m = j.p.mouse; await m.move(...pts[0]); await m.down(); await j.anda(0.1);

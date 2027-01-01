@@ -9,6 +9,7 @@ import { modelo, type Lugar } from '../cenarios';
 import type { Estado } from '../dados';
 import type { Agora } from '../estacao';
 import { Obra, solta3D } from '../festas/obra';
+import { topoGuardado } from '../gaveta';
 import { MOEDA } from '../moeda';
 import type { Som } from '../som';
 import { ave, AVES, passaro, type Ave, type Voador } from './aves';
@@ -384,7 +385,7 @@ export class Horta {
       return;
     }
     // a fileira da frente fica logo acima dos botões, em qualquer altura de tela
-    const larg = 4.3, alto = Math.max(larg / asp, 6.2), d = alto / 2 / t, topo = document.querySelector('#bandeja')!.getBoundingClientRect().top, livre = Math.min(0.44, Math.max(0.24, (a - (topo || a * 0.7) + 14) / a)), q = (livre * 2 - 1) * t, s = (0.6 * d) / (0.6 - 0.8 * q), z = 2.86 - 0.8 * d + s * (0.8 + 0.6 * q);
+    const larg = 4.3, alto = Math.max(larg / asp, 6.2), d = alto / 2 / t, topo = topoGuardado(), livre = Math.min(0.44, Math.max(0.24, (a - (topo || a * 0.7) + 14) / a)), q = (livre * 2 - 1) * t, s = (0.6 * d) / (0.6 - 0.8 * q), z = 2.86 - 0.8 * d + s * (0.8 + 0.6 * q);
     this.m.olha(v3(0, d * 0.6, z + d * 0.8), v3(0, 0, z), seg);
   }
   botoes(l: Lugar): boolean {

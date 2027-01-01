@@ -1,5 +1,5 @@
 // a TV do quarto: node testes/tv.cjs telas|historia|sair|limite|todas|salvo|convite|passa ; TELA=360x640 FOTOS=pasta
-const { chromium } = require('playwright'); const fs = require('fs');
+const copa = require('./copa.cjs'); const { chromium } = require('playwright'); const fs = require('fs');
 (async () => {
   const parte = process.argv[2] || 'telas', FOTOS = process.env.FOTOS || '/tmp/tv'; let ruim = 0; fs.mkdirSync(FOTOS, { recursive: true });
   const ok = (n, v, x = '') => { if (!v) ruim++; console.log(parte, v ? 'ok ' : 'FALHOU', n, x); };
@@ -25,7 +25,7 @@ const { chromium } = require('playwright'); const fs = require('fs');
   const ate = async (q, max = 260) => { const l = []; for (let i = 0; i < max && !(await p.$(q)); i++) { await anda(0.8); await p.waitForTimeout(25); const x = await p.evaluate(() => document.querySelector('.tv-legenda.on p')?.textContent ?? ''); if (x && l.at(-1) !== x) l.push(x); } return l; };
   await vai('quarto');
   if (parte === 'telas') {
-    await p.waitForTimeout(600); await cabe('os cinco botões do quarto cabem', '#bandeja > *', 50); ok('a TV está no quarto, com imagem', await p.evaluate(() => { let g; __capi.cena.traverse((o) => { if (o.name === 'tv') g = o; }); return !!g?.children.some((x) => x.material?.map); })); await foto('quarto');
+    await p.waitForTimeout(600); await copa(p); await cabe('os cinco botões do quarto cabem', '#bandeja > *', 50); ok('a TV está no quarto, com imagem', await p.evaluate(() => { let g; __capi.cena.traverse((o) => { if (o.name === 'tv') g = o; }); return !!g?.children.some((x) => x.material?.map); })); await foto('quarto');
     await clica('#b-tv'); await p.waitForTimeout(500); await cabe('TV ou rádio', '.tv-escolhe [data-sala], .tv-escolhe .fechar', 40); await foto('escolhe');
     await clica('[data-sala=tv]'); await p.waitForTimeout(900); await cabe('a próxima história e o fechar', '.tv-agora, .tv-painel .fechar', 40); ok('as vinte, com as não vistas em segredo', await p.evaluate(() => document.querySelectorAll('.tv-capas button').length === 20 && document.querySelectorAll('.tv-capas .falta').length === 18)); ok('a próxima é a primeira que falta', await p.evaluate(() => document.querySelector('.tv-agora').dataset.ep === 'jardim')); ok('nome das capas não corta', await p.evaluate(() => [...document.querySelectorAll('.tv-capas strong')].every((x) => x.scrollWidth <= x.clientWidth + 1 && x.scrollHeight <= x.clientHeight + 2))); await foto('painel');
     await clica('.tv-capas .falta'); ok('segredo não abre', !(await v()).passa && !!(await p.$('.tv-painel')));

@@ -1,7 +1,13 @@
 /* A casa cuidada: o botão da visita e o cartão do fim. */
-#b-cuida { position: absolute; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 200px); z-index: 4; display: flex; align-items: center; gap: 9px; min-height: 56px; padding: 4px 18px 6px 6px; translate: -50% 0; border: var(--traco); border-radius: 32px; background: #fff; box-shadow: 0 5px 0 var(--tinta); font: 400 19px/1.1 'Lilita One'; white-space: nowrap; pointer-events: auto; animation: sobe .3s cubic-bezier(.2,1.3,.5,1); }
+/* fica na coluna da direita, embaixo do caderno: no meio da tela ele tapava justamente o chão sujo */
+#b-cuida { position: absolute; right: 9px; top: calc(env(safe-area-inset-top) + 352px); z-index: 4; display: grid; place-content: center; width: 56px; height: 56px; padding: 0; border: var(--traco); border-radius: 18px; background: #fff; box-shadow: 0 4px 0 var(--tinta); pointer-events: auto; animation: cu-vem .5s cubic-bezier(.3, 1.4, .5, 1), pulsa2 1.5s ease-in-out .5s infinite; }
+@keyframes cu-vem { from { opacity: 0; scale: .4; } }
+#b-cuida::after { content: ''; position: absolute; right: 0; top: 0; width: 15px; height: 15px; border: 2px solid var(--tinta); border-radius: 50%; background: #f0463b; }
+.canhoto #b-cuida { right: auto; left: 9px; } @media (min-width: 700px) { #b-cuida { right: calc(297px - 50vw); } .canhoto #b-cuida { right: auto; left: calc(297px - 50vw); } } @media (max-height: 640px) { #b-cuida { top: calc(env(safe-area-inset-top) + 326px); } }
+@media (max-height: 480px) { #b-cuida { top: calc(env(safe-area-inset-top) + 176px); right: 74px; } .canhoto #b-cuida { right: auto; left: 74px; } }
+@media (max-height: 480px) and (min-width: 700px) { #b-cuida { right: calc(362px - 50vw); } .canhoto #b-cuida { right: auto; left: calc(362px - 50vw); } }
 #b-cuida[hidden] { display: none; }
-#b-cuida img { width: 46px; height: 46px; border: 2.5px solid var(--tinta); border-radius: 50%; background: #d6ecf5; object-fit: contain; }
+#b-cuida img { width: 46px; height: 46px; border-radius: 13px; background: #d6ecf5; object-fit: contain; } #b-cuida span { display: none; }
 .ajudando #b-cuida, .jogando #b-cuida, .dormindo #b-cuida, .comecando #b-cuida, .cuidando #b-cuida { display: none; }
 :is(.arrumando, .no-atelie, .maquiando, .escovando, .sentindo, .orando, .com-anjo, .lavando, .na-geladeira, .na-loja, .mamando, .no-xis) #b-cuida { display: none; }
 /* dentro dos joguinhos a dica fica embaixo, longe da barra e do balão dela */
