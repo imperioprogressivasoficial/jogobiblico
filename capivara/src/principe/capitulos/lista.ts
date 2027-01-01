@@ -12,6 +12,7 @@ export const CAPITULOS: readonly Capitulo[] = [
   { id: 'paris', nivel: 6, onde: 'Paris, na França', nome: 'Devolver a cor', denovo: 'Subir a torre de novo', premio: 700, joia: 0, licao: 'O amor é paciente, o amor é bondoso.', ref: '1 Coríntios 13:4' },
   { id: 'veneza', nivel: 8, onde: 'Veneza, na Itália', nome: 'Achar o caminho', denovo: 'Passear de gôndola de novo', premio: 900, licao: 'Alegrem-se com os que se alegram; chorem com os que choram.', ref: 'Romanos 12:15' },
   { id: 'egito', nivel: 10, onde: 'Na pirâmide, no Egito', nome: 'Acender a luz', denovo: 'Entrar na pirâmide de novo', premio: 1100, joia: 1, licao: 'A tua palavra é lâmpada que ilumina os meus passos e luz que clareia o meu caminho.', ref: 'Salmos 119:105' },
+  { id: 'toquio', nivel: 13, onde: 'Tóquio, no Japão', nome: 'Trazer a música', denovo: 'Tocar no festival de novo', premio: 1300, licao: 'Louvem o nome dele com danças; ofereçam a ele música com tambores e harpas.', ref: 'Salmos 149:3' },
 ];
 /** O que aparece embaixo da lista, enquanto o próximo capítulo não chega. */
-export const PROXIMA = 'Próxima parada: Japão! O Crisinhe quer ganhar um concurso de dança.';
+export const PROXIMA = 'Próxima parada: Islândia! O Leleco está separando os casacos.';
