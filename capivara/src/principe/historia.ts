@@ -13,6 +13,8 @@ import { voo } from './voo';
 import './principe.css';
 
 export const PR = 'principe' as Voz;
+/** Ele chega quando a criança alcança este nível. */
+const NIVEL = 3;
 /** O prêmio de recuperar a coroa, uma vez só. */
 export const PREMIO = 500;
 type Mesa = Omit<Banca, 'falta' | 'acabou' | 'negocio'> & {
@@ -107,9 +109,10 @@ export function principeDaCasa(m: Mesa) {
     diz(id: string): boolean { const t = performance.now() / 1000; if (som.conversando() || t - disse < 28 || id === ultima) return false; disse = t; ultima = id; void m.fala(`principe_${id}`, 'povo'); return true; },
     get partida() { return partida; }, get agora() { return agora; },
     passo(dt: number): void {
-      if (e.principe.veio || agora || !m.solto) return;
-      calma = m.calma() ? calma + dt : 0;
-      if (calma > 9) { calma = 0; chega(); }
+      if (e.principe.veio || agora || !m.solto || nivelDe(e.xp) < NIVEL) return;
+      // as folgas somam: ela conversa tanto que nove segundos seguidos quase nunca aconteciam
+      if (!m.calma()) return;
+      if ((calma += dt) > 3) { calma = 0; chega(); }
     },
   };
 }

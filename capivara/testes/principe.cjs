@@ -20,7 +20,7 @@ const { chromium } = require('playwright'); const fs = require('fs');
   await vai('quintal');
 
   if (novo) {
-    if (parte === 'sozinho') { ok('chega sozinho, em casa e sem nada acontecendo', await espera(() => __capi.principe().agora === 'chega', 40)); } else await p.evaluate(() => { __capi.principe().chega(); });
+    if (parte === 'sozinho') { await p.evaluate(() => { __capi.e.xp = 30; }); ok('no nível 2 ele ainda não vem', !await espera(() => __capi.principe().agora === 'chega', 20)); await p.evaluate(() => { __capi.e.xp = 120; }); ok('no nível 3 chega sozinho, em casa e sem nada acontecendo', await espera(() => __capi.principe().agora === 'chega', 40)); } else await p.evaluate(() => { __capi.principe().chega(); });
     ok('a história acaba com o cartão', await cartao()); await foto('cartao'); await cabe('botões do cartão cabem', '.pr-cartao .acao, .pr-cartao .texto');
     const a = await v(); ok('agora ele mora com ela', a.p.veio && a.pets.filter((x) => x === 'principe').length === 1 && a.com >= 0, JSON.stringify(a)); ok('ainda sem a coroa', !a.p.coroa);
     await clica(parte === 'chega' ? '#pr-vai' : '#pr-fica');
