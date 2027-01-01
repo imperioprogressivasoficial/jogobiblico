@@ -8,6 +8,8 @@ export interface Uni {
   /** Pisca do olho esquerdo e do direito, olhinho de riso, tristeza. */ uOlho: { value: THREE.Vector4 };
   uOlhar: { value: THREE.Vector2 }; uOnde: { value: THREE.Vector4 }; uPele: { value: THREE.Color }; uIris: { value: THREE.Color }; /** Cor da barba na pele e a força dela. */ uBarba: { value: THREE.Vector4 }; uCora: { value: number }; uTatu: { value: THREE.Texture | null }; uBola: { value: THREE.Vector3 };
 }
+/** O corte que troca a roupa: altura, lado que some (1 = em cima, -1 = embaixo) e o brilho da linha. */
+export type Corte = { value: THREE.Vector3 };
 export const uniforme = (m: Medidas): Uni => ({ uBoca: { value: new THREE.Vector4(m.abre, m.sorri, 1, m.torto) }, uOlho: { value: new THREE.Vector4() }, uOlhar: { value: new THREE.Vector2() }, uOnde: { value: new THREE.Vector4(m.by, m.bw, m.dy, m.olho) }, uPele: { value: new THREE.Color(m.pele) }, uIris: { value: new THREE.Color(m.iris) }, uBarba: { value: ((c) => new THREE.Vector4(c.r, c.g, c.b, m.barba[1]))(new THREE.Color(m.barba[0])) }, uCora: { value: 0 }, uTatu: { value: null }, uBola: { value: new THREE.Vector3(...(m.bola ?? [0, 0, 0])) } });
 
 const VERTICE = /* glsl */ `
@@ -18,7 +20,7 @@ const QUEIXO = /* glsl */ `
 vMat = aMat; vOnde = position; float tipo = floor(aMat.z * 255. + .5);
 if (tipo == 1. || tipo == 5. || tipo == 6.) { float q = smoothstep(uOnde.x + .010, uOnde.x - .075, position.y) * smoothstep(-.10, .16, position.z) * uBoca.x; transformed.y -= q * .050; transformed.z -= q * .012; }`;
 const FRAGMENTO = /* glsl */ `
-varying vec4 vMat; varying vec3 vOnde; uniform vec4 uBoca, uOlho, uOnde; uniform vec2 uOlhar; uniform vec3 uPele, uIris; uniform vec4 uBarba; uniform float uCora; uniform vec3 uBola;
+varying vec4 vMat; varying vec3 vOnde; uniform vec4 uBoca, uOlho, uOnde; uniform vec2 uOlhar; uniform vec3 uPele, uIris; uniform vec4 uBarba; uniform float uCora; uniform vec3 uBola, uCorte;
 #ifdef TATU
 uniform sampler2D uTatu;
 #endif
@@ -31,6 +33,7 @@ vec4 boca(vec2 p) {
 const COR = /* glsl */ `
 #include <color_fragment>
 float tipo = floor(vMat.z * 255. + .5), brilho = vMat.x, metal = vMat.y; vec3 luzinha = vec3(0.);
+float corte = (vOnde.y + .012 * sin(vOnde.x * 31.) - uCorte.x) * uCorte.y; if (corte > 0.) discard; luzinha += vec3(.25, 1., .92) * smoothstep(-.055, 0., corte) * uCorte.z;
 if (tipo == 1. || tipo == 5.) { /* a beirada da barba: a mesma conta de ferramentas/gente.py. Na pele é sombra pintada; no volume, o corte certinho */
   float s = abs(vOnde.x) + (tipo == 1. ? .013 * smoothstep(.20, .34, abs(vOnde.x)) * step(.5, uBarba.w) : 0.), y = vOnde.y, topo = max(1.364 - .36 * s, 1.196 + .40 * s + .26 * smoothstep(.31, .38, s));
   float rala = 1. - uBarba.w, b = smoothstep(.016 + rala * .05, -.016 - rala * .03, y - topo) * smoothstep(-.07 - rala * .05, .01 + rala * .30, vOnde.z - .10 * smoothstep(1.25, 1.12, y)) * smoothstep(1.06, 1.12, y) * (1. - .7 * exp(-(pow(s / .020, 2.) + pow((y - 1.352) / .016, 2.))) * step(.2, vOnde.z));
@@ -73,11 +76,13 @@ else if (tipo == 8.) { vec3 b = normalize(vOnde - uBola); b = vec3(b.x * .8 + b.
 diffuseColor.rgb *= mix(1., vMat.w, .55);`;
 
 /** O material do corpo, com as uniformes do rosto. */
-export function tinta(u: Uni): THREE.MeshStandardMaterial {
+export function tinta(u: Uni, uCorte: Corte = { value: new THREE.Vector3(9, 1, 0) }): THREE.MeshStandardMaterial {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 1, envMapIntensity: 1.15 });
   m.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, u);
-    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>${VERTICE}`).replace('#include <begin_vertex>', QUEIXO).replace('#include <color_vertex>', '#include <color_vertex>\nvColor.rgb = pow(vColor.rgb, vec3(2.2));');
+    Object.assign(s.uniforms, u, { uCorte });
+    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>${VERTICE}`).replace('#include <begin_vertex>', QUEIXO).replace('#include <color_vertex>', '#include <color_vertex>\nvColor.rgb = pow(vColor.rgb, vec3(2.2));')
+      /* o fundo da boca mora rente à pele: na conta da profundidade ele fica 4 cm mais para trás, e só aparece pelo buraco que a boca abre */
+      .replace('#include <project_vertex>', '#include <project_vertex>\nif (tipo == 6.) { vec4 fundo = projectionMatrix * (mvPosition - vec4(0., 0., .04 * length(modelMatrix[1].xyz), 0.)); gl_Position.z = fundo.z / fundo.w * gl_Position.w; }');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>${FRAGMENTO}`).replace('#include <color_fragment>', COR)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = brilho;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = metal;')
       .replace('#include <normal_fragment_maps>', /* glsl */ `#include <normal_fragment_maps>

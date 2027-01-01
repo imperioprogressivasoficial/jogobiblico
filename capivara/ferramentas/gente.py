@@ -52,7 +52,7 @@ def com_capa():
     for l, n in CAPA:
         for j, y in enumerate(capa_y): o.append([f'capa{n}{j}', 2 if j == 0 else len(o) - 1, [capa_x(l, j / 3), y, -.17 - .05 * j + .05 * abs(l)]])
     return o
-I = {o[0]: i for i, o in enumerate(com_capa())}
+I = {o[0]: i for i, o in enumerate(com_capa())}; OSSOS_L = OSSOS + [['oculos', 4, [0, 1.50, -.01]]]; I['oculos'] = len(OSSOS)   # os óculos do Leleco giram em volta das orelhas
 
 # ---------- corpo de todos ----------
 def cranio(p, q): return un(el(p, [0, 1.575, -.015], [.395 * q['largo'], .405, .385]), el(p, [0, 1.345, .072], [.305 * q['queixo'], .232, .312]), .16)
@@ -232,7 +232,7 @@ def leleco():
     cabeca_f = lambda p, f: el(p, CC, CR * V3(q['largo'], 1, 1) * f)
     tira_ = lambda p: tira(inter(casca(cabeca_f(p, 1.135), 0, .013), np.abs(pl(p)) - .034, .010), np.minimum(el(lente(p), [0, 0, 0], [.10, .096, .12]), caixa(eix(p), [0, 0, .05], [.10, .09, .12], .02)), .008)
     fiv = lambda p: (lambda o: tira(caixa(o, [0, 0, 0], [.046, .044, .014], .010), caixa(o, [0, 0, 0], [.026, .025, .05], .006)))(rot(p - V3(0, 1.588, -.455), 19, 0, 0))
-    P += [Peca('aro', [[-.34, 1.66, .05], [.34, 2.08, .56]], .0085, ponte, 800, lisa(OURO), um(I['cabeca']), asp=.34, metal=.55), Peca('vidro', [[-.30, 1.68, .1], [.30, 2.06, .56]], .010, vidro, 170, lambda p, n: mistura(hexa(0x2fb7b4)[None].repeat(len(p), 0), hexa(0x0e5f74), sm(.02, -.07, rot(p - C, -46)[:, 1])), um(I['cabeca']), asp=.10, metal=.15, tipo=3),
+    P += [Peca('aro', [[-.34, 1.66, .05], [.34, 2.08, .56]], .0085, ponte, 800, lisa(OURO), um(I['oculos']), asp=.34, metal=.55), Peca('vidro', [[-.30, 1.68, .1], [.30, 2.06, .56]], .010, vidro, 170, lambda p, n: mistura(hexa(0x2fb7b4)[None].repeat(len(p), 0), hexa(0x0e5f74), sm(.02, -.07, rot(p - C, -46)[:, 1])), um(I['oculos']), asp=.10, metal=.15, tipo=3),
           Peca('tira', [[-.52, 1.42, -.54], [.52, 2.00, .40]], .0095, tira_, 430, lambda p, n: mistura(hexa(COURO)[None].repeat(len(p), 0), hexa(COURO2), sm(.022, .032, np.abs(pl(p)))), um(I['cabeca']), asp=.72), Peca('fivela', [[-.07, 1.52, -.50], [.07, 1.66, -.40]], .006, fiv, 90, lisa(OURO), um(I['cabeca']), asp=.35, metal=.5)]
     # cabelo cheio, com a franja jogada para o lado
     F = []; j = lambda a: R.uniform(-a, a)
@@ -274,7 +274,7 @@ def leleco():
     caboc = pc(lambda m: caixa(m, [0, -.005, 0], [.0165, .088, .0125], .011)); argola = pc(lambda m: tira(cil(m, [0, -.108, 0], .027, .0125, .008, 2), cil(m, [0, -.108, 0], .011, .05, .002, 2), .004))
     prata = pc(lambda m: un(caixa(m, [0, .098, 0], [.013, .030, .010], .007), un(el(m, [-.004, .142, 0], [.036, .032, .0125]), cap(m, [-.030, .150, 0], [-.026, .196, 0], .0145, .009), .014), .012)); movel = pc(lambda m: un(cap(m, [.030, .140, 0], [.034, .188, 0], .0155, .0095), cap(m, [.030, .186, 0], [.006, .194, 0], .0105, .0085), .010))
     P += [Peca(n, [[-.72, .44, -.20], [-.40, .68, .36]], .0065, f, a, lisa(c), um(I['coisaD']), asp=s, metal=m, tipo=7) for n, f, a, c, s, m in (('cabo', caboc, 90, 0x1aa7a3, .45, 0.), ('argola', argola, 90, 0xf0842a, .42, 0.), ('prata', prata, 130, 0xb9c1c9, .28, .55), ('movel', movel, 80, 0xf0842a, .40, 0.))]
-    return q, P, OSSOS
+    return q, P, OSSOS_L
 
 # ---------- Tom ----------
 def barba_cheia(cab, alto, chao, lado, cheio=1.):
@@ -296,7 +296,7 @@ def tom():
     for az in (-66, -50, -35, -20, -5, 10, 25, 40, 55, 68): F.append((no_cranio(np.array([az + j(3)] * 2) + [0, 3], np.array([24 + j(2) - 7 * (abs(az) > 48)] * 2) + [0, 2], 1.02, q), .046 + j(.005)))
     hx = lambda p: rot(p - V3(0, 1.722, -.012), 5, 0, 0); topo = lambda p, g=0.: el(hx(p), [0, 0, 0], V3(.462, .372, .470) + g)
     def capac(p):
-        o = hx(p); d = un(topo(p), inter(topo(p, .024), np.abs(o[..., 0]) - .070, .026), .030); d = un(d, inter(topo(p, .017), np.abs(np.abs(o[..., 0]) - .185) - .028, .020), .026); d = inter(d, .030 - o[..., 1], .008)
+        o = hx(p); d = topo(p) - .024 * sm(.150, .080, np.abs(o[..., 0])) * sm(.02, .09, o[..., 1]); d = inter(d, .030 - o[..., 1], .008)
         aba = cil(o * V3(1, 1, .985), [0, .030, .006], .503, .0155, .0145, 1); aba = un(aba, inter(el(o * V3(1, 0, 1), [0, 0, .26], [.345, 1, .290]), np.abs(o[..., 1] - .026 + .06 * np.clip(o[..., 2] - .42, 0, 1)) - .0155, .0145), .02); d = un(d, aba, .030)
         for a in (38, 142): c, n = np.cos(np.radians(a)), np.sin(np.radians(a)); g = rot(esp(o) - V3(.462 * n, .075, .470 * c), 0, a, 0); d = un(d, caixa(g, [0, 0, 0], [.036, .030, .012], .009), .008)
         return tira(d, cil(o, [0, .0, 0], .440, .044, .02, 1), .01)
@@ -409,6 +409,85 @@ def capa_de_pano():
     k_ = Pronta('capa', np.r_[fora, dentro, tubo], np.r_[f, f[:, ::-1] + q, ft + 2 * q], np.r_[cf, cd, hexa(0xe3ab3c)[None].repeat(len(tubo), 0)], peso, asp=.9); k_.ouro = 2 * q; return k_
 
 # ---------- juntar, pintar e guardar ----------
+
+# ---------- peças que ligam e desligam ----------
+def armadura():
+    """A armadura que o Leleco inventou: turquesa e dourada, toda redonda, com foguetinhos nos pés. Usa os ossos dele; o jogo esconde a roupa de baixo."""
+    TQ, TQ2, AZ, OU = 0x44cdc6, 0x229a9c, 0x3b5675, 0xf0bb50; q = dict(largo=.965, queixo=.92, nariz=.88); P = []
+    def por(nome, cx, h, f, n, cor, osso, **o): P.append(Peca(nome, cx, h, f, int(n * (.80 if n > 200 else .9)), lisa(cor) if isinstance(cor, int) else cor, osso, **({'asp': .34, 'metal': .18} | o)))
+    tr = lambda p, g=.022: un(tronco(p, g), quadril(p) - g + .012, .05)
+    # barriga sanfonada e pernas de tecido azul
+    anel_ = lambda p: np.cos((p[..., 1] - .690) / .056 * 2 * np.pi); por('barriga', [[-.27, .55, -.23], [.27, .90, .23]], .0105, lambda p: inter(tr(p) - .009 * anel_(p), np.maximum(.59 - p[..., 1], p[..., 1] - .87), .01), 400, lambda p, n: mistura(hexa(AZ)[None].repeat(len(p), 0), hexa(TQ2), sm(-.15, .25, anel_(p))), p_tronco, asp=.5, metal=.1)
+    por('malhap', [[-.27, .12, -.20], [.27, .66, .20]], .0115, lambda p: calca(p, .15, .0) + .004, 320, AZ, p_perna, asp=.75, metal=0.)
+    # peito redondo, com a borda de baixo em curva, gola dourada e uma chave em relevo
+    bruto = lambda p: un(un(el(p, [0, .895, -.002], [.236, .122, .186]), el(esp(p), [.088, .900, .088], [.112, .088, .098]), .05), tronco(p, .034), .03)
+    pla = lambda p: tira(inter(bruto(p), .795 + .55 * p[..., 0] ** 2 - p[..., 1], .016), cap(p, [0, 1.015, .0], [0, 1.2, .02], .118, .16), .012); por('peitoral', [[-.29, .76, -.25], [.29, 1.07, .26]], .0105, pla, 480, TQ, um(I['peito']), liso=.016)
+    friso = lambda p: inter(casca(bruto(p), .004, .010), np.abs(p[..., 1] - .803 - .55 * p[..., 0] ** 2) - .012, .007); por('friso', [[-.29, .76, -.25], [.29, .90, .26]], .0080, friso, 300, OU, um(I['peito']), asp=.28, metal=.6)
+    por('golao', [[-.18, .96, -.18], [.18, 1.08, .20]], .0080, lambda p: anel(rot(p - V3(0, 1.022, .004), 8), [0, 0, 0], .132, .0235), 210, OU, um(I['peito']), asp=.28, metal=.6)
+    def chave2(p): o = rot(p - V3(0, .898, 0), 0, 0, -38); x, y = o[..., 0], o[..., 1]; z0 = V3(1, 1, 0); m = o * z0; d = cap(m, [0, -.045, 0], [0, .025, 0], .0125); d = un(d, tira(el(m * V3(1, 1, 1), [0, .050, 0], [.034, .034, 9]), caixa(m, [0, .078, 0], [.0125, .030, 9], .004), .004), .012); return un(d, tira(el(m, [0, -.058, 0], [.024, .024, 9]), el(m, [0, -.058, 0], [.0095, .0095, 9]), .003), .008)
+    por('chaver', [[-.09, .80, .08], [.09, .99, .26]], .0060, lambda p: inter(casca(bruto(p), .004, .009), np.maximum(chave2(p), -p[..., 2]), .005), 300, OU, um(I['peito']), asp=.26, metal=.6)
+    por('mochilinha', [[-.17, .74, -.35], [.17, 1.0, -.10]], .0100, lambda p: un(caixa(p, [0, .875, -.215], [.118, .098, .070], .045), cap(esp(p), [.088, .800, -.245], [.088, .955, -.245], .046), .03), 260, TQ2, um(I['peito'])); por('bocais2', [[-.17, .72, -.33], [.17, .80, -.18]], .0080, lambda p: cap(esp(p), [.088, .755, -.245], [.088, .775, -.245], .040, .030), 130, OU, um(I['peito']), asp=.28, metal=.6)
+    # cinto
+    cin = lambda p: inter(casca(tr(p, .018), .018, .016), np.abs(p[..., 1] - .600) - .028, .012); por('cintura', [[-.28, .55, -.22], [.28, .65, .25]], .0085, cin, 260, OU, um(0), asp=.28, metal=.6)
+    por('fecho', [[-.08, .55, .14], [.08, .66, .24]], .0065, lambda p: caixa(p, [0, .602, .186], [.056, .038, .022], .018), 90, TQ, um(0))
+    # ombros, braços com luva, manoplas
+    dbr = (COTOVELO - OMBRO) / np.linalg.norm(COTOVELO - OMBRO)
+    omb = lambda p: (lambda s: inter(casca(el(s, OMBRO + V3(.022, .020, 0), [.112, .104, .118]), 0, .013), .0 + (s - OMBRO) @ dbr - .070, .012))(esp(p)); pO = lambda p: {k: v for n, l in (('E', p[:, 0] > 0), ('D', p[:, 0] <= 0)) for k, v in ((I['braco' + n], .72 * l),)} | {2: np.full(len(p), .28, f4)}
+    por('ombreira', [[-.37, .82, -.15], [.37, 1.09, .15]], .0090, lambda p: un(omb(p), inter(el(esp(p), OMBRO + V3(.022, .020, 0), [.108, .100, .114]), (esp(p) - OMBRO) @ dbr - .060, .01), .004), 380, TQ, pO, liso=.014)
+    por('ombrof', [[-.37, .80, -.16], [.37, 1.03, .16]], .0080, lambda p: (lambda s: inter(casca(el(s, OMBRO + V3(.022, .020, 0), [.118, .110, .124]), 0, .010), np.abs((s - OMBRO) @ dbr - .068) - .011, .006))(esp(p)), 260, OU, pO, asp=.28, metal=.6)
+    for l, n, m in ((1, 'E', 'aberta'), (-1, 'D', 'punho')): por('braco' + n, [[.15 if l > 0 else -.71, .33, -.17], [.71 if l > 0 else -.15, 1.04, .23]], .0078, lambda p, m=m: un(braco(p) - .008, mao(p, m) - .0075, .020), 540, lambda p, n: mistura(hexa(AZ)[None].repeat(len(p), 0), hexa(TQ2), sm(.0, .02, na_mao(p)[..., 0])), p_mao(m), asp=.55, metal=.05)
+    def man(p): s = esp(p); a, b = COTOVELO + (PUNHO - COTOVELO) * .20, PUNHO - BR * .012; t = (s - a) @ BR / np.linalg.norm(b - a); return inter(inter(cap(s, a, b, .068, .084), ((s - b) @ BR), .012), -((s - a) @ BR), .012)
+    pA = lambda p: {I['anteE']: (p[:, 0] > 0).astype(f4), I['anteD']: (p[:, 0] <= 0).astype(f4)}
+    por('manopla', [[-.58, .53, -.14], [.58, .80, .15]], .0095, man, 330, TQ, pA, liso=.014); por('punhof', [[-.58, .50, -.12], [.58, .68, .17]], .0080, lambda p: (lambda s: np.hypot(np.linalg.norm((s - (PUNHO - BR * .016)) - ((s - (PUNHO - BR * .016)) @ BR)[..., None] * BR, axis=-1) - .076, (s - (PUNHO - BR * .016)) @ BR) - .0145)(esp(p)), 260, OU, pA, asp=.28, metal=.6)
+    # pernas: coxa, joelho redondo, canela e bota de foguete
+    coxa = lambda p: inter(casca(perna(p, .110, .094), .020, .015), el(esp(p), [.160, .462, .050], [.118, .088, .150]), .018); por('coxas', [[-.28, .36, -.15], [.28, .56, .20]], .0095, coxa, 300, TQ, lados('coxa'))
+    por('joelhos', [[-.22, .26, .04], [.22, .41, .17]], .0075, lambda p: el(esp(p), [.130, .345, .100], [.060, .054, .042]), 170, OU, lados('canela'), asp=.28, metal=.6)
+    can = lambda p: (lambda s: inter(cap(s, [.131, .290, .008], [.140, .115, -.008], .112, .112), np.maximum(s[..., 1] - .285, .120 - s[..., 1]), .014))(esp(p)); por('canelas', [[-.28, .10, -.15], [.28, .31, .15]], .0095, can, 320, TQ, lados('canela'), liso=.014)
+    por('canelaf', [[-.28, .26, -.14], [.28, .32, .16]], .0075, lambda p: (lambda s: anel(s, [.131, .286, .008], .103, .0155))(esp(p)), 220, OU, lados('canela'), asp=.28, metal=.6)
+    pe_ = lambda p: un(tenis(p)[0] - .016, inter(cap(esp(p), [.140, .150, -.010], [.142, .08, -.010], .098, .105), .05 - p[..., 1], .01), .03); por('pes', [[-.29, .03, -.16], [.29, .22, .28]], .0100, lambda p: tira(pe_(p) + .016 * sm(.118, .136, tenis(p)[2][..., 2]), cap(esp(p), [.140, .165, -.01], [.140, .3, -.01], .083), .01), 360, TQ2, p_pe, liso=.014)
+    por('solas', [[-.29, -.01, -.19], [.29, .08, .29]], .0090, lambda p: inter(tenis(p)[1] - .012, .001 - p[..., 1], .004), 200, AZ, p_pe, asp=.7, metal=0.)
+    biqueira = lambda p: inter(pe_(p) - .007, .115 - tenis(p)[2][..., 2], .010); por('bicos', [[-.27, .03, .08], [.27, .16, .29]], .0080, biqueira, 170, OU, p_pe, asp=.28, metal=.6)
+    # foguetinhos: um de cada lado do calcanhar, com a boca virada para baixo
+    def foguete(p):
+        s = esp(p); d = np.full(p.shape[:-1], 9., f4)
+        for c in ((.252, .0, -.040), (.142, .0, -.155)): o = s - V3(*c); d = np.minimum(d, un(cap(o, [0, .108, 0], [0, .165, 0], .036, .026), inter(cap(o, [0, .040, 0], [0, .110, 0], .046, .030), .034 - o[..., 1], .006), .01)); d = tira(d, cap(o, [0, .0, 0], [0, .060, 0], .036, .026), .004)
+        return d
+    por('foguetes', [[-.32, .01, -.22], [.32, .22, .03]], .0070, foguete, 450, lambda p, n: mistura(hexa(OU)[None].repeat(len(p), 0), hexa(TQ), sm(.108, .114, p[:, 1])), p_pe, asp=.28, metal=.5)
+    # cabeça: fones redondos, a base onde os óculos encaixam e os bracinhos que os seguram
+    C = no_cranio(0, 46, 1.0, q); eix = lambda p: rot(p - C, -46, 0, 0); lente = lambda p: rot(esp(eix(p)) - V3(.128, 0, .048), 0, 16, 0)
+    fone = lambda p: (lambda s: un(cil(s, [.462, 1.490, -.010], .088, .030, .018, 0), el(s, [.488, 1.490, -.010], [.034, .062, .062]), .006))(esp(p)); por('fones', [[-.54, 1.39, -.11], [.54, 1.59, .09]], .0085, fone, 320, lambda p, n: mistura(hexa(OU)[None].repeat(len(p), 0), hexa(TQ), sm(.072, .064, np.hypot(p[:, 1] - 1.490, p[:, 2] + .010)) * (np.abs(p[:, 0]) > .47)), um(I['cabeca']), asp=.30, metal=.45)
+    por('antena', [[.44, 1.55, -.08], [.60, 1.86, .06]], .0070, lambda p: np.minimum(cap(p, [.478, 1.56, -.010], [.515, 1.77, -.018], .0115, .0085), el(p, [.520, 1.795, -.019], [.030, .030, .030])), 130, OU, um(I['cabeca']), asp=.28, metal=.6)
+    top = lambda p, f: el(p, CC, CR * V3(q['largo'], 1, 1) * f); faixa = lambda p: np.abs((p - V3(0, 1.490, -.01)) @ V3(0, -np.sin(np.radians(56)) * 0 + np.cos(np.radians(56)), -np.sin(np.radians(56)))) - .112
+    base_ = lambda p: tira(inter(casca(top(p, 1.222), 0, .030), np.maximum(faixa(p), 1.50 - p[..., 1]), .018), np.minimum(cil(lente(p), [0, 0, .09], .124, .070, .01, 2), caixa(eix(p), [0, 0, .165], [.10, .06, .05], .02)), .008)
+    por('testeira', [[-.54, 1.46, -.42], [.54, 2.12, .54]], .0110, base_, 560, TQ, um(I['cabeca']), liso=.016)
+    # a viseira: a moldura turquesa em volta dos óculos e as hastes largas até os fones
+    def mold(p): o = lente(p) * V3(1, 1.06, 1); e = eix(p); d = un(cil(o, [0, 0, .020], .121, .016, .012, 2), caixa(e, [0, .004, .048], [.085, .040, .016], .014), .03); return tira(d, cil(o, [0, 0, .02], .092, .09, .004, 2), .004)
+    por('moldura', [[-.38, 1.62, .03], [.38, 2.10, .58]], .0085, mold, 420, TQ, um(I['oculos']), liso=.012)
+    B_ = V3(.25, 1.84, .28)
+    for _ in range(40): B_ = B_ - .5 * np.linalg.lstsq(np.stack([(lente((B_ + d)[None])[0] - lente(B_[None])[0]) / .001 for d in np.eye(3, dtype=f4) * .001], 1), lente(B_[None])[0] - V3(.112, 0, .018), rcond=None)[0].astype(f4)   # a beirada de fora da moldura
+    A_ = V3(.466, 1.500, .000); u_ = (B_ - A_) / np.linalg.norm(B_ - A_); c_ = np.cross(u_, V3(.9, .1, .4)); c_ /= np.linalg.norm(c_)
+    hast = lambda p: (lambda s: un(cap(s, A_ + c_ * .016, B_ + c_ * .022, .0165, .0150), cap(s, A_ - c_ * .016, B_ - c_ * .022, .0165, .0150), .02))(esp(p)); por('hastes', [[-.52, 1.44, -.06], [.52, 1.90, .33]], .0080, hast, 220, OU, um(I['oculos']), asp=.28, metal=.6)
+    return q, P, OSSOS_L
+
+def escudo():
+    """O escudo do Tom: redondo, petróleo de borda laranja, com a patinha do Príncipe bem grande. Virado para +z, com o meio na origem."""
+    P = []; PE, LA, CRE = 0x1b8a8c, 0xf5903a, 0xfff0d6; r = lambda p: np.hypot(p[..., 0], p[..., 1]); dom = lambda p: p[..., 2] - .055 * (1 - (r(p) / .30) ** 2)   # a cúpula
+    def por(nome, cx, h, f, n, cor, **o): P.append(Peca(nome, cx, h, f, n, lisa(cor), um(0), **({'asp': .36, 'metal': .12} | o)))
+    X = .34; por('borda', [[-X, -X, -.05], [X, X, .05]], .0085, lambda p: np.hypot(r(p) - .286, (p[..., 2] - .004) * .9) - .0300, 520, LA); por('disco', [[-X, -X, -.05], [X, X, .09]], .0080, lambda p: inter(np.abs(dom(p)) - .013, r(p) - .288, .006), 560, PE, liso=.018)
+    def pata(p): m = p * V3(1, 1, 0) / 1.72; d = un(el(m, [0, -.036, 0], [.056, .042, 9]), el(esp(m), [.029, -.050, 0], [.033, .031, 9]), .02); [d := np.minimum(d, el(esp(m), c, [*t, 9])) for c, t in (([.031, .044, 0], [.0215, .029]), ([.075, .004, 0], [.0195, .0265]))]; return d * 1.72
+    por('pata', [[-.19, -.19, .0], [.19, .16, .12]], .0068, lambda p: inter(np.abs(dom(p) - .015) - .014, pata(p), .010), 620, CRE, metal=0., asp=.45)
+    por('alca', [[-.14, -.06, -.09], [.14, .06, .05]], .0080, lambda p: np.minimum(tira(caixa(p, [.055, 0, -.030], [.020, .045, .044], .012), caixa(p, [.055, 0, -.030], [.05, .030, .028], .01), .004), tira(caixa(p, [-.065, 0, -.030], [.020, .045, .044], .012), caixa(p, [-.065, 0, -.030], [.05, .030, .028], .01), .004)), 200, 0x8a5228, asp=.8, metal=0.)
+    return {}, P, [['escudo', -1, [0, 0, 0]]]
+
+def luva():
+    """A luva do estalo do Crisinhe: roxa, fofa e grande demais, com três costuras e punho virado. Nenhuma joia."""
+    RX, RE, OU = 0xa868e6, 0x5d2a96, 0xe9b44c; P = []; lado = lambda p: np.where((p[..., 0] < 0)[..., None], p, V3(-9, 9, 9)); mm = lambda p: mao(lado(p), 'aberta') - .0165; cx = [[-.74, .30, -.16], [-.38, .68, .23]]
+    cost = lambda p: (lambda q_: inter(casca(mm(p), .003, .008), np.maximum(np.minimum.reduce([cap(q_ * V3(1, 1, 0), [.050, f, 0], [.084, f * 1.1, 0], .0078) for f in (.034, 0., -.034)]), .018 - q_[..., 2]), .004))(na_mao(lado(p)))
+    def pu(p): s = esp(lado(p)); a = PUNHO + BR * .006; t = (s - a) @ BR; return np.hypot(np.linalg.norm(s - a - t[..., None] * BR, axis=-1) - .064, t * .62) - .0290
+    P.append(Peca('luva', cx, .0072, lambda p: un(mm(p), cap(esp(lado(p)), PUNHO - BR * .045, PUNHO + BR * .02, .060, .058), .02), 1000, lisa(RX), p_mao('aberta'), asp=.72)); P.append(Peca('costura', cx, .0055, cost, 150, lisa(RE), um(I['maoD']), asp=.8)); P.append(Peca('rolo', cx, .0080, pu, 300, lisa(0xc79af2), um(I['anteD']), asp=.75))
+    P.append(Peca('fiod', cx, .0070, lambda p: (lambda s, a: np.hypot(np.linalg.norm(s - a - ((s - a) @ BR)[..., None] * BR, axis=-1) - .068, (s - a) @ BR) - .0095)(esp(lado(p)), PUNHO - BR * .034), 200, lisa(OU), um(I['anteD']), asp=.32, metal=.5)); return {}, P, com_capa()
+PECAS = ('armadura', 'escudo', 'luva')
+
 CABECA = ('cabeca', 'cabelo', 'barba', 'capacete', 'aro', 'tira', 'visor', 'olhos')
 def poda(k, pecas, v, f):
     """Tira os triângulos que ficam enterrados dentro de outra peça: ninguém vê, e a conta cai."""
@@ -432,12 +511,12 @@ def faz(nome, pasta, saida):
     t0 = time.time(); pasta = f'{pasta}/{nome}'; os.makedirs(pasta, exist_ok=True); q, P, ossos = globals()[nome]()
     for k in P:
         if isinstance(k, Pronta): continue
-        if nome != 'leleco' and k.nome != 'cabeca': k.alvo = int(k.alvo * (.94 if k.nome in CABECA else .86))   # os três ficam com a mesma conta de triângulos
+        if nome not in ('leleco', *PECAS) and k.nome != 'cabeca': k.alvo = int(k.alvo * (.94 if k.nome in CABECA else .86))   # os três ficam com a mesma conta de triângulos
         k.grade()
         if hasattr(k, 'talha'):
             ax = [k.cx[0, i] + np.arange(k.n[i]) * k.h for i in range(3)]; k.F = k.talha(np.stack(np.meshgrid(*ax, indexing='ij'), -1).astype(f4), k.F)
     print(nome, 'grades', round(time.time() - t0), 's', flush=True); reduz(pasta, P); solidos = [k for k in P if not isinstance(k, Pronta)]
-    bv, bf, bc = boca(q, P[0]); P.append(Pronta('boca', bv, bf, bc, p_cabeca, asp=.35, tipo=6))
+    if nome not in PECAS: bv, bf, bc = boca(q, P[0]); P.append(Pronta('boca', bv, bf, bc, p_cabeca, asp=.35, tipo=6))
     V, N, C, AS, OS, PE, F, n0, conta, onde_v = [], [], [], [], [], [], [], 0, {}, {}
     for k in P:
         v = k.v
@@ -458,7 +537,7 @@ def faz(nome, pasta, saida):
         V.append(v); N.append(n); C.append(np.clip(c, 0, 1)); AS.append(np.c_[np.full(len(v), k.asp), np.full(len(v), k.metal), (k.tipo(v) if callable(k.tipo) else np.full(len(v), k.tipo)) / 255, np.clip(ao, 0, 1)]); OS.append(ids * (pe8 > 0)); PE.append(pe8); F.append(k.f + n0); onde_v[k.nome] = [n0, n0 + len(v)]; n0 += len(v); conta[k.nome] = len(k.f)
         if hasattr(k, 'ouro'): AS[-1][k.ouro:, :2] = (.38, .45)
     V, N, C, AS, OS, PE, F = [np.concatenate(x) for x in (V, N, C, AS, OS, PE, F)]; print(nome, 'pontos', len(V), 'triângulos', len(F), conta, flush=True)
-    V.astype(f4).tofile(f'{pasta}/todo.v'); np.c_[N, C, AS[:, 2:3] * 12].astype(f4).tofile(f'{pasta}/todo.a'); F.astype(np.uint32).tofile(f'{pasta}/todo.f'); subprocess.run(['node', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'gente_reduz.mjs'), 'leve', pasta, '4000'], check=True); leve = np.fromfile(f'{pasta}/todo.rf', np.uint32)
+    V.astype(f4).tofile(f'{pasta}/todo.v'); np.c_[N, C, AS[:, 2:3] * 12].astype(f4).tofile(f'{pasta}/todo.a'); F.astype(np.uint32).tofile(f'{pasta}/todo.f'); subprocess.run(['node', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'gente_reduz.mjs'), 'leve', pasta, str(4000 if nome not in PECAS else int(len(F) * {'armadura': .44}.get(nome, .36)))], check=True); leve = np.fromfile(f'{pasta}/todo.rf', np.uint32)
     i16 = lambda a, e: np.clip(np.round(a / e * 32767), -32767, 32767).astype('<i2'); u8 = lambda a: np.clip(np.round(a * 255), 0, 255).astype('u1'); i8 = lambda a: np.clip(np.round(a * 127), -127, 127).astype('i1')
     T = [('pos', i16(V, 2.2), 'i2'), ('ind', F.astype('<u2'), 'u2'), ('leve', leve.astype('<u2'), 'u2'), ('nor', i8(N), 'i1'), ('cor', u8(C), 'u1'), ('mat', u8(AS), 'u1'), ('osso', OS.astype('u1'), 'u1'), ('peso', PE.astype('u1'), 'u1')]
     if q.get('tatu'): T.append(('tatu', tatuagem(), 'u1'))

@@ -1,7 +1,9 @@
 /** Os gestos da gente da história. Cada um muda só a parte do corpo de que precisa; o resto continua respirando, andando ou sentado como estava. */
-import { ABRE, ALTO, BRA, CAB, COISA, CORA, DEDOS, F, LARGO, N, OLHO, OMBRO, PISCA, QUA, RISO, RODA, SOB, SORRI, TORTO, TRO, alcanca, braco, janela, macio, mao, onda, pe, type Lado, type Pose } from './pose';
+import { ABRE, ALTO, BRA, CAB, COISA, CORA, DEDOS, ESCUDO, F, FOGO, LARGO, N, OLHO, OMBRO, PISCA, QUA, RISO, RODA, SOB, SOLTO, SORRI, TORTO, TRO, alcanca, braco, janela, macio, mao, onda, pe, type Lado, type Pose } from './pose';
 
 const { sin, cos, max, min, PI, abs, exp } = Math;
+/** Em que segundo do gesto `lanca` o escudo sai da mão e em que segundo volta. */
+export const LANCA = [0.64, 2.35] as const;
 /** Quem faz: a mão livre (a outra segura a chave ou a bolinha) e o tempo de vida. */
 export interface Quem { livre: Lado; /** Lado para onde aponta ou olha (-1 a 1, 1 = esquerda dele). */ rumo: number; nome: string }
 /** `dura` em segundos; `entra` e `sai`: quanto leva para começar e para voltar. */
@@ -52,7 +54,26 @@ export const GESTOS = {
   /** Tom joga a bolinha para cima e pega de volta. */
   bolinha: { dura: 2.4, entra: 0.3, sai: 0.35, faz(p, t) { const c = 0.95, u = ((t - 0.35) % c) / c, vez = t > 0.35 && t < 0.35 + 2 * c, h = vez && u < 0.68 ? 4 * (u / 0.68) * (1 - u / 0.68) : 0, k = vez ? janela(u, 0, 0.1, 0.05) - janela(u, 0.66, 0.98, 0.08, 0.2) : 0; braco(p, 0, [0.62, -0.62 + 0.05 * k, 0.50], [0.34, 0.06 + 0.22 * k, 0.92], [0.05, 1, 0.05]); p[COISA] = 0.50 * h; p[CAB] -= 0.10 * h; p[CAB + 1] += 0.24; p[OLHO] = 0.7; p[OLHO + 1] = 0.9 * h - 0.3; feliz(p, 0.6, 0.35); } },
   /** O estalo: o braço sobe, polegar e dedos se apertam, um tempinho de suspense... e estala. */
-  estala: { dura: 2.3, entra: 0.38, sai: 0.5, faz(p, t) { const E = ESTALO, pronto = macio(0.35, 0.75, t), foi = macio(E, E + 0.07, t), coice = t > E ? exp(-(t - E) * 7) * sin((t - E) * 26) : 0, arma = janela(t, 0.72, E + 0.05, 0.3, 0.05); braco(p, 1, [0.84, 0.06 + 0.05 * arma, 0.34], [0.34 - 0.10 * arma + 0.16 * foi, 0.88, 0.34 + 0.05 * coice], [-0.25, 0, 1]); mao(p, 1, (0.95 + 0.10 * arma) * pronto * (1 - foi) + 1.9 * foi, 0.75 * pronto * (1 - foi) + 0.10 * foi, 1.05 * pronto * (1 - foi) + 0.15 * foi, 0.15 * arma - 0.30 * foi + 0.35 * coice, -0.15 * arma + 0.25 * coice); p[QUA + 1] -= 0.016 * arma - 0.012 * coice; p[TRO + 1] += 0.10; p[TRO] += 0.04 * arma - 0.08 * foi; p[CAB + 1] -= 0.20; p[CAB + 2] += 0.09 * pronto - 0.16 * foi; p[CAB] += 0.05 * arma - 0.08 * foi; p[OLHO] = -0.6; p[SORRI] = 1; p[ABRE] = max(0.10, 0.55 * foi); p[SOB] += 0.018 * foi; p[SOB + 2] += 0.010 * foi; } },
+  estala: { dura: 2.5, entra: 0.38, sai: 0.5, faz(p, t) {
+    const E = ESTALO, pronto = macio(0.35, 0.72, t), foi = macio(E, E + 0.06, t), coice = t > E ? exp(-(t - E) * 7) * sin((t - E) * 26) : 0, arma = janela(t, 0.74, E + 0.05, 0.34, 0.05), treme = arma * 0.012 * sin(t * 60);
+    braco(p, 1, [0.86, 0.34 + 0.10 * arma - 0.10 * foi, 0.40], [0.50 - 0.05 * arma + 0.10 * foi + treme, 0.84, 0.26 + 0.10 * coice], [-0.25, 0, 1]);
+    mao(p, 1, (0.92 + 0.12 * arma) * pronto * (1 - foi) + 1.95 * foi, 0.38 * pronto * (1 - foi) + 0.04 * foi, 1.05 * pronto * (1 - foi) + 0.10 * foi, 0.20 * arma - 0.34 * foi + 0.40 * coice, -0.15 * arma + 0.30 * coice);
+    p[QUA + 1] -= 0.030 * arma - 0.016 * coice; p[TRO + 1] += 0.12 - 0.10 * foi; p[TRO] += 0.07 * arma - 0.10 * foi; p[OMBRO] += 0.014 * arma; p[CAB + 1] -= 0.22; p[CAB + 2] += 0.13 * pronto - 0.20 * foi; p[CAB] += 0.06 * arma - 0.10 * foi; p[OLHO] = -0.6; p[SORRI] = 1; p[ABRE] = max(0.10, 0.62 * foi); p[SOB] += 0.020 * foi + 0.012 * arma; p[SOB + 2] += 0.012 * foi - 0.006 * arma; } },
+  /** Com a armadura: agacha, os foguetinhos acendem, ele sobe, dá uma volta no ar e pousa macio. */
+  voa: { dura: 5.2, entra: 0.2, sai: 0.35, parado: true, faz(p, t) {
+    const sobe = macio(0.55, 1.35, t) * (1 - macio(3.55, 4.55, t)), ar = macio(0.60, 0.95, t) * (1 - macio(4.10, 4.50, t)), c = janela(t, 0, 0.72, 0.4, 0.22) + janela(t, 4.42, 5.0, 0.12, 0.35) * 0.8, festa = janela(t, 1.5, 3.3, 0.35);
+    p[ALTO] += sobe * 0.62 + 0.035 * sin(t * 3.1) * ar; p[SOLTO] = ar; p[FOGO] = max(janela(t, 0.25, 4.6, 0.3, 0.15) * (0.55 + 0.45 * sobe), 0); p[QUA + 1] -= 0.10 * c; p[TRO] += 0.20 * c - 0.05 * ar; p[CAB] -= 0.10 * c + 0.04 * ar; p[QUA + 5] += 0.10 * sin(t * 2.3) * ar; p[RODA] = macio(1.9, 3.1, t) * 2 * PI;
+    for (const l of [0, 1] as const) { pe(p, l, l ? -0.05 : 0.03, l ? 0.05 : 0.02, 0.5 * ar, 0.01, 0.08); braco(p, l, [0.80, -0.42 + 0.9 * (l ? 0 : festa) - 0.2 * c, 0.05 - 0.25 * c], [0.55, -0.62 + 1.5 * (l ? 0 : festa), 0.20 - 0.3 * c], [-0.3, -1, 0.1 + festa * (l ? 0 : 1)]); mao(p, l, l ? 1.3 : 0.4 + 0.9 * festa, 0.3 + 0.9 * festa, 0.2, -0.25 * ar); }
+    feliz(p, macio(0.6, 1.1, t), 0.55); } },
+  /** Tom arma o braço, lança o escudo girando e pega de volta. */
+  lanca: { dura: 3.5, entra: 0.25, sai: 0.4, faz(p, t) {
+    const arma = janela(t, 0, 0.66, 0.42, 0.14), foi = macio(0.56, 0.72, t) * (1 - macio(1.0, 1.35, t)), esperar = macio(1.0, 1.35, t) * (1 - macio(LANCA[1], LANCA[1] + 0.1, t)), pega = t > LANCA[1] ? exp(-(t - LANCA[1]) * 5) * sin(min(PI, (t - LANCA[1]) * 9)) : 0, fim = macio(LANCA[1] + 0.12, LANCA[1] + 0.45, t), u = macio(0, 1, (t - LANCA[0]) / (LANCA[1] - LANCA[0]) * 0.96 + 0.02), vai = t > LANCA[0] && t < LANCA[1];
+    const mix = (a: number[], b: number[], c: number[], d: number[]) => a.map((x, i) => x * arma + b[i] * foi + c[i] * esperar + d[i] * fim); const s = max(0.001, arma + foi + esperar + fim), cheio = min(1, s);
+    const u_ = mix([0.34, -0.30, 0.84], [0.72, 0.05, 0.69], [0.72, -0.30, 0.62], [0.52, -0.42, 0.74]), f_ = mix([-0.72, 0.30, 0.52], [0.30, 0.18, 0.93], [0.34, 0.42, 0.84], [-0.72, 0.32, 0.62]), n_ = mix([0, 0, -1], [-0.3, -1, 0], [-0.2, 0.4, 1], [0.1, 0, -1]); if (cheio > 0.02) braco(p, 1, u_, f_, n_); mao(p, 1, 0.9 * (1 - foi - esperar) + 0.12 * (foi + esperar), 0.7 * (1 - foi - esperar) + 0.1 * (foi + esperar), 0.25, -0.2 * foi);
+    p[ESCUDO] = vai ? max(0.001, min(0.999, u)) : 0; p[QUA + 4] += 0.16 * arma - 0.20 * foi; p[TRO + 1] += 0.34 * arma - 0.34 * foi - 0.05 * esperar; p[TRO] += 0.05 * arma + 0.10 * foi - 0.10 * pega; p[QUA + 1] -= 0.03 * arma + 0.02 * foi + 0.03 * pega; p[CAB + 1] -= 0.28 * arma - 0.26 * foi; p[CAB] -= 0.04 * esperar; p[OLHO] = vai ? 0.5 * sin(u * 2 * PI) : 0; p[OLHO + 1] = 0.15 * esperar;
+    for (const l of [0, 1] as const) pe(p, l, l ? -0.05 : 0.07 * (arma + foi), 0, l ? 0.25 * foi : 0, 0.02, 0.1); p[SOB] -= 0.006 * arma; p[SOB + 2] -= 0.006 * arma; if (t > LANCA[1]) feliz(p, fim, 0.5); else { p[ABRE] = max(p[ABRE], 0.3 * foi); p[SORRI] = 1; } } },
+  /** Atrás do escudo, firme, com os joelhos dobrados. */
+  defende: { dura: 2.4, entra: 0.18, sai: 0.4, parado: true, faz(p, t) { const e = macio(0, 0.25, t), b = 0.02 * sin(t * 9) * janela(t, 0.5, 1.9, 0.3); braco(p, 1, [0.42, -0.26 + b, 0.87], [-0.92, 0.26 + b, 0.30], [0.05, -0.1, -1]); mao(p, 1, 1.0, 1.0, 0.3); braco(p, 0, [0.75, -0.62, -0.2], [0.35, -0.5, 0.55], [-1, 0, 0.3]); mao(p, 0, 0.9, 0.9, 0.3); p[QUA + 1] -= 0.075 * e; p[QUA + 2] -= 0.03 * e; p[TRO] += 0.12 * e; p[CAB] -= 0.06 * e; for (const l of [0, 1] as const) pe(p, l, l ? -0.10 : 0.09, 0, l ? 0.2 : 0, 0.05, 0.16); p[SOB + 1] = p[SOB + 3] = 0; p[SORRI] = 1; } },
 } satisfies Record<string, Receita>;
 /** Em que segundo do gesto o dedo estala (para o som e a luz). */
 export const ESTALO = 1.28;

@@ -1,8 +1,8 @@
 /** A pose da gente da história: uma lista de números que se mistura à vontade, e quem a leva para os ossos. */
 import * as THREE from 'three';
 
-/** Onde cada coisa fica na lista. Os braços usam x para fora do corpo, então o esquerdo e o direito têm os mesmos números. */
-export const QUA = 0, TRO = 6, CAB = 9, ALTO = 12, OMBRO = 13, SOLTO = 14, RODA = 15, PE = [44, 49], ROSTO = 54, OLHO = 67, COISA = 69, TOTAL = 72;
+/** Onde cada coisa fica na lista. `COISA`: altura da bolinha e giro da chave; `ESCUDO`: 0 no braço, de 0 a 1 é a viagem dele; `FOGO`: força dos foguetinhos. Os braços usam x para fora do corpo, então o esquerdo e o direito têm os mesmos números. */
+export const QUA = 0, TRO = 6, CAB = 9, ALTO = 12, OMBRO = 13, SOLTO = 14, RODA = 15, PE = [44, 49], ROSTO = 54, OLHO = 67, COISA = 69, ESCUDO = 71, FOGO = 72, TOTAL = 73;
 export const BRA = [16, 30];
 /** No braço: para onde vão o braço, o antebraço e a palma; depois punho (para a palma), punho de lado, três dedos, indicador e polegar. */
 export const U = 0, F = 3, N = 6, PUNHO = 9, LADO = 10, DEDOS = 11, IND = 12, POL = 13;

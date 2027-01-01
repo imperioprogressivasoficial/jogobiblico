@@ -2,11 +2,12 @@
 import * as THREE from 'three';
 import type { Ato, Capivara } from '../capivara';
 import { corpo, type Corpo, type Nome } from './corpo';
-import { RECEITA, naCintura, type Gesto, type Quem } from './gestos';
-import { ABRE, ALTO, BRA, CAB, COISA, CORA, LARGO, Mola, OLHO, OMBRO, PE, PISCA, QUA, RISO, RODA, ROSTO, SOB, SORRI, TORTO, TOTAL, TRISTE, TRO, alcanca, aplica, braco, guarda, macio, mao, mistura, onda, pe, volta, type Lado, type Pose } from './pose';
+import { Extras, DONO, type Peca } from './extras';
+import { ESTALO, LANCA, RECEITA, naCintura, type Gesto, type Quem } from './gestos';
+import { ABRE, ALTO, BRA, CAB, COISA, CORA, FOGO, LARGO, Mola, OLHO, OMBRO, PE, PISCA, QUA, RISO, RODA, ROSTO, SOB, SOLTO, SORRI, TORTO, TOTAL, TRISTE, TRO, alcanca, aplica, braco, guarda, macio, mao, mistura, onda, pe, volta, type Lado, type Pose } from './pose';
 
-export { RECEITA };
-export type { Gesto, Nome };
+export { ESTALO, LANCA, RECEITA };
+export type { Gesto, Nome, Peca };
 const { sin, cos, min, max, abs, exp, hypot, PI } = Math;
 /** Cada ato dos bichos, do jeito que gente faz. */
 const COMO: Record<Ato, Gesto> = { danca: 'danca', gira: 'gira', palmas: 'palmas', espreguica: 'espreguica', boceja: 'boceja', coca: 'coca', olha: 'olha', comemora: 'comemora', bebe: 'joinha', abraca: 'abraca', forca: 'forca', ruge: 'ruge' };
@@ -16,7 +17,9 @@ const MANIA: Record<Nome, Gesto[]> = { leleco: ['mostra', 'pensa', 'olha', 'coca
 const LIVRE: Record<Nome, Lado> = { leleco: 0, tom: 1, crisinhe: 0 };
 /** Pressa de cada parte para chegar na pose (0 = na hora). Os braços vêm atrás do corpo, os dedos são ligeiros. */
 const TAXA = new Float32Array(TOTAL);
-TAXA.fill(14, TRO, CAB); TAXA.fill(11, CAB, ALTO); TAXA.fill(14, OMBRO, OMBRO + 1); for (const b of BRA) { TAXA.fill(17, b, b + 9); TAXA.fill(24, b + 9, b + 11); TAXA.fill(38, b + 11, b + 14); } TAXA.fill(20, ROSTO, OLHO); TAXA.fill(13, OLHO, COISA); TAXA.fill(40, PISCA, PISCA + 2);
+TAXA.fill(14, TRO, CAB); TAXA.fill(11, CAB, ALTO); TAXA.fill(14, OMBRO, OMBRO + 1); for (const b of BRA) { TAXA.fill(17, b, b + 9); TAXA.fill(24, b + 9, b + 11); TAXA.fill(38, b + 11, b + 14); } TAXA.fill(20, ROSTO, OLHO); TAXA.fill(13, OLHO, COISA); TAXA[FOGO] = 9; TAXA.fill(40, PISCA, PISCA + 2);
+/** Gestos de braço erguido: o escudo do Tom espera nas costas. */
+const GUARDA = new Set<Gesto>(['acena', 'aponta', 'comemora', 'pula', 'susto', 'danca', 'gira', 'palmas', 'espreguica', 'boceja', 'coca', 'abraca', 'forca', 'ruge', 'nega', 'pensa', 'esfrega', 'mostra', 'estala']);
 const P = new THREE.Vector3(), V = new THREE.Vector3(), E = new THREE.Vector3(), G = new THREE.Quaternion(), GI = new THREE.Quaternion();
 
 interface Fazendo { nome: Gesto; t: number; /** Já pediram para parar. */ sai: number; quem: Quem; pronto?: () => void }
@@ -26,18 +29,20 @@ export class Pessoa {
   readonly tamanho = 1; readonly nome: Nome; readonly especie = 'gente';
   humor = 'normal'; careta = ''; sente = ''; jeito: unknown = null; molhado = 0; respiro = 0; peso = 0; rindo = 0; ocupada = false; joelhos = false; fechaOlhos = false; quieta = false;
   /** Mãos no comando da nave (sentado). */ dirige = false;
+  /** Com a armadura, fica no ar; andando depressa, deita para a frente e voa. */ voando = false;
+  /** A armadura, o escudo e a luva. */ readonly extras: Extras;
   /** Faz as manias dele quando fica parado. */ solto = true;
   /** A voz de agora (0 a 1), ou -1 quando ninguém mede. */ static voz: () => number = () => -1;
   /** A cada quadro, com a pose pronta: a cena pode mexer no que quiser. */ pose: ((p: Pose) => void) | null = null;
   private readonly casa: Record<string, THREE.Vector3>; private readonly p: Pose = new Float32Array(TOTAL); private readonly alvo: Pose = new Float32Array(TOTAL); private readonly rasc: Pose = new Float32Array(TOTAL);
-  private readonly gestos: Fazendo[] = []; private readonly quer = { triste: 0, feliz: 0, dorme: 0, bravo: 0, aflito: 0, medo: 0, fala: 0, senta: 0, reza: 0, joelho: 0, carinho: 0, recusa: 0, anda: 0, corre: 0, come: 0 };
+  private readonly gestos: Fazendo[] = []; private readonly quer = { triste: 0, feliz: 0, dorme: 0, bravo: 0, aflito: 0, medo: 0, fala: 0, senta: 0, reza: 0, joelho: 0, carinho: 0, recusa: 0, anda: 0, corre: 0, come: 0, voa: 0 };
   private readonly inclina = new Mola(); private readonly tomba = new Mola(); private readonly pano: Mola[][] = []; private readonly balanca: Mola[] = [];
   private t = Math.random() * 20; private antes = new THREE.Vector3(); private giroAntes = 0; private visto = false; private vel = 0; private velAntes = 0; private fase = 0; private roda = 0; private altoAntes = 0;
   private falando = 0; private silaba = 0; private bocaAlvo = 0; private bocaLargo = 1; private boca = 0; private batida = 0; private braco_ = 0; private pisca = 2; private sacada = 0; private readonly vista = new THREE.Vector2(); private abrindo = 0; private orando = 0; private carinho = 0; private recusa = 0; private mastiga = 0; private espera = 5 + Math.random() * 5; private mania = Math.floor(Math.random() * 4); private sentar = 0; private ja = true; private seca = false;
 
   constructor(readonly c: Corpo, nome: Nome) {
     this.nome = nome; this.casa = guarda(c.ossos); this.raiz.add(c.malha); this.raiz.name = nome;
-    c.ossos.cabeca.add(this.topo); this.topo.position.set(0, nome === 'tom' ? 0.96 : 0.88, 0);
+    this.extras = new Extras(c, this.raiz); c.ossos.cabeca.add(this.topo); this.topo.position.set(0, nome === 'tom' ? 0.96 : 0.88, 0);
     if (c.ossos.capaM0) for (let i = 0; i < 9; i++) { this.pano.push([new Mola(), new Mola()]); }
     this.assenta();
   }
@@ -70,11 +75,15 @@ export class Pessoa {
   pelagem(): void { /* gente não tem pelo */ }
   /** Mostra ou guarda a chave do Leleco ou a bolinha do Tom. */
   segura(sim: boolean): void { const o = this.c.ossos[this.nome === 'tom' ? 'coisaE' : 'coisaD']; o.scale.setScalar(sim ? 1 : 1e-4); }
+  /** Liga ou desliga a peça dele: a armadura do Leleco, o escudo do Tom ou a luva do Crisinhe. Com `ja`, sem a troca animada. */
+  poe(peca: Peca, sim = true, ja = false): Promise<void> { return DONO[peca] === this.nome ? this.extras.poe(peca, sim, ja) : Promise.resolve(); }
+  /** Lança o escudo até um ponto do mundo (ou reto, sem ponto) e pega de volta. */
+  lanca(ponto?: THREE.Vector3): Promise<void> { this.extras.temAlvo = !!ponto; if (ponto) this.extras.alvo.copy(ponto); return this.faz('lanca'); }
   /** Os ossos na ordem dos bichos: corpo, cabeça, orelhas, braços, pés, peito e antebraços. */
   osso(i: number): THREE.Object3D { const o = this.c.ossos; return [o.quadril, o.cabeca, o.sobraE, o.sobraD, o.bracoE, o.bracoD, o.peE, o.peD, o.peito, o.anteE, o.anteD][i]; }
   pontoMao(lado: 1 | -1, out: THREE.Vector3): THREE.Vector3 { const o = this.c.ossos['dedos' + (lado > 0 ? 'E' : 'D')]; o.updateWorldMatrix(true, false); return o.getWorldPosition(out); }
   pontoBoca(out: THREE.Vector3): THREE.Vector3 { const o = this.c.ossos.cabeca; o.updateWorldMatrix(true, false); return o.localToWorld(out.set(0, this.c.rosto.by - 1.14, 0.42)); }
-  dispose(): void { this.c.malha.geometry.dispose(); (this.c.malha.material as THREE.Material).dispose(); this.c.uni.uTatu.value?.dispose(); this.c.malha.skeleton.dispose(); }
+  dispose(): void { this.extras.dispose(); this.c.malha.geometry.dispose(); (this.c.malha.material as THREE.Material).dispose(); this.c.uni.uTatu.value?.dispose(); this.c.malha.skeleton.dispose(); }
 
   /* ---------- a cada quadro ---------- */
   atualizar(dt: number, anda = 0, ritmo = 0): void {
@@ -90,10 +99,10 @@ export class Pessoa {
     const vai = (n: keyof typeof q, alvo: number, f: number) => { q[n] += (alvo - q[n]) * k(f); return q[n]; };
     const conta = (x: number) => max(0, x - dt); this.falando = conta(this.falando); this.orando = conta(this.orando); this.carinho = conta(this.carinho); this.recusa = conta(this.recusa); this.mastiga = conta(this.mastiga);
     vai('triste', +(this.humor === 'triste' || this.sente === 'tristeza'), 3.5); vai('feliz', +(this.humor === 'feliz'), 4); vai('dorme', +(this.humor === 'dormindo'), 3); vai('bravo', +(this.careta === 'bravo' || this.sente === 'raiva'), 8); vai('aflito', +(this.careta === 'aflito'), 7); vai('medo', +(this.sente === 'medo'), 9);
-    vai('fala', +(this.falando > 0.12), 8); vai('senta', sentado, 8); vai('reza', +(this.orando > 0.2), 4.5); vai('joelho', +this.joelhos, 6); vai('carinho', +(this.carinho > 0), 8); vai('recusa', +(this.recusa > 0.1), 10); vai('come', +(this.mastiga > 0.2), 9);
-    const passo = vai('anda', sentado ? 0 : max(macio(0.04, 0.35, vel), 0.75 * macio(0.9, 2.6, abs(w))), 11), corre = vai('corre', macio(1.7, 2.9, vel), 7);
+    vai('fala', +(this.falando > 0.12), 8); vai('senta', sentado, 8); vai('reza', +(this.orando > 0.2), 4.5); vai('joelho', +this.joelhos, 6); vai('carinho', +(this.carinho > 0), 8); vai('recusa', +(this.recusa > 0.1), 10); vai('come', +(this.mastiga > 0.2), 9); vai('voa', +this.voando, 3.2);
+    const passo = vai('anda', sentado || this.voando ? 0 : max(macio(0.04, 0.35, vel), 0.75 * macio(0.9, 2.6, abs(w))), 11), corre = vai('corre', macio(1.7, 2.9, vel), 7);
 
-    this.base(a, t); if (passo > 0.002) this.passada(a, passo, corre, vel, d, fx, fz, w, dt); this.humores(a, t); if (q.fala > 0.005 || this.boca > 0.01) this.conversa(a, t, dt); if (q.senta > 0.002) this.cadeira(a, t);
+    this.base(a, t); if (passo > 0.002) this.passada(a, passo, corre, vel, d, fx, fz, w, dt); this.humores(a, t); if (q.fala > 0.005 || this.boca > 0.01) this.conversa(a, t, dt); if (q.senta > 0.002) this.cadeira(a, t); if (q.voa > 0.002) this.voo(a, t, vel);
     /* olhos e cabeça seguem o olhar; de vez em quando o olho dá uma voltinha */
     if ((this.sacada -= dt) < 0) { this.sacada = 0.9 + Math.random() * 2.4; this.vista.set((Math.random() - 0.5) * 0.7, (Math.random() - 0.5) * 0.4).multiplyScalar(Math.random() < 0.5 ? 0 : 1); }
     const acorda = 1 - q.dorme; a[CAB + 1] += this.olhar.x * 0.42 * acorda; a[TRO + 1] += this.olhar.x * 0.10 * acorda; a[CAB] -= this.olhar.y * 0.24 * acorda; a[OLHO] += this.olhar.x * 0.75 + this.vista.x; a[OLHO + 1] += this.olhar.y * 0.6 + this.vista.y;
@@ -119,7 +128,7 @@ export class Pessoa {
     const ac = THREE.MathUtils.clamp((vel - this.velAntes) / max(dt, 1e-3), -12, 12); this.velAntes = vel; const inc = this.inclina.passo(THREE.MathUtils.clamp(-ac * 0.012, -0.10, 0.12), dt, 11, 0.5), tom = this.tomba.passo(THREE.MathUtils.clamp(w * vel * 0.02, -0.14, 0.14), dt, 9, 0.6);
     a[TRO] += inc; a[CAB] -= inc * 0.5; a[TRO + 2] -= tom;
     const p = this.p; for (let i = 0; i < TOTAL; i++) { const f = TAXA[i]; p[i] += (a[i] - p[i]) * (f && !this.ja ? 1 - exp(-dt * f) : 1); }
-    aplica(this.c.ossos, this.casa, p); this.c.malha.rotation.y = this.roda; this.coisas(p); if (this.pano.length) this.capa(dt, vel * fz, vel * fx, w, p, t); this.cara(p); this.ja = false; void r;
+    aplica(this.c.ossos, this.casa, p); this.c.malha.rotation.y = this.roda; this.coisas(p); this.extras.atualiza(dt, t, p, this.c.ossos, q.senta > 0.15 || this.ocupada || GUARDA.has(this.fazendo?.nome ?? 'olha')); { const g = this.fazendo; this.extras.risco(g?.nome === 'estala' ? (g.t - ESTALO) / 0.42 : 0, this.c.ossos.polD); } if (this.pano.length) this.capa(dt, vel * fz, vel * fx, w, p, t); this.cara(p); this.ja = false; void r;
   }
 
   /** Parado: respira, troca o peso de perna e deixa os braços caírem soltos. */
@@ -180,6 +189,15 @@ export class Pessoa {
       else { alcanca(R, l, 0.215, 0.735, 0.235, [1, -0.3, -0.35], [-0.1, -1, 0]); mao(R, l, 0.30, 0.25, 0.1, 0.35); }
     }
     mistura(a, R, this.quer.senta);
+  }
+  /** No ar: as pernas soltas para trás, as mãos equilibrando; com velocidade, deita e estica um braço para a frente. */
+  private voo(a: Pose, t: number, vel: number): void {
+    const R = this.rasc, r = macio(0.6, 2.6, vel), calmo = 1 - r; R.set(a); R[ALTO] = 0.34 + 0.035 * sin(t * 2.2); R[SOLTO] = 1; R[FOGO] = 0.62 + 0.25 * r + 0.08 * sin(t * 9); R[QUA] = 0.02 * sin(t * 1.3) * calmo; R[QUA + 1] = 0; R[QUA + 3] = 0.06 + 0.86 * r; R[QUA + 5] = 0.07 * sin(t * 1.3) * calmo; R[TRO] = -0.04 - 0.16 * r; R[CAB] = -0.06 - 0.50 * r;
+    for (const l of [0, 1] as const) {
+      const b = 0.04 * sin(t * 2.2 + l * 1.7); pe(R, l, (l ? -0.07 : 0.0) * calmo + b - 0.02 * r, 0.03 + (l ? 0.05 : 0) * calmo, 0.55 + 0.35 * r, 0.01 * calmo - 0.03 * r, 0.05);
+      const f = l ? 0 : r; braco(R, l, [0.80 - 0.18 * f - 0.30 * (r - f), -0.48 + 0.80 * f - 0.30 * (r - f) + b, 0.06 + 0.66 * f], [0.58 - 0.32 * f - 0.35 * (r - f), -0.55 + 1.00 * f - 0.35 * (r - f) + b, 0.26 + 0.60 * f], [-0.2 - 0.6 * (r - f), -1, 0.1]); mao(R, l, l ? 1.2 : 0.20 + 1.3 * f, 0.15 + 1.2 * f, 0.1 + 0.5 * f, -0.30 * calmo);
+    }
+    mistura(a, R, this.quer.voa);
   }
   /** A bolinha sobe reta e a chave gira na mão. */
   private coisas(p: Pose): void {
