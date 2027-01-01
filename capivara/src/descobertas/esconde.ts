@@ -23,7 +23,7 @@ const hojeE = (): string => new Date().toLocaleDateString('pt-BR');
 const macio = (k: number): number => k * k * (3 - 2 * k);
 
 export function descobertas(m: MesaD) {
-  const { e, som, capi, cam } = m, botao = $('#b-surpresas'), raio = new THREE.Raycaster(), dir = v3(), p0 = v3(), p1 = v3(), n0 = v3(), nm = new THREE.Matrix3();
+  const { e, som, capi, cam } = m, botao = $('#b-surpresas'), bolsa = (): HTMLElement => document.querySelector<HTMLElement>('#b-mochila') ?? botao, raio = new THREE.Raycaster(), dir = v3(), p0 = v3(), p1 = v3(), n0 = v3(), nm = new THREE.Matrix3();
   let lugar = m.onde() as Lugar | '', olhou = 0, relogio = 0, espera = 0, tentou = 0, malhas: THREE.Mesh[] = [], disse = false;
   let busco: ReturnType<typeof canto> | null = null, leva = false;
   let agora: { h: Escondida; v: Vivo; em: THREE.Group; leva: ReturnType<typeof baloes> | null; t: number; vis: number; q: number; anima: { k: number; seg: number; f: (k: number) => void; ok: () => void } | null; aberta: boolean; ar: boolean; dica: number } | null = null;
@@ -126,7 +126,7 @@ export function descobertas(m: MesaD) {
     // voa para dentro do caderno
     document.body.classList.add('ds-voando'); som.fx('swish', 0.5, 1.2);
     await new Promise<void>((ok) => { if (mostra) { mostra.vai = 0.001; mostra.ok = ok; } else ok(); });
-    document.body.classList.remove('ds-achando'); pinta(); botao.classList.remove('nova'); void botao.offsetWidth; botao.classList.add('nova'); som.fx('pop2', 0.6, 1.2);
+    document.body.classList.remove('ds-achando'); pinta(); { const q = bolsa(); q.classList.remove('guardou'); void q.offsetWidth; q.classList.add('guardou'); } som.fx('pop2', 0.6, 1.2);
     setTimeout(() => document.body.classList.remove('ds-voando'), 1100);
     m.ocupa(false);
     if (fechou) { m.premio(20, paga(e, 'colecao', 70), 'colecao'); m.salva(); m.coracoes(8); som.festa(); m.aviso('Coleção completa!'); void m.fala(saco('ds_completa', COMPLETA), 'capi'); }
@@ -148,7 +148,7 @@ export function descobertas(m: MesaD) {
     const D = 1.7, alto = 2 * D * Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)), largo = (alto * m.medida.l) / m.medida.a, k = macio(o.k), S = Math.min(largo * 0.62, alto * 0.36);
     cam.updateMatrixWorld(); const la = cam.localToWorld(v3(0, alto * 0.17 + Math.sin(relogio * 2) * 0.008, -D)); let p = o.de.clone().lerp(la, k), s = THREE.MathUtils.lerp(o.s0, S, k) * (1 + Math.sin(Math.min(1, o.k) * Math.PI) * 0.12);
     p.addScaledVector(v3(0, 1, 0).applyQuaternion(cam.quaternion), Math.sin(k * Math.PI) * alto * 0.12);
-    if (o.vai) { const r = botao.getBoundingClientRect(), x = r.width ? r.left + r.width / 2 : m.medida.l - 36, y = r.width ? r.top + r.height / 2 : 216, q = macio(o.vai), b = cam.localToWorld(v3((x / m.medida.l - 0.5) * largo, (0.5 - y / m.medida.a) * alto, -D)); p = la.lerp(b, q); s = THREE.MathUtils.lerp(S, S * 0.12, q); }
+    if (o.vai) { const r = bolsa().getBoundingClientRect(), x = r.width ? r.left + r.width / 2 : m.medida.l - 36, y = r.width ? r.top + r.height / 2 : 216, q = macio(o.vai), b = cam.localToWorld(v3((x / m.medida.l - 0.5) * largo, (0.5 - y / m.medida.a) * alto, -D)); p = la.lerp(b, q); s = THREE.MathUtils.lerp(S, S * 0.12, q); }
     o.g.position.copy(p); o.g.scale.setScalar(s); o.g.quaternion.copy(cam.quaternion); o.g.rotateX(0.12); o.g.rotateY(-0.32 + (1 - k) * 7 + Math.sin(relogio * 1.1) * 0.42 + o.vai * 5);
     o.veu.position.copy(cam.localToWorld(v3(0, 0, -D * 1.5))); o.veu.quaternion.copy(cam.quaternion); o.veu.scale.set(largo * 2.2, alto * 2.2, 1); (o.veu.material as THREE.MeshBasicMaterial).opacity = 0.62 * k * (1 - o.vai);
     if (!o.vai && Math.random() < dt * 7) m.solta('brilho', la.clone().add(v3((Math.random() - 0.5) * largo * 0.8, (Math.random() - 0.5) * alto * 0.4, 0)), 0.012, v3(0, 0.12, 0), 0.9, 0.1);

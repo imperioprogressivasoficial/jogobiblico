@@ -236,7 +236,7 @@ export function passeio(m: Mesa) {
   function mede(): void {
     if (performance.now() - beiraT < 400) return;
     beiraT = performance.now();
-    beira = [...document.querySelectorAll<HTMLElement>('#lado button, #b-relogio, #b-surpresas, #b-xis, #b-amigos')].filter((b) => b.offsetParent).map((b) => { const r = b.getBoundingClientRect(); return { x0: r.left, x1: r.right, y0: r.top, y1: r.bottom, esq: r.left + r.width / 2 < innerWidth / 2 }; }).filter((r) => r.x1 > r.x0);
+    beira = [...document.querySelectorAll<HTMLElement>('#b-mochila, #b-grande, #b-relogio, #b-tempo')].filter((b) => b.offsetParent && getComputedStyle(b).visibility !== 'hidden').map((b) => { const r = b.getBoundingClientRect(); return { x0: r.left, x1: r.right, y0: r.top, y1: r.bottom, esq: r.left + r.width / 2 < innerWidth / 2 }; }).filter((r) => r.x1 > r.x0);
   }
   function placas(): void {
     mede();

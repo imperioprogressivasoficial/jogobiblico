@@ -4,7 +4,7 @@ const [w,h]=(process.env.TELA||'360x640').split('x').map(Number);const b=await c
 p.on('pageerror',e=>{ruim++;console.log(parte,'ERRO',e.message)});
 const entra=async(mais={})=>{await p.addInitScript(m=>{if(localStorage.getItem('capivara.perfis'))return;localStorage.setItem('capivara.perfis','[{"id":"a","jogador":"Ana"}]');localStorage.setItem('capivara.v1.a',JSON.stringify({aprendeu:true,nome:'Pipoca',sexo:'menina',cor:'',moedas:200,xp:480,regua:2,fome:50,sede:70,banho:80,alegria:70,sono:80,idade:1,foto:'leao',quando:Date.now(),...m}))},mais);
  await p.goto(`http://localhost:${process.env.PORTA||4330}/?teste&festa=nenhuma`);await p.waitForFunction(()=>document.body.classList.contains('pronto')&&document.querySelector('#b-jogar-ja'));await p.evaluate(()=>{__capi.rend.setPixelRatio(.3);__capi.desenha(false)});await cl('#b-jogar-ja');await cl('[data-p=a]');await p.waitForTimeout(300)};
-const cl=async q=>{await p.waitForSelector(q);await p.evaluate(q=>document.querySelector(q).click(),q);await p.waitForFunction(()=>!document.querySelector('#cortina'))};
+const cl=async q=>{const M=require('./mochila.cjs');if(M.GUARDA.test(q))return M.daMochila(p,q);await p.waitForSelector(q);await p.evaluate(q=>document.querySelector(q).click(),q);await p.waitForFunction(()=>!document.querySelector('#cortina'))};
 const est=()=>p.evaluate(()=>JSON.parse(JSON.stringify(__capi.e)));const muda=m=>p.evaluate(m=>Object.assign(__capi.e,m),m);const aberto=()=>p.locator('#conselho').count();const fala=()=>p.textContent('#ed-fala');const lugar=()=>p.evaluate(()=>document.body.dataset.lugar);
 const anda=s=>p.evaluate(async s=>{for(let i=0;i<s*30;i++){__capi.passo(1/30);await 0;await 0}},s);
 /** Corre o relógio do jogo até acontecer (o jogo de verdade, só que mais depressa). */

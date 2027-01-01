@@ -9,7 +9,7 @@ const { chromium } = require('playwright');
   p.setDefaultTimeout(60000);
   p.on('pageerror', (e) => ok('sem erro', false, e.message));
   p.on('response', (r) => { if (r.status() === 404 && !/som\/voz/.test(r.url())) ok('arquivo existe', false, r.url()); });
-  const cl = async (s) => { await p.waitForSelector(s); await p.evaluate((s) => document.querySelector(s).click(), s); };
+  const cl = async (s) => { const M = require('./mochila.cjs'); if (M.GUARDA.test(s)) return M.daMochila(p, s); await p.waitForSelector(s); await p.evaluate((s) => document.querySelector(s).click(), s); };
   const seca = () => p.waitForFunction(() => !document.querySelector('#cortina'));
   const anda = (s) => p.evaluate(async (s) => { for (let i = 0; i < s * 30; i++) { __capi.passo(1 / 30); await 0; await 0; await 0; } }, s);
   const est = () => p.evaluate(() => JSON.parse(JSON.stringify(__capi.e)));

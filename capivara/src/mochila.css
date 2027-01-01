@@ -1,0 +1,46 @@
+/* A tela limpa. Os botões dos lados continuam existindo (cada um sabe onde aparece), mas quem a criança vê é a mochila. */
+#b-loja { position: absolute; } :is(#b-loja, #b-album, #b-pet, #b-amigos, #b-xis, #b-surpresas) { visibility: hidden !important; pointer-events: none !important; }
+/* um aviso por vez: só o da vez fica à mostra */
+body:not([data-aviso=b-relogio]) #b-relogio, body:not([data-aviso=b-cuida]) #b-cuida, body:not([data-aviso=b-tempo]) #b-tempo, body:not([data-aviso=b-grande]) #b-grande, body:not([data-aviso=b-limpar]) #b-limpar { visibility: hidden !important; pointer-events: none !important; animation: none !important; }
+
+/* a mochila de um lado, o aviso do outro, na mesma altura, logo abaixo do balão de fala */
+#ui { --lados: calc(env(safe-area-inset-top) + 152px); --beira: 12px; }
+#b-mochila { position: absolute; left: var(--beira); top: var(--lados); display: grid; place-items: center; width: 58px; height: 58px; padding: 0; border: var(--traco); border-radius: 18px; background: #fff3d6; box-shadow: 0 4px 0 var(--tinta); }
+#b-mochila[hidden] { display: none; } #b-mochila:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--tinta); }
+#b-mochila img { width: 52px; height: 52px; object-fit: contain; }
+#b-mochila i, .mc-foto i { display: none; position: absolute; right: -7px; top: -7px; width: 20px; height: 20px; border: 2.5px solid var(--tinta); border-radius: 50%; background: #f0463b; } #b-mochila.nova i, .mc-foto i { display: block; }
+#b-mochila.guardou { animation: carimba .7s cubic-bezier(.2,1.6,.4,1); }
+#lado, #b-relogio, #b-tempo, #b-limpar { position: absolute; top: var(--lados); right: var(--beira); left: auto; }
+#lado { display: grid; justify-items: end; } #b-grande { order: -1; }
+.canhoto #b-mochila { left: auto; right: var(--beira); } .canhoto :is(#lado, #b-relogio, #b-tempo, #b-limpar) { right: auto; left: var(--beira); }
+@media (min-width: 700px) { #ui { --beira: calc(300px - 50vw); } }
+/* na academia a barra de energia e o balão ficam mais embaixo */
+[data-lugar=academia] #ui { --lados: calc(env(safe-area-inset-top) + 222px); } @media (max-height: 700px) { [data-lugar=academia] #ui { --lados: calc(env(safe-area-inset-top) + 202px); } } @media (max-height: 600px) { [data-lugar=academia] #ui { --lados: calc(env(safe-area-inset-top) + 182px); } }
+@media (max-height: 480px) { #ui { --lados: calc(env(safe-area-inset-top) + 74px); } }
+body:is(.orando, .ajudando, .comecando, .aprendendo, .jogando, .dormindo, .na-loja, .no-atelie, .cuidando, .maquiando, .escovando, .lavando, .na-geladeira, .sentindo, .em-dupla, .arrumando, .brincando, .mamando, .estudando, .com-anjo, .no-vidro, .no-xis, .bebendo, .limpando, .pulando, .proseando, .no-mar, .no-brinquedo, .no-treino) #b-mochila { display: none; }
+body.ds-voando #b-mochila { display: grid; visibility: visible; z-index: 6; }
+
+/* dentro dela: figura grande e nome, três por linha */
+.mc-cartao { width: min(100%, 400px); } .mc-grade { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px 8px; padding: 12px 2px 6px; }
+.mc-grade button { display: grid; justify-items: center; align-content: start; gap: 6px; min-height: 104px; padding: 0; border: 0; background: none; color: var(--tinta); font: 400 16px/1.1 'Lilita One'; }
+.mc-foto { position: relative; display: grid; place-items: center; width: 78px; height: 78px; border: var(--traco); border-radius: 22px; background: #fffaf0; box-shadow: 0 4px 0 var(--tinta); } .mc-foto img { width: 64px; height: 64px; object-fit: contain; border-radius: 12px; }
+.mc-grade button:active .mc-foto { transform: translateY(4px); box-shadow: 0 1px 0 var(--tinta); }
+
+/* as necessidades: um anel em volta do botão que resolve cada uma, enchendo de baixo para cima dos dois lados */
+@property --anel-cheio { syntax: '<number>'; inherits: true; initial-value: 1; }
+nav i { position: relative; } nav i::before { content: ''; position: absolute; inset: -11px; border-radius: 50%; background: var(--tinta); -webkit-mask: radial-gradient(closest-side, #0000 calc(100% - 9px), #000 calc(100% - 8.5px)); mask: radial-gradient(closest-side, #0000 calc(100% - 9px), #000 calc(100% - 8.5px)); }
+/* com o anel em volta, o botão do lugar de agora cresce menos, para não sair da tela */
+nav .ativo i { transform: translateY(-4px) scale(1.1); }
+nav [data-lugar=vila] i::before { display: none; }
+.medida { --anel: #ff8a2b; position: absolute; inset: -8.5px; border-radius: 50%; pointer-events: none; text-decoration: none; transition: --anel-cheio .5s; }
+.medida.sede { --anel: #3cb4ec; } .medida.banho { --anel: #4fd0bd; } .medida.alegria { --anel: #ff5e7e; } .medida.sono { --anel: #9a86f2; } .medida.baixa { --anel: #ff3b4e; }
+.medida::before { content: ''; position: absolute; inset: 0; border-radius: 50%; background: conic-gradient(#7a4a2c 0 calc((1 - var(--anel-cheio)) * 180deg), var(--anel) 0 calc((1 + var(--anel-cheio)) * 180deg), #7a4a2c 0); -webkit-mask: radial-gradient(closest-side, #0000 calc(100% - 5.5px), #000 calc(100% - 5px)); mask: radial-gradient(closest-side, #0000 calc(100% - 5.5px), #000 calc(100% - 5px)); }
+/* na cozinha são duas: fome do lado esquerdo, sede do lado direito */
+.medida.fome::before { background: conic-gradient(#0000 0 182deg, var(--anel) 0 calc(182deg + var(--anel-cheio) * 176deg), #7a4a2c 0 358deg, #0000 0); }
+.medida.sede::before { background: conic-gradient(#0000 0 2deg, #7a4a2c 0 calc(2deg + (1 - var(--anel-cheio)) * 176deg), var(--anel) 0 178deg, #0000 0); }
+/* faltou: o anel fica vermelho e aparece a figura do que falta */
+nav .medida img { display: none; position: absolute; right: -3px; top: -11px; width: 30px; height: 30px; padding: 1px; border: 2.5px solid var(--tinta); border-radius: 50%; background: #fff; transform: none; }
+nav .medida.fome img { right: auto; left: -3px; } nav .medida.baixa img { display: block; animation: chama .6s infinite; } .medida.encheu { animation: pulsa .45s 2; }
+nav button:not([data-lugar=vila]).chama::after { display: none; }
+.medida .sobe { right: 50%; top: -34px; translate: 50% 0; font-size: 23px; }
+@media (prefers-reduced-motion: reduce) { nav .medida.baixa img { animation: none; } }

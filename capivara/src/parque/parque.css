@@ -29,8 +29,7 @@
 .estrelinhas .tem { filter: none; opacity: 1; animation: estrelou .4s cubic-bezier(.2,1.6,.4,1); } @keyframes estrelou { from { transform: scale(.3) rotate(-40deg) } }
 .estrelinhas.festa img { animation: estrelou .4s cubic-bezier(.2,1.6,.4,1) 2; }
 .no-brinquedo #bandeja > * { animation: none; }
-[data-lugar=parque] #fala { top: calc(env(safe-area-inset-top) + 176px); }
 [data-lugar=parque].no-brinquedo #fala { top: calc(env(safe-area-inset-top) + 208px); }
 @media (max-height: 700px) { #b-impulso img, #b-impulso::before { width: 88px; height: 88px; } #b-impulso::before { top: 44px; margin: -44px; } .lado img, .lado i { width: 54px; height: 54px; } #bandeja.parque { padding-block: 4px 10px; gap: 6px 6px; } .turma button { width: 46px; height: 46px; } .brinq img { width: min(100%, 72px); } }
-@media (max-height: 600px) { #b-impulso img, #b-impulso::before { width: 76px; height: 76px; } #b-impulso::before { top: 38px; margin: -38px; } #b-impulso span { font-size: 18px; } .turma button { width: 44px; height: 44px; } [data-lugar=parque] #fala { top: calc(env(safe-area-inset-top) + 150px); } .estrelinhas { top: calc(env(safe-area-inset-top) + 98px); } [data-lugar=parque].no-brinquedo #fala { top: calc(env(safe-area-inset-top) + 180px); } }
+@media (max-height: 600px) { #b-impulso img, #b-impulso::before { width: 76px; height: 76px; } #b-impulso::before { top: 38px; margin: -38px; } #b-impulso span { font-size: 18px; } .turma button { width: 44px; height: 44px; } .estrelinhas { top: calc(env(safe-area-inset-top) + 98px); } [data-lugar=parque].no-brinquedo #fala { top: calc(env(safe-area-inset-top) + 180px); } }
 @media (prefers-reduced-motion: reduce) { .estrelinhas img, #b-impulso.foi img { animation: none !important; } }

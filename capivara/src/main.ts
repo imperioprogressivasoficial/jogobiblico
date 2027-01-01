@@ -136,6 +136,7 @@ import { telaContas } from './contas';
 import './sentir.css';
 import { ACABA, DENTADAS, Mordida, polpa } from './mordida';
 import { I } from './icones';
+import { mochila } from './mochila';
 import { JOGOS } from './jogos/lista';
 import { joguinhos, type Rodando } from './jogos/nucleo';
 import { contaMoedas, voaMoedas } from './moeda';
@@ -356,7 +357,6 @@ $('#ui').innerHTML = `
       <button class="redondo" id="b-loja" aria-label="Roupinhas"><img src="${arte('loja')}" alt=""></button>
       <button class="redondo" id="b-ajustes" aria-label="Configurações"><img src="${arte('ajustes')}" alt=""></button>
     </div>
-    <div class="medidas">${MEDIDAS.map((m) => `<div class="medida ${m}" id="m-${m}"><img src="${arte(m === 'sede' ? 'agua' : m)}" alt=""><i><u></u></i></div>`).join('')}</div>
   </header>
   <div id="placas"></div>
   <div id="fala"></div>
@@ -366,7 +366,7 @@ $('#ui').innerHTML = `
   <footer>
     <button class="seta" id="b-antes" aria-label="Comidas de antes"></button><button class="seta" id="b-depois" aria-label="Mais comidas"></button>
     <div id="bandeja"></div>
-    <nav>${MENU.map((l) => `<button data-lugar="${l}"><i><img src="${arte(l)}" alt=""></i><span>${NOMES[l]}</span></button>`).join('')}</nav>
+    <nav>${MENU.map((l) => `<button data-lugar="${l}"><i><img src="${arte(l)}" alt="">${MEDIDAS.filter((m) => MEDE[l] === m || (m === 'sede' && l === 'cozinha')).map((m) => `<s class="medida ${m}" id="m-${m}"><img src="${arte(m === 'sede' ? 'agua' : m)}" alt=""></s>`).join('')}</i><span>${NOMES[l]}</span></button>`).join('')}</nav>
   </footer>
   <div id="foco"></div>
   <div id="aula"></div>
@@ -486,7 +486,7 @@ function pinta(): void {
   document.body.classList.toggle('mexer', querMexer(e));
   for (const m of MEDIDAS) {
     const d = $(`#m-${m}`);
-    d.querySelector('u')!.style.width = `${Math.max(4, e[m])}%`;
+    d.style.setProperty('--anel-cheio', (Math.max(3, e[m]) / 100).toFixed(3));
     d.classList.toggle('baixa', e[m] < 30);
   }
   document.querySelectorAll<HTMLElement>('nav button').forEach((b) => {
@@ -667,7 +667,7 @@ function aliviaGrafico(): void {
   trocaGrafico();
   aviso('Este aparelho prefere os gráficos no Automático.');
 }
-/** Número subindo ao lado da barrinha que encheu. */
+/** Número subindo em cima do anel que encheu. */
 function sobe(m: Medida, q: number): void {
   som.faz('enche');
   const d = $(`#m-${m}`);
@@ -2619,6 +2619,7 @@ addEventListener('pagehide', () => { if (pronto) som.pausa(true); });
 addEventListener('pageshow', (ev) => { if (ev.persisted && pronto && !document.hidden) som.pausa(false); });
 document.addEventListener('click', (ev) => { if ((ev.target as HTMLElement).closest('button')) treme(); });
 $('#b-loja').onclick = () => { som.toque(); abreLoja(); };
+mochila({ som, icones: I, fecha: () => fechaJanela(), livre: () => !$('#janela').classList.contains('on') });
 $('#b-fase').onclick = crescimento;
 $('#b-moedas').onclick = ganhos;
 sonoriza(som);
@@ -2731,9 +2732,9 @@ async function inicia(): Promise<void> {
   if (await cofre.resgata()) { location.reload(); await new Promise(() => {}); }
   const barra = document.querySelector<HTMLElement>('#abrindo');
   const conta = document.querySelector<HTMLElement>('#abrindo small');
-  let cheia = 0;
+  let cheia = Number(barra?.style.getPropertyValue('--q')) || 0; // a página já andou enquanto baixava o programa
   const andou = (q: number) => { cheia = Math.max(cheia, q); barra?.style.setProperty('--q', String(cheia)); if (conta) conta.textContent = `${Math.round(cheia * 100)}%`; };
-  aoBaixar((q) => andou(q * 0.7));
+  aoBaixar((q) => andou(0.3 + q * 0.45));
   await Promise.all([carregarModelos(), capi.carregar('./modelos/capivara.bin'), document.fonts.load('40px "Lilita One"'), ...AMIGOS.map(async (a) => turma.set(a.id, await trazAmigo(a.id)))]);
   // aparelho simples já começa com o pelo leve, nela e nos amigos
   capi.pelagem(perfil(forca).ela);
