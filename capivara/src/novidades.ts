@@ -14,7 +14,7 @@ export function novidades(m: Mesa) {
   document.querySelector('#ui')!.append(b);
   // nos testes o lugar do aviso fica livre, a não ser que eles peçam `&novas`
   const calado = /[?&]teste/.test(location.search) && !/[?&]novas/.test(location.search);
-  const faltam = (): Novidade[] => (m.e.aprendeu && !calado ? NOVAS.filter((n) => !m.e.novas.includes(n.id) && m.nivel() >= (n.nivel ?? 0)) : []);
+  const faltam = (): Novidade[] => (m.e.aprendeu && !calado ? NOVAS.filter((n) => !m.e.novas.includes(n.id) && m.nivel() >= (n.nivel ?? 0) && (!n.principe || m.e.principe.veio)) : []);
   let avisou = false, qual = '';
   function pinta(): void {
     const n = faltam().at(-1), id = n?.id ?? '';
