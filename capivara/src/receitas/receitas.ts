@@ -6,7 +6,7 @@ import { paga } from '../dinheiro';
 import { faixaDe } from '../esperto';
 import { I } from '../icones';
 import type { Voz } from '../palco';
-import { rosto as vizinho } from '../povo/conto';
+import { rosto as vizinho } from '../povo/gente';
 import { laco } from '../povo/memoria';
 import { nivel } from '../dados';
 import { saco } from '../variar';

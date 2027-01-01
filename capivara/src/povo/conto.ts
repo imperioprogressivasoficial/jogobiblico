@@ -1,11 +1,13 @@
-/** A história de cada morador: ele vem até ela, os dois conversam de perto, ela ajuda, e a rua guarda uma lembrança. */
+/** A história de cada morador: ele vem até ela, conta uma parte e pede uma tarefa; ela ajuda, ele conta a próxima, e no fim a rua guarda uma lembrança. */
 import * as THREE from 'three';
 import { solta3D } from '../festas/obra';
 import { nasce } from '../surge';
 import { BAIRROS } from '../vila';
-import { CAPITULOS, amizade, laco, viveu, type Gesto } from './memoria';
+import { rosto } from './gente';
+import { CAPITULOS, amizade, laco, tarefa, viveu, type Gesto } from './memoria';
 import { LEMBRANCAS } from './lembrancas';
 import type { MesaPovo, Vizinho } from './povo';
+import { TAREFAS } from './tarefas';
 
 /** O que ela pode fazer por quem está triste. */
 const GESTOS: [Gesto, string, string][] = [['abraco', './arte/i/abraco.webp', 'Abraço'], ['ora', './arte/i/orar.webp', 'Orar juntos'], ['forca', './arte/i/m_estrela.webp', 'Dar força']];
@@ -13,7 +15,8 @@ const GESTOS: [Gesto, string, string][] = [['abraco', './arte/i/abraco.webp', 'A
 const PAGA = [[0, 0], [4, 2], [6, 4], [8, 8], [15, 20]];
 /** A distância entre os dois, na conversa. */
 const LADO = 0.74, FRENTE = 3.3;
-export const rosto = (id: string): string => `./amigos/viz_${id}.webp`;
+/** Celular deitado: não cabe balão, gente e cartão um em cima do outro (é a mesma medida do povo.css). */
+const deitado = (): boolean => innerHeight <= 480 && innerWidth > innerHeight;
 export const coracoes = (q: number, novo = false): string => `<span class="amor" role="img" aria-label="Amizade ${q} de 5">${Array.from({ length: 5 }, (_, i) => `<i class="${i < q ? 'cheio' : ''}${novo && i === q - 1 ? ' agora' : ''}"></i>`).join('')}</span>`;
 
 interface Rua {
@@ -21,6 +24,9 @@ interface Rua {
   cabeca(v: Vizinho, out: THREE.Vector3): THREE.Vector3;
   /** Espalha pela rua o que se perdeu na história. */ procura(v: Vizinho): boolean;
   /** Põe na rua a lembrança desta história. */ guarda(id: string): THREE.Group;
+  /** Achou tudo: se ela ainda está por ali, ele emenda o final. */ segue(v: Vizinho): void;
+  /** Quem estava esperando a vez ali na frente volta para o canto dele: ninguém fica no meio da conversa. */ abre(v: Vizinho): void;
+  /** Ela deixou a tarefa para depois: ele espera no lugar dele, com o balão. */ adia(v: Vizinho): void;
 }
 export class Conto {
   /** Com quem ela está conversando. */ com: Vizinho | null = null;
@@ -61,19 +67,23 @@ export class Conto {
     if (this.olha === 'coisa' && this.coisa) {
       const alto = Math.max(1.75, 1.35 / a), d = alto / 2 / t, y = 0.42;
       // chega perto na mesma linha de onde a rua é vista: o que aparece de longe não fica atrás de prédio de perto
-      const alvo = new THREE.Vector3(this.coisa.x, y, this.coisa.z), rumo = new THREE.Vector3(0, 11.4, 18.4).sub(alvo).normalize();
+      const alvo = new THREE.Vector3(this.coisa.x + (deitado() ? alto * a * 0.25 : 0), y, this.coisa.z), rumo = new THREE.Vector3(0, 11.4, 18.4).sub(alvo).normalize();
       this.m.olha(alvo.clone().addScaledVector(rumo, d), alvo, seg);
       return;
     }
     // os dois inteiros, entre o balão e o cartão de baixo
     const topo = Math.max(capi.topo.getWorldPosition(new THREE.Vector3()).y, 2.05 * v.m.tam) + 0.08, alto = Math.max(topo / 0.46, 1.86 / a), d = alto / 2 / t;
-    const x = (LADO / 2) * this.lado, y = topo / 2 + alto * 0.015;
+    // celular deitado: os dois de um lado, o balão e o cartão do outro
+    if (deitado()) { const q = topo / 0.62, e = q / 2 / t, x = (LADO / 2) * this.lado, y = topo / 2 + q * 0.02; this.m.olha(new THREE.Vector3(x + q * a * 0.05, y + e * 0.14, FRENTE + e * 0.99), new THREE.Vector3(x + q * a * 0.23, y, FRENTE), seg); return; }
+    // com o cartão da tarefa aberto, os dois sobem um pouco: o rosto fica entre o balão e o cartão
+    const H = innerHeight, cartao = this.pe.querySelector<HTMLElement>('.pedido')?.offsetHeight ?? 0, cabeca = 0.515 - topo / 2 / alto, sobe = cartao ? Math.max(0, Math.min(cabeca + (0.66 * topo) / alto - (1 - (cartao + 24) / H), cabeca - 196 / H)) : 0;
+    const x = (LADO / 2) * this.lado, y = topo / 2 + alto * (0.015 - sobe);
     this.m.olha(new THREE.Vector3(x, y + d * 0.17, FRENTE + d * 0.985), new THREE.Vector3(x, y, FRENTE), seg);
   }
 
   /* ---------- entra e sai ---------- */
-  /** Ele larga o que está fazendo e vem até ela. */
-  async comeca(v: Vizinho, c: number): Promise<void> {
+  /** Ele larga o que está fazendo e vem até ela. `como`: 'pede' repete a tarefa que falta (a do capítulo `c`); 'volta' é quando ela acabou de ajudar; 'segue', quando ele emenda uma parte na outra. */
+  async comeca(v: Vizinho, c: number, como: '' | 'pede' | 'volta' | 'segue' = ''): Promise<void> {
     if (this.com) return;
     const eu = ++this.vez, vivo = () => eu === this.vez, { m, r } = this, id = v.m.id, l = laco(m.e, id), nova = !l.n;
     this.com = v; this.olha = 'dois'; this.pe.innerHTML = '';
@@ -85,19 +95,27 @@ export class Conto {
     // quem estava falando na rua dá a vez para ele
     m.som.cala();
     document.body.classList.add('proseando'); this.tela.classList.add('on');
-    m.capi.acenar(); m.som.toing();
+    if (como === 'volta') m.capi.agir('comemora'); else m.capi.acenar(); m.som.toing();
     this.enquadra(1.3);
-    v.vai(longe + LADO * this.lado, FRENTE + 0.02, Math.max(1.15, Math.hypot(x0, v.b.raiz.position.z - FRENTE) / 2.3));
-    while (vivo() && v.indo) await this.espera(0.1, false);
+    r.abre(v);
+    // se o lugar ainda estava ocupado, ele para do lado; assim que desocupa, chega mais
+    const dele = v.b.raiz.position, falta = () => Math.hypot(dele.x - longe - LADO * this.lado, dele.z - FRENTE);
+    for (let i = 0; i < 8 && vivo(); i++) {
+      v.vai(longe + LADO * this.lado, FRENTE + 0.02, Math.max(1.15, falta() / 2.3));
+      while (vivo() && v.indo) await this.espera(0.1, false);
+      if (falta() < 0.15) break; await this.espera(0.3, false);
+    }
     if (!vivo()) return;
     v.encara = -0.6 * this.lado;
     const fala = async (qual: string) => { const d = await Promise.race([r.diz(v, qual), this.espera(7, false).then(() => 2.6)]); if (vivo()) await this.espera(d + 0.35); return vivo(); };
     const ela = async (qual: string) => { const d = await Promise.race([m.falaCapi(qual), this.espera(7, false).then(() => 2)]); if (vivo()) await this.espera(d + 0.25); return vivo(); };
+    if (como === 'pede') { if (await fala(c === 1 ? 'h1b' : 'h2t')) await this.oferece(v, c, vivo); return; }
+    if (como === 'volta' && !(await ela('viz_pronto'))) return;
     if (c === 1) {
       if (nova && !(await fala('oi'))) return;
       if (!(await ela('viz_ouve')) || !(await fala('h1a')) || !(await fala('h1b'))) return;
-      m.capi.agir('palmas');
-      await this.fim(v, c, vivo);
+      this.guarda(v, c);
+      await this.oferece(v, c, vivo);
       return;
     }
     if (c === 2) {
@@ -114,7 +132,8 @@ export class Conto {
       m.capi.orar(0); v.b.reza = false; v.b.triste = false; v.b.pular(); m.som.brilho();
       for (let i = 0; i < 4; i++) m.solta('coracao', this.meio(new THREE.Vector3()));
       if (!(await fala('h2c'))) return;
-      await this.fim(v, c, vivo, g);
+      this.guarda(v, c, g);
+      if (await fala('h2t')) await this.oferece(v, c, vivo);
       return;
     }
     if (c === 3) {
@@ -145,25 +164,45 @@ export class Conto {
     });
   }
   /** O capítulo acabou na rua, sem a conversa de perto: só mostra a amizade crescendo. */
-  termina(v: Vizinho, c: number): void {
+  termina(v: Vizinho, c: number, fala: Promise<number>): void {
     this.tela.classList.add('on', 'solta');
-    void this.fim(v, c).then(() => { if (!this.com) this.pe.innerHTML = ''; if (!this.com) this.tela.classList.remove('on'); this.tela.classList.remove('solta'); });
+    void this.fim(v, c, undefined, fala).then(() => { if (!this.com) this.pe.innerHTML = ''; if (!this.com) this.tela.classList.remove('on'); this.tela.classList.remove('solta'); if (c < CAPITULOS && !this.com) this.r.segue(v); });
   }
-  /** Guarda o capítulo e mostra a amizade crescendo. */
-  private async fim(v: Vizinho, c: number, vivo: () => boolean = () => true, g?: Gesto): Promise<void> {
+  /** Anota que este capítulo já foi: a amizade cresce, e o que ele vale cai na conta. Devolve os corações e se nasceu um agora. */
+  private guarda(v: Vizinho, c: number, g?: Gesto): string {
     const { m } = this, id = v.m.id, antes = amizade(laco(m.e, id));
     viveu(m.e, id, g);
     const l = laco(m.e, id), agora = amizade(l);
     l.n = Math.max(1, l.n); m.conto(PAGA[c][0], PAGA[c][1], `conto_${id}${c}`); m.alegra(8); m.salva(); m.mudou();
-    const conta = c < CAPITULOS ? `História ${c} de ${CAPITULOS}. Amanhã tem mais!` : 'História completa!';
-    this.pe.innerHTML = `<div class="laco"><img src="${rosto(id)}" alt=""><div><strong>${v.m.nome}</strong>${coracoes(agora, agora > antes)}<small>${conta}</small></div></div>`;
+    return (this.amor = coracoes(agora, agora > antes));
+  }
+  private amor = '';
+  /** Ele pede a tarefa: o cartão mostra o que é, e ela escolhe ajudar agora ou depois. */
+  private async oferece(v: Vizinho, c: number, vivo: () => boolean): Promise<void> {
+    const { m } = this, id = v.m.id, [jogo, nome] = TAREFAS[id][c - 1];
+    this.pe.innerHTML = `<div class="pedido"><div class="laco"><img src="${rosto(id)}" alt=""><div><strong>${v.m.nome}</strong>${this.amor || coracoes(amizade(laco(m.e, id)))}<small>História ${c} de ${CAPITULOS}</small></div></div>
+      <div class="tarefa"><img src="./jogos/${jogo}.webp" alt=""><strong>${nome}</strong></div>
+      <div class="passos"><button class="texto" data-t="depois">Depois</button><button class="acao verde" data-t="vai"><span>Ajudar</span></button></div></div>`;
+    this.amor = ''; m.som.brilho(); this.enquadra(0.6);
+    const vai = await new Promise<boolean>((ok) => { this.pe.querySelectorAll<HTMLButtonElement>('[data-t]').forEach((b) => { b.onclick = () => { m.som.toque(); this.pe.querySelectorAll<HTMLButtonElement>('[data-t]').forEach((q) => { q.disabled = true; }); ok(b.dataset.t === 'vai'); }; }); });
+    if (!vivo()) return;
+    if (!vai) { this.sai(); return; }
+    m.capi.agir('comemora'); v.b.pular(); void m.falaCapi('viz_vou');
+    await this.espera(1.1, false);
+    if (vivo()) m.tarefa(id);
+  }
+  /** Guarda o capítulo e mostra a amizade crescendo. */
+  private async fim(v: Vizinho, c: number, vivo: () => boolean = () => true, fala: Promise<number> = Promise.resolve(0)): Promise<void> {
+    const { m } = this, amor = this.guarda(v, c), conta = c < CAPITULOS ? `História ${c} de ${CAPITULOS}. Agora vem o final!` : 'História completa!';
+    this.amor = '';
+    this.pe.innerHTML = `<div class="laco"><img src="${rosto(v.m.id)}" alt=""><div><strong>${v.m.nome}</strong>${amor}<small>${conta}</small></div></div>`;
     m.som[c === CAPITULOS ? 'festa' : 'brilho']();
-    if (c === 1 || c === 2) void m.falaCapi('viz_volta');
-    await this.espera(c < CAPITULOS ? 3.4 : 4.2);
+    const d = await Promise.race([fala, this.espera(3, false).then(() => 0)]);
+    await this.espera(Math.max(c < CAPITULOS ? 2.6 : 4.2, d + 0.4));
     if (vivo() && this.com) this.sai();
   }
   /** Volta para a rua. Cada um retoma o que fazia. */
-  sai(): void { if (!this.com) return; this.vez++; this.m.som.cala(); this.fecha(1.1); }
+  sai(): void { const v = this.com; if (!v) return; this.vez++; this.m.som.cala(); this.fecha(1.1); if (tarefa(this.m.e, v.m.id)) this.r.adia(v); }
   /** A cidade mudou de lugar ou de hora no meio da conversa. */
   larga(): void { if (this.com) { this.vez++; this.fecha(0); } }
   private fecha(seg: number): void {

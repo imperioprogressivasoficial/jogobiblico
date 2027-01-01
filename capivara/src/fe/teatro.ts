@@ -1,13 +1,13 @@
 /** O que as histórias da Bíblia têm além do palquinho: céu que muda, filhotes que andam e o gesto que a criança faz em cada hora. */
 import * as THREE from 'three';
 import { medeHalo, solta3D, tempo } from '../festas/obra';
-import { Filhote, type Pet } from '../filhote';
+import { Filhote, type PetComum } from '../filhote';
 import { faz, jardim } from './pecas';
 import { sorte, v3, type Dedo, type Palco, type Voz } from '../palco';
 
 export interface Conto {
   id: string; nome: string; ref: string; /** Nível da jornada que abre. */ nivel: number;
-  bichos: Voz[]; pets?: Pet[];
+  bichos: Voz[]; pets?: PetComum[];
   /** Versículo do fim. */
   licao: [string, string];
   /** Pergunta falada por um dos bichos. A primeira resposta é a certa (na tela elas vêm misturadas). */
@@ -18,11 +18,11 @@ export interface Conto {
 export interface Gesto { tipo: 'toca' | 'arrasta' | 'gira' | 'segura'; de: () => THREE.Vector3; para?: () => THREE.Vector3 }
 export interface Bichinho { f: Filhote; vai: THREE.Vector3 | null; vel: number; giro: number; chegou: (() => void) | null }
 export const macio = (k: number) => k * k * (3 - 2 * k);
-export const PIO: Record<Pet, [string, number, number]> = { cachorrinho: ['../../bichos/auau', 0.34, 1.25], gatinho: ['../../bichos/miau', 0.42, 1.2], coelhinho: ['pop2', 0.5, 1.5], patinho: ['../../bichos/piu', 0.4, 0.8], ursinho: ['leao', 0.35, 1.7], porquinho: ['ronca', 0.5, 1.7], macaquinho: ['cuic2', 0.5, 1.3] };
+export const PIO: Record<PetComum, [string, number, number]> = { cachorrinho: ['../../bichos/auau', 0.34, 1.25], gatinho: ['../../bichos/miau', 0.42, 1.2], coelhinho: ['pop2', 0.5, 1.5], patinho: ['../../bichos/piu', 0.4, 0.8], ursinho: ['leao', 0.35, 1.7], porquinho: ['ronca', 0.5, 1.7], macaquinho: ['cuic2', 0.5, 1.3] };
 
 const guardados = new Map<string, Promise<Filhote>>();
 /** Filhotes ficam prontos para a próxima vez (`n`: o primeiro ou o segundo do par). */
-export function filhote(e: Pet, n: number): Promise<Filhote> {
+export function filhote(e: PetComum, n: number): Promise<Filhote> {
   const id = e + n;
   let p = guardados.get(id);
   if (!p) { p = new Filhote(e).carregar(true); p.catch(() => guardados.delete(id)); guardados.set(id, p); }
@@ -92,7 +92,7 @@ export class Teatro {
   }
 
   /* ---------- filhotes ---------- */
-  async bichinho(e: Pet, n: number, x: number, z: number, giro = 0, tam = 0.46): Promise<Bichinho> {
+  async bichinho(e: PetComum, n: number, x: number, z: number, giro = 0, tam = 0.46): Promise<Bichinho> {
     const f = await filhote(e, n);
     this.p.grupo.add(f.raiz);
     f.raiz.visible = true; f.pose = 'pe'; f.humor = 'normal'; f.olhar.set(0, 0);
@@ -119,7 +119,7 @@ export class Teatro {
     r.rotation.y += Math.atan2(Math.sin(alvo - r.rotation.y), Math.cos(alvo - r.rotation.y)) * (1 - Math.exp(-dt * 9));
     b.f.atualizar(dt, vel);
   }
-  pia(e: Pet, vol = 1): void { const [s, v, t] = PIO[e]; this.som.fx(s, v * vol, t + sorte(0.08)); }
+  pia(e: PetComum, vol = 1): void { const [s, v, t] = PIO[e]; this.som.fx(s, v * vol, t + sorte(0.08)); }
 
   /* ---------- o gesto da criança ---------- */
   pede(g: Gesto | null, texto?: string): void { this.gesto = g; this.parado = 1.9; this.some(); if (texto !== undefined && !this.p.soVe) this.p.dica(texto); }

@@ -1,0 +1,119 @@
+/** O Príncipe: a chegada dele em casa e as missões, todas no exterior. A primeira é em Glasgow, atrás da coroa que o vento levou. */
+import type { Banca } from '../barraca/barraca';
+import type { Estado } from '../dados';
+import { quanto, paga } from '../dinheiro';
+import type { Jogo, Fora, Nivel, Palco as PalcoJogo } from '../jogos/nucleo';
+import { nivel as nivelDe } from '../dados';
+import { I } from '../icones';
+import { contrata, dispensa, v3, type Palco, type Voz } from '../palco';
+import { buscaPrincipe, comoBicho, poeCoroa, type LuluAtor } from './ator';
+import { ficha } from './dados';
+import { Glasgow } from './glasgow';
+import { voo } from './voo';
+import './principe.css';
+
+export const PR = 'principe' as Voz;
+/** Ele chega quando a criança alcança este nível. */
+const NIVEL = 3;
+/** O prêmio de recuperar a coroa, uma vez só. */
+export const PREMIO = 500;
+type Mesa = Omit<Banca, 'falta' | 'acabou' | 'negocio'> & {
+  /** Ela está em casa, sem nada acontecendo. */ calma(): boolean; solto: boolean; emCasa(f: () => void): void; /** Refaz a turminha que anda com ela. */ refaz(): void;
+  jogos: { fora(x: Jogo, n: Nivel, fase: number, f: Fora): PalcoJogo; desmonta(): void };
+};
+const MOEDA = '<img src="./arte/moeda.webp" alt="">';
+
+export function principeDaCasa(m: Mesa) {
+  const { e, som } = m, j = document.querySelector<HTMLElement>('#janela')!;
+  let calma = 0, agora = '', partida: Glasgow | null = null, disse = 0, ultima = '';
+  const erro = () => { agora = ''; m.aviso('A internet falhou. Tente de novo!'); };
+  const pelo = () => m.pelo();
+
+  /* ---------- a chegada ---------- */
+  function chega(): void {
+    if (agora) return; agora = 'chega';
+    m.emCasa(() => { void (async () => {
+      const a = await buscaPrincipe(pelo(), false); contrata(PR, comoBicho(a)); let ok = false;
+      m.palquinho(['capi', PR], async (p) => { try { await chegada(p, a); ok = true; } finally { dispensa(PR); if (!ok) agora = ''; } }, () => { if (ok) morar(); });
+    })().catch(erro); });
+  }
+  async function chegada(p: Palco, a: LuluAtor): Promise<void> {
+    // o balão dos dois sai sempre acima da cabeça dela: não tampa o rosto de ninguém
+    p.camera(0, 0.7, 0, 2.55, 2.5, 0); p.teto = () => p.naTela(p.cabeca(p.a('capi'))).y - 14;
+    await p.entra('capi', -0.66, -0.1, 0.35, 0.72); const pr = await p.entra(PR, 3.6, 0.6, -1.4, 0.74); a.lulu.jeito = 'pe';
+    await p.espera(0.5); som.fx('../../bichos/auau', 0.45, 1.12);
+    p.a('capi').olha = null; p.vira('capi', 0.9); p.faz('olha', 'capi');
+    await p.anda(PR, 0.6, 0.4, -0.35, 2.3);
+    a.lulu.faz('late'); som.fx('../../bichos/auau', 0.5, 1.12); await p.espera(0.5); a.lulu.jeito = 'senta'; p.vira('capi', 0.35);
+    await p.diz(PR, 'oi'); p.alegres('capi');
+    await p.diz('capi', 'pr_oi');
+    // triste: a coroa
+    pr.c.careta = 'triste' as never; await p.diz(PR, 'perdi');
+    await p.diz(PR, 'onde');
+    p.faz('abraca', 'capi'); await p.diz('capi', 'pr_vamos');
+    pr.c.careta = ''; a.lulu.jeito = 'pe'; a.lulu.faz('gira'); som.fx('../../bichos/auau', 0.5, 1.2); await p.espera(1.4);
+    await p.diz(PR, 'casa'); p.faz('comemora', 'capi');
+    await p.diz('capi', 'pr_casa'); p.coracoes(p.a('capi'), 6); p.coracoes(pr, 6); a.lulu.faz('pula'); som.festa(); await p.espera(1.6);
+  }
+  function morar(): void {
+    const s = e.principe; if (!s.veio || !e.mascote.lista.some((x) => x.tipo === 'principe')) { s.veio = true; e.mascote.lista.push(ficha()); if (e.mascote.com < 0) e.mascote.com = 0; m.premio(20, 0, 'principe'); m.alegra(20); m.salva(); m.pinta(); }
+    m.refaz(); som.brilho(); j.className = 'on';
+    j.innerHTML = `<div class="cartao pr-cartao"><h2>O Príncipe chegou!</h2><img class="pr-foto" src="./bichos/principe.webp" alt=""><strong>Agora ele mora com você e vai junto em todo lugar.</strong><button class="acao verde" id="pr-vai"><span>Buscar a coroa</span></button><button class="texto" id="pr-fica">Depois</button></div>`;
+    document.querySelector<HTMLElement>('#pr-vai')!.onclick = () => { som.toque(); m.fechaJanela(); agora = ''; m.cortina(() => { m.sai(); setTimeout(() => glasgow(), 900); }); };
+    document.querySelector<HTMLElement>('#pr-fica')!.onclick = () => { som.toque(); m.fechaJanela(); agora = ''; m.cortina(() => m.sai()); };
+  }
+
+  /* ---------- as missões ---------- */
+  function painel(): void {
+    const fez = e.principe.coroa; j.className = 'on';
+    j.innerHTML = `<div class="cartao pr-cartao pr-lista"><button class="redondo fechar" aria-label="Fechar">${I.fechar}</button><h2>Missões do Príncipe</h2>
+      <button class="pr-missao${fez ? ' feita' : ''}" data-missao="glasgow"><img src="./principe/glasgow.webp" alt=""><span><small>Glasgow, na Escócia</small><strong>${fez ? 'Correr atrás da coroa de novo' : 'Recuperar a coroa'}</strong></span><em>${fez ? '✓' : `${MOEDA}${PREMIO}`}</em></button></div>`;
+    j.querySelector<HTMLElement>('.fechar')!.onclick = () => { som.toque(); m.fechaJanela(); };
+    j.querySelector<HTMLElement>('[data-missao]')!.onclick = () => { som.toque(); m.fechaJanela(); glasgow(); };
+  }
+  /** O voo e a corrida. */
+  function glasgow(direto = false): void {
+    if (agora || !e.principe.veio) return; agora = 'glasgow';
+    if (direto) { m.cortina(() => corre(), 0); return; }
+    m.emCasa(() => { void (async () => {
+      const a = await buscaPrincipe(pelo(), e.principe.coroa); contrata(PR, comoBicho(a)); a.lulu.jeito = 'senta'; let ok = false;
+      m.palquinho(['capi', PR], async (p) => { try { await voo(p, som, e.principe.coroa); ok = true; } finally { dispensa(PR); if (!ok) agora = ''; } }, () => { if (ok) m.cortina(() => { m.sai(); corre(); }); });
+    })().catch(erro); });
+  }
+  /** Quem dirige melhor pega uma corrida um pouco mais longa; cada vez que a coroa escapa, o vento cansa. */
+  const dureza = (x: Estado = e): Nivel => (nivelDe(x.xp) >= 20 ? 2 : nivelDe(x.xp) >= 8 ? 1 : 0);
+  function corre(): void {
+    void buscaPrincipe(pelo(), false).then((a) => {
+      poeCoroa(a, false); a.lulu.jeito = 'senta';
+      const x: Jogo = { id: 'glasgow', nome: 'A coroa do Príncipe', abre: 1, foco: 50, icone: 'v_corrida', cria: (p) => (partida = new Glasgow(p, a, e.principe.tentou)) };
+      m.jogos.fora(x, dureza(), 0, { musica: 'jogo', primeira: !e.principe.feitas.length && !e.principe.tentou, foto: './principe/coroa.webp', fim: (q) => acabou(q), sai: () => m.cortina(() => { volta(); painel(); }) });
+    }).catch(erro);
+  }
+  function volta(): void { agora = ''; partida = null; m.jogos.desmonta(); m.fechaJanela(); m.vai(); m.refaz(); }
+  function acabou(estrelas: number): void {
+    const s = e.principe, pegou = !!partida?.pegou, nova = pegou && !s.coroa; let q = 0;
+    if (nova) { s.coroa = true; s.tentou = 0; if (!s.feitas.includes('glasgow')) s.feitas.push('glasgow'); q = PREMIO; } else if (pegou) { q = quanto(e, 'jogo_glasgow', 12) ? paga(e, 'jogo_glasgow', 12) : 0; s.tentou = 0; } else s.tentou = Math.min(9, s.tentou + 1);
+    if (pegou) { m.premio(nova ? 60 : 6, q, 'principe'); m.alegra(nova ? 30 : 10); if (nova) m.umaVez('principe'); } m.salva(); m.pinta();
+    j.className = 'on brincar';
+    j.innerHTML = pegou
+      ? `<div class="cartao pr-cartao"><h2>${nova ? 'A coroa voltou!' : 'Pegou de novo!'}</h2><img class="pr-foto" src="./principe/rei.webp" alt=""><div class="ganhou">${[0, 1, 2].map((k) => `<img src="${m.arte('m_estrela')}" class="${k < estrelas ? '' : 'falta'}" alt="">`).join('')}</div>${nova ? '<strong>Ser príncipe de verdade é ajudar os outros.</strong><blockquote>“Quem quiser tornar-se grande entre vocês deverá ser o seu servo.”</blockquote><cite>Marcos 10:43</cite>' : ''}${q ? `<div class="pr-ganho">${MOEDA}<b>+${q}</b></div>` : ''}<button class="acao verde" id="pr-ok"><span>Oba!</span></button></div>`
+      : `<div class="cartao pr-cartao"><h2>Quase!</h2><img class="pr-foto baixa" src="./principe/coroa.webp" alt=""><strong>O vento levou a coroa mais para longe. Agora ele já está mais fraco!</strong><button class="acao verde" id="pr-ok"><span>Tentar de novo</span></button><button class="texto" id="pr-nao">Agora não</button></div>`;
+    if (pegou) { som.fimDeJogo(true); som.brilho(); }
+    document.querySelector<HTMLElement>('#pr-ok')!.onclick = () => { som.toque(); if (pegou) m.cortina(() => { volta(); setTimeout(() => m.coracoes(8), 500); }); else m.cortina(() => { m.fechaJanela(); m.jogos.desmonta(); agora = 'glasgow'; corre(); }); };
+    const nao = document.querySelector<HTMLElement>('#pr-nao'); if (nao) nao.onclick = () => { som.toque(); m.cortina(() => volta()); };
+  }
+
+  return {
+    painel, chega, glasgow, corre: () => { agora = 'glasgow'; corre(); },
+    /** Uma frase dele no dia a dia, sem repetir a última e sem interromper ninguém. */
+    diz(id: string): boolean { const t = performance.now() / 1000; if (som.conversando() || t - disse < 28 || id === ultima) return false; disse = t; ultima = id; void m.fala(`principe_${id}`, 'povo'); return true; },
+    get partida() { return partida; }, get agora() { return agora; },
+    passo(dt: number): void {
+      if (e.principe.veio || agora || !m.solto || nivelDe(e.xp) < NIVEL) return;
+      // as folgas somam: ela conversa tanto que nove segundos seguidos quase nunca aconteciam
+      if (!m.calma()) return;
+      if ((calma += dt) > 3) { calma = 0; chega(); }
+    },
+  };
+}
+void v3;

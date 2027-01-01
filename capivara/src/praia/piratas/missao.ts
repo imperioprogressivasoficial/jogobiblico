@@ -1,4 +1,4 @@
-/** A missão dos piratas: um navio lá longe, um mapa com sete paradas e 2.000 moedas no fim. Um pedaço do mapa por dia, e pode tentar quantas vezes quiser. */
+/** A missão dos piratas: um navio lá longe, um mapa com sete paradas e 2.000 moedas no fim. Ganhou um pedaço, já vai para o próximo; cada parada pode ser tentada quantas vezes quiser. */
 import * as THREE from 'three';
 import { I } from '../../icones';
 import { mar } from '../lugar';
@@ -20,7 +20,6 @@ export const PARADAS: Parada[] = [
   { id: 'pi_rema', nivel: 2, nome: 'Noite de chuva', foto: 'q_pi_noite', x: 53, y: 32 },
   { id: 'pi_bau', nivel: 1, nome: 'O baú', foto: 'q_pi_bau', x: 80, y: 14 },
 ];
-const hoje = () => new Date().toLocaleDateString('pt-BR');
 const $ = <T extends HTMLElement>(q: string) => document.querySelector<T>(q)!;
 
 export class Missao {
@@ -44,10 +43,8 @@ export class Missao {
   }
   private get e() { return this.m.piratas(); }
   get pode(): boolean { return this.m.nivel() >= CRESCIDA; }
-  /** O pedaço de hoje já foi: o próximo é amanhã. */
-  get espera(): boolean { return this.e.fase < PARADAS.length && this.e.dia === hoje(); }
   /** Tem parada nova esperando por ela. */
-  get chama(): boolean { return this.pode && !this.espera && this.e.fase < PARADAS.length; }
+  get chama(): boolean { return this.pode && this.e.fase < PARADAS.length; }
   chega(): void { this.desde = 0; this.avisou = false; }
   onde(): THREE.Vector3 { return this.nau.position.clone().setY(2.4); }
   /** O toque era no navio? */
@@ -60,31 +57,31 @@ export class Missao {
   abre(): void {
     if (!this.pode) { void this.m.fala('pi_cedo'); return; }
     this.mapa();
-    void this.m.fala(this.e.fase >= PARADAS.length ? 'pi_amigos' : this.espera ? 'pi_amanha' : this.e.fase ? 'pi_mapa' : 'pi_comeca');
+    void this.m.fala(this.e.fase >= PARADAS.length ? 'pi_amigos' : this.e.fase ? 'pi_mapa' : 'pi_comeca');
   }
   private mapa(): void {
-    const { fotos, som } = this.m, { fase } = this.e, j = $('#janela'), espera = this.espera, fim = fase >= PARADAS.length;
+    const { fotos, som } = this.m, { fase } = this.e, j = $('#janela'), fim = fase >= PARADAS.length;
     const linha = (l: Parada[]) => l.map((p, i) => { if (!i) return `M${p.x} ${p.y}`; const a = l[i - 1], m = (a.y + p.y) / 2; return `C${a.x} ${m} ${p.x} ${m} ${p.x} ${p.y}`; }).join('');
     j.className = 'on';
     j.innerHTML = `<div class="cartao pi-mapa"><button class="redondo fechar" aria-label="Fechar">${I.fechar}</button><h2>Missão dos piratas</h2>
-      <div class="pi-papel"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="${linha(PARADAS)}"/>${fase ? `<path class="foi" d="${linha(PARADAS.slice(0, Math.min(fase + (espera ? 0 : 1), PARADAS.length)))}"/>` : ''}</svg>
-        ${PARADAS.map((p, i) => { const s = i < fase ? 'feita' : i === fase ? (espera ? 'dorme' : 'vez') : 'fechada'; return `<button data-parada="${i}" class="${s}" style="left:${p.x}%;top:${p.y}%" aria-label="${p.nome}"${s === 'fechada' || s === 'dorme' ? ' aria-disabled="true"' : ''}><img src="${fotos[p.foto]}" alt=""><b>${s === 'feita' ? I.certo : i + 1}</b></button>`; }).join('')}
+      <div class="pi-papel"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="${linha(PARADAS)}"/>${fase ? `<path class="foi" d="${linha(PARADAS.slice(0, Math.min(fase + 1, PARADAS.length)))}"/>` : ''}</svg>
+        ${PARADAS.map((p, i) => { const s = i < fase ? 'feita' : i === fase ? 'vez' : 'fechada'; return `<button data-parada="${i}" class="${s}" style="left:${p.x}%;top:${p.y}%" aria-label="${p.nome}"${s === 'fechada' ? ' aria-disabled="true"' : ''}><img src="${fotos[p.foto]}" alt=""><b>${s === 'feita' ? I.certo : i + 1}</b></button>`; }).join('')}
         <strong class="pi-premio${fim ? ' foi' : ''}">${I.moeda}2.000</strong></div>
-      <button class="acao verde" id="b-parada"${espera ? ' disabled' : ''}><span>${espera ? 'Volte amanhã' : fim ? 'Brincar de novo' : PARADAS[fase].nome}</span></button></div>`;
+      <button class="acao verde" id="b-parada"><span>${fim ? 'Brincar de novo' : PARADAS[fase].nome}</span></button></div>`;
     const fecha = () => { j.className = ''; j.innerHTML = ''; };
     const joga = (i: number) => { som.toque(); fecha(); this.agora = i; this.vai(PARADAS[i].id); };
     j.querySelector<HTMLElement>('.fechar')!.onclick = () => { som.toque(); fecha(); };
     j.querySelector<HTMLElement>('#b-parada')!.onclick = () => joga(fim ? Math.floor(Math.random() * PARADAS.length) : fase);
-    j.querySelectorAll<HTMLElement>('[data-parada]').forEach((b) => { b.onclick = () => { const i = Number(b.dataset.parada); if (i < fase || (i === fase && !espera)) joga(i); else { som.nao(); if (espera) void this.m.fala('pi_amanha'); } }; });
+    j.querySelectorAll<HTMLElement>('[data-parada]').forEach((b) => { b.onclick = () => { const i = Number(b.dataset.parada); if (i <= fase) joga(i); else som.nao(); }; });
   }
   /** Antes de cada começo: o jogo fica sabendo se é a primeira volta ou a difícil. */
   prepara(j: Jogo): void { this.novo = false; (j as Etapa).nivel = PARADAS[this.agora]?.nivel ?? 1; }
   /** Ganhou a parada. Devolve quantas moedas ela vale. */
   venceu(): { moedas: number; fala: string } {
     const { e } = this;
-    if (this.agora !== e.fase || this.espera) return { moedas: 0, fala: 'pi_dinovo' };
+    if (this.agora !== e.fase) return { moedas: 0, fala: 'pi_dinovo' };
     this.novo = true;
-    e.fase++; e.dia = hoje();
+    e.fase++;
     if (e.fase < PARADAS.length) return { moedas: 10, fala: 'pi_pedaco' };
     const paga = !e.pago; e.pago = true;
     return { moedas: paga ? PREMIO : 0, fala: 'pi_fim' };

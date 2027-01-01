@@ -18,7 +18,7 @@ export interface Mesa extends Omit<MesaParque, 'fala'> {
   /** Moedas de um tesouro: o valor certo, fora da conta das brincadeiras. */
   tesouro(moedas: number, xp?: number): void;
   /** A missão dos piratas, guardada na conta dela, e o nível em que ela está. */
-  piratas(): { fase: number; dia: string; pago: boolean };
+  piratas(): { fase: number; pago: boolean };
   nivel(): number;
   /** Mata a sede dela, como o copo de água. */
   sede(q: number): void;

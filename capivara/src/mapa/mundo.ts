@@ -1,6 +1,6 @@
 /** O mundo em volta da cidade, que só aparece de cima: a ilha, o mar, as montanhas com a arca, a fazenda, a vilinha, a floresta. */
 import * as THREE from 'three';
-import { Obra, economia, solta3D } from '../festas/obra';
+import { Obra, economia, solta3D, tempo } from '../festas/obra';
 
 type P2 = [number, number];
 const VERDE = 0x62b033, AREIA = 0xe8cf9b;
@@ -26,6 +26,7 @@ function baia(): THREE.Mesh[] {
   return [fita((p) => (p.z > -10 && p.x > 15 ? -5 : p.x > 15 ? -3.4 : -0.3), 1.6, new THREE.Color(AREIA), 0.16, 1), fita(() => 1.6, 1.95, new THREE.Color(0xf2fbfa), 0.15, 1), fita(() => 1.95, 3.6, RASO, 0.14, 0.5), fita(() => 3.6, 6.5, MEIO, 0.13, 0.45), fita(() => 6.5, 34, FUNDO, 0.12, 0.35)];
 }
 const FUNDO = new THREE.Color(0.026, 0.215, 0.33), MEIO = new THREE.Color(0.045, 0.32, 0.4), RASO = new THREE.Color(0.12, 0.52, 0.52);
+const CINZA = new THREE.Color(0x9aa6b8);
 const limpo = <M extends THREE.Material>(m: M): M => { m.userData.limpo = true; return m; };
 const liso = (cor: THREE.ColorRepresentation, brilho = 1): THREE.MeshStandardMaterial => new THREE.MeshStandardMaterial({ color: cor, roughness: brilho });
 function chapa(g: THREE.BufferGeometry, m: THREE.Material, y: number): THREE.Mesh { const o = new THREE.Mesh(g.rotateX(-Math.PI / 2), m); o.position.y = y; o.receiveShadow = true; return o; }
@@ -127,6 +128,39 @@ function carrinho(o: Obra, cor: number): void { o.cor(cor, 0.5).cubo(0.86, 0.24,
 function baleia(o: Obra): void {
   o.cor(0x4f7fae, 0.5).bola(1, 0, 0.1, 0, 1.5, 0.75, 0.8, 0, 0, 0, 16).cor(0xe6eef5, 0.6).bola(0.95, 0.12, -0.08, 0, 1.4, 0.62, 0.74, 0, 0, 0, 14).cor(0x4f7fae, 0.5).barra([-1.2, 0.2, 0], [-2.1, 0.75, 0], 0.36, 0.12, 9);
   for (const l of [-1, 1]) o.bola(0.42, -2.2, 0.85, 0.32 * l, 0.6, 0.16, 1.1, 0.2 * l, 0.4 * l, 0, 9).cor(0x2a2320, 0.3).bola(0.07, 1.0, 0.28, 0.58 * l, 1, 1, 1, 0, 0, 0, 7).cor(0x4f7fae, 0.5);
+}
+
+/* ---------- a chuva vista do alto ---------- */
+/** O pedaço da ilha que está na tela: o meio, meia largura, a altura e quanto mede um ponto da tela lá embaixo. */
+export interface Vista { x: number; z: number; larga: number; alto: number; ponto: number }
+/** Chuva do tamanho do que aparece: de perto ou com a ilha inteira na tela, o pingo tem sempre o mesmo tamanho para o olho. */
+class ChuvaDoAlto {
+  readonly g = new THREE.Group();
+  private u = { uT: tempo, uM: { value: new THREE.Vector4(0, 0, 4, 9) }, uP: { value: 0.014 }, uF: { value: 0 } };
+  constructor(leve: boolean) {
+    const inst = (base: THREE.BufferGeometry, n: number, vert: string, frag: string): void => {
+      const b = new THREE.InstancedBufferGeometry(); b.index = base.index; b.setAttribute('position', base.attributes.position);
+      b.setAttribute('aS', new THREE.InstancedBufferAttribute(Float32Array.from({ length: n * 4 }, () => Math.random()), 4));
+      const m = new THREE.Mesh(b, new THREE.ShaderMaterial({ uniforms: this.u, transparent: true, depthWrite: false, side: THREE.DoubleSide,
+        // cada pingo cai num lugar novo; quem sai por um lado da tela volta pelo outro, então andar com o mapa não leva a chuva junto
+        vertexShader: `attribute vec4 aS; varying vec2 vQ; varying float vA; uniform float uT, uP, uF; uniform vec4 uM;
+          vec2 cai(float k) { vec2 c = uM.zw * 2., q = fract(aS.xz + floor(k) * vec2(.379, .617)) * c; return uM.xy + mod(q - uM.xy, c) - uM.zw; }
+          void main() { vQ = position.xy; ${vert} }`,
+        fragmentShader: `varying vec2 vQ; varying float vA; uniform float uF; void main() { ${frag} \n#include <colorspace_fragment>\n}` }));
+      m.frustumCulled = false; m.renderOrder = 58; m.raycast = () => {}; this.g.add(m);
+    };
+    // o dia fecha um pouco e a sombra das nuvens passa devagar por cima de tudo
+    const veu = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ uniforms: this.u, transparent: true, depthWrite: false, depthTest: false,
+      vertexShader: 'varying vec2 vC; uniform vec4 uM; void main() { vec2 q = uM.xy + position.xy * uM.zw * vec2(1.3, 1.5); vC = q; gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(q.x, 0., q.y, 1.); }',
+      fragmentShader: 'varying vec2 vC; uniform float uT, uF; void main() { vec2 p = vC * .16 + vec2(uT * .035, uT * .012); float n = sin(p.x + sin(p.y * 1.7) * .8) + sin(p.y * 1.3 - p.x * .6 + 2.) * .8; gl_FragColor = vec4(.035, .075, .16, uF * (.2 + .13 * smoothstep(-.3, 1.3, n)));\n#include <colorspace_fragment>\n}' }));
+    veu.material.side = THREE.DoubleSide; veu.frustumCulled = false; veu.renderOrder = 57; veu.raycast = () => {}; this.g.add(veu);
+    inst(new THREE.PlaneGeometry(1, 1), leve ? 230 : 480, `float k = uT * (1.15 + .5 * aS.w) + aS.y * 9., t = fract(k), y = uP * 330. * (1. - t); vec2 q = cai(k); vec3 p = vec3(q.x + y * .14, y, q.y), r = vec3(.14, 1., 0.) * uP * (34. + 30. * aS.w);
+      vec4 a = viewMatrix * modelMatrix * vec4(p, 1.), b = viewMatrix * modelMatrix * vec4(p + r, 1.), e = mix(a, b, position.y + .5); e.x += position.x * uP * (1.9 + aS.w); vA = smoothstep(0., .12, t) * (.6 + .4 * aS.w); gl_Position = projectionMatrix * e;`,
+      'float b = (1. - abs(vQ.x) * 1.7) * smoothstep(.5, -.35, vQ.y); gl_FragColor = vec4(.9, .95, 1., b * vA * uF);');
+    inst(new THREE.PlaneGeometry(2, 2), leve ? 70 : 140, `float k = uT * (.9 + .5 * aS.w) + aS.y * 7., t = fract(k); vec2 q = cai(k); vec3 p = vec3(q.x, .06, q.y); p.xz += position.xy * uP * (1.5 + 8. * t); vA = 1. - t; gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(p, 1.);`,
+      'float d = length(vQ); gl_FragColor = vec4(.93, .97, 1., .75 * vA * uF * smoothstep(.55, .8, d) * smoothstep(1., .85, d));');
+  }
+  mostra(v: Vista, forca: number): void { this.u.uM.value.set(v.x, v.z - v.alto * 0.08, v.larga * 1.35, v.alto * 0.85); this.u.uP.value = v.ponto; this.u.uF.value = forca; }
 }
 
 /* ---------- o mundo ---------- */
@@ -245,11 +279,27 @@ export class Mundo {
       q.material = n;
     });
   }
+  private pingos: ChuvaDoAlto | null = null; private molha = { quer: 0, k: 0 }; private corNuvem: THREE.MeshStandardMaterial | null = null;
+  private calmo = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  /** Chuva na cidade, chuva na ilha: os riscos e as gotas do tamanho do que aparece, e as nuvens de volta ficam cinza. */
+  chove(sim: boolean, v: Vista): void {
+    this.molha.quer = sim ? 1 : 0;
+    if (sim && !this.pingos && !this.calmo && this.grupo.visible) { this.pingos = new ChuvaDoAlto(economia.leve); this.grupo.add(this.pingos.g); }
+    this.pingos?.mostra(v, this.molha.k * THREE.MathUtils.smoothstep(this.subida, 0.05, 0.2));
+  }
+  private subida = 0;
+  private nubla(dt: number): void {
+    const q = this.molha; if (q.k === q.quer && !q.k) { if (this.pingos) this.pingos.g.visible = false; return; }
+    q.k += (q.quer - q.k) * (1 - Math.exp(-dt * 1.6)); if (Math.abs(q.quer - q.k) < 0.004) q.k = q.quer;
+    if (this.pingos) this.pingos.g.visible = q.k > 0;
+    if (!this.corNuvem && this.nuvens.children.length) { this.corNuvem = ((this.nuvens.children[0] as THREE.Mesh).material as THREE.MeshStandardMaterial).clone(); for (const c of this.nuvens.children) (c as THREE.Mesh).material = this.corNuvem; }
+    this.corNuvem?.color.setRGB(1, 1, 1).lerp(CINZA, q.k);
+  }
   /** `m`: quanto a câmera subiu, de 0 (na rua) a 1 (a ilha toda). */
   passo(dt: number, m: number): void {
-    this.grupo.visible = m > 0.02;
+    this.subida = m; this.grupo.visible = m > 0.02;
     if (!this.grupo.visible) { if (this.praia[0]?.visible) { for (const o of this.praia) o.visible = false; const mar = this.grupo.parent?.getObjectByName('mar-perto'); if (mar) mar.visible = true; } return; }
-    this.t += dt;
+    this.t += dt; this.nubla(dt);
     for (const p of this.pecas) { const k = THREE.MathUtils.smoothstep(m, p.de * 0.7, p.de * 0.7 + 0.24), y = k <= 0 ? 0.001 : k * (1 + Math.sin(k * Math.PI) * 0.12); p.g.visible = k > 0; if (y !== p.k) { p.k = y; p.g.scale.y = y * p.g.scale.x; } }
     this.nuvens.scale.setScalar(Math.max(0.001, THREE.MathUtils.smoothstep(m, 0.5, 0.85)));
     this.nuvens.visible = m > 0.5;
