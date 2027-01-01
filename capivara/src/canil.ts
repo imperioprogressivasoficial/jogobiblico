@@ -3,7 +3,7 @@ import { nomeLimpo } from './texto';
 import type { Pet } from './filhote';
 
 export interface Bichinho { tipo: Pet; nome: string; fome: number; banho: number; carinho: number; sono: number; xp: number }
-export interface Canil { lista: Bichinho[]; com: number; visto: number; /** Quem sai junto com ela, na ordem da fila. */ junto: Pet[] }
+export interface Canil { lista: Bichinho[]; com: number; visto: number; /** Quem sai junto com ela, na ordem da fila. */ junto: Pet[]; /** Só o Príncipe aparece; os outros ficam escondidos, em casa. */ so: boolean }
 /** O máximo que passeia junto. */
 export const FILA = 3;
 /** As vontades nunca passam deste mínimo: ele nunca fica doente. */
@@ -17,5 +17,5 @@ export function lerCanil(c: unknown): Canil {
   // quem jogava antes já tinha vários: os três primeiros passam a ir junto
   const tem = lista.map((b) => b.tipo), junto = Array.isArray(o.junto) ? [...new Set(o.junto)].filter((t) => tem.includes(t)) : tem;
   // o Príncipe vai sempre, por conta própria: não ocupa lugar na fila
-  return { junto: junto.filter((t) => t !== 'principe').slice(0, FILA), lista, com: lista.length ? Math.min(lista.length - 1, Math.max(0, Math.floor(Number(o.com)) || 0)) : -1, visto: Number(o.visto) || 0 };
+  return { so: o.so === true && tem.includes('principe'), junto: junto.filter((t) => t !== 'principe').slice(0, FILA), lista, com: lista.length ? Math.min(lista.length - 1, Math.max(0, Math.floor(Number(o.com)) || 0)) : -1, visto: Number(o.visto) || 0 };
 }

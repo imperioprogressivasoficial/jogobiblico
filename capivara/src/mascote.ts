@@ -103,7 +103,7 @@ export function mascote(m: Mesa & { rumo(): Rumo; forca(): number; /** Conversa 
   const idade = (b?: Bichinho) => Math.min(1, (b?.xp ?? 0) / CRESCE);
   /** Onde ele fica: ao lado dela, sem ocupar o lugar do presente da festa nem de quem veio pedir ajuda. */
   function cantinho(outro = false): THREE.Vector3 {
-    const [esq, dir] = [!cena.getObjectByName('presente'), !$('#chama').className];
+    const [esq, dir] = [!cena.children.some((o) => o.name === 'presente'), !$('#chama').className];
     // no quintal tem a turma dos lados e o laguinho na frente
     if (m.onde() === 'quintal') return v3(outro ? 1.04 : -1.04, 0, 0.92);
     // no banho a tina é larga: ele fica na beirada da frente, onde dá para ver
@@ -395,17 +395,19 @@ export function mascote(m: Mesa & { rumo(): Rumo; forca(): number; /** Conversa 
     // os que já são dela vêm primeiro
     const tem = (p: (typeof PETS)[number]) => e.mascote.lista.some((b) => b.tipo === p.tipo), todos = [...(tem(PRINCIPE) ? [PRINCIPE] : []), ...PETS.filter(tem), ...PETS.filter((p) => !tem(p))];
     j.className = 'on';
-    j.innerHTML = `<div class="cartao filhotes"><button class="redondo fechar" aria-label="Fechar">${I.fechar}</button><h2>${e.mascote.lista.length ? 'Seus filhotinhos' : 'Escolha um filhotinho'}</h2>${varios ? `<p class="leva">Até ${max} passeiam com você!</p>` : ''}<div class="folha">${todos.map((p) => {
+    j.innerHTML = `<div class="cartao filhotes"><button class="redondo fechar" aria-label="Fechar">${I.fechar}</button><h2>${e.mascote.lista.length ? 'Seus filhotinhos' : 'Escolha um filhotinho'}</h2>${varios ? `<p class="leva">Até ${max} passeiam com você!</p>` : ''}${varios && tem(PRINCIPE) ? `<button class="pt-so${e.mascote.so ? ' on' : ''}" id="pt-so" aria-pressed="${e.mascote.so}"><img src="./bichos/principe.webp" alt=""><span><strong>Só o Príncipe</strong><small>${e.mascote.so ? 'Os outros estão em casa' : 'Esconder os outros bichinhos'}</small></span><i></i></button>` : ''}<div class="folha">${todos.map((p) => {
       const i = e.mascote.lista.findIndex((b) => b.tipo === p.tipo), com = i === e.mascote.com, vai = vao.includes(p.tipo);
       const caro = i < 0 && e.moedas < p.preco;
       return `<div class="bicho"><button data-t="${p.tipo}" class="${i >= 0 ? 'tem' : caro ? 'caro' : 'falta'}"><img src="./bichos/${p.tipo}.webp" alt=""><strong>${i >= 0 ? texto(e.mascote.lista[i].nome) : p.nome}</strong><span>${i < 0 ? `${I.moeda}${p.preco}` : com ? 'Está com você' : 'Brincar com ele'}</span></button>${i >= 0 && varios ? `<button class="junto ${vai ? 'vai' : ''}" data-j="${p.tipo}" aria-pressed="${vai}" ${com || p.tipo === 'principe' ? 'disabled' : ''}>${I.pata}<span>${vai ? 'Vai junto' : 'Levar junto'}</span></button>` : ''}</div>`;
     }).join('')}</div></div>`;
     j.querySelector<HTMLElement>('.fechar')!.onclick = () => { som.toque(); m.fechaJanela(); };
+    const so = j.querySelector<HTMLElement>('#pt-so');
+    if (so) so.onclick = () => { som.toque(); soEle(!e.mascote.so); m.salva(); loja(); void busca().catch(() => m.aviso('A internet falhou. Tente de novo!')); };
     j.querySelectorAll<HTMLElement>('[data-t]').forEach((x) => {
       x.onclick = () => {
         const p = todos.find((q) => q.tipo === x.dataset.t)!;
         const i = e.mascote.lista.findIndex((b) => b.tipo === p.tipo);
-        if (i >= 0) { som.cuic(); e.mascote.com = i; leva(p.tipo, true, max); m.salva(); m.fechaJanela(); void busca().catch(() => m.aviso('A internet falhou. Tente de novo!')); return; }
+        if (i >= 0) { som.cuic(); if (p.tipo !== 'principe') soEle(false); e.mascote.com = i; leva(p.tipo, true, max); m.salva(); m.fechaJanela(); void busca().catch(() => m.aviso('A internet falhou. Tente de novo!')); return; }
         if (e.moedas < p.preco) { som.nao(); x.animate([{ translate: '-6px' }, { translate: '6px' }, { translate: 0 }], 220); m.aviso(`Faltam ${p.preco - e.moedas} moedas. Ajude um amigo para ganhar!`); return; }
         som.cuic();
         if (e.moedas - p.preco < LANCHE && m.poupa(() => batiza(p))) return;
@@ -414,7 +416,7 @@ export function mascote(m: Mesa & { rumo(): Rumo; forca(): number; /** Conversa 
     });
     j.querySelectorAll<HTMLElement>('[data-j]').forEach((x) => {
       x.onclick = () => {
-        const t = x.dataset.j as Pet, vai = !vao.includes(t), sai = leva(t, vai, max);
+        const t = x.dataset.j as Pet, vai = !vao.includes(t); soEle(false); const sai = leva(t, vai, max);
         som.toque();
         if (sai) m.aviso(`Cabem ${max} passeando. ${sai} espera em casa!`);
         m.salva();
@@ -425,8 +427,15 @@ export function mascote(m: Mesa & { rumo(): Rumo; forca(): number; /** Conversa 
       };
     });
   }
+  /** Só o Príncipe com ela, ou a turma toda de volta: a lista de quem passeia fica guardada. */
+  function soEle(sim: boolean): void {
+    const c = e.mascote; if (c.so === sim) return;
+    if (sim) { const eu = c.lista[c.com]?.tipo; if (eu && eu !== 'principe') c.junto = [eu, ...c.junto.filter((x) => x !== eu)].slice(0, FILA); c.com = c.lista.findIndex((b) => b.tipo === 'principe'); }
+    c.so = sim;
+  }
   /** Põe ou tira da fila. Se não cabe, o mais antigo (menos o que está com ela) fica em casa: devolve o nome dele. */
   function leva(t: Pet, vai: boolean, max: number): string {
+    if (e.mascote.so) return '';
     const c = e.mascote, eu = c.lista[c.com]?.tipo, cabia = quemVai(c, max, m.forca() > 0).map((b) => b.tipo).filter((x) => x !== 'principe'), livres = max - +(eu !== 'principe');
     c.junto = cabia.filter((x) => x !== t && x !== eu);
     if (vai && t !== eu && t !== 'principe') c.junto.push(t);
