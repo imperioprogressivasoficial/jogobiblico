@@ -11,8 +11,8 @@
 .no-mapa #ui > :is(#placas, #lado, #chama, #quer-pet, button), .no-mapa footer > :not(nav), .no-perto #ui > :is(#placas, #b-surpresas, #quer-pet) { opacity: 0; pointer-events: none; transition: opacity .2s; }
 .no-mapa #ui > :is(#placas, #lado, #chama, #quer-pet) *, .no-mapa footer > :not(nav) * { pointer-events: none !important; }
 /* câmera afastada: os botões escorregam para a beirada e o chão fica livre para tocar */
-.no-longe #ui > :is(button:not(#b-outra-parede), #lado, #fe-lado, #corredor, #placas, #chama, #quer-pet), .no-longe footer > :not(nav) { opacity: 0 !important; visibility: hidden !important; pointer-events: none !important; transition: transform .36s cubic-bezier(.45, .05, .6, 1), opacity .28s, visibility 0s .36s; }
-.no-longe #ui > :is(button, #lado, #fe-lado, #corredor, #placas, #chama, #quer-pet) *, .no-longe footer > :not(nav) * { pointer-events: none !important; visibility: inherit !important; }
+.no-longe #ui > :is(button:not(#b-outra-parede), #lado, #fe-lado, #corredor, #placas, #chama, #quer-pet, #hortinha), .no-longe footer > :not(nav) { opacity: 0 !important; visibility: hidden !important; pointer-events: none !important; transition: transform .36s cubic-bezier(.45, .05, .6, 1), opacity .28s, visibility 0s .36s; }
+.no-longe #ui > :is(button, #lado, #fe-lado, #corredor, #placas, #chama, #quer-pet, #hortinha) *, .no-longe footer > :not(nav) * { pointer-events: none !important; visibility: inherit !important; }
 .no-longe #ui > :is(button:not(#b-outra-parede), #lado) { transform: translateX(var(--fora, 0)); } .no-longe footer > :not(nav) { transform: translateY(90px); }
-.voltando #ui > :is(button, #lado, #fe-lado, #corredor, #placas, #chama, #quer-pet), .voltando footer > :not(nav) { transition: transform .4s cubic-bezier(.2, 1, .35, 1), opacity .3s; }
+.voltando #ui > :is(button, #lado, #fe-lado, #corredor, #placas, #chama, #quer-pet, #hortinha), .voltando footer > :not(nav) { transition: transform .4s cubic-bezier(.2, 1, .35, 1), opacity .3s; }
 @media (prefers-reduced-motion: reduce) { .no-longe #ui > :is(button, #lado), .no-longe footer > :not(nav) { transform: none; } }
