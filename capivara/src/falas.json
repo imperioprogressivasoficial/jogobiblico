@@ -1863,7 +1863,14 @@
     "pc_au2": "Segure o dedo na tela. Solte para pular!",
     "pc_au3": "Agora desenhe o caminho de casa para cada um!",
     "pc_au4": "O Crisinhe também se perdeu. Vamos ajudar ele?",
-    "pc_bondade": "A gente ajuda até quem bagunçou. Isso é bondade!"
+    "pc_bondade": "A gente ajuda até quem bagunçou. Isso é bondade!",
+    "pc_lanternas": "Que lindo! Uma muralha cheia de lanternas!",
+    "pc_ch1": "Arraste o dedo e leve o dragão até as lanternas!",
+    "pc_ch2": "Chegamos na torre! Dê uma volta em cada lanterna com o dragão!",
+    "pc_ch2b": "Mais uma torre! Dê a volta nas lanternas!",
+    "pc_ch3": "Coloque o dedo na bolinha e siga a linha, bem devagar!",
+    "pc_ch4": "Lá vem foguete! Espere ele passar, sem pressa!",
+    "pc_paciencia": "Tudo o que é bom tem a sua hora. Isso é paciência!"
   },
   "capim": {
     "ng_tchau": "Muito obrigado pela ajuda! Volte sempre!",
@@ -3559,6 +3566,12 @@
     "leleco_bolsa": "Suba na bolsa dela! Canguru pula mais alto que a minha nave.",
     "crisinhe_conserta": "Eu baguncei o caminho de todo mundo. Me desculpem.",
     "crisinhe_flor": "Uma flor para mim? Eu nem gosto de flor. Mas essa eu vou guardar!",
-    "leleco_china": "A nave está pronta. Próxima parada, a China!"
+    "leleco_china": "A nave está pronta. Próxima parada, a China!",
+    "tom_panda": "Esse é o Mestre Panda. Ele nunca tem pressa, e sempre chega!",
+    "crisinhe_pressa": "Esperar? Ah, não! Eu quero a festa agora!",
+    "leleco_pipa": "Apagou tudo! Mas esta pipa de dragão acende as lanternas. Segurem a linha!",
+    "crisinhe_devagar": "Eu puxei com pressa e me enrolei todo. Desculpem!",
+    "crisinhe_espera": "Olha! Ela acendeu! Esperar com vocês nem demorou.",
+    "leleco_oficina": "Está na hora de mostrar a minha oficina. Ela fica no meio das estrelas!"
   }
 }
