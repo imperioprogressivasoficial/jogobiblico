@@ -17,6 +17,7 @@ export const CAPITULOS: readonly Capitulo[] = [
   { id: 'novayork', nivel: 20, onde: 'Nova York, nos Estados Unidos', nome: 'Soltar as pombinhas', denovo: 'Estourar os balões de novo', premio: 1700, licao: 'Abandone a mentira e fale a verdade ao seu próximo.', ref: 'Efésios 4:25' },
   { id: 'australia', nivel: 25, onde: 'Austrália, a terra dos cangurus', nome: 'Achar o filhote', denovo: 'Pular com a mamãe canguru de novo', premio: 2000, joia: 3, licao: 'Sejam bondosos e compassivos uns para com os outros.', ref: 'Efésios 4:32' },
   { id: 'china', nivel: 30, onde: 'China, a Grande Muralha', nome: 'Acender as lanternas', denovo: 'Voar com o dragão de novo', premio: 2300, licao: 'É melhor ter paciência do que ser orgulhoso.', ref: 'Eclesiastes 7:8' },
+  { id: 'oficina', nivel: 36, onde: 'Oficina das Estrelas', nome: 'Montar o céu', denovo: 'Pular nos planetinhas de novo', premio: 2600, licao: 'Ele conta as estrelas e chama cada uma pelo nome.', ref: 'Salmos 147:4' },
 ];
 /** O que aparece embaixo da lista, enquanto o próximo capítulo não chega. */
-export const PROXIMA = 'Próxima parada: a Oficina das Estrelas! O Leleco está ligando as luzes.';
+export const PROXIMA = 'Próxima parada: o Castelo de Lata! O portal já está aberto.';

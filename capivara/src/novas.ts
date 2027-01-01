@@ -13,5 +13,6 @@ export const NOVAS: readonly Novidade[] = [
   { id: 'principenovayork', nome: 'Balões em Nova York', texto: 'Ligue os balões iguais, e o escudo do Tom estoura todos! Depois ache o Príncipe nas caixas. Abre no nível 20!', foto: './principe/novayork.webp', principe: true },
   { id: 'principeaustralia', nome: 'Cangurus na Austrália', texto: 'Limpe a areia, siga as pegadas e pule de carona na bolsa da mamãe canguru. Abre no nível 25!', foto: './principe/australia.webp', principe: true },
   { id: 'principechina', nome: 'Dragão na China', texto: 'Voe com a pipa de dragão, acenda as lanternas da muralha e desenrole o Crisinhe. Abre no nível 30!', foto: './principe/china.webp', principe: true },
+  { id: 'principeoficina', nome: 'Oficina das Estrelas', texto: 'Pule de planetinha em planetinha e gire o céu até as estrelas formarem um desenho. Abre no nível 36!', foto: './principe/oficina.webp', principe: true },
   { id: 'principepapel', nome: 'O papel do Príncipe', texto: 'Ele late quando está apertado. Leve ele ao papel e troque por um limpinho!', foto: './principe/papel.webp', principe: true },
 ];

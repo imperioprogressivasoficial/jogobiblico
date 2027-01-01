@@ -1870,7 +1870,13 @@
     "pc_ch2b": "Mais uma torre! Dê a volta nas lanternas!",
     "pc_ch3": "Coloque o dedo na bolinha e siga a linha, bem devagar!",
     "pc_ch4": "Lá vem foguete! Espere ele passar, sem pressa!",
-    "pc_paciencia": "Tudo o que é bom tem a sua hora. Isso é paciência!"
+    "pc_paciencia": "Tudo o que é bom tem a sua hora. Isso é paciência!",
+    "pc_oficina": "Uau! Uma oficina no meio das estrelas!",
+    "pc_of1": "Toque quando a seta apontar para o próximo planeta!",
+    "pc_of2": "Gire o céu com o dedo até as estrelas formarem um desenho!",
+    "pc_of2b": "Tem mais um desenho escondido. Gire o céu!",
+    "pc_of3": "Aquela estrelinha está sozinha. Ligue os amigos a ela!",
+    "pc_amado": "Ninguém precisa de coroa para ser amado!"
   },
   "capim": {
     "ng_tchau": "Muito obrigado pela ajuda! Volte sempre!",
@@ -3572,6 +3578,12 @@
     "leleco_pipa": "Apagou tudo! Mas esta pipa de dragão acende as lanternas. Segurem a linha!",
     "crisinhe_devagar": "Eu puxei com pressa e me enrolei todo. Desculpem!",
     "crisinhe_espera": "Olha! Ela acendeu! Esperar com vocês nem demorou.",
-    "leleco_oficina": "Está na hora de mostrar a minha oficina. Ela fica no meio das estrelas!"
+    "leleco_oficina": "Está na hora de mostrar a minha oficina. Ela fica no meio das estrelas!",
+    "leleco_nasceu": "Foi aqui que eu fiz o Príncipe, com uma faísca de carinho.",
+    "tom_portal": "O portal do castelo está fechado. Ele só abre com os desenhos do céu.",
+    "crisinhe_estrela": "Tem estrela para todo mundo. Menos para mim.",
+    "crisinhe_confessa": "Eu só queria que gostassem de mim. Por isso eu peguei a coroa.",
+    "leleco_sempre": "Eu gosto de você desde o primeiro dia. Olha ali a sua estrela!",
+    "crisinhe_robo": "Obrigado! Ai, o meu robô ficou sozinho no castelo. E ele não me obedece mais!"
   }
 }
