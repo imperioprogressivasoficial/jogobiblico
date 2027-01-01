@@ -43,7 +43,11 @@ export function topoDosBotoes(): number {
 /** A fila é de escolher à vontade, e não um passo que ela tem que fazer agora? */
 const solta = (b: HTMLElement): boolean => !b.classList.contains('sementes') && !!b.querySelector(BOTAO) && !b.querySelector(PASSO);
 /** Onde começam os botões com a gaveta guardada, mesmo que ela esteja aberta agora: a câmera não muda quando ela abre. */
-export const topoGuardado = (): number => (solta($('#bandeja')) ? $('footer nav').getBoundingClientRect().top - 44 : topoDosBotoes());
+export function topoGuardado(): number {
+  if (!solta($('#bandeja'))) return topoDosBotoes();
+  const nav = $('footer nav'), alto = innerHeight > 640 ? 50 : 46; // a altura da barrinha fechada, menos os 8 que ela entra no menu (gaveta.css)
+  return nav.getBoundingClientRect().top - parseFloat(getComputedStyle(nav).marginTop) - alto + 8;
+}
 
 export function gaveta(m: Mesa) {
   const pe = $('footer'), bandeja = $('#bandeja'), b = document.createElement('button');
