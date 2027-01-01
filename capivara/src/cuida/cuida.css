@@ -1,11 +1,8 @@
 /* A casa cuidada: o botão da visita e o cartão do fim. */
-/* fica na coluna da direita, embaixo do caderno: no meio da tela ele tapava justamente o chão sujo */
-#b-cuida { position: absolute; right: 9px; top: calc(env(safe-area-inset-top) + 352px); z-index: 4; display: grid; place-content: center; width: 56px; height: 56px; padding: 0; border: var(--traco); border-radius: 18px; background: #fff; box-shadow: 0 4px 0 var(--tinta); pointer-events: auto; animation: cu-vem .5s cubic-bezier(.3, 1.4, .5, 1), pulsa2 1.5s ease-in-out .5s infinite; }
+/* fica na coluna da direita (o lugar certo está em mochila.css): no meio da tela ele tapava justamente o chão sujo */
+#b-cuida { position: absolute; z-index: 4; display: grid; place-content: center; width: 56px; height: 56px; padding: 0; border: var(--traco); border-radius: 18px; background: #fff; box-shadow: 0 4px 0 var(--tinta); pointer-events: auto; animation: cu-vem .5s cubic-bezier(.3, 1.4, .5, 1), pulsa2 1.5s ease-in-out .5s infinite; }
 @keyframes cu-vem { from { opacity: 0; scale: .4; } }
 #b-cuida::after { content: ''; position: absolute; right: 0; top: 0; width: 15px; height: 15px; border: 2px solid var(--tinta); border-radius: 50%; background: #f0463b; }
-.canhoto #b-cuida { right: auto; left: 9px; } @media (min-width: 700px) { #b-cuida { right: calc(297px - 50vw); } .canhoto #b-cuida { right: auto; left: calc(297px - 50vw); } } @media (max-height: 640px) { #b-cuida { top: calc(env(safe-area-inset-top) + 326px); } }
-@media (max-height: 480px) { #b-cuida { top: calc(env(safe-area-inset-top) + 176px); right: 74px; } .canhoto #b-cuida { right: auto; left: 74px; } }
-@media (max-height: 480px) and (min-width: 700px) { #b-cuida { right: calc(362px - 50vw); } .canhoto #b-cuida { right: auto; left: calc(362px - 50vw); } }
 #b-cuida[hidden] { display: none; }
 #b-cuida img { width: 46px; height: 46px; border-radius: 13px; background: #d6ecf5; object-fit: contain; } #b-cuida span { display: none; }
 .ajudando #b-cuida, .jogando #b-cuida, .dormindo #b-cuida, .comecando #b-cuida, .cuidando #b-cuida { display: none; }
@@ -18,12 +15,9 @@
 .cu-ganhou { display: flex; align-items: center; justify-content: center; gap: 5px; margin: 4px 0; font: 400 24px/1 'Lilita One'; } .cu-ganhou svg, .cu-ganhou img { width: 26px; height: 26px; }
 .cu-fim .acao { margin: 10px auto 0; }
 /* A hora de arrumar: a esponjinha na coluna da esquerda; lá dentro só a barra e o botão de voltar. */
-#b-limpar { position: absolute; left: 12px; top: calc(env(safe-area-inset-top) + 378px); width: 50px; height: 50px; background: #fff3d6; } #b-limpar img { width: 44px; height: 44px; object-fit: contain; } #b-limpar[hidden], #limpa[hidden] { display: none; }
+#b-limpar { width: 50px; height: 50px; background: #fff3d6; } #b-limpar img { width: 44px; height: 44px; object-fit: contain; } #b-limpar[hidden], #limpa[hidden] { display: none; }
 #b-limpar i { position: absolute; right: -8px; top: -8px; display: grid; place-content: center; width: 24px; height: 24px; border: 2px solid var(--tinta); border-radius: 50%; background: #ffc93f; font: 400 15px/1 'Lilita One'; } #b-limpar.muito { animation: pulsa2 1.3s ease-in-out infinite; }
-.canhoto #b-limpar { left: auto; right: 12px; } @media (min-width: 700px) { #b-limpar { left: calc(300px - 50vw); } .canhoto #b-limpar { right: calc(300px - 50vw); } } @media (max-height: 640px) { #b-limpar { top: calc(env(safe-area-inset-top) + 362px); } }
 /* celular deitado: a quarta fileira ficava cortada no pé da tela, então a esponja vai para o lado */
-@media (max-height: 480px) { #b-limpar { top: calc(env(safe-area-inset-top) + 176px); left: 74px; } .canhoto #b-limpar { left: auto; right: 74px; } }
-@media (max-height: 480px) and (min-width: 700px) { #b-limpar { left: calc(362px - 50vw); } .canhoto #b-limpar { left: auto; right: calc(362px - 50vw); } }
 body:is(.ajudando, .comecando, .aprendendo, .jogando, .dormindo, .orando, .na-loja, .no-atelie, .cuidando, .maquiando, .escovando, .lavando, .na-geladeira, .sentindo, .em-dupla, .arrumando, .brincando, .mamando, .estudando, .com-anjo, .no-vidro, .no-xis) #b-limpar, body:has(#janela.on) #b-limpar { display: none; }
 #limpa { position: absolute; top: calc(env(safe-area-inset-top) + 12px); left: 14px; right: 14px; display: flex; align-items: center; pointer-events: none; } #limpa > img { z-index: 1; width: 52px; height: 52px; padding: 3px; object-fit: contain; border: var(--traco); border-radius: 50%; background: #fff; } #limpa .redondo { width: 50px; height: 50px; margin-left: auto; background: #fff3d6; pointer-events: auto; }
 .limpando #ui > :is(header, footer, #placas, #lado, #b-relogio, #b-surpresas, #chama, #quer-pet, #b-xis, #b-limpar, #b-cuida) { opacity: 0; pointer-events: none; visibility: hidden; }

@@ -9,5 +9,3 @@
 body:is(.orando, .ajudando, .comecando, .aprendendo, .jogando, .dormindo, .na-loja, .no-atelie, .cuidando, .maquiando, .escovando, .lavando, .na-geladeira, .sentindo, .em-dupla, .arrumando, .brincando, .mamando, .estudando, .conversando, .no-vidro, .pulando, .bebendo) #b-horta { display: none; }
 /* na horta: o balão em cima do rosto dela, a câmera de foto no outro canto, e as galinhas livres */
 body[data-lugar=horta] #fala { top: calc(env(safe-area-inset-top) + 143px); z-index: 5; }
-html body[data-lugar=horta] #b-xis { left: auto; right: 10px; top: calc(env(safe-area-inset-top) + 106px); } html body[data-lugar=horta] #b-tempo { left: auto; right: 1px; top: calc(env(safe-area-inset-top) + 162px); }
-@media (min-width: 700px) { html body[data-lugar=horta] #b-xis, html body[data-lugar=horta] #b-tempo { left: auto; right: calc(300px - 50vw); } }

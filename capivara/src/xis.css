@@ -1,9 +1,5 @@
 /* a máquina de fotos */
-#b-xis { position: absolute; left: 12px; top: calc(env(safe-area-inset-top) + 316px); width: 50px; height: 50px; background: #fff3d6; } #b-xis img { width: 44px; height: 44px; object-fit: contain; }
-body:is([data-lugar=vila], [data-lugar=igreja], [data-lugar=escola], [data-lugar=mercado], [data-lugar=parque], [data-lugar=academia], [data-lugar=praia], [data-lugar=shopping], [data-lugar=medico], [data-lugar=horta]) #b-xis { top: calc(env(safe-area-inset-top) + 192px); }
 body:is([data-lugar=atelie], .orando, .ajudando, .comecando, .aprendendo, .jogando, .dormindo, .na-loja, .no-atelie, .cuidando, .maquiando, .escovando, .lavando, .na-geladeira, .sentindo, .em-dupla, .arrumando, .brincando, .mamando, .estudando, .no-mar, .com-anjo, .no-vidro, .no-xis) #b-xis, body:has(#janela.on) #b-xis { display: none; }
-.canhoto #b-xis { left: auto; right: 12px; } @media (min-width: 700px) { #b-xis { left: calc(300px - 50vw); } .canhoto #b-xis { right: calc(300px - 50vw); } }
-@media (max-height: 640px) { #b-xis { top: calc(env(safe-area-inset-top) + 300px); } body:is([data-lugar=vila], [data-lugar=igreja], [data-lugar=escola], [data-lugar=mercado], [data-lugar=parque], [data-lugar=academia], [data-lugar=praia], [data-lugar=shopping], [data-lugar=medico], [data-lugar=horta]) #b-xis { top: calc(env(safe-area-inset-top) + 176px); } }
 .no-xis #ui > :is(header, footer, #placas, #lado, #b-relogio, #b-surpresas, #chama, #quer-pet) { opacity: 0; pointer-events: none; transition: opacity .2s; }
 #xis-conta { position: absolute; inset: 0; pointer-events: none; display: grid; place-items: center; z-index: 5; }
 #xis-conta b { margin-top: -46vh; font: 400 128px/1 'Lilita One'; color: #fff; -webkit-text-stroke: 16px var(--tinta); paint-order: stroke fill; animation: xis-conta .62s cubic-bezier(.2,1.5,.4,1); } @keyframes xis-conta { from { scale: 2; opacity: 0; } }

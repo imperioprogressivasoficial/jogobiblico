@@ -98,7 +98,7 @@ const { chromium } = require('playwright');
     }
     await vai('cozinha'); await pinca(240, 50); await anda(1); { const q = await barra('quarto'); await dedo(q.x, q.y); } await p.waitForTimeout(900); await seca(); await anda(1); const a = await z(); ok('com a câmera afastada, a barra também troca de cômodo', (await p.evaluate(() => __capi.onde())) === 'quarto' && a.u === 0 && !a.longe, JSON.stringify(a));
     // os dedos podem cair em cima de qualquer botão
-    for (const [l, onde] of [['cozinha', '#puxador'], ['cozinha', '#lado'], ['quarto', '#bandeja'], ['banho', '#bandeja'], ['quintal', '#b-relogio']]) {
+    for (const [l, onde] of [['cozinha', '#puxador'], ['cozinha', '#b-bolsa'], ['quarto', '#bandeja'], ['banho', '#bandeja'], ['quintal', '#b-horta']]) {
       await vai(l); await p.waitForTimeout(400); const c = await p.evaluate((q) => { const r = document.querySelector(q).getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }, onde);
       const de = [w * 0.5, h * 0.3]; await toque('touchStart', [c]); await toque('touchStart', [c, de]); for (let i = 1; i <= 10; i++) { const k = i / 14; await toque('touchMove', [[c[0] + (w / 2 - c[0]) * k, c[1] + (h * 0.45 - c[1]) * k], [de[0], de[1] + (h * 0.45 - de[1]) * k]]); await anda(1 / 30); } await toque('touchEnd', [de]); await toque('touchEnd', []); await anda(1); await p.waitForTimeout(300);
       const a = await z(); ok(`${l}: a pinça também vale com um dedo em ${onde}`, a.u < -0.3 && a.longe && !(await p.evaluate(() => !!document.querySelector('#janela.on'))) && (await p.evaluate(() => __capi.onde())) === l, a.u); await p.evaluate(() => __capi.pinca().zera());
