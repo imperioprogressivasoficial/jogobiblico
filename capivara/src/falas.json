@@ -1828,7 +1828,12 @@
     "pa_pano": "Agora passe a esponja no chão!",
     "pa_novo": "Coloque um papel bem limpinho!",
     "pa_fim": "Cuidar de quem a gente ama também é limpar a sujeira!",
-    "pa_maos": "Mexeu na sujeira? Agora vamos lavar as mãos!"
+    "pa_maos": "Mexeu na sujeira? Agora vamos lavar as mãos!",
+    "pc_perdidos": "Ninguém acha mais nada! Vamos ajudar de gôndola!",
+    "pc_veneza1": "Passe o dedo para guiar a gôndola!",
+    "pc_veneza2": "Não acredite na placa! Procure o desenho lá na ponte!",
+    "pc_veneza3": "Aqui ninguém vai rir de você. Sobe com a gente!",
+    "pc_rir": "Rir junto é muito melhor do que rir do outro!"
   },
   "capim": {
     "ng_tchau": "Muito obrigado pela ajuda! Volte sempre!",
@@ -3484,6 +3489,12 @@
     "tom_medo": "Todo mundo tem medo de alguma coisa. Amigo ajuda até quem errou.",
     "crisinhe_presente": "Amor de presente? Hum, que esquisito! Mas eu ainda quero uma coroa!",
     "leleco_veneza": "Achei! O meu radar diz que ele foi para Veneza!",
-    "crisinhe_sobe": "Agora vou me esconder lá no alto! Ninguém vai me achar!"
+    "crisinhe_sobe": "Agora vou me esconder lá no alto! Ninguém vai me achar!",
+    "crisinhe_placas": "Um estalinho, e as placas trocam de lugar! Agora ninguém acha nada!",
+    "leleco_gondola": "A gôndola está pronta. O Príncipe vai na frente, farejando o caminho!",
+    "crisinhe_perdido": "Eu troquei as placas, e agora eu é que me perdi!",
+    "crisinhe_riram": "Vocês não riram de mim. Eu achei que iam rir.",
+    "crisinhe_mapa": "Toma este mapa. A próxima joia está no Egito, bem no escuro!",
+    "leleco_egito": "Egito! Vou preparar as lanternas!"
   }
 }
