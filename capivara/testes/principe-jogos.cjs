@@ -32,7 +32,7 @@ const { chromium } = require('playwright'); const fs = require('fs');
   }
   if (parte === 'cartao') {
     await p.evaluate(() => __capi.vai('quarto')); await anda(3); await p.evaluate(() => { const m = __capi.e.mascote; m.com = m.lista.findIndex((x) => x.tipo === 'principe'); __capi.pet().mudou(); }); await espera(() => __capi.pet().bicho?.especie === 'principe', 20); await anda(2); await p.evaluate(() => __capi.pet().abre()); await anda(2.5);
-    await cabe('os botões do cartão dele cabem', '#cuida .botoes button, #cuida .viagens'); await foto('cuida'); await clica('#cuida .pj-jogos'); ok('o botão leva para os jogos dele, no quintal', await espera(() => !!document.querySelector('.pj-aba.ativa') && document.querySelectorAll('[data-jogo]').length > 4, 30)); await seca(); await foto('chegou');
+    await cabe('os botões do cartão dele cabem', '#cuida .botoes button, #cuida .viagens'); await foto('cuida'); await clica('#cuida .pj-jogos'); const t0 = Date.now(), abriu = await p.waitForFunction(() => { __capi.passo(1 / 30); return !!document.querySelector('.pj-aba.ativa') && document.querySelectorAll('[data-jogo]').length > 4; }, null, { timeout: 30000, polling: 60 }).then(() => true, () => false); /* a cortina anda no tempo de verdade */ ok('o botão leva para os jogos dele, no quintal', abriu, `${Date.now() - t0} ms`); await seca(); await foto('chegou');
   }
   if (parte === 'falha') {
     // a figura dele do quintal já chegou; a do jogo é outra, e é essa que a internet derruba
