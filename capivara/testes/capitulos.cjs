@@ -87,6 +87,13 @@ const { chromium } = require('playwright'); const fs = require('fs');
     ok('deu para terminar com o dedo', await espera(() => !!document.querySelector('#pr-ok'), 20), JSON.stringify(await info()) + ` ${toques} toques`); await foto('premio'); await cabe('o prêmio cabe na tela', '#pr-ok');
     ok('ganhou o capítulo e as moedas', await p.evaluate(([c, a]) => __capi.e.principe.feitas.includes(c) && __capi.e.moedas > a, [CAP, antes])); await clica('#pr-ok'); await seca(); await anda(1.5); ok('e voltou para casa', await p.evaluate(() => !__capi.jogo())); await foto('volta');
   }
+  if (parte === 'tromba') { // quem guia mal também chega ao fim: mirando nas pedras, sem rumo ou sem tocar em nada, o trenó nunca fica preso
+    await p.evaluate(([c, n]) => __capi.principe().capitulo(c, n), [CAP, N]); ok('o jogo abre', await espera(() => !!__capi.jogo()?.lulu, 60)); await seca(); await anda(2); let pior = 0, onde = '', batidas = 0;
+    for (const jeito of ['mira', 'solto', 'parado']) { const r = await p.evaluate(async (jeito) => { const j = __capi.jogo(); let max = 0, longe = j.dist, parado = 0, onde = '', troca = 0; const e0 = j.erros; for (let i = 0; i < 60 * 50 && __capi.jogo() && j.fase !== 'fim'; i++) {
+        if (j.fase !== 'desce') { j.piloto(); parado = 0; longe = j.dist; } else { const c = j.coisas.filter((q) => !q.foi && q.s > j.dist + 0.2).sort((a, b) => a.s - b.s)[0]; if (jeito === 'mira' && c) j.alvo = c.x; else if (jeito === 'solto' && (troca -= 1 / 60) <= 0) { j.alvo = Math.random() * 2 - 1; troca = 0.3 + Math.random(); } if (j.dist > longe + 0.05) { longe = j.dist; parado = 0; } else parado += 1 / 60; if (parado > max) { max = parado; onde = `${jeito} em ${j.dist.toFixed(1)} x ${j.x.toFixed(2)}`; } if (parado > 12) break; }
+        __capi.passo(1 / 60); if (i % 60 === 0) await new Promise((q) => setTimeout(q)); } return { max, onde, e: j.erros - e0, d: j.dist, f: j.fase }; }, jeito); batidas += r.e; console.log(jeito, JSON.stringify(r)); if (r.max > pior) { pior = r.max; onde = r.onde; } }
+    ok('nunca fica preso', pior < 3.5, `${pior.toFixed(1)}s ${onde}, ${batidas} batidas`);
+  }
   if (parte === 'cena') {
     const falas = []; await p.exposeFunction('__ouvi', (t) => { if (falas[falas.length - 1] !== t) falas.push(t); });
     await p.evaluate((c) => { __capi.e.principe.feitas = __capi.e.principe.feitas.filter((x) => x !== c); __capi.principe().missao(c); }, CAP);

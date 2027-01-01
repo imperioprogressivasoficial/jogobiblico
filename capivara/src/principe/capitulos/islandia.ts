@@ -18,7 +18,7 @@ const clampa = THREE.MathUtils.clamp;
 /** Onde ela senta, quanto ele corre na frente, a que distância o trenó para do gelo e até onde a pista já nasce pronta. */
 const BANCO = 0.06, FRENTE = 1.2, PARA = 1.55, VE = 19, FAIXAS = [-0.85, 0, 0.85], ENCOSTA = 0.74;
 type Tipo = 'pedra' | 'boneco' | 'bola' | 'poca';
-interface Coisa { tipo: Tipo; o: THREE.Object3D; x: number; s: number; r: number; anda: number; foi: boolean; bateu: number }
+interface Coisa { tipo: Tipo; o: THREE.Object3D; x: number; s: number; r: number; anda: number; foi: boolean }
 interface Fagulha { x: number; s: number; h: number; foi: boolean; some: number }
 type Preso = 'papagaio' | 'ovelha' | 'coelho' | 'crisinhe';
 interface Parada { s: number; quem: Preso; gelo: Gelo; partes: number; lado: -1 | 1; gei: ReturnType<typeof geiser> | null; alto: number }
@@ -61,7 +61,7 @@ export class Islandia extends RodadaDele {
     const a = floor((this.dist - 5) / PED), b = floor((this.dist + (economia.leve ? 24 : 30)) / PED); for (const [n, o] of this.pedacos) if (n < a) { o.removeFromParent(); this.pedacos.delete(n); }
     for (let n = a; n <= b; n++) if (!this.pedacos.has(n)) { const o = this.moldes[((n % VOLTA) + VOLTA) % VOLTA].clone(); o.position.z = -n * PED; this.mundo.add(o); this.pedacos.set(n, o); }
   }
-  private poeCoisa(tipo: Tipo, x: number, s: number, anda = 0): void { const o = this.tipos[tipo].clone(); if (tipo === 'pedra') o.rotation.y = s * 2.3; if (tipo === 'boneco') o.rotation.y = -x * 0.3; this.mundo.add(this.naPista(o, x, s, tipo === 'bola' ? 0.28 : tipo === 'poca' ? 0.01 : 0)); this.coisas.push({ tipo, o, x, s, r: { pedra: 0.32, boneco: 0.27, bola: 0.28, poca: 0.34 }[tipo], anda, foi: false, bateu: -9 }); }
+  private poeCoisa(tipo: Tipo, x: number, s: number, anda = 0): void { const o = this.tipos[tipo].clone(); if (tipo === 'pedra') o.rotation.y = s * 2.3; if (tipo === 'boneco') o.rotation.y = -x * 0.3; this.mundo.add(this.naPista(o, x, s, tipo === 'bola' ? 0.28 : tipo === 'poca' ? 0.01 : 0)); this.coisas.push({ tipo, o, x, s, r: { pedra: 0.32, boneco: 0.27, bola: 0.28, poca: 0.34 }[tipo], anda, foi: false }); }
   private poeFogo(x: number, s: number, h = 0.3): void { this.fogo.push({ x, s, h, foi: false, some: 0 }); }
   /** Os trechos da descida: uma fila de faíscas e o que atrapalha ao lado. Nunca o mesmo trecho duas vezes seguidas. */
   private semeia(): void {
@@ -166,9 +166,9 @@ export class Islandia extends RodadaDele {
     if (this.voo(this.dist) > 0.2) return; for (const c of this.coisas) {
       if (c.foi) continue; const ds = c.s - this.dist, dx = c.x - this.x; if (abs(ds) > 0.95 + c.r * 0.4) continue; const larg = 0.29 * (1 - (abs(ds) / 1.25) ** 3), falta = c.r + larg - abs(dx); if (falta < 0) continue;
       if (c.tipo === 'poca') { if (abs(ds) > 0.3) continue; c.foi = true; this.p.letreiro('Uiii!', this.noMundo(this.x, this.dist, 1.5), '#d9efff'); this.m.som.fx('vupt3', 0.16, 1.2); this.anima(1, (k) => { this.roda_ = macio(k) * PI * 2; }, () => { this.roda_ = 0; }); continue; }
-      const novo = this.t - c.bateu > 2; if (novo) { c.bateu = this.t; this.tonto = 0.8; this.vel = -0.7; this.errou(); this.poeira(12, c.x, c.s); }
-      // na pedra ele bate, volta um pouco e escorrega para o lado livre; a neve fofa se desmancha
-      if (c.tipo === 'pedra') { const livre = (q: number): boolean => abs(c.x + q * (c.r + 0.36)) < 1.14, l = livre(dx >= 0 ? -1 : 1) ? (dx >= 0 ? -1 : 1) : dx >= 0 ? 1 : -1; if (sign(this.alvo - c.x) !== l || abs(this.alvo - c.x) < c.r + 0.34) this.alvo = c.x + l * (c.r + 0.42); if (novo) this.m.som.fx('toc', 0.28, 0.7); this.x += l * min(falta, 0.04); if (ds > 0.3) this.dist = min(this.dist, c.s - 0.8); }
+      c.foi = true; this.tonto = 0.8; this.vel = -0.7; this.errou(); this.poeira(12, c.x, c.s);
+      // a pedra pula para a beira da pista, e o caminho abre: bater nunca prende o trenó; a neve fofa se desmancha
+      if (c.tipo === 'pedra') { const l = c.x > 0.2 ? 1 : c.x < -0.2 ? -1 : dx >= 0 ? 1 : -1, fim = l * (PISTA + 0.42), g = c.o.rotation.y; this.m.som.fx('toc', 0.28, 0.7); this.anima(0.62, (k) => { this.naPista(c.o, c.x + (fim - c.x) * k, c.s + k * 0.35, sin(k * PI) * 0.75); c.o.rotation.set(0, g + k * 1.5, -l * k * PI * 2); }, () => { c.o.rotation.set(0, g + 1.5, 0); this.m.som.fx('pouso', 0.2, 0.8); this.poeira(8, fim, c.s + 0.35); }); }
       else { c.foi = true; this.p.letreiro('Puf!', this.noMundo(c.x, c.s, 0.9), '#ffffff'); this.m.som.fx('plof', 0.24, 1.1); this.some(c.o, 0, 0.18); } return;
     }
   }
