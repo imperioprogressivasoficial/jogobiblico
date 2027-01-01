@@ -1,6 +1,6 @@
 /** O Príncipe chega na nave do Leleco, que vem do multiverso por um portal no céu do quintal. Quem já tem o Príncipe recebe uma visita dos dois na mesma nave. */
 import * as THREE from 'three';
-import { v3, type Ator, type Palco, type Voz } from '../palco';
+import { Saiu, v3, type Ator, type Palco, type Voz } from '../palco';
 import { Roda } from '../raposa/conto';
 import { PR, ladra } from './late';
 import type { LuluAtor } from './ator';
@@ -30,7 +30,8 @@ async function naNave(p: Palco, roteiro: (k: Kit) => Promise<void>, arruma: () =
     nave.cabine.add(le.c.raiz); le.c.raiz.position.set(0, 0, 0); nave.g.visible = false; nave.g.rotation.y = GIRO; nave.pouso = 0; portal.g.position.copy(CEU); portal.g.rotation.x = 0.12;
     p.grupo.add(nave.g, portal.g); p.tela.append(botao);
     x.cada((dt) => { nave.passo(dt); portal.passo(dt); });
-    await Promise.race([roteiro({ x, nave, portal, le, v: (r) => new Promise((ok, nao) => { r.then((q) => { if (!pulou) ok(q); }, (e) => { if (!pulou) nao(e); }); }) }), p.ate(() => pulou)]);
+    // quem avisa que a criança saiu é a espera do botão, aqui embaixo: o resto só para
+    await Promise.race([roteiro({ x, nave, portal, le, v: (r) => new Promise((ok, nao) => { r.then((q) => { if (!pulou) ok(q); }, (e) => { if (!pulou && !(e instanceof Saiu)) nao(e); }); }) }), p.ate(() => pulou)]);
     botao.remove();
     if (pulou) { p.m.som.cala(); p.m.som.continuo('sopro2', false); p.fechaBalao(); await x.corte(() => { for (const a of p.atores.values()) { a.vai = null; a.chegou = null; a.olha = null; } desmonta(); arruma(); }); await p.espera(0.5); }
   } finally { botao.remove(); p.m.som.continuo('sopro2', false); desmonta(); devolve(); nave.dispose(); portal.dispose(); x.fecha(); }
@@ -41,12 +42,14 @@ async function pousa(p: Palco, { x, nave, portal, v }: Kit, fala: () => Promise<
   // o balão dela vai para o pé da tela: assim não tapa a nave
   const som = p.m.som; p.falaPe = true; som.fx('carrilhao', 0.2, 1.05); void v(x.c.anima(1.5, (k) => { portal.abre = salta(k); }));
   await fala();
-  nave.g.visible = true; nave.flutua = 1; som.fx('vupt3', 0.16, 0.8); som.continuo('sopro2', true, 0.05, 0.8, 0.8); p.brilhos(CEU, 8);
-  const diz = v(p.espera(1.2)).then(() => v(p.diz('capi', 'pr_nave')));
-  await v(x.c.anima(4.2, (k) => {
+  const voa = (k: number): void => {
     const s = 1 - (1 - k) ** 1.7 * (1 - 0.35 * k); DESCIDA.getPoint(macio(Math.min(1, s)), nave.g.position);
     nave.g.scale.setScalar(TAM_NAVE * (0.04 + 0.96 * macio(entre(0, 0.5, k)))); nave.g.rotation.set(0.1 * Math.sin(k * 7) * (1 - k), GIRO + 1.5 * (1 - macio(k)), 0.13 * Math.sin(k * 8.5) * (1 - k)); nave.pouso = macio(entre(0.55, 0.85, k)); nave.flutua = 1 - entre(0.8, 1, k);
-  }));
+  };
+  // primeiro vai para o portal, pequenininha, e só então aparece
+  voa(0); nave.g.visible = true; som.fx('vupt3', 0.16, 0.8); som.continuo('sopro2', true, 0.05, 0.8, 0.8); p.brilhos(CEU, 8);
+  const diz = v(p.espera(1.2)).then(() => v(p.diz('capi', 'pr_nave')));
+  await v(x.c.anima(4.2, voa));
   nave.g.rotation.set(0, GIRO, 0); nave.pousa(); som.continuo('sopro2', false); som.fx('pouso', 0.26, 0.9); for (const q of [-1.5, 0, 1.5]) p.poeira(nave.ponto(q, 1.2), 4);
   void v(x.c.anima(1.2, (k) => { portal.abre = 1 - macio(k); }));
   await diz; p.falaPe = false;

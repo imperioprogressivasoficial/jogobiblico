@@ -1,11 +1,11 @@
-// o Príncipe: node testes/principe.cjs chega|pula|depois|visita|visitapula|late|casa|cuida|missoes|voo|vence|perde|sair|salvo|fraco|sozinho ; FILME=1 tira foto da cena a cada 2 s ; TELA=360x640 FOTOS=pasta PORTA=4392
+// o Príncipe: node testes/principe.cjs chega|pula|depois|deixa|visita|visitapula|late|casa|cuida|missoes|voo|vence|perde|sair|salvo|fraco|sozinho ; FILME=1 tira foto da cena a cada 2 s ; TELA=360x640 FOTOS=pasta PORTA=4392
 const { chromium } = require('playwright'); const fs = require('fs');
 (async () => {
   const parte = process.argv[2] || 'chega', FOTOS = process.env.FOTOS || '/tmp/principe'; let ruim = 0; fs.mkdirSync(FOTOS, { recursive: true });
   const ok = (n, v, x = '') => { if (!v) ruim++; console.log(parte, v ? 'ok ' : 'FALHOU', n, x); }, [w, h] = (process.env.TELA || '360x640').split('x').map(Number), dia = new Date().toLocaleDateString('pt-BR');
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] }), p = await b.newPage({ viewport: { width: w, height: h }, hasTouch: true }); p.setDefaultTimeout(90000);
   p.on('pageerror', (e) => ok('sem erro', false, e.message.slice(0, 300))); p.on('console', (m) => m.type() === 'error' && !/404|Failed to load/.test(m.text()) && ok('sem erro no console', false, m.text().slice(0, 300))); p.on('response', (r) => r.status() >= 400 && !/favicon|\/voz\//.test(r.url()) && ok('arquivo', false, r.url()));
-  const bicho = (tipo, nome) => ({ tipo, nome, fome: 90, banho: 90, carinho: 90, sono: 90, xp: 60 }), novo = ['chega', 'pula', 'depois', 'sozinho'].includes(parte), visita = /^visita/.test(parte), tem = ['casa', 'cuida', 'late', 'visita'].includes(parte), FALAS = require('../src/falas.json');
+  const bicho = (tipo, nome) => ({ tipo, nome, fome: 90, banho: 90, carinho: 90, sono: 90, xp: 60 }), novo = ['chega', 'pula', 'depois', 'sozinho', 'deixa'].includes(parte), visita = /^visita/.test(parte), tem = ['casa', 'cuida', 'late', 'visita'].includes(parte), FALAS = require('../src/falas.json');
   const E = { aprendeu: true, nome: 'Pipoca', sexo: process.env.SEXO || 'menina', cor: '', moedas: 300, regua: 2, xp: 30 * (Number(process.env.NIVEL || 6) - 1) ** 2, idade: 1, fome: 90, sede: 90, banho: 90, alegria: 60, sono: 90, tem: [], usa: {}, despensa: {}, quando: Date.now(), rel: { d: 3, t: 200, foi: true, viu: ['escola'] }, hoje: { dia, feitos: [], presente: true },
     mascote: { lista: parte === 'depois' ? [] : [bicho('cachorrinho', 'Pulinho'), bicho('coelhinho', 'Lãzinha')], com: parte === 'depois' ? -1 : 0, visto: Date.now(), junto: ['coelhinho'] }, principe: { veio: !novo, coroa: tem, feitas: tem ? ['glasgow'] : [], tentou: 0 } };
   if (parte === 'salvo') E.principe = { veio: 'sim', coroa: {}, feitas: '<img>', tentou: -7, nave: 'sim' }; if (novo) delete E.principe; if (visita || parte === 'late') E.mascote.lista.push(bicho('principe', 'Príncipe')); if (parte === 'late') E.principe.nave = true;
@@ -22,6 +22,8 @@ const { chromium } = require('playwright'); const fs = require('fs');
   await p.evaluate(() => { const l = (window.__disse = []), olha = (x) => { const t = x.textContent.trim(); if (t && l[l.length - 1] !== t) l.push(t); }; new MutationObserver((m) => { for (const x of m) { const e = x.target.nodeType === 3 ? x.target.parentElement : x.target, b = e?.closest?.('#fala, #palco .fala'); if (b) olha(b); } }).observe(document.body, { subtree: true, childList: true, characterData: true }); });
   const LATE = /^(?:(?:[Aa]u+|[Rr]r+)(?:[ ,!….]+|$))+$/, todas = new Set(['capi', 'capim', 'povo'].flatMap((q) => Object.values(FALAS[q] ?? {})));
   const soLate = async (n, min = 1) => { const l = await p.evaluate(() => window.__disse), au = l.filter((x) => LATE.test(x)), gente = l.filter((x) => !LATE.test(x) && !todas.has(x)); ok(n, au.length >= min && !gente.length && !Object.keys(FALAS.povo).some((k) => k.startsWith('principe')), JSON.stringify({ latidos: au, estranho: gente })); ok('ele varia o latido', au.length < 2 || new Set(au).size > 1); };
+  // a nave nunca aparece no meio deles: confere em todos os quadros
+  await p.evaluate(() => { const passo = __capi.passo; window.__perto = 9; __capi.passo = (dt) => { passo(dt); let n = null; __capi.cena.traverse((o) => { if (o.name === 'nave-leleco' && o.visible) n = o; }); if (n) window.__perto = Math.min(window.__perto, -n.position.z); }; });
   const pulaBotao = async () => { ok('o botão de pular aparece', await espera(() => !!document.querySelector('#pr-pular'), 30)); await anda(1); await seca(); await cabe('o botão de pular cabe', '#pr-pular'); };
   /** Espera a cena andando, com uma foto a cada 2 s quando FILME=1. */
   const filma = async (f, seg = 120) => { for (let i = 0; i < seg; i++) { if (await p.evaluate(f)) return true; await anda(1); await p.waitForTimeout(15); if (process.env.FILME && i % 2 === 0) await foto('f' + String(i).padStart(3, '0')); } return false; };
@@ -43,11 +45,19 @@ const { chromium } = require('playwright'); const fs = require('fs');
     await anda(3); await p.waitForTimeout(2500);
     ok('triste, ele geme baixinho', await p.evaluate(() => { const T = __capi.pet().turma.lista.find((x) => x.f.especie === 'principe'), antes = performance.now; performance.now = () => antes.call(performance) + (window.__mais += 40000); const r = __capi.principe().late(T.f.lulu, true); performance.now = antes; return r && /uu/.test(document.querySelector('#fala').textContent); }));
   }
-  if (novo) {
+  if (parte === 'deixa') {
+    // toca no X com a nave no ar: volta para casa, nada fica para trás, e ele vem outra hora
+    const geo = () => p.evaluate(() => __capi.rend.info.memory.geometries), g0 = await geo(); let g1 = 0;
+    for (let i = 0; i < 2; i++) {
+      await p.evaluate(() => { window.__perto = 9; __capi.principe().chega(); }); ok('a nave aparece', await espera(() => window.__perto < 9, 60)); await anda(1.5); await clica('#palco .sai'); await anda(1); await seca(); await anda(2); const c = await v(), q = await noPalco();
+      ok('o X volta para casa, e ele ainda pode vir', !c.agora && !c.p.veio && !c.p.nave && !c.pets.includes('principe') && !q.botao && !/palco|brincando/.test(q.corpo) && !await p.evaluate(() => { let n = 0; __capi.cena.traverse((o) => { if (o.name === 'nave-leleco') n++; }); return n; }), JSON.stringify({ p: c.p, q })); if (!i) g1 = await geo();
+    }
+    ok('a memória não cresce a cada vez', await geo() <= g1 + 6, `${g0} -> ${g1} -> ${await geo()}`);
+  } else if (novo) {
     if (parte === 'sozinho') { await p.evaluate(() => { __capi.e.xp = 30; }); ok('no nível 2 ele ainda não vem', !await espera(() => __capi.principe().agora === 'chega', 20)); await p.evaluate(() => { __capi.e.xp = 120; }); ok('no nível 3 chega sozinho, em casa e sem nada acontecendo', await espera(() => __capi.principe().agora === 'chega', 40)); } else await p.evaluate(() => { __capi.principe().chega(); });
-    await pulaBotao(); if (parte === 'pula') { await anda(3); await clica('#pr-pular'); ok('pular tira a nave e segue a história', await espera(() => !document.querySelector('#pr-pular') && !!document.querySelector('#palco .fala.on'), 30)); await foto('pulou'); }
+    await pulaBotao(); if (parte === 'pula') { ok('a nave aparece no céu', await espera(() => window.__perto < 9, 40)); await anda(1); await clica('#pr-pular'); ok('pular tira a nave e segue a história', await espera(() => !document.querySelector('#pr-pular') && !!document.querySelector('#palco .fala.on'), 30)); await foto('pulou'); }
     ok('a história acaba com o cartão', await filma(() => !!document.querySelector('.pr-cartao'))); await foto('cartao'); await cabe('botões do cartão cabem', '.pr-cartao .acao, .pr-cartao .texto');
-    const a = await v(); ok('agora ele mora com ela', a.p.veio && a.pets.filter((x) => x === 'principe').length === 1 && a.com >= 0, JSON.stringify(a)); ok('ainda sem a coroa', !a.p.coroa); ok('já conhece a nave', a.p.nave === true); await soLate('na chegada ele só late', 3);
+    const a = await v(); ok('agora ele mora com ela', a.p.veio && a.pets.filter((x) => x === 'principe').length === 1 && a.com >= 0, JSON.stringify(a)); ok('ainda sem a coroa', !a.p.coroa); ok('já conhece a nave', a.p.nave === true); { const d = await p.evaluate(() => window.__perto); ok('a nave nunca passou por cima deles', d > 3 && d < 9, d.toFixed(2)); } await soLate('na chegada ele só late', 3);
     await clica(parte === 'chega' ? '#pr-vai' : '#pr-fica');
     if (parte === 'chega') ok('o botão leva para o voo e para a corrida', await espera(() => !!document.querySelector('#kart'), 60)); else { await anda(1.5); await seca(); await vai('quintal'); await anda(5); ok('ele está na turma', await p.evaluate(() => __capi.pet().turma.lista.some((x) => x.f.especie === 'principe' && !x.f.coroa))); await foto('mora'); const c = await v(); ok('tudo voltou ao normal', !c.agora && !/palco|brincando/.test(c.corpo), c.corpo); }
   }

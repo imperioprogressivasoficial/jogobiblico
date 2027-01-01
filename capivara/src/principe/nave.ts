@@ -94,6 +94,7 @@ export class Nave {
   /** Quanto o corpo desceu na mola. */ private mola = 0; private vel = 0; private t = 0;
   /** Flutua no ar (1) ou está parada no chão (0). */ flutua = 1;
   constructor() {
+    this.g.name = 'nave-leleco';
     const pintura = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.36, metalness: 0, side: THREE.DoubleSide });
     const c = new THREE.Mesh(casco(), pintura); c.castShadow = c.receiveShadow = true;
     const OURO = 0xe3b25a, arco = contorno(44).map(([x, y]): [number, number, number] => [x, y, naPele(x, y) + 0.012]);
