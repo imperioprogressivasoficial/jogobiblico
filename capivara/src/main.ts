@@ -811,7 +811,7 @@ function chamaPremio(dt: number): void {
 function novidade(n: number, cresceu = false): void {
   const roupas = chegaram(n, e.sexo);
   const amigo = AMIGOS.find((a) => a.nivel === n);
-  const brincar = JOGOS.filter((q) => q.abre === n), abriu = abrem(e, n), ajuda_ = marcos({ e, fotos }).filter((x) => x.nivel === n && x.foto.includes('/g_'));
+  const brincar = JOGOS.filter((q) => q.abre === n && (!q.dele || e.principe.veio)), abriu = abrem(e, n), ajuda_ = marcos({ e, fotos }).filter((x) => x.nivel === n && x.foto.includes('/g_'));
   if (lugar === 'vila') rua?.travas();
   void chamaAmigos();
   const mostra = () => {
@@ -895,7 +895,7 @@ function crescimento(): void {
     pergunta: responde,
     pega: pegaMissao,
     estante: (volta) => premios.telaEstante(mesaPremios, volta, () => parede!.album(() => premios.telaEstante(mesaPremios, volta, () => parede!.album(volta)))),
-    jornada: { e, foto: arte, fotos, retratoFase, moeda: I.moeda, jogos: (n) => JOGOS.filter((q) => q.abre === n && !q.natal).map((q) => ({ nome: q.nome, foto: `./jogos/${q.id}.webp` })), roupas: (n) => ROUPAS.filter((r) => r.nivel === n && !r.festa).sort((a, b) => b.preco - a.preco).map((r) => ({ nome: r.nome, foto: `peca:${r.id}` })), veste: (j) => j.querySelectorAll<HTMLImageElement>('[data-peca]').forEach((i) => foto(i, achaRoupa(i.dataset.peca!)!)) },
+    jornada: { e, foto: arte, fotos, retratoFase, moeda: I.moeda, jogos: (n) => JOGOS.filter((q) => q.abre === n && !q.natal && (!q.dele || e.principe.veio)).map((q) => ({ nome: q.nome, foto: `./jogos/${q.id}.webp` })), roupas: (n) => ROUPAS.filter((r) => r.nivel === n && !r.festa).sort((a, b) => b.preco - a.preco).map((r) => ({ nome: r.nome, foto: `peca:${r.id}` })), veste: (j) => j.querySelectorAll<HTMLImageElement>('[data-peca]').forEach((i) => foto(i, achaRoupa(i.dataset.peca!)!)) },
     sente: (q) => { if (!CASA.includes(lugar)) vai('cozinha'); giro.alvo = 0; setTimeout(() => void emocoes.sente(q), 350); },
   });
 }
@@ -1685,6 +1685,12 @@ function protege(depois?: () => void): boolean {
   return educa.aconselha(DUAS_RODAS.test(e.veiculo) ? 'capacete' : 'cinto', () => { viu(e, `seguro_${e.veiculo}`); veste(); som.faz('afivela'); gravar(e); depois?.(); void fala('ed_seguro'); });
 }
 /** Com muito sono ela pede para descansar antes de jogar. */
+/** Do cartão do Príncipe direto para os joguinhos dele, no quintal. */
+function jogosDele(): void {
+  const abre = () => { void descansada(() => brinca!.abre('principe')); };
+  if (lugar === 'quintal') { abre(); return; }
+  cortina(() => vai('quintal'), 0, 'quintal'); quando(() => lugar === 'quintal' && aulaLivre(), abre, () => false);
+}
 function descansada(joga: () => void): void {
   if (e.saude.mal && educa.aconselha('doente', () => cortina(() => vai('medico'), 0, 'medico'), joga)) return;
   if (e.sono < 20 && educa.aconselha('sono', () => { if (lugar === 'quarto') dorme(); else cortina(() => vai('quarto'), 0, 'quarto'); }, joga)) return;
@@ -2356,7 +2362,7 @@ const dupla = ligaDupla({
     if (lugar !== 'quintal') cortina(() => vai('quintal'), 0, 'quintal');
     chegou();
   }),
-  jogos: { todos: () => brinca!.todos(), entra: (id, n, f, par) => brinca!.juntas(id, n as 0 | 1 | 2, f, par), sai: () => brinca!.desmonta(), pontos: () => brinca!.palco()?.pontos ?? 0 },
+  jogos: { /* os do Príncipe são de uma criança só: a outra pode não ter ele */ todos: () => brinca!.todos().filter((x) => !x.id.startsWith('pr_')), entra: (id, n, f, par) => brinca!.juntas(id, n as 0 | 1 | 2, f, par), sai: () => brinca!.desmonta(), pontos: () => brinca!.palco()?.pontos ?? 0 },
 });
 
 let antes = performance.now();
@@ -2650,7 +2656,7 @@ $('#b-loja').onclick = () => { som.toque(); abreLoja(); };
 mochila({ som, icones: I, fecha: () => fechaJanela(), livre: () => !$('#janela').classList.contains('on') });
 const nadaAberto = (): boolean => !(jogo || inicio || dormindo || fechando || mexe.ocupado || rua?.andando || rua?.editando || casinha?.aberta || ajuda?.ativa || historia?.ativa || pet?.cuidando || papeando() || $('#janela').classList.contains('on'));
 premiados = premiar({ e, som, get calmo() { return calmo; }, livre: nadaAberto, roda: () => abreRoda(), presente: () => telaPasse(mesaPremios), bau: () => premios.telaBau(mesaPremios) });
-novas = novidades({ e, som, icones: I, nivel: () => nivel(e.xp), fala: (id) => void fala(id as never, 'capi', true), salva: () => gravar(e), fecha: () => fechaJanela(), livre: nadaAberto, vai: (id) => { if (id === 'mochila') quando(nadaAberto, () => $('#b-bolsa').click(), () => false); else if (id === 'roleta') quando(nadaAberto, () => $('#b-pr-roda').click(), () => false); else if (id === 'casa') quando(nadaAberto, () => { if (!CASA.includes(lugar)) vai('cozinha'); quando(podeGirar, () => asAlas?.vai(1), () => false); }, () => false); } });
+novas = novidades({ e, som, icones: I, nivel: () => nivel(e.xp), fala: (id) => void fala(id as never, 'capi', true), salva: () => gravar(e), fecha: () => fechaJanela(), livre: nadaAberto, vai: (id) => { if (id === 'mochila') quando(nadaAberto, () => $('#b-bolsa').click(), () => false); else if (id === 'roleta') quando(nadaAberto, () => $('#b-pr-roda').click(), () => false); else if (id === 'casa') quando(nadaAberto, () => { if (!CASA.includes(lugar)) vai('cozinha'); quando(podeGirar, () => asAlas?.vai(1), () => false); }, () => false); else if (id === 'principejogos') quando(nadaAberto, jogosDele, () => false); } });
 $('#b-fase').onclick = crescimento;
 $('#b-moedas').onclick = ganhos;
 sonoriza(som);
@@ -2870,7 +2876,7 @@ async function inicia(): Promise<void> {
   brinca = joguinhos({
     e, som, capi, turma, cena, cam, sol, fotos, arte, medida, premio, aviso, coracoes, brilhos, solta, olhaDe, enquadra, fechaJanela,
     fala: (id, quem) => fala(id, quem as Quem), alegra: (q) => ganha('alegria', q), salva: () => { gravar(e); pinta(); }, cortina: (f) => cortina(f, 0, 'jogo'), usa: (j) => { jogo = j; giro.alvo = 0; },
-    jogou: (id, n) => aprende.jogou(e, id, (n - 1) / 2),
+    jogou: (id, n) => aprende.jogou(e, id, (n - 1) / 2), pelo: () => perfil(forca).amigos,
     reune: todosNoLugar,
     quintal: (sim) => { cenarios[lugar].grupo.visible = sim; if (sim) { cena.background = new THREE.Color(cenarios[lugar].ceu); cena.fog = lugar === 'quintal' ? new THREE.Fog(cenarios[lugar].ceu, 17, 46) : null; festas?.chega(lugar); } else festas?.descansa(); },
   }, JOGOS);
@@ -2978,7 +2984,7 @@ async function inicia(): Promise<void> {
   surpresas = esconde({ ...mesa, grupo: (l) => cenarios[l].grupo, surpresa, conta: () => achados?.pinta() });
   vivo = cenarioVivo({ ...mesa, grupo: (l) => cenarios[l].grupo, surpresa, calma: () => mesa.livre() && aulaLivre() && !papeando() && !segurando && e.aprendeu });
   achados = descobertas({ ...mesa, grupo: (l) => cenarios[l].grupo, aberto: (l) => !trancado(e, l), vivos: () => (soltos?.vivos ?? []).filter((x) => x.visivel).map((x) => x.raiz), album: () => surpresas!.album(), especiais: () => [e.surpresas.length, ESPECIAIS.length] });
-  pet = mascote({ ...mesa, principe: { missoes: () => principe!.painel(), late: (l, triste) => principe!.late(l, triste) }, poupa: (segue) => educa.aconselha('gasta', () => {}, segue), forca: () => forca, rumo: () => ({
+  pet = mascote({ ...mesa, principe: { missoes: () => principe!.painel(), jogos: jogosDele, late: (l, triste) => principe!.late(l, triste) }, poupa: (segue) => educa.aconselha('gasta', () => {}, segue), forca: () => forca, rumo: () => ({
     onde: lugar, longe: lugar === 'vila' ? rua!.longe : lugar === 'shopping' ? -cenarios.shopping.salao.position.x : 0, veiculo: e.veiculo, andou: (academia?.agora as { andou?: number } | null | undefined)?.andou ?? 0,
     brinca: lugar === 'parque' ? parque?.brincando?.id ?? '' : lugar === 'academia' ? academia?.agora?.id ?? '' : lugar === 'praia' ? praia?.brincando?.id ?? '' : lugar === 'shopping' ? compras?.dentro ?? '' : '',
     peca: lugar === 'parque' ? parque?.brincando?.grupo ?? null : lugar === 'academia' ? academia?.agora?.grupo ?? null : null,

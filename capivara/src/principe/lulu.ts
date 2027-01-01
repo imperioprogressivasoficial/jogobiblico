@@ -149,7 +149,7 @@ export class Lulu {
     const fases = [[0.25, 0.75, 0, 0.5], [0.42, 0.55, 0.0, 0.11]].map((l) => l), pat = q('patinha', 0.35, 0.4);
     for (const l of [0, 1] as const) {
       const s = l ? -1 : 1, fase = co > 0.5 ? fases[1] : fases[0], [az, ay, ad] = passada(fase[l], 0.10 + 0.08 * co), [bz, by, bd] = passada(fase[2 + l], 0.085 + 0.07 * co), Fp = B[O.punho + l][2], T = B[O.pata + l][2];
-      const da = pat * +(l === 0), alvoF = v3(Fp[0] + s * a.fx, Fp[1] + a.fy + ay * w + ar * 0.40 + da * (0.36 + 0.05 * Math.sin(t * 9)) , Fp[2] + a.fz + az * w * (1 + 0.25 * co) - ar * 0.05 + da * 0.17 + rev * 0.20); if (rev) alvoF.y -= rev * 0.02;
+      const da = pat * +(l === 0), alvoF = v3(Fp[0] + s * a.fx, Fp[1] + a.fy + ay * w + ar * 0.40 + da * (0.56 + 0.05 * Math.sin(t * 9)) , Fp[2] + a.fz + az * w * (1 + 0.25 * co) - ar * 0.05 + da * 0.42 + rev * 0.20); if (rev) alvoF.y -= rev * 0.02;
       this.dobra2(O.ombro + l, O.cotovelo + l, O.punho + l, alvoF, v3(0, -0.25, -1)); this.pisa(O.punho + l, (ad * w * 1.0 + da * 0.9 + ar * 0.5) * 1);
       const cs = coc * +(l === 0), cz = cs * Math.sin(t * 30), deita = Math.min(1, Math.max(0, a.deita)), pz = T[2] + a.tz + bz * w * (1 + 0.35 * co) - ar * 0.06, ang = -0.22 + 1.70 * deita + bd * w * -0.5 + ar * -0.4, alt = 0.138, pé = v3(T[0] + s * (a.tx + cs * 0.06), T[1] + by * w + ar * 0.42 - deita * 0.018, pz);
       if (cs > 0.01) { pé.y += cs * (0.58 + cz * 0.035); pé.z += cs * (0.44 + cz * 0.02); pé.x += cs * 0.05; }

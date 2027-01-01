@@ -31,6 +31,8 @@ export interface Mesa {
   /** Quem ainda estava entrando chega ao lugar, para o jogo guardar cada um onde mora. */
   reune(): void;
   quintal(sim: boolean): void;
+  /** Quanto pelo os bichos podem ter neste aparelho. */
+  pelo?(): number;
 }
 export interface Rodando { passo(dt: number): number; enquadra(): void; sai(): void; olhar: THREE.Vector2; partida: Partida }
 /** Uma partida em andamento. */
@@ -47,8 +49,8 @@ export interface Partida {
 }
 export interface Dedo { x: number; y: number; apertado: boolean; raio: THREE.Raycaster }
 /** Um joguinho na lista. Para criar outro: um arquivo em `src/jogos`, uma foto em `public/jogos/<id>.webp` e uma linha em `lista.ts`. */
-export type Tipo = 'agilidade' | 'pensar' | 'numeros' | 'letras' | 'faz';
-export interface Jogo { id: string; nome: string; /** Em que aba ele fica. */ tipo?: Tipo; /** Nível em que ele aparece aberto. */ abre: number; /** Só na época do Natal (até o Dia de Reis) ou quando a criança escolhe o tema de Natal. */ natal?: boolean; /** Altura do rosto na foto (0 a 100), para a capa não cortar. */ foco: number; /** Figura da barrinha: um nome de `fotos`... */ icone: string; /** ...ou um objeto 3D, fotografado com o nome `j_<id>`. */ objeto?(): THREE.Object3D; cria(p: Palco): Partida }
+export type Tipo = 'agilidade' | 'pensar' | 'numeros' | 'letras' | 'faz' | 'principe';
+export interface Jogo { id: string; nome: string; /** Jogo do Príncipe: só existe para quem já tem ele em casa. */ dele?: boolean; /** O que precisa chegar antes de montar o jogo. */ prepara?(m: Mesa): Promise<unknown>; /** Em que aba ele fica. */ tipo?: Tipo; /** Nível em que ele aparece aberto. */ abre: number; /** Só na época do Natal (até o Dia de Reis) ou quando a criança escolhe o tema de Natal. */ natal?: boolean; /** Altura do rosto na foto (0 a 100), para a capa não cortar. */ foco: number; /** Figura da barrinha: um nome de `fotos`... */ icone: string; /** ...ou um objeto 3D, fotografado com o nome `j_<id>`. */ objeto?(): THREE.Object3D; cria(p: Palco): Partida }
 export interface FichaJogo { e: number[][]; r: number[]; n: Nivel; viu: boolean; /** Partidas perfeitas seguidas (ou difíceis demais, em negativo): é o que faz sugerir outra dificuldade. */ s?: number }
 
 const $ = <T extends HTMLElement>(q: string) => document.querySelector<T>(q)!;
@@ -137,20 +139,23 @@ export function joguinhos(m: Mesa, lista: Jogo[]) {
   /** Quem já ganhou estrela num joguinho continua com ele aberto. */
   const aberto = (j: Jogo) => nivelDe(e.xp) >= j.abre || !!e.jogos[j.id]?.e.flat().some((q) => q > 0);
   const foto = (j: Jogo) => `./jogos/${j.id}.webp`;
+  /** Este joguinho existe hoje para esta criança? */
+  const existe = (x: Jogo) => (!x.natal || epocaDeNatal()) && (!x.dele || !!e.principe?.veio);
   const icone = (j: Jogo) => m.fotos[j.icone] ?? j.icone;
 
   /** As abas da tela de escolher: cada tipo de joguinho, com uma figura que a criança reconhece. */
-  const ABAS: [Tipo, string, string][] = [['agilidade', 'Ação', 'j_baloes'], ['pensar', 'Pensar', 'j_sombras'], ['numeros', 'Números', 'j_sequencia'], ['letras', 'Letras', 'j_abc'], ['faz', 'Criar', 'j_tinta']];
+  const ABAS: [Tipo, string, string][] = [['principe', 'Jogos do Príncipe', ''], ['agilidade', 'Ação', 'j_baloes'], ['pensar', 'Pensar', 'j_sombras'], ['numeros', 'Números', 'j_sequencia'], ['letras', 'Letras', 'j_abc'], ['faz', 'Criar', 'j_tinta']];
   let aba: Tipo | null = null;
   /** Tela de escolher o joguinho. */
-  function abre(): void {
+  function abre(so?: Tipo): void {
+    if (so) aba = so;
     void maisComidas(); // várias comidas dos joguinhos vêm no pacote que chega depois
     const j = $('#janela');
-    const hoje = lista.filter((x) => !x.natal || epocaDeNatal());
+    const hoje = lista.filter(existe);
     const abas = ABAS.filter(([t]) => hoje.some((x) => x.tipo === t));
     if (aba && !abas.some(([t]) => t === aba)) aba = null;
     j.className = 'on brincar';
-    j.innerHTML = `<div class="cartao"><button class="redondo fechar" aria-label="Fechar">${I.fechar}</button><h2>Joguinhos</h2><div class="tiposjogo"><button data-aba="" class="${aba ? '' : 'ativa'}"><img src="${m.arte('m_estrela')}" alt=""><b>Todos</b></button>${abas.map(([t, nome, f]) => `<button data-aba="${t}" class="${aba === t ? 'ativa' : ''}"><img src="${m.fotos[f] ?? m.arte('nivel')}" alt=""><b>${nome}</b></button>`).join('')}</div><div class="jogos"></div></div>`;
+    j.innerHTML = `<div class="cartao"><button class="redondo fechar" aria-label="Fechar">${I.fechar}</button><h2>Joguinhos</h2><div class="tiposjogo"><button data-aba="" class="${aba ? '' : 'ativa'}"><img src="${m.arte('m_estrela')}" alt=""><b>Todos</b></button>${abas.map(([t, nome, f]) => (t === 'principe' ? '' : `<button data-aba="${t}" class="${aba === t ? 'ativa' : ''}"><img src="${m.fotos[f] ?? m.arte('nivel')}" alt=""><b>${nome}</b></button>`)).join('')}${hoje.some((x) => x.dele) ? `<button data-aba="principe" class="pj-aba${aba === 'principe' ? ' ativa' : ''}"><img src="./bichos/principe.webp" alt=""><b>Jogos do Príncipe</b></button>` : ''}</div><div class="jogos"></div></div>`;
     const mostra = (): void => {
       // os que já dá para jogar vêm na frente; os outros, na ordem em que vão chegar
       const l = hoje.filter((x) => !aba || x.tipo === aba).sort((a, b) => Number(aberto(b)) - Number(aberto(a)) || (aberto(a) ? 0 : a.abre - b.abre));
@@ -188,10 +193,21 @@ export function joguinhos(m: Mesa, lista: Jogo[]) {
     $('#b-ja').onclick = () => comeca(x, f.n, fase);
   }
 
+  let vindo = false;
   function comeca(x: Jogo, n: Nivel, fase: number): void {
     if (e.sono < 8) { m.fechaJanela(); void m.fala('cansada'); capi.negar(); som.nao(); return; }
     som.toque();
-    m.cortina(() => { desmonta(); monta(x, n, fase); });
+    if (!x.prepara) { m.cortina(() => { desmonta(); monta(x, n, fase); }); return; }
+    if (vindo) return;
+    vindo = true;
+    // quem falta chega com a janela ainda aberta; se ela fechar antes, a criança desistiu do jogo
+    const b = document.querySelector<HTMLElement>('#b-ja'), s = b?.querySelector('span'), ainda = () => !b || (b.isConnected && !!document.querySelector('#janela.on'));
+    b?.previousElementSibling?.classList.contains('pj-falha') && b.previousElementSibling.remove();
+    const demora = setTimeout(() => { if (s) s.textContent = 'Chamando...'; }, 300);
+    void x.prepara(m).then(() => { if (ainda()) m.cortina(() => { desmonta(); monta(x, n, fase); }); }, () => {
+      const t = 'A internet falhou. Tente de novo!';
+      if (b && ainda()) b.insertAdjacentHTML('beforebegin', `<p class="pj-falha" role="alert">${t}</p>`); else if (!b) m.aviso(t);
+    }).finally(() => { vindo = false; clearTimeout(demora); if (s) s.textContent = 'Jogar'; });
   }
   function monta(x: Jogo, n: Nivel, fase: number, par: Par | null = null, sonho: Fora | null = null): void {
     m.fechaJanela();
@@ -364,8 +380,10 @@ export function joguinhos(m: Mesa, lista: Jogo[]) {
 
   return {
     abre, sai,
+    /** Só para testes: deixa chegar o que o joguinho precisa (o `direto` monta na hora). */
+    prepara: async (id: string) => { await lista.find((x) => x.id === id)?.prepara?.(m); },
     /** Este joguinho existe hoje e já está aberto? */
-    tem: (id: string): boolean => { const x = lista.find((q) => q.id === id); return !!x && aberto(x) && (!x.natal || epocaDeNatal()); },
+    tem: (id: string): boolean => { const x = lista.find((q) => q.id === id); return !!x && aberto(x) && existe(x); },
     /** Vai para a tela de fases de um joguinho. */
     mostra: (id: string): void => { const x = lista.find((q) => q.id === id); if (x) fases(x); },
     /** Só para testes e fotos: entra direto numa fase. */
@@ -376,7 +394,7 @@ export function joguinhos(m: Mesa, lista: Jogo[]) {
     /** Entra numa partida que não é da lista (os sonhos). */
     fora: (x: Jogo, n: Nivel, fase: number, f: Fora) => { desmonta(); monta(x, n, fase, null, f); return palco!; },
     /** Para a dupla: os joguinhos de hoje, e entrar numa partida com o amigo. */
-    todos: () => lista.filter((x) => !x.natal || epocaDeNatal()).map((x) => ({ id: x.id, nome: x.nome, foto: foto(x), icone: icone(x), aberto: aberto(x), abre: x.abre })),
+    todos: () => lista.filter(existe).map((x) => ({ id: x.id, nome: x.nome, foto: foto(x), icone: icone(x), aberto: aberto(x), abre: x.abre })),
     juntas: (id: string, n: Nivel, fase: number, par: Par): boolean => { const x = lista.find((q) => q.id === id); if (!x) return false; desmonta(); monta(x, n, fase, par); return true; },
   };
 }

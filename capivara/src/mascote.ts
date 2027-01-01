@@ -30,7 +30,7 @@ const CUIDADOS: [Cuidado, string][] = [['fome', 'Comida'], ['carinho', 'Carinho'
 const RITMO: Record<Cuidado, number> = { fome: 0.11, banho: 0.06, carinho: 0.13, sono: 0.07 };
 const CRESCE = 36;
 
-export function mascote(m: Mesa & { rumo(): Rumo; forca(): number; /** Conversa antes de gastar quase tudo: devolve se parou para conversar. */ poupa(segue: () => void): boolean; /** As missões dele e uma frase dele. */ principe?: { missoes(): void; late(l: Lulu, triste: boolean): boolean } }) {
+export function mascote(m: Mesa & { rumo(): Rumo; forca(): number; /** Conversa antes de gastar quase tudo: devolve se parou para conversar. */ poupa(segue: () => void): boolean; /** As missões dele e uma frase dele. */ principe?: { missoes(): void; /** Abre os joguinhos dele. */ jogos(): void; late(l: Lulu, triste: boolean): boolean } }) {
   const { e, som, cena, capi } = m;
   const figura: Record<Cuidado, string> = { fome: m.arte('fome'), carinho: m.arte('abraco'), banho: m.arte('m_limpa'), sono: m.arte('sono') };
   const eu = () => e.mascote.lista[e.mascote.com] as Bichinho | undefined;
@@ -262,10 +262,11 @@ export function mascote(m: Mesa & { rumo(): Rumo; forca(): number; /** Conversa 
   function desenhaPainel(): void {
     const b = eu()!;
     camada.className = 'on';
-    camada.innerHTML = `<div class="topo"><strong>${texto(b.nome)}</strong><span class="cresce"><i style="width:${idade(b) * 100}%"></i></span><button class="redondo troca" aria-label="Outros filhotinhos">${I.pata}</button><button class="redondo sai" aria-label="Voltar">${I.fechar}</button></div><div class="dica"></div>${b.tipo === 'principe' && m.principe ? `<button class="viagens"><img src="./principe/glasgow.webp" alt=""><span>Missões do Príncipe</span></button>` : ''}<div class="botoes">${CUIDADOS.map(([k, n]) => `<button data-c="${k}"><img src="${figura[k]}" alt=""><span>${n}</span><u><i></i></u></button>`).join('')}</div>`;
+    camada.innerHTML = `<div class="topo"><strong>${texto(b.nome)}</strong><span class="cresce"><i style="width:${idade(b) * 100}%"></i></span><button class="redondo troca" aria-label="Outros filhotinhos">${I.pata}</button><button class="redondo sai" aria-label="Voltar">${I.fechar}</button></div><div class="dica"></div>${b.tipo === 'principe' && m.principe ? `<button class="viagens"><img src="./principe/glasgow.webp" alt=""><span>Missões do Príncipe</span></button><button class="viagens pj-jogos"><img src="./jogos/pr_bolinha.webp" alt=""><span>Jogos do Príncipe</span></button>` : ''}<div class="botoes">${CUIDADOS.map(([k, n]) => `<button data-c="${k}"><img src="${figura[k]}" alt=""><span>${n}</span><u><i></i></u></button>`).join('')}</div>`;
     camada.querySelector<HTMLElement>('.sai')!.onclick = () => { som.toque(); fecha(); };
     camada.querySelector<HTMLElement>('.troca')!.onclick = () => { som.toque(); fecha(); loja(); };
-    camada.querySelector<HTMLElement>('.viagens')?.addEventListener('click', () => { som.toque(); fecha(); m.principe!.missoes(); });
+    camada.querySelector<HTMLElement>('.viagens:not(.pj-jogos)')?.addEventListener('click', () => { som.toque(); fecha(); m.principe!.missoes(); });
+    camada.querySelector<HTMLElement>('.pj-jogos')?.addEventListener('click', () => { som.toque(); fecha(); m.principe!.jogos(); });
     camada.querySelectorAll<HTMLElement>('[data-c]').forEach((x) => { x.onclick = () => { som.toque(); comeca(x.dataset.c as Cuidado); }; });
     medidores();
   }
