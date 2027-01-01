@@ -23,7 +23,7 @@ const hojeE = (): string => new Date().toLocaleDateString('pt-BR');
 const macio = (k: number): number => k * k * (3 - 2 * k);
 
 export function descobertas(m: MesaD) {
-  const { e, som, capi, cam } = m, botao = $('#b-surpresas'), bolsa = (): HTMLElement => document.querySelector<HTMLElement>('#b-mochila') ?? botao, raio = new THREE.Raycaster(), dir = v3(), p0 = v3(), p1 = v3(), n0 = v3(), nm = new THREE.Matrix3();
+  const { e, som, capi, cam } = m, botao = $('#b-surpresas'), bolsa = (): HTMLElement => document.querySelector<HTMLElement>('#b-bolsa') ?? botao, raio = new THREE.Raycaster(), dir = v3(), p0 = v3(), p1 = v3(), n0 = v3(), nm = new THREE.Matrix3();
   let lugar = m.onde() as Lugar | '', olhou = 0, relogio = 0, espera = 0, tentou = 0, malhas: THREE.Mesh[] = [], disse = false;
   let busco: ReturnType<typeof canto> | null = null, leva = false;
   let agora: { h: Escondida; v: Vivo; em: THREE.Group; leva: ReturnType<typeof baloes> | null; t: number; vis: number; q: number; anima: { k: number; seg: number; f: (k: number) => void; ok: () => void } | null; aberta: boolean; ar: boolean; dica: number } | null = null;

@@ -11,5 +11,5 @@ body.pronto .ala-seta.on { opacity: 1; translate: 0 0; pointer-events: auto; }
 body:is(.na-parede, .dormindo, .bebendo, .na-geladeira, .mamando) .ala-seta, #ui:has(~ #janela.on) .ala-seta { opacity: 0; pointer-events: none; }
 @media (prefers-reduced-motion: reduce) { .ala-seta.chama i { animation: none; } }
 /* lá no lado novo, a tela fica livre para brincar: o resto volta junto com a câmera */
-body.na-ala :is(#bandeja, #puxador, #b-mochila, #premiar, #b-novo, #b-cuida, #b-limpar, .md-aba) { opacity: 0 !important; pointer-events: none !important; transition: opacity .25s; }
+body.na-ala :is(#bandeja, #puxador, #b-bolsa, #premiar, #b-novo, #b-cuida, #b-limpar, .md-aba) { opacity: 0 !important; pointer-events: none !important; transition: opacity .25s; }
 body.na-ala :is(#bandeja, #premiar) * { pointer-events: none !important; }
