@@ -1839,7 +1839,12 @@
     "pc_egito2": "Qual desenho está faltando? Pise nele!",
     "pc_mumia": "Ai, que susto! É uma múmia engraçada!",
     "pc_egito3": "Puxe a faixa da múmia!",
-    "pc_alegria": "A alegria fica maior quando a gente divide!"
+    "pc_alegria": "A alegria fica maior quando a gente divide!",
+    "pc_som": "Cadê a música? Sem som ninguém consegue dançar!",
+    "pc_toquio1": "Toque no tambor quando a lanterna chegar!",
+    "pc_toquio2": "Agora é a nossa vez! Faça igual!",
+    "pc_toquio3": "Toque bem rápido para abrir a bola!",
+    "pc_juntos": "Vem dançar com a gente! Junto é muito melhor."
   },
   "capim": {
     "ng_tchau": "Muito obrigado pela ajuda! Volte sempre!",
@@ -3508,6 +3513,13 @@
     "crisinhe_faixa": "Sou eu! Eu me enrolei todinho na faixa!",
     "crisinhe_ri": "Foi tão engraçado! Toma, a luz da alegria é de vocês.",
     "crisinhe_japao": "Mas no Japão eu vou ganhar! Tem um concurso de dança!",
-    "leleco_japao": "Concurso de dança? Preparem os pés!"
+    "leleco_japao": "Concurso de dança? Preparem os pés!",
+    "crisinhe_cala": "Um estalinho, e a música some! Sem som, só eu ganho o concurso!",
+    "tom_tambor": "A gente faz a música! Cada um com o seu tambor.",
+    "crisinhe_duelo": "É um duelo! Quero ver fazer o meu passo!",
+    "crisinhe_tropeca": "Ai! Eu tropecei na minha capa!",
+    "crisinhe_danca": "Me chamaram para dançar? Ninguém nunca me chamou!",
+    "crisinhe_frio": "Que festa boa! Mas agora eu vou para a Islândia, apagar o calor!",
+    "leleco_islandia": "Islândia? Peguem os casacos!"
   }
 }

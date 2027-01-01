@@ -225,4 +225,4 @@ export class Egito extends RodadaDele {
   passo(dt: number): number { const q = super.passo(dt); return max(q, min(1, this.v / this.ela.c.raiz.scale.x / 0.55)); }
   override acaba(): void { super.acaba(); this.ela.c.raiz.rotation.x = 0; (this.veu.o.material as THREE.Material).dispose(); this.crisinhe?.larga(); if (vilao) { vilao.raiz.removeFromParent(); vilao.raiz.visible = true; vilao.humor = 'normal'; vilao.careta = ''; } }
 }
-export const egito: Roteiro = { elenco: ['leleco', 'tom', 'crisinhe'], musica: 'jogo', ceu: () => new THREE.Color(0x171029), nevoa: [0x171029, 30, 60], prepara: async () => { vilao = await buscaGente('crisinhe'); }, cria: (p) => new Egito(p), antes, depois };
+export const egito: Roteiro = { elenco: ['leleco', 'tom', 'crisinhe'], musica: 'piramide', ceu: () => new THREE.Color(0x171029), nevoa: [0x171029, 30, 60], prepara: async () => { vilao = await buscaGente('crisinhe'); }, cria: (p) => new Egito(p), antes, depois };

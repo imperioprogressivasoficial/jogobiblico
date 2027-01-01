@@ -7,6 +7,7 @@ import type { LuluAtor } from '../ator';
 import { conserto } from './conserto';
 import { egito } from './egito';
 import { paris } from './paris';
+import { toquio } from './toquio';
 import { veneza } from './veneza';
 
 /** A cena montada: o palquinho, o Príncipe e se é a primeira vez. */
@@ -18,4 +19,4 @@ export interface Roteiro {
   cria(p: PalcoJogo): Partida;
   antes?(c: Cena): Promise<void>; depois?(c: Cena): Promise<void>;
 }
-export const ROTEIROS: Partial<Record<Missao, Roteiro>> = { conserto, paris, veneza, egito };
+export const ROTEIROS: Partial<Record<Missao, Roteiro>> = { conserto, paris, veneza, egito, toquio };

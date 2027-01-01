@@ -390,6 +390,11 @@ export class Som {
     await Promise.race([this.troca(true), new Promise((r) => setTimeout(r, 2500))]);
     return this.relogio() >= 0;
   }
+  /** Em que segundo desta música estamos, já com o atraso do alto-falante (-1 se ela não está tocando): os jogos de ritmo seguem por aqui. */
+  compasso(faixa: string): number {
+    const c = this.ctx, m = this.tocando; if (!c || !m || m.faixa !== faixa || c.state !== 'running') return -1;
+    const [a, b] = [m.fonte.loopStart, m.fonte.loopEnd], s = c.currentTime - (c.outputLatency || 0) - m.desde + m.de; return s < b ? Math.max(0, s) : a + ((s - a) % (b - a));
+  }
   destaque(k: number): void {
     this.realce = k;
     if (this.ctx) this.leva(this.fundo, (this.falando ? FALA.fundo : 1) * k, k > 1 ? 0.15 : 1.4);
