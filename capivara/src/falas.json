@@ -1809,7 +1809,14 @@
     "pr_brinca": "Esse latido eu conheço. Ele quer brincar!",
     "novidade": "Chegou novidade! Vem ver comigo!",
     "novidade_v2": "Adivinha só! Tem coisa nova no jogo!",
-    "novidade_v3": "Olha o que chegou! É um modo novo!"
+    "novidade_v3": "Olha o que chegou! É um modo novo!",
+    "pc_conserto1": "Os parafusos soltaram! Gire o dedo em volta de cada um, até apertar!",
+    "pc_conserto2": "Agora o rádio! Arraste o botão até a sua onda ficar igual à onda de pontinhos!",
+    "pc_conserto3": "Falta a luz de estrela! Aperte e segure até chegar no número da placa. Aí, solte!",
+    "pc_radio": "Ouviu? O rádio voltou a falar!",
+    "pc_ajudo": "Claro que eu ajudo! Com amigo, tudo fica mais fácil!",
+    "pc_fumaca": "Olha, a nave do Leleco! Ela está soltando fumaça!",
+    "pc_paris": "Paris! Arrume a coroa, Príncipe! Lá vamos nós!"
   },
   "capim": {
     "ng_tchau": "Muito obrigado pela ajuda! Volte sempre!",
@@ -3448,6 +3455,12 @@
     "leleco_tchau": "Tchau, Príncipe! Até a próxima aventura!",
     "leleco_saudade": "Príncipe! Que saudade de você!",
     "leleco_visita": "Eu sou o Leleco! Eu criei o Príncipe com muito carinho, lá no meu multiverso.",
-    "leleco_feliz": "Ele está tão feliz aqui! Obrigado por cuidar dele!"
+    "leleco_feliz": "Ele está tão feliz aqui! Obrigado por cuidar dele!",
+    "leleco_quebrou": "Socorro! Alguém estalou os dedos, e os parafusos da minha nave saíram do lugar!",
+    "leleco_ajuda": "Sozinho eu não consigo. Vocês me ajudam a consertar?",
+    "leleco_pronta": "Ficou novinha! Que equipe boa!",
+    "leleco_faisca": "Sabe como o Príncipe nasceu? De uma faísca de carinho, na Oficina das Estrelas!",
+    "tom_radio": "Alô, nave! Aqui é o capitão Tom! Vi uma luz vermelha no alto de uma torre, em Paris!",
+    "leleco_joias": "É a joia do amor! A coroa dele tem cinco joias apagadas. Vamos acender todas!"
   }
 }

@@ -1,0 +1,12 @@
+/** A história do Príncipe, capítulo por capítulo. Cada um abre num nível e só depois do anterior; o jogo de cada capítulo é diferente dos outros. */
+import type { Missao } from '../dados';
+
+/** A luz de cada joia da coroa: o fruto que ela guarda (Gálatas 5:22) e a cor. */
+export const JOIAS = [
+  { nome: 'amor', cor: '#e2574b' }, { nome: 'alegria', cor: '#4f8fd4' }, { nome: 'paz', cor: '#62b356' }, { nome: 'bondade', cor: '#f0973c' }, { nome: 'fidelidade', cor: '#8d6bc9' },
+] as const;
+export interface Capitulo { id: Missao; nivel: number; onde: string; nome: string; /** Como fica depois de terminado. */ denovo: string; premio: number; /** Número da joia que acende no fim. */ joia?: number; licao: string; ref: string }
+export const CAPITULOS: readonly Capitulo[] = [
+  { id: 'glasgow', nivel: 3, onde: 'Glasgow, na Escócia', nome: 'Recuperar a coroa', denovo: 'Correr atrás da coroa de novo', premio: 500, licao: 'Quem quiser tornar-se grande entre vocês deverá ser o seu servo.', ref: 'Marcos 10:43' },
+  { id: 'conserto', nivel: 4, onde: 'Na nave do Leleco', nome: 'Consertar a nave', denovo: 'Consertar a nave de novo', premio: 400, licao: 'É melhor ter companhia do que estar sozinho.', ref: 'Eclesiastes 4:9' },
+];

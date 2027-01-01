@@ -2964,7 +2964,7 @@ async function inicia(): Promise<void> {
     emCasa: (f) => { if (naCasa(lugar)) { f(); return; } cortina(() => vai('quintal'), 0, 'quintal'); const tenta = (n: number): void => { if (!fechando) f(); else if (n) setTimeout(() => tenta(n - 1), 120); }; setTimeout(() => tenta(120), 150); },
   });
   principe = principeDaCasa({
-    ...banca, jogos: brinca, calma: () => mesa.livre() && aulaLivre() && !papeando() && !capi.ocupada && naCasa(lugar) && !dormindo && !pet?.cuidando, solto: !TESTE || new URLSearchParams(location.search).has('principe'), refaz: () => pet?.mudou(), late: baloDeLatido,
+    ...banca, jogos: brinca, mesaJogo: () => brinca!.mesa, calma: () => mesa.livre() && aulaLivre() && !papeando() && !capi.ocupada && naCasa(lugar) && !dormindo && !pet?.cuidando, solto: !TESTE || new URLSearchParams(location.search).has('principe'), refaz: () => pet?.mudou(), late: baloDeLatido,
     emCasa: (f) => { if (naCasa(lugar)) { f(); return; } cortina(() => vai('quintal'), 0, 'quintal'); const tenta = (n: number): void => { if (!fechando) f(); else if (n) setTimeout(() => tenta(n - 1), 120); }; setTimeout(() => tenta(120), 150); },
   });
   companheira = amiga({

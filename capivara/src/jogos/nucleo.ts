@@ -381,6 +381,7 @@ export function joguinhos(m: Mesa, lista: Jogo[]) {
   return {
     abre, sai,
     /** Só para testes: deixa chegar o que o joguinho precisa (o `direto` monta na hora). */
+    mesa: m,
     prepara: async (id: string) => { await lista.find((x) => x.id === id)?.prepara?.(m); },
     /** Este joguinho existe hoje e já está aberto? */
     tem: (id: string): boolean => { const x = lista.find((q) => q.id === id); return !!x && aberto(x) && existe(x); },

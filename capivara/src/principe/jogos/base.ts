@@ -9,7 +9,7 @@ import type { Gesto, Jeito, Lulu } from '../lulu';
 
 let dele: LuluAtor | null = null;
 /** Ele chega da internet uma vez só; o pelo fica no médio, para o jogo correr liso. */
-const prepara = async (m: Mesa): Promise<void> => { dele = await buscaPrincipe(Math.min(9, m.pelo?.() ?? 5), !!m.e.principe?.coroa); };
+export const prepara = async (m: Mesa): Promise<void> => { dele = await buscaPrincipe(Math.min(9, m.pelo?.() ?? 5), !!m.e.principe?.coroa); };
 /** Uma linha da lista: a figura é a própria foto do jogo, para não pesar na abertura. */
 export const jogoDele = (id: string, nome: string, abre: number, cria: (p: Palco) => Partida, foco = 50): Jogo => ({ id: `pr_${id}`, tipo: 'principe', dele: true, abre, nome, foco, icone: `./jogos/pr_${id}.webp`, prepara, cria });
 

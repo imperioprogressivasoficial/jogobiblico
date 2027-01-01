@@ -44,3 +44,11 @@
 @media (max-width:380px){.tiposjogo:has(.pj-aba) b{font-size:12px}.tiposjogo .pj-aba b{font-size:17px}}
 /* pular a cena da nave */
 #pr-pular{position:absolute;right:80px;top:calc(env(safe-area-inset-top,0px) + 14px);z-index:6;min-height:48px;padding:0 20px;border-radius:14px;border:var(--traco);background:#fff6e6;color:var(--tinta);font:400 19px 'Lilita One';pointer-events:auto}
+/* os capítulos: lista que rola, cadeado, nível e as joias da coroa */
+.pr-lista .pr-missao{min-height:84px}.pr-lista .pr-missao>img{width:72px;height:72px}
+.pr-missao.feita{background:#e6f6df;border-color:#8cc476}.pr-missao.feita em{color:#3f8a3a;font-size:24px}
+.pr-missao.presa{background:#eee7dc;border-color:#cdbfa9}.pr-missao.presa>img{filter:grayscale(.85) opacity(.7)}.pr-missao.presa strong,.pr-missao.presa small{color:#7d6c58}.pr-missao.presa em svg{width:28px;height:28px;color:#8a7862}
+.pr-nivel{font-weight:400;font-size:15px;padding:4px 9px;border-radius:99px;background:#fff3c9;color:#6b4413;white-space:nowrap}
+.pr-joias{display:flex;gap:10px}.pr-joias i,.pr-joia i{width:24px;height:24px;border-radius:50%;border:3px solid #8f7cb0;background:#d9d2e4;box-shadow:inset 0 -4px 0 #0002}
+.pr-joias i.acesa,.pr-joia i{background:radial-gradient(circle at 35% 30%,#fff 0 14%,var(--c) 34%);border-color:#e7a92f;box-shadow:0 0 10px var(--c)}
+.pr-joia{display:flex;align-items:center;gap:8px}
