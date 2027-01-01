@@ -137,6 +137,8 @@ import './sentir.css';
 import { ACABA, DENTADAS, Mordida, polpa } from './mordida';
 import { I } from './icones';
 import { mochila } from './mochila';
+import { premiar } from './premiar';
+import { novidades } from './novidades';
 import { JOGOS } from './jogos/lista';
 import { joguinhos, type Rodando } from './jogos/nucleo';
 import { contaMoedas, voaMoedas } from './moeda';
@@ -216,6 +218,8 @@ if (!gl) {
 }
 const rend = new THREE.WebGLRenderer({ canvas: tela, context: gl });
 rend.localClippingEnabled = true; // a casa em obra é cortada na altura da parede (casas/modelos.ts); sem cortes, não custa nada
+let novas: ReturnType<typeof novidades> | undefined;
+let premiados: ReturnType<typeof premiar> | undefined; // a roleta e o presente do lado da tela (nasce depois da mochila)
 let forca: Forca = palpite(gl);
 economia.leve = !forca;
 let nitidez = Math.min(devicePixelRatio, perfil(forca).nitidez);
@@ -483,6 +487,7 @@ function pinta(): void {
   contaMoedas(e.moedas);
   olhaMissoes();
   $('#b-moedas').classList.toggle('chama', e.aprendeu && chamaMoeda());
+  premiados?.pinta(); novas?.pinta();
   document.body.classList.toggle('mexer', querMexer(e));
   for (const m of MEDIDAS) {
     const d = $(`#m-${m}`);
@@ -794,6 +799,7 @@ function chamaPremio(dt: number): void {
   if (esperaPremio > 0) return;
   esperaPremio = 1;
   const visto = (id: string) => { if (doDia(e).viu?.includes(id)) return false; viu(e, id); return true; };
+  if (CASA.includes(lugar) && novas?.espera) { novas.abre(); return; }
   if (CASA.includes(lugar) && premios.temPresente(e) && visto('p_presente')) { telaPasse(mesaPremios); void fala('p_presente', 'capi', true); }
   else if ((lugar === 'escola' || CASA.includes(lugar)) && premios.podeGirar(e) && visto('p_roda')) abreRoda();
 }
@@ -2620,6 +2626,9 @@ addEventListener('pageshow', (ev) => { if (ev.persisted && pronto && !document.h
 document.addEventListener('click', (ev) => { if ((ev.target as HTMLElement).closest('button')) treme(); });
 $('#b-loja').onclick = () => { som.toque(); abreLoja(); };
 mochila({ som, icones: I, fecha: () => fechaJanela(), livre: () => !$('#janela').classList.contains('on') });
+const nadaAberto = (): boolean => !(jogo || inicio || dormindo || fechando || mexe.ocupado || rua?.andando || rua?.editando || casinha?.aberta || ajuda?.ativa || historia?.ativa || pet?.cuidando || papeando() || $('#janela').classList.contains('on'));
+premiados = premiar({ e, som, get calmo() { return calmo; }, livre: nadaAberto, roda: () => abreRoda(), presente: () => telaPasse(mesaPremios), bau: () => premios.telaBau(mesaPremios) });
+novas = novidades({ e, som, icones: I, nivel: () => nivel(e.xp), fala: (id) => void fala(id as never, 'capi', true), salva: () => gravar(e), fecha: () => fechaJanela(), livre: nadaAberto, vai: (id) => { if (id === 'mochila') quando(nadaAberto, () => $('#b-mochila').click(), () => false); else if (id === 'roleta') quando(nadaAberto, () => $('#b-pr-roda').click(), () => false); } });
 $('#b-fase').onclick = crescimento;
 $('#b-moedas').onclick = ganhos;
 sonoriza(som);

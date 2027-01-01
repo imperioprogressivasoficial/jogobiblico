@@ -7,6 +7,7 @@ import { lerHabitos, rotinaNova, type Rotina } from './aprende';
 import { mudou } from './cofre';
 import type { FichaJogo } from './jogos/nucleo';
 import { lerCanil, type Canil } from './canil';
+import { NOVAS } from './novas';
 import type { Roupa } from './catalogo';
 import { lerRel } from './relogio';
 import { lerSaude, type Mal } from './males';
@@ -199,6 +200,7 @@ export interface Estado {
   /** O que está sujo ou fora do lugar em cada cômodo. */ cuida: EstadoCuida;
   /** Os sonhos que ela já teve. */ sonhos: EstadoSonhos;
   /** O rádio da casa. */ radio: EstadoRadio;
+  /** As novidades do jogo que já foram contadas para ela (novas.ts). */ novas: string[];
   /** A TV do quarto e as Histórias do Vô Bento. */ tv: EstadoTv;
   /** As medalhas já penduradas na parede do quarto: 1 bronze, 2 prata, 3 ouro. */ medalhas: EstadoMedalhas;
   /** O caderno de receitas: estrelas, visitas e fãs (receitas/dados.ts). */ receitas: EstadoReceitas;
@@ -379,7 +381,7 @@ const feNova = (): Estado['fe'] => ({ ouviu: [], frutos: [], novos: [], dias: {}
 /** O que já existia antes das travas: continua aberto para quem já jogava. */
 const ANTIGOS = ['atelie', 'roupas', 'academia', 'praia', 'shopping'];
 const LUGARES_CADERNO = ['cozinha', 'banho', 'quarto', 'quintal', 'vila', 'igreja', 'escola', 'mercado', 'parque', 'academia', 'atelie', 'praia', 'shopping', 'medico', 'horta'];
-const novo = (): Estado => ({ tv: tvNova(), caderno: cadernoNovo(), medalhas: {}, receitas: receitasNovas(), visitas: visitasNovas(), niver: niverNovo(), raposa: raposaNova(), principe: principeNovo(), passeios: {}, tempo: {}, vivo: {}, lar: {}, amiga: amigaNova(), grandes: {}, livres: [], passaporte: [], carinhos: {}, lacos: {}, viveu: {}, estrada: 0, horta: hortaNova(), barraca: barracaNova(), negocio: negocioNovo(), casas: casasNovas(), sonhos: {}, radio: radioNovo(), cuida: cuidaNova(), saude: lerSaude(null), anjo: 0, versos: 0, acertos: 0, diario: {}, fe: feNova(), surpresas: [], piratas: { fase: 0, pago: false }, premios: { baus: 0, dias: 0, dia: '', roda: '' }, nome: '', sexo: 'menina', cor: '', aprendeu: false, habitos: rotinaNova(), moedas: 30, xp: 0, regua: 2, estrelas: 0, meta: '', mama: 0, rel: { d: 0, t: 0, foi: false, viu: [] }, fome: 45, sede: 55, banho: 40, alegria: 60, sono: 70, peso: 0, tem: [], repete: { id: '', n: 0 }, sentiu: {}, escolhas: {}, maquiagem: { folha: '', batom: '' }, usa: { cabeca: '', rosto: '', pescoco: '', corpo: '', maos: '', pes: '', costas: '' }, criadas: [], jogos: {}, orou: '', casa: casaPadrao(), brinquedos: [], garagem: [], veiculo: '', oficina: oficinaNova(), despensa: {}, ajudou: [], vistas: [], mascote: lerCanil(null), hoje: { dia: '', feitos: [] }, recorde: 0, idade: -1, foto: '', escola: {}, aulas: {}, uso: {}, quando: Date.now() });
+const novo = (): Estado => ({ novas: NOVAS.map((n) => n.id), tv: tvNova(), caderno: cadernoNovo(), medalhas: {}, receitas: receitasNovas(), visitas: visitasNovas(), niver: niverNovo(), raposa: raposaNova(), principe: principeNovo(), passeios: {}, tempo: {}, vivo: {}, lar: {}, amiga: amigaNova(), grandes: {}, livres: [], passaporte: [], carinhos: {}, lacos: {}, viveu: {}, estrada: 0, horta: hortaNova(), barraca: barracaNova(), negocio: negocioNovo(), casas: casasNovas(), sonhos: {}, radio: radioNovo(), cuida: cuidaNova(), saude: lerSaude(null), anjo: 0, versos: 0, acertos: 0, diario: {}, fe: feNova(), surpresas: [], piratas: { fase: 0, pago: false }, premios: { baus: 0, dias: 0, dia: '', roda: '' }, nome: '', sexo: 'menina', cor: '', aprendeu: false, habitos: rotinaNova(), moedas: 30, xp: 0, regua: 2, estrelas: 0, meta: '', mama: 0, rel: { d: 0, t: 0, foi: false, viu: [] }, fome: 45, sede: 55, banho: 40, alegria: 60, sono: 70, peso: 0, tem: [], repete: { id: '', n: 0 }, sentiu: {}, escolhas: {}, maquiagem: { folha: '', batom: '' }, usa: { cabeca: '', rosto: '', pescoco: '', corpo: '', maos: '', pes: '', costas: '' }, criadas: [], jogos: {}, orou: '', casa: casaPadrao(), brinquedos: [], garagem: [], veiculo: '', oficina: oficinaNova(), despensa: {}, ajudou: [], vistas: [], mascote: lerCanil(null), hoje: { dia: '', feitos: [] }, recorde: 0, idade: -1, foto: '', escola: {}, aulas: {}, uso: {}, quando: Date.now() });
 
 const COPIA = 'capivara.copia';
 /** O que está guardado; se o arquivo estragou, a cópia de quando ela entrou da última vez. */
@@ -419,6 +421,7 @@ export function ler(): Estado {
     e.tem = palavras(e.tem); e.garagem = palavras(e.garagem).filter((x) => VEICULOS.some((v) => v.id === x)); e.ajudou = palavras(e.ajudou); e.vistas = palavras(e.vistas).slice(-40); e.brinquedos = palavras(e.brinquedos);
     if (!e.garagem.includes(e.veiculo)) e.veiculo = '';
     e.oficina = lerOficina(e.oficina, VEICULOS);
+    if (cru) e.novas = textos(objeto(cru).novas); // quem já jogava é avisado do que chegou
     e.usa = { ...novo().usa, ...soTextos(e.usa) }; // quem jogava antes ganha as partes novas
     e.tem = e.tem.filter((x) => x !== 'laranja');
     if (e.usa.cabeca === 'laranja') e.usa.cabeca = ''; // a laranja saiu da cabeça de vez

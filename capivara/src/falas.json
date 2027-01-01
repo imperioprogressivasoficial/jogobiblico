@@ -1771,7 +1771,10 @@
     "pr_oi": "Que fofura! Oi, Príncipe! Quer ser meu amigo?",
     "pr_vamos": "Não fica triste, Príncipe! A gente vai lá buscar a sua coroa!",
     "pr_casa": "Pode sim! Agora você é da nossa família!",
-    "pr_segura": "Segura firme, Príncipe! Lá vamos nós!"
+    "pr_segura": "Segura firme, Príncipe! Lá vamos nós!",
+    "novidade": "Chegou novidade! Vem ver comigo!",
+    "novidade_v2": "Adivinha só! Tem coisa nova no jogo!",
+    "novidade_v3": "Olha o que chegou! É um modo novo!"
   },
   "capim": {
     "ng_tchau": "Muito obrigado pela ajuda! Volte sempre!",
