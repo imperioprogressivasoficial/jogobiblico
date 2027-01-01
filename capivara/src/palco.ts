@@ -274,18 +274,27 @@ export class Palco {
     const [quem, chave] = ondeFala(voz, id);
     const t = (voz === 'capi' && this.m.e.sexo === 'menino' && (FALAS.capim as Record<string, string>)[id]) || ((FALAS as Record<string, Record<string, string>>)[quem])[chave];
     const lido = 1.3 + t.length * 0.062;
-    const b = this.tela.querySelector<HTMLElement>('.fala')!;
-    b.textContent = t;
-    b.classList.remove('on');
-    void b.offsetWidth;
-    b.classList.add('on');
-    const f = (this.falando = { a, ate: this.t + lido, desde: this.t });
-    this.atores.forEach((o) => { if (o !== a) o.c.falar(0); });
+    const f = this.poeBalao(a, t, lido);
     void this.m.fala(chave, quem, true).then((d) => { if (this.falando === f && f.ate) { f.ate = f.desde + d + 0.4; a.c.falar(Math.max(0.3, d - 0.3)); } });
     a.c.falar(lido - 0.7);
     this.balao();
     if (!espera) return;
     await this.ate(() => this.falando !== f);
+  }
+  private poeBalao(a: Ator, t: string, seg: number): { a: Ator; ate: number; desde: number } {
+    const b = this.tela.querySelector<HTMLElement>('.fala')!;
+    b.textContent = t;
+    b.classList.remove('on');
+    void b.offsetWidth;
+    b.classList.add('on');
+    this.atores.forEach((o) => { if (o !== a) o.c.falar(0); });
+    return (this.falando = { a, ate: this.t + seg, desde: this.t });
+  }
+  /** Balão de quem não fala: só o som escrito, sem voz gravada (o latido do Príncipe). */
+  async som(voz: Voz, t: string, seg: number, espera = true): Promise<void> {
+    const f = this.poeBalao(this.a(voz), t, seg);
+    this.balao();
+    if (espera) await this.ate(() => this.falando !== f);
   }
   /** A criança já respondeu: a pergunta sai da tela. */
   fechaBalao(): void { if (this.falando) this.falando.ate = this.t; }

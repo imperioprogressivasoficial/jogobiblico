@@ -512,7 +512,6 @@ function fala(id: string, quem: Quem = 'capi', semBalao = false): Promise<number
     const b = $('#fala');
     b.textContent = t;
     b.className = semBalao ? '' : `on ${quem}`;
-    if (id.startsWith('principe_')) b.dataset.nome = 'Príncipe';
     capi.falar(0);
     amigos.forEach((a) => a.falar(0));
     falaFim = performance.now() + lido * 1000;
@@ -523,6 +522,9 @@ function fala(id: string, quem: Quem = 'capi', semBalao = false): Promise<number
     return d || lido;
   });
 }
+
+/** O latido do Príncipe no balão de casa: só o som escrito, sem voz de gente. */
+function baloDeLatido(t: string, seg: number): void { const b = $('#fala'); b.textContent = t; b.className = 'on povo'; b.dataset.nome = 'Príncipe'; falaFim = performance.now() + (seg + 0.5) * 1000; }
 
 /* ---------- amigos ---------- */
 const amigos: Capivara[] = [];
@@ -2899,7 +2901,7 @@ async function inicia(): Promise<void> {
     emCasa: (f) => { if (naCasa(lugar)) { f(); return; } cortina(() => vai('quintal'), 0, 'quintal'); const tenta = (n: number): void => { if (!fechando) f(); else if (n) setTimeout(() => tenta(n - 1), 120); }; setTimeout(() => tenta(120), 150); },
   });
   principe = principeDaCasa({
-    ...banca, jogos: brinca, calma: () => mesa.livre() && aulaLivre() && !papeando() && !capi.ocupada && naCasa(lugar) && !dormindo && !pet?.cuidando, solto: !TESTE || new URLSearchParams(location.search).has('principe'), refaz: () => pet?.mudou(),
+    ...banca, jogos: brinca, calma: () => mesa.livre() && aulaLivre() && !papeando() && !capi.ocupada && naCasa(lugar) && !dormindo && !pet?.cuidando, solto: !TESTE || new URLSearchParams(location.search).has('principe'), refaz: () => pet?.mudou(), late: baloDeLatido,
     emCasa: (f) => { if (naCasa(lugar)) { f(); return; } cortina(() => vai('quintal'), 0, 'quintal'); const tenta = (n: number): void => { if (!fechando) f(); else if (n) setTimeout(() => tenta(n - 1), 120); }; setTimeout(() => tenta(120), 150); },
   });
   companheira = amiga({
@@ -2919,7 +2921,7 @@ async function inicia(): Promise<void> {
   surpresas = esconde({ ...mesa, grupo: (l) => cenarios[l].grupo, surpresa, conta: () => achados?.pinta() });
   vivo = cenarioVivo({ ...mesa, grupo: (l) => cenarios[l].grupo, surpresa, calma: () => mesa.livre() && aulaLivre() && !papeando() && !segurando && e.aprendeu });
   achados = descobertas({ ...mesa, grupo: (l) => cenarios[l].grupo, aberto: (l) => !trancado(e, l), vivos: () => (soltos?.vivos ?? []).filter((x) => x.visivel).map((x) => x.raiz), album: () => surpresas!.album(), especiais: () => [e.surpresas.length, ESPECIAIS.length] });
-  pet = mascote({ ...mesa, principe: { missoes: () => principe!.painel(), diz: (id) => principe!.diz(id) }, poupa: (segue) => educa.aconselha('gasta', () => {}, segue), forca: () => forca, rumo: () => ({
+  pet = mascote({ ...mesa, principe: { missoes: () => principe!.painel(), late: (l, triste) => principe!.late(l, triste) }, poupa: (segue) => educa.aconselha('gasta', () => {}, segue), forca: () => forca, rumo: () => ({
     onde: lugar, longe: lugar === 'vila' ? rua!.longe : lugar === 'shopping' ? -cenarios.shopping.salao.position.x : 0, veiculo: e.veiculo, andou: (academia?.agora as { andou?: number } | null | undefined)?.andou ?? 0,
     brinca: lugar === 'parque' ? parque?.brincando?.id ?? '' : lugar === 'academia' ? academia?.agora?.id ?? '' : lugar === 'praia' ? praia?.brincando?.id ?? '' : lugar === 'shopping' ? compras?.dentro ?? '' : '',
     peca: lugar === 'parque' ? parque?.brincando?.grupo ?? null : lugar === 'academia' ? academia?.agora?.grupo ?? null : null,

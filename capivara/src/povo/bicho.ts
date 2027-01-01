@@ -58,9 +58,19 @@ function pelo(uni: Uni): THREE.MeshStandardMaterial {
         float barriga = exp(-pow((position.y - .58) / .34, 2.)) * (1. - clamp(aZona.x + aZona.y, 0., 1.)); transformed.xz *= 1. + uAr * .3 * barriga;
         transformed += normal * (aL * comp + .014 * pano) + vec3(0., -.55, .12) * (aL * aL * comp);`);
     s.fragmentShader = s.fragmentShader
-      .replace('#include <common>', `#include <common>\nuniform float uFio, uListra; uniform vec3 uCor, uBarra; varying vec3 vRep, vZona; varying float vPelo, vL;${VESTE}${RU}`)
+      .replace('#include <common>', `#include <common>\nuniform float uFio, uListra, uGuax; uniform vec3 uCor, uBarra; varying vec3 vRep, vZona; varying float vPelo, vL;${VESTE}${RU}`)
       .replace('#include <color_fragment>', `#include <color_fragment>
         float tufo = ru(vRep * 7.), fio = .5, d = roupaD(vRep, vZona);
+        if (uGuax > .5 && d <= 0.) { // guaxinim: corpo cinza quentinho, máscara macia nos olhos, sobrancelha clara e rabo de argolas
+          vec3 q = vRep; float ax = abs(q.x), cla = smoothstep(.2, .5, diffuseColor.b), esc = 1. - smoothstep(.15, .38, diffuseColor.r), rosto = step(1.05, q.y) * smoothstep(-.02, .12, q.z);
+          vec3 c = mix(mix(vec3(.40, .33, .285), vec3(.88, .80, .70), cla), vec3(.15, .115, .105), esc);
+          c = mix(c, vec3(.90, .83, .74), rosto * (1. - smoothstep(.75, 1.15, length(vec2((ax - .25) / .30, (q.y - 1.59 + ax * .10) / .16)))));
+          c = mix(c, vec3(.90, .83, .74), rosto * (1. - smoothstep(.8, 1.12, length(vec2(ax / .29, (q.y - 1.25) / .20)))));
+          c = mix(c, vec3(.17, .125, .112), rosto * (1. - smoothstep(.82, 1.08, length(vec2((ax - .29) / .235, (q.y - 1.445 + (ax - .29) * .42) / .135)))));
+          c = mix(c, vec3(.24, .185, .165), rosto * (1. - smoothstep(.035, .075, ax)) * smoothstep(1.40, 1.46, q.y) * (1. - smoothstep(1.72, 1.86, q.y)));
+          if (vZona.y > .85 && q.y < 1. && q.z < -.3) c = mix(vec3(.60, .52, .46), vec3(.15, .115, .105), smoothstep(-.3, .3, sin(dot(q.xy, vec2(.73, .68)) * 25. - 1.2)));
+          diffuseColor.rgb = c;
+        }
         if (d > 0.) { if (vL > 0.) discard; vec3 lis = uCor; if (uListra > .5) { float b = mod(floor((vZona.x > .4 ? abs(vRep.x) : vRep.y) * 9.), 6.); lis = b < 1. ? vec3(.7, .07, .05) : b < 2. ? vec3(.88, .35, .05) : b < 3. ? vec3(.92, .63, .07) : b < 4. ? vec3(.13, .42, .07) : b < 5. ? vec3(.05, .27, .55) : vec3(.25, .11, .43); }
           diffuseColor.rgb = mix(uBarra, lis, smoothstep(.022, .03, d)) * (.86 + .1 * tufo + .1 * ru(vRep * vec3(90., 34., 90.))); }
         else {
@@ -192,6 +202,9 @@ function vestida(m: Molde, cor: string): THREE.InstancedBufferGeometry {
   return g;
 }
 
+/** Até onde vai a frente do corpo parado em cada ponto (x, y), para encostar botão, bolso e óculos. */
+export const frenteDoBicho = (raca: Raca): ((x: number, y: number) => number) => frenteDe(molde(raca).corpo);
+
 export interface Roupinha { jeito: 1 | 2 | 3; cor: number; barra?: number; /** Até onde desce a manga e a barra (a túnica das histórias é comprida). */ manga?: number; pe?: number; /** Listrada de todas as cores. */ listras?: boolean }
 /** Uma peça presa num osso. `solta` só aparece quando o morador pede (água do regador, por exemplo). */
 export interface Peca {
@@ -245,7 +258,7 @@ export class Bicho {
     const parados = this.ossos.map((b) => b.matrixWorld.clone());
     const c = (n: number) => new THREE.Color(n);
     const manga = roupa?.jeito === 3 ? 0.01 : 0.27;
-    const mp = pelo({ uPelo: { value: tr.pelo }, uFio: { value: tr.fio }, uAr: this.ar, uVeste: { value: roupa?.jeito ?? 0 }, uCorte: { value: new THREE.Vector4(roupa?.manga ?? manga, roupa?.pe ?? 0.3, 0, 0) }, uListra: { value: roupa?.listras ? 1 : 0 }, uGola: { value: new THREE.Vector3(0.1, 0.24, 1) }, uCor: { value: c(roupa?.cor ?? 0xffffff) }, uBarra: { value: c(roupa?.barra ?? roupa?.cor ?? 0xffffff) } });
+    const mp = pelo({ uPelo: { value: tr.pelo }, uFio: { value: tr.fio }, uAr: this.ar, uVeste: { value: roupa?.jeito ?? 0 }, uCorte: { value: new THREE.Vector4(roupa?.manga ?? manga, roupa?.pe ?? 0.3, 0, 0) }, uListra: { value: roupa?.listras ? 1 : 0 }, uGuax: { value: cor === 'guaxinim' ? 1 : 0 }, uGola: { value: new THREE.Vector3(0.1, 0.24, 1) }, uCor: { value: c(roupa?.cor ?? 0xffffff) }, uBarra: { value: c(roupa?.barra ?? roupa?.cor ?? 0xffffff) } });
     mp.color.set(tinge);
     const g = vestida(m, cor);
     this.malha = new THREE.SkinnedMesh(g, mp);

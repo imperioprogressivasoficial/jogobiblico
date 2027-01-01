@@ -8,6 +8,8 @@ import { LANCHE, paga } from './dinheiro';
 import { Filhote, type Companheiro, type Pet } from './filhote';
 import { I } from './icones';
 import { $, liso, malha, sorte, v3, type Mesa } from './palco';
+import { late } from './principe/late';
+import type { Lulu } from './principe/lulu';
 import { PrincipeDeCasa, TAM_PRINCIPE } from './principe/pet';
 import { Amiguinho, Turminha, cabem, pelos, quemVai, type Rumo } from './turminha';
 
@@ -28,7 +30,7 @@ const CUIDADOS: [Cuidado, string][] = [['fome', 'Comida'], ['carinho', 'Carinho'
 const RITMO: Record<Cuidado, number> = { fome: 0.11, banho: 0.06, carinho: 0.13, sono: 0.07 };
 const CRESCE = 36;
 
-export function mascote(m: Mesa & { rumo(): Rumo; forca(): number; /** Conversa antes de gastar quase tudo: devolve se parou para conversar. */ poupa(segue: () => void): boolean; /** As missões dele e uma frase dele. */ principe?: { missoes(): void; diz(id: string): boolean } }) {
+export function mascote(m: Mesa & { rumo(): Rumo; forca(): number; /** Conversa antes de gastar quase tudo: devolve se parou para conversar. */ poupa(segue: () => void): boolean; /** As missões dele e uma frase dele. */ principe?: { missoes(): void; late(l: Lulu, triste: boolean): boolean } }) {
   const { e, som, cena, capi } = m;
   const figura: Record<Cuidado, string> = { fome: m.arte('fome'), carinho: m.arte('abraco'), banho: m.arte('m_limpa'), sono: m.arte('sono') };
   const eu = () => e.mascote.lista[e.mascote.com] as Bichinho | undefined;
@@ -126,7 +128,7 @@ export function mascote(m: Mesa & { rumo(): Rumo; forca(): number; /** Conversa 
   function inventa(a: Amiguinho, i: number): void {
     const p = a.f, r = Math.random();
     // o Príncipe tem repertório próprio, e de vez em quando conversa
-    if (p instanceof PrincipeDeCasa && r > 0.35) { if (r > 0.86 && m.livre() && m.principe?.diz(e.principe.coroa ? 'coroa' : 'passeia')) p.falar(2); else { if (r < 0.55) p.pose = p.pose === 'senta' ? 'pe' : 'senta'; p.apronta(); } return; }
+    if (p instanceof PrincipeDeCasa && r > 0.35) { if (!(r > 0.8 && m.livre() && m.principe?.late(p.lulu, a.b.carinho < 25))) { if (r < 0.55) p.pose = p.pose === 'senta' ? 'pe' : 'senta'; p.apronta(); } return; }
     if (r < 0.3) p.pose = 'senta';
     else if (r < 0.42 && emCasa() && m.onde() !== 'quintal') a.vaiPara(a.pos.x + sorte(0.24), a.pos.z + sorte(0.16), () => p.agir('cheira'));
     else if (r < 0.54) { p.pose = 'pe'; p.agir('gira'); if (!i) som.fx('sopro', 0.18, 1.6); }
@@ -140,6 +142,7 @@ export function mascote(m: Mesa & { rumo(): Rumo; forca(): number; /** Conversa 
   const VOZES: Record<Pet, [string, number]> = { cachorrinho: ['../../bichos/auau', 1.25], gatinho: ['../../bichos/miau', 1.15], patinho: ['../../bichos/piu', 1], coelhinho: ['', 1], ursinho: ['leao', 1.7], porquinho: ['ronca', 1.7], macaquinho: ['cuic2', 1.3], principe: ['../../bichos/auau', 1.12] };
   function voz(vol = 0.7, quem = f): void {
     if (!quem) return;
+    if (quem instanceof PrincipeDeCasa) { late(som, quem.lulu, e.mascote.lista.some((b) => b.tipo === 'principe' && b.carinho < 25) ? 'triste' : vol > 0.5 ? 'feliz' : 'curto', vol); return; }
     const [n, tom] = VOZES[quem.especie];
     quem.falar(0.4);
     quem.agir('late');

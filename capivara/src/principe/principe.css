@@ -36,3 +36,5 @@
   #janela .pr-cartao .ganhou img{width:34px;height:34px}.pr-cartao strong{font-size:16px}.pr-cartao blockquote{font-size:14px;line-height:1.25}.pr-cartao cite{font-size:12px}.pr-ganho{font-size:22px}.pr-ganho img{width:28px;height:28px}
   .pr-cartao:not(.pr-lista)>.acao{width:100%}
 }
+/* pular a cena da nave */
+#pr-pular{position:absolute;right:80px;top:calc(env(safe-area-inset-top,0px) + 14px);z-index:6;min-height:48px;padding:0 20px;border-radius:14px;border:var(--traco);background:#fff6e6;color:var(--tinta);font:400 19px 'Lilita One';pointer-events:auto}
