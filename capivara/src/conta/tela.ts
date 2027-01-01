@@ -46,7 +46,7 @@ export function telaConta(m: MesaConta, direto: '' | 'entrar' = ''): void {
     clica('#b-criar', criar); clica('#b-entrar', () => entrar());
   }
   function criar(marcou = false): void {
-    cartao(`<h2>Criar conta</h2><form>${campoEmail()}<label class="marca"><input type="checkbox" id="c-adulto" ${marcou ? 'checked' : ''}><span>Tenho mais de 18 anos e sou responsável pelas crianças que jogam aqui.</span></label><label class="marca"><input type="checkbox" id="c-aceite" ${marcou ? 'checked' : ''}><span>Autorizo guardar na conta o nome, a faixa de idade e o jogo delas.</span></label><button class="texto" type="button" id="b-politica">Ler a política de privacidade</button>${ERRO}${vai('Receber o código')}</form>`, comeco);
+    cartao(`<h2>Criar conta</h2><form>${campoEmail()}<label class="marca"><input type="checkbox" id="c-adulto" ${marcou ? 'checked' : ''}><span>Tenho mais de 18 anos e sou responsável pelas crianças que jogam aqui.</span></label><label class="marca"><input type="checkbox" id="c-aceite" ${marcou ? 'checked' : ''}><span>Autorizo guardar o nome, a faixa de idade e o jogo delas em um servidor nos Estados Unidos.</span></label><button class="texto" type="button" id="b-politica">Ler a política de privacidade</button>${ERRO}${vai('Receber o código')}</form>`, comeco);
     clica('#b-politica', () => { const x = $<HTMLInputElement>('#c-adulto').checked && $<HTMLInputElement>('#c-aceite').checked; email = valor('#c-email').trim(); m.politica(() => criar(x)); });
     formulario('Enviando…', async () => { pegaEmail(); if (!$<HTMLInputElement>('#c-adulto').checked || !$<HTMLInputElement>('#c-aceite').checked) throw new Falha('aceite'); await pedeEsegue(false); });
   }

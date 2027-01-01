@@ -72,7 +72,8 @@ O adulto cria a conta com e-mail e senha (confirma por um código de 6 números)
 2. **Preencher `src/conta/endereco.ts`**: `CONTAS`, `RESPONSAVEL` (pessoa ou empresa que responde pelos dados) e `CONTATO` (e-mail público). Sem os dois últimos, o jogo não monta. Conferir a data em `public/privacidade.html` e repetir em `ACEITE`.
 3. **Criar o projeto `capibara-contas` na VPS** com `contas.compose.yml`, separado dos outros. Os valores secretos entram só no painel da VPS. A `CHAVE` (`openssl rand -base64 32`) precisa de uma cópia guardada fora de lá: sem ela ninguém lê o banco, nem o dono.
 4. Subir `contas.mjs` e `correio.mjs` para `capibara-servidor/` e conferir as duas somas do `contas.compose.yml`.
-5. Testar com uma conta de verdade, em dois celulares, antes de contar para alguém.
+5. Conferir onde a VPS está: hoje é Boston, e a caixinha de autorização e a política dizem Estados Unidos. Mudou de lugar, mudam as duas.
+6. Testar com uma conta de verdade, em dois celulares, antes de contar para alguém.
 
 O app Android continua sem a tela (`NO_APP`), porque não tem permissão de internet. Para ligar lá, mudam também a permissão e a declaração de segurança dos dados na Play Store.
 
