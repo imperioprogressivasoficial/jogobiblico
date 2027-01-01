@@ -62,7 +62,7 @@ export async function susto(x: Conto): Promise<void> {
   // corre e deixa pegadas
   const pes: THREE.Object3D[] = []; for (let i = 0; i < 6; i++) { const o = c.poe(faz((w) => pegada(w, 'raposa', 0, 0, -PI / 2 - 0.29, 0.85)), 0.84 + i * 0.17, 0, -0.22 + i * 0.051 + (i % 2 ? 0.07 : -0.07)); o.visible = false; pes.push(o); }
   const some = x.cada(() => { for (const o of pes) if (fa.c.raiz.position.x > o.position.x + 0.05) o.visible = true; });
-  som.fx('vupt1', 0.4); await p.anda(F, x.longe + 0.45, 0.6, 1.6, 3.2 * x.pressa); some(); larga(); cesta.visible = false; fa.c.raiz.visible = false;
+  som.fx('vupt', 0.4); await p.anda(F, x.longe + 0.45, 0.6, 1.6, 3.2 * x.pressa); some(); larga(); cesta.visible = false; fa.c.raiz.visible = false;
   await p.diz('coelho', 'rp_1d');
   // respirar junto: a cena sobe um pouco e abre lugar para a bola de ar
   p.camera(0, 0.6, 0.2, 3.5, 4.7, 0.9, 0.3);
@@ -146,7 +146,7 @@ export async function pegadas(x: Conto): Promise<void> {
   await p.diz(F, 'rp_2e'); await p.diz('capi', 'rp_2f');
   p.vira(F, 0.5); fa.c.careta = ''; fa.c.humor = 'triste';
   await p.diz(F, 'rp_2g');
-  som.fx('vupt1', 0.35); void p.anda(F, x.longe + 0.45, -0.5, 1.5, 2.8 * x.pressa).then(() => { fa.c.raiz.visible = false; }, () => 0);
+  som.fx('vupt', 0.35); void p.anda(F, x.longe + 0.45, -0.5, 1.5, 2.8 * x.pressa).then(() => { fa.c.raiz.visible = false; }, () => 0);
   await p.espera(0.9); p.vira('capi', 0.35); p.a('capi').c.careta = 'aflito';
   await p.diz('capi', 'rp_2h'); p.a('capi').c.careta = ''; p.coracoes(p.a('capi'), 3);
 }
@@ -242,7 +242,7 @@ export async function toca(x: Conto): Promise<void> {
   await p.diz('capi', 'rp_4b'); p.dica('Quietinho... não toque');
   const PASSOS = [v3(0.6, 0, -0.98), v3(0.64, 0, -0.55), v3(0.56, 0, -0.14), v3(0.44, 0, 0.12)], VEZ = [1.9, 2.2, 2.5][x.n], meta = p.baixo(PASSOS.map(() => CORACAO).join(''), 'rp-calma');
   let em = -1, calma = 0, falou = 0, chamou = false; const pinta = (): void => { [...meta.children].forEach((o, i) => o.classList.toggle('on', i <= em)); };
-  const susta = (): void => { if (em >= PASSOS.length - 1) return; calma = -0.8; som.fx('vupt1', 0.25, 1.2); fa.c.careta = 'aflito'; if (em >= 0) { em--; pinta(); const v = em < 0 ? T : PASSOS[em]; void p.anda(F, v.x, v.z, -0.5, 1.9).catch(() => 0); } if (p.t - falou > 3) { falou = p.t; void p.diz('capi', 'rp_4v', false); } };
+  const susta = (): void => { if (em >= PASSOS.length - 1) return; calma = -0.8; som.fx('vupt', 0.25, 1.2); fa.c.careta = 'aflito'; if (em >= 0) { em--; pinta(); const v = em < 0 ? T : PASSOS[em]; void p.anda(F, v.x, v.z, -0.5, 1.9).catch(() => 0); } if (p.t - falou > 3) { falou = p.t; void p.diz('capi', 'rp_4v', false); } };
   p.aoPegar = susta;
   const vem = x.cada((dt) => { if (p.dedo.baixo) return; if ((calma += dt) < VEZ) return; calma = 0; em++; pinta(); som.sino(440 + em * 80); fa.c.careta = ''; const v = PASSOS[em]; void p.anda(F, v.x, v.z, -0.75, 0.8).catch(() => 0); if (em === 1 && !chamou) { chamou = true; void p.diz('capi', 'rp_4c', false); } return em >= PASSOS.length - 1; });
   await p.ate(() => em >= PASSOS.length - 1 && !fa.vai); vem(); p.aoPegar = null; p.dica(''); await p.espera(0.4); p.baixo('');

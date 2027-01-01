@@ -195,7 +195,7 @@ export class Voa extends Sonho {
     if (q.tipo === 'pedra') { if (this.escudo > 0) { q.foi = false; return; } this.escudo = 1.3; this.tranco = 0.5; this.erros++; this.seguidos = 0; this.m.som.fx('boing', 0.3, 0.8); this.faisca(p, 5, 0.8); return; }
     if (!q.certa) { this.errou(q.o); return; }
     this.anima(0.01, () => {});
-    if (this.tema === 'heroi') { const b = q.o.children[1]; b?.removeFromParent(); this.m.som.fx('ploc', 0.35, 1.2); const l = Math.sign(q.x || 1), ha = (d: number) => this.salvos.some((v) => v.t < 1.5 && Math.sign(v.x) === d); this.salvos.push({ o: q.o, t: 0, x: (ha(l) && !ha(-l) ? -l : l) * (ha(l) && ha(-l) ? 2.3 : 1.45) }); this.vem.splice(this.vem.indexOf(q), 1); const c = new Obra(); c.cor(0xf0705c, 0.4, 'liso', 0.2).forma(coracao(), 0.12, 0, 1.15, 0, 0, 0, 0, 0.34, 0.05).cor(0xfff4e2, 0.6).barra([0, 0.35, 0], [0, 0.95, 0], 0.012); q.o.add(c.fecha()); }
+    if (this.tema === 'heroi') { const b = q.o.children[1]; b?.removeFromParent(); this.m.som.fx('pop2', 0.5, 1.2); const l = Math.sign(q.x || 1), ha = (d: number) => this.salvos.some((v) => v.t < 1.5 && Math.sign(v.x) === d); this.salvos.push({ o: q.o, t: 0, x: (ha(l) && !ha(-l) ? -l : l) * (ha(l) && ha(-l) ? 2.3 : 1.45) }); this.vem.splice(this.vem.indexOf(q), 1); const c = new Obra(); c.cor(0xf0705c, 0.4, 'liso', 0.2).forma(coracao(), 0.12, 0, 1.15, 0, 0, 0, 0, 0.34, 0.05).cor(0xfff4e2, 0.6).barra([0, 0.35, 0], [0, 0.95, 0], 0.012); q.o.add(c.fecha()); }
     else this.some(q.o, 0, 0.26);
     this.faisca(p, 10, 1.1);
     if (this.feito + 1 >= this.total) { this.acertou(p, 20, false); this.feito++; this.p.meta(this.feito, this.total); this.termina(); } else this.acertou(p);

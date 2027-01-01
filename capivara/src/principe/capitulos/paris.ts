@@ -131,7 +131,7 @@ export class Paris extends RodadaDele {
     const perto = a.coisas.find((c) => !c.foi && c.tipo !== 'rola' && (c.x - this.x) * a.d > 0 && (c.x - this.x) * a.d < 0.5), espera = nv === 0 && !!perto && !this.noAr;
     this.vel += ((espera ? 0 : v) - this.vel) * (1 - Math.exp(-dt * (espera ? 16 : 7))); if (espera) { if (!this.esperou) { this.esperou = 1; this.late('curto'); } } else this.esperou = 0;
     this.x += a.d * this.vel * dt * (this.noAr ? 1.12 : 1); if (this.noAr && this.x * a.d > a.w - 0.2) this.x = a.d * (a.w - 0.2); // quem pula perto do fim cai em cima da molinha
-    if (this.noAr) { this.vy -= 11.6 * dt; this.y += this.vy * dt; if (this.y <= a.y && this.vy < 0) { if (this.sobreVao()) this.despenca(); else { this.y = a.y; this.noAr = false; som.fx('passo', 0.2, 1.3); this.tenta(); } } } else if (this.sobreVao()) this.despenca();
+    if (this.noAr) { this.vy -= 11.6 * dt; this.y += this.vy * dt; if (this.y <= a.y && this.vy < 0) { if (this.sobreVao()) this.despenca(); else { this.y = a.y; this.noAr = false; som.fx('pmad1', 0.3, 1.3); this.tenta(); } } } else if (this.sobreVao()) this.despenca();
     a.tinta.passa(this.x, a.d);
     for (const c of a.coisas) {
       if (c.tipo === 'rola' && c.o) { if (!c.o.visible && (this.x - -a.d * a.w) * a.d > 0.35) { c.o.visible = true; this.cresce(c.o, 0, 0.2); som.fx('kal', 0.12, 1.2); } if (c.o.visible) { c.x -= a.d * c.vel * dt; c.o.position.x = c.x; c.o.rotation.z += (a.d * c.vel * dt) / 0.18; if (abs(c.x) > a.w + 0.1 && (c.x - this.x) * a.d < 0) { c.o.visible = false; c.foi = true; } } }

@@ -104,6 +104,7 @@ export function principeDaCasa(m: Mesa) {
   function cena(f: ((x: { p: Palco; dog: LuluAtor; primeira: boolean }) => Promise<void>) | undefined, elenco: Nome[] = [], primeira: boolean, segue: () => void): void {
     moda.historia = true; if (!f) { m.cortina(segue); return; }
     m.emCasa(() => { void (async () => {
+      if (elenco.includes('crisinhe')) void som.aquece('estalo'); // o estalo tem hora certa: não dá para esperar a internet
       const [a, ...l] = await Promise.all([buscaPrincipe(pelo(), e.principe.coroa), ...elenco.map((n) => buscaGente(n))]); contrata(PR, comoBicho(a)); a.lulu.jeito = 'pe'; let ok = false;
       l.forEach((q, i) => { for (const o of ['armadura', 'escudo', 'luva'] as const) q.poe(o, false); q.voando = false; contrata(elenco[i], comoGente(q)); });
       m.palquinho(['capi', PR], async (p) => { try { await f({ p, dog: a, primeira }); ok = true; } finally { dispensa(PR); for (const n of elenco) dispensa(n); if (!ok) agora = ''; } }, () => { if (ok) m.cortina(() => { m.sai(); segue(); }); });

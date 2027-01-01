@@ -96,7 +96,7 @@ export async function vontade(x: Conto): Promise<void> {
   p.aoPegar = (d) => {
     const b = bolhas.filter((q) => !q.fim).map((q) => { const s = p.naTela(q.p); return [Math.hypot(s.x - d.x, s.y - d.y), q] as const; }).sort((a, z) => a[0] - z[0])[0]; if (!b || b[0] > 62) return;
     const q = b[1]; if (q.i.boa) { som.toque(); q.d.classList.remove('toc'); void q.d.offsetWidth; q.d.classList.add('toc'); if (p.t - falou > 1.5) { falou = p.t; void p.diz('capi', 'rp_6g', false); } return; }
-    q.fim = 'estoura'; q.d.classList.add('estoura'); som.fx('ploc', 0.55, 0.9 + Math.random() * 0.3); p.brilhos(q.p.clone(), 6); bolhas.splice(bolhas.indexOf(q), 1); setTimeout(() => q.d.remove(), 380);
+    q.fim = 'estoura'; q.d.classList.add('estoura'); som.fx('pop2', 0.55, 0.9 + Math.random() * 0.3); p.brilhos(q.p.clone(), 6); bolhas.splice(bolhas.indexOf(q), 1); setTimeout(() => q.d.remove(), 380);
   };
   x.gesto(() => { const b = bolhas.find((q) => !q.i.boa && !q.fim && q.t > 0.5); return b ? { de: b.p.clone() } : null; }); p.parado = 1;
   p.falaPe = true; x.aoFim(() => { p.falaPe = false; }); falou = p.t; void p.diz('capi', 'rp_6a', false); p.dica('Estoure só as roxas!');
@@ -140,7 +140,7 @@ export async function festa(x: Conto): Promise<void> {
   p.aoPegar = () => { if (fa.c.raiz.position.x > 0.55) { som.fx('tique', 0.4); if (p.t - avisou > 2.5) { avisou = p.t; p.dica('Ainda não... espere o meio'); } return; } surpresa = true; };
   x.gesto(() => (chegou ? { de: v3(0, 0.6, 0.35) } : null)); await p.ate(() => surpresa); x.solta(); p.dica(''); p.fechaBalao();
   // SURPRESA!
-  fa.vai = null; fa.giro = 0; som.festa(); som.fx('apito', 0.25); p.confete(); c.poe(bandeirinhas(), 0, 0, 0.1); [[-1.5, 0], [1.52, 2]].forEach(([X, s]) => { const b = c.poe(baloes(0, s), X, 0, -0.55); c.brota(b); });
+  fa.vai = null; fa.giro = 0; som.festa(); p.confete(); c.poe(bandeirinhas(), 0, 0, 0.1); [[-1.5, 0], [1.52, 2]].forEach(([X, s]) => { const b = c.poe(baloes(0, s), X, 0, -0.55); c.brota(b); });
   const SAI: [number, number][] = [[-0.68, -1.15], [0.68, -1.2], [1.22, -0.25]];
   atores.forEach((a, i) => { a.c.raiz.visible = true; const m = MOITAS[i]; p.folhas(v3(m[0], m[3] * 0.8, m[1]), 14, 2.4); moitas[i].visible = false; void x.salta(a, -0.2, 0.7, 0.7).then(() => p.anda(a.voz, SAI[i][0], SAI[i][1], -SAI[i][0] * 0.35, 1.8), () => 0).catch(() => 0); });
   void p.diz('coelho', 'rp_7p', false); fa.c.careta = 'aflito'; fa.c.pular(); for (const v of ['ovelha', 'leao'] as Voz[]) void p.m.fala('rp_7p', v, true); await p.espera(0.5); x.senta(fa, 1); som.fx('plof', 0.4);

@@ -543,7 +543,7 @@ export class Kart implements Partida {
     const { eu, p } = this, k = this.pista.rumo.curva(), l = Math.sign(k);
     const dentro = Math.abs(k) > FECHADA && eu.x * l > 0.42 && !eu.escorrega && (!this.derrapa || l === this.ladoCurva);
     if (dentro) {
-      if (!this.derrapa) { this.ladoCurva = l; p.m.som.fx('vupt1', 0.14, 0.8); }
+      if (!this.derrapa) { this.ladoCurva = l; p.m.som.fx('vupt', 0.14, 0.8); }
       const antes = this.derrapa; this.derrapa += dt;
       if (antes < SEGURA && this.derrapa >= SEGURA) treme(10);
       if ((this.riscos += dt) > 0.05) {

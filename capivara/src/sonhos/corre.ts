@@ -190,7 +190,7 @@ export class Corre extends Sonho {
 
   /* ---------- a criança ---------- */
   private salta(v = 7.3): void { if (!this.noChao && v < 9) return; this.vy = v; this.noChao = false; this.m.som.fx('pulo', 0.3, v > 9 ? 1.25 : 1); }
-  private muda(l: number): void { const r = THREE.MathUtils.clamp(this.raia + l, -1, 1); if (r !== this.raia) { this.raia = r; this.m.som.fx('vento', 0.12, 1.5); } }
+  private muda(l: number): void { const r = THREE.MathUtils.clamp(this.raia + l, -1, 1); if (r !== this.raia) { this.raia = r; this.m.som.fx('sopro2', 0.2, 1.5); } }
   protected toca = (tipo: string, d: Dedo): void => {
     if (tipo === 'desce') { this.desce = { x: d.x, y: d.y, usado: false }; return; }
     const o = this.desce; if (!o) return;
@@ -251,7 +251,7 @@ export class Corre extends Sonho {
     // ela
     if (this.final > 0.6) this.raia = 0;
     const x0 = this.x; this.x += (this.raia * RAIA - this.x) * (1 - Math.exp(-dt * 11)); const vx = (this.x - x0) / Math.max(0.001, dt);
-    if (!this.noChao) { this.vy -= 22 * dt; this.y += this.vy * dt; if (this.y <= 0) { this.y = 0; this.vy = 0; this.noChao = true; this.ela.c.freia(2.4); this.m.som.fx('passo', 0.22, 0.9); } }
+    if (!this.noChao) { this.vy -= 22 * dt; this.y += this.vy * dt; if (this.y <= 0) { this.y = 0; this.vy = 0; this.noChao = true; this.ela.c.freia(2.4); this.m.som.fx('pgra1', 0.3, 0.95); } }
     if (this.nivel === 0 && this.noChao && !this.final) { const b = this.vem.find((q) => !q.foi && q.tipo === 'baixo' && q.r === this.raia && q.z < 0 && q.z > -this.v * 0.3); if (b) this.salta(); } // os menores pulam sozinhos
     const vira = this.final ? macio(THREE.MathUtils.clamp((this.final - 1.5) / 0.7, 0, 1)) : 0, sobe = this.montaria ? 0.13 : 0;
     ela.angulo = Math.PI * (1 - vira); ela.c.raiz.rotation.y = ela.angulo; ela.c.raiz.rotation.z = THREE.MathUtils.clamp(vx * 0.045, -0.24, 0.24) * (1 - vira); ela.c.raiz.rotation.x = this.montaria ? 0 : (0.12 + (this.noChao ? 0 : -this.vy * 0.018)) * (1 - vira);

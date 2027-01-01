@@ -193,7 +193,7 @@ export class Salta extends Sonho {
       if (r.t >= 1) { this.res = null; this.noChao = false; this.livre = 1.2; const y = this.y; this.anima(0.35, (q) => { this.nuvem.position.set(AQUI - q * 0.6, y - 0.1, -0.4); this.nuvem.scale.setScalar(Math.max(0.001, 1 - q)); }, () => { this.nuvem.visible = false; }); }
     } else if (!this.final) {
       this.ar += dt; if (this.noChao) this.ar = 0;
-      if (this.quer > 0 && (this.noChao || (this.ar < 0.1 && this.vy <= 0)) && !this.acabando) { this.vy = 6.35; this.noChao = false; this.ar = 0.11; this.quer = 0; m.som.fx('vupt1', 0.2, 1.25); for (let i = 0; i < 4; i++) m.solta('espuma', v3(AQUI - 0.1, this.y + 0.05, 0.3), sorteio(0.05, 0.09), v3(sorteio(-1, 0), sorteio(0.2, 0.7), 0.2), 0.35, 1); }
+      if (this.quer > 0 && (this.noChao || (this.ar < 0.1 && this.vy <= 0)) && !this.acabando) { this.vy = 6.35; this.noChao = false; this.ar = 0.11; this.quer = 0; m.som.fx('vupt', 0.2, 1.25); for (let i = 0; i < 4; i++) m.solta('espuma', v3(AQUI - 0.1, this.y + 0.05, 0.3), sorteio(0.05, 0.09), v3(sorteio(-1, 0), sorteio(0.2, 0.7), 0.2), 0.35, 1); }
       // anda: parede e, para os pequenos, beirada seguram ela no lugar
       const x = this.px, frente = this.alto(x + 0.34), parede = frente !== null && frente > this.y + 0.1, beira = n === 0 && this.noChao && frente === null && this.alto(x + 0.1) !== null;
       const alvo = parede || beira ? 0 : this.v * (this.tropeco > 0 ? 0.45 : 1); this.preso2 = parede || beira ? this.preso2 + dt : 0;

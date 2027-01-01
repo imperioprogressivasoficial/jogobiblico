@@ -61,7 +61,7 @@ export async function pedido(p: Palco, g: Grande): Promise<void> {
     p.a('capi').c.agir('comemora');
     await p.diz('capi', 'mi_vamos');
     p.alegres(q, 'capi');
-    som.fx('vupt1', 0.3);
+    som.fx('vupt', 0.3);
     p.poeira(v3(0.92, 0, 0.1), 4);
     c.quadro = null; void c.some(o, 0.3).catch(() => 0);
     await Promise.all([p.anda('capi', 3.3, 0.3, 1.3, 2.7), p.anda(q, 3.1, -0.15, 1.3, 2.6)]);
