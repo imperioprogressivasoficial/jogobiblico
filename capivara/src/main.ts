@@ -2060,6 +2060,8 @@ function solto(ev: PointerEvent): void {
   if (lugar === 'shopping' && !toque && (ev.target as HTMLElement).id === 'tela' && Math.abs(dx) > 50 && Math.abs(dx) > 1.5 * Math.abs(ev.clientY - inicioToque.y)) { compras?.vira(dx < 0 ? 1 : -1); return; }
   if (!toque || jogo || dormindo || (ev.target as HTMLElement).id !== 'tela') return;
   if (povo?.proseando) { povo.conto.toca(); return; }
+  // lá no lado novo, a coisa que está embaixo do dedo responde primeiro
+  if (Math.abs(giro.k) > 1.3 && !cuida?.ativa && mexe.pega(raio.ray) && mexe.toca(raio.ray)) return;
   if (achados?.toca(raio.ray) || vivo?.toca(raio.ray, true)) return;
   if (lugar === 'vila') { tocaPredio(); return; }
   if (lugar === 'horta' && (horta?.brincando || !encosta()) && horta?.toca(raio.ray)) return;
@@ -2067,7 +2069,7 @@ function solto(ev: PointerEvent): void {
   if (mexe.ocupado || consulta?.toca()) return;
   const nela = encosta();
   // os presentes ficam na frente de todo mundo
-  if (festas?.tocaPresente(raio) || cuida?.toca(raio.ray, !!nela, !!pinca?.lenteAberta) || (!nela && (radio?.toca(raio.ray) || televisao?.toca(raio.ray) || raposa?.toca(raio.ray) || parede?.toca(raio.ray)))) return;
+  if (festas?.tocaPresente(raio) || cuida?.toca(raio.ray, !!nela, !!pinca?.lenteAberta) || (!nela && (radio?.toca(raio.ray) || televisao?.toca(raio.ray) || raposa?.toca(raio.ray) || (Math.abs(giro.k) < 1.3 && parede?.toca(raio.ray))))) return; // do canto da música, a parede das medalhas fica no caminho
   if (!nela) {
     if (soltos?.toca(raio.ray) || (lugar !== 'praia' && vivo?.quer(raio.ray))) return;
     // no quintal a borboleta vem na frente; no quarto, os brinquedos à mostra vêm antes da parede de estrelas

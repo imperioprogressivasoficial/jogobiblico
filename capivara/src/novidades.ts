@@ -10,7 +10,7 @@ const figura = (n: Novidade) => (n.foto === 'roleta' ? `<i class="nv-roda">${ROD
 
 export function novidades(m: Mesa) {
   const b = document.createElement('button');
-  b.id = 'b-novo'; b.type = 'button'; b.hidden = true; b.setAttribute('aria-label', 'Tem novidade no jogo');
+  b.id = 'b-novidade'; b.type = 'button'; b.hidden = true; b.setAttribute('aria-label', 'Tem novidade no jogo');
   document.querySelector('#ui')!.append(b);
   // nos testes o lugar do aviso fica livre, a não ser que eles peçam `&novas`
   const calado = /[?&]teste/.test(location.search) && !/[?&]novas/.test(location.search);

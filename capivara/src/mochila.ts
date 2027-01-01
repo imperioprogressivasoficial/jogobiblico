@@ -11,7 +11,7 @@ const DENTRO: [id: string, nome: string, foto?: string][] = [
 /** Um aviso por vez, do mais para o menos importante. */
 const AVISOS: [id: string, quer: (b: HTMLElement) => boolean][] = [
   ['b-relogio', (b) => b.classList.contains('soa')],
-  ['b-novo', (b) => !b.hidden],
+  ['b-novidade', (b) => !b.hidden],
   ['b-cuida', (b) => !b.hidden],
   ['b-tempo', (b) => b.classList.contains('on')],
   ['b-grande', (b) => !b.hidden && (b.classList.contains('pronta') || b.classList.contains('nova'))],
