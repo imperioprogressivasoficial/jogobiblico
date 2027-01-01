@@ -40,7 +40,7 @@ const ok = (n, c, x = '') => { if (!c) ruim++; console.log(parte, c ? 'ok ' : 'F
     const roupa = { corpo: 'moletom_c0', maos: 'patinha_m0', cabeca: 'vaqueiro_c0' }, vestido = { corpo: 'princesa_c0', maos: 'dedos_m0', cabeca: 'jardim_c0' };
     for (const [nome, E, comida, forca] of [
       ['bebe', { xp: 30 }, 'maca'], ['bebe gordinha', { xp: 30, peso: 0.9 }, 'banana'], ['jovem', { xp: 1500 }, 'banana'], ['jovem gordinha de roupa', { xp: 1500, peso: 1, usa: roupa }, 'maca'], ['jovem magrinha', { xp: 1500, peso: -1 }, 'alface'],
-      ['adulta', { xp: 30000 }, 'laranja'], ['adulta gordinha de roupa', { xp: 30000, peso: 1, usa: vestido }, 'melancia'], ['adulta no celular fraco', { xp: 30000 }, 'cenoura', 0],
+      ['adulta', { xp: 30000 }, 'laranja'], ['adulta gordinha de roupa', { xp: 30000, peso: 1, usa: vestido }, 'melancia'], ['adulta no celular fraco', { xp: 30000 }, 'cenoura', 0], ['jovem com milho', { xp: 1500 }, 'milho'],
     ].filter((x) => !process.argv[3] || x[0].startsWith(process.argv[3]))) {
       const p = await abre({ ...E, ...(E.usa ? { tem: Object.values(E.usa) } : {}) }, forca), n = nome.replace(/ /g, '_');
       await p.evaluate(() => { window.antes = [4, 5, 6, 7, 9, 10].map((i) => __capi.capi.osso(i).scale.x); }); await come(p, comida); await p.evaluate(() => anda(3.4)); ok(`${nome}: lava as mãos`, /mãos/.test(await rotulo(p)), await rotulo(p));

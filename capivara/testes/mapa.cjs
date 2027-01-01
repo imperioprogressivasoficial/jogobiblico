@@ -62,7 +62,7 @@ const { chromium } = require('playwright');
     const c1 = await p.evaluate(() => __capi.cam.position.toArray()); ok('a câmera da rua ficou igual', c1.every((v, i) => Math.abs(v - c0[i]) < 0.01) && a.near === 0.1 && a.far === 80, c1.map((v) => v.toFixed(2)).join());
     ok('o chão e o mar de perto voltaram', await p.evaluate(() => { const g = __capi.cenarios.vila.grupo; return g.getObjectByName('chao').visible && g.getObjectByName('mar-perto').visible && !g.getObjectByName('mundo').visible; }));
     await pinca(100, 240); a = await z(); ok('abrir os dedos na rua chega perto', a.u > 0.5 && a.perto && a.vista, JSON.stringify(a)); await foto('perto');
-    await p.click('#b-pinca'); await anda(2); a = await z(); ok('o botão volta ao normal', a.u === 0 && !a.vista, JSON.stringify(a));
+    await p.waitForTimeout(500) /* logo depois da pinça, o dedo que sobrou não aperta botão */; await p.click('#b-pinca'); await anda(2); a = await z(); ok('o botão volta ao normal', a.u === 0 && !a.vista, JSON.stringify(a));
     await dedo(w / 2, h * 0.5, w * 0.1, h * 0.5); await anda(0.3); ok('arrastar para o lado ainda muda de bairro', await p.evaluate(() => __capi.rua().andando)); await p.evaluate(() => window.anda(14, () => !__capi.rua().andando)); a = await z(); ok('chegou no bairro do lado', a.bairro === 4, a.bairro);
     await pinca(260, 60); a = await z(); ok('o mapa abre em cima do bairro de agora', Math.abs(a.x - 9) < 5, a.x);
     ok('sem dedo perdido depois da pinça', await p.evaluate(() => __capi.pinca().dedos.size === 0));

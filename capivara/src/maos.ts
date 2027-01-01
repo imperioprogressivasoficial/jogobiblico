@@ -54,7 +54,7 @@ export class Maos {
   private banco: THREE.Group | null = null;
   private agua: Agua | null = null;
   /** A comida, com o meio no lugar do meio dela: espera na tábua e depois vai para as mãos. */
-  private prato: { g: THREE.Group; x: number; y: number; z: number } | null = null;
+  private prato: { g: THREE.Group; x: number; y: number; z: number; /** Comida comprida de pé (cenoura, milho): deita, para as mãos segurarem pelas pontas sem tapar. */ deita: boolean } | null = null;
   private sujeiras: THREE.Mesh[] = [];
   /** 0: a comida está na tábua; 1: nas mãos. */
   private pegou = 0;
@@ -137,7 +137,7 @@ export class Maos {
     capi.pontoMao(1, a.palmas[0]); capi.pontoMao(-1, a.palmas[1]); a.mao = 0.155 * s;
     if (pr) {
       const de = V(PIA.x + CUBA.x + CUBA.l - TABUA, TAMPO + 0.056 + pr.y / 2, PIA.z + CUBA.z - 0.1), c = macio(pega); pr.g.position.lerpVectors(de, m.clone().add(V(0, 0.01, -0.05)), c); pr.g.position.y += Math.sin(c * Math.PI) * 0.16;
-      pr.g.rotation.x = v * 0.42 * pega;
+      pr.g.rotation.set(v * 0.42 * pega, pr.deita ? 1.25 * (1 - c) : 0, 0);
       this.sujeiras.forEach((x, i) => x.scale.setScalar(Math.max(0.001, x.userData.r * (1 - macio((this.limpeza * pega - i / (this.sujeiras.length + 1)) * 5)))));
     }
     const nas = pr ? macio(pega * 1.5 - 0.5) : 0, meio = a.palmas[0].clone().add(a.palmas[1]).multiplyScalar(0.5);
@@ -146,10 +146,12 @@ export class Maos {
   }
   /** Põe a comida num grupo com o meio dela no zero, do tamanho das mãos. */
   private arruma(o: THREE.Object3D): void {
-    const g = new THREE.Group(); o.position.set(0, 0, 0); o.updateMatrixWorld(true);
-    const c = new THREE.Box3().setFromObject(o), t = c.getSize(V()), l = [t.x, t.y, t.z].sort((a, b) => b - a), k = (l[1] < l[0] * 0.5 ? 0.4 : 0.31) / Math.max(l[0], 0.01), meio = c.getCenter(V());
+    const g = new THREE.Group(); o.position.set(0, 0, 0); o.updateMatrixWorld(true); let c = new THREE.Box3().setFromObject(o);
+    const q = c.getSize(V()), deita = q.y > 1.25 * Math.max(q.x, q.z) && q.y > 1.7 * Math.min(q.x, q.z);
+    if (deita) { const d = new THREE.Group(); d.add(o); d.rotation.z = -1.4; o = d; o.updateMatrixWorld(true); c = new THREE.Box3().setFromObject(o); }
+    const t = c.getSize(V()), l = [t.x, t.y, t.z].sort((a, b) => b - a), k = (l[1] < l[0] * 0.5 ? 0.4 : 0.31) / Math.max(l[0], 0.01), meio = c.getCenter(V());
     o.position.sub(meio); g.add(o); g.scale.setScalar(k); this.m.sala().add(g);
-    this.prato = { g, x: t.x * k, y: t.y * k, z: t.z * k };
+    this.prato = { g, x: t.x * k, y: t.y * k, z: t.z * k, deita };
   }
   /** Terrinha grudada na fruta, que sai com a água. */
   private suja(): void {
