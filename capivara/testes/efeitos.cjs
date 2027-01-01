@@ -20,7 +20,7 @@ if(parte==='arquivos'){const tem=fs.readdirSync(FX).map(f=>f.replace('.mp3',''))
  const cred=fs.readFileSync(path.join(__dirname,'../public/creditos.html'),'utf8'),tab=fs.readFileSync(path.join(__dirname,'../ferramentas/efeitos.py'),'utf8');const fontes=[...new Set([...tab.split('FONTES={')[0].matchAll(/\((\d{4,6}),/g)].map(m=>m[1]))];ok('todas as gravações nos créditos',fontes.every(i=>cred.includes(`(Freesound ${i})`)),fontes.length+' gravações');
  const semTeste=Object.keys(SONS).filter(n=>!Object.values(ONDE).join(' ').split(' ').includes(n));ok('todo som é ouvido em alguma parte deste teste',!semTeste.length,semTeste.join(' '))}
 const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--autoplay-policy=no-user-gesture-required']});const p=await b.newPage({viewport:{width:390,height:844}});p.setDefaultTimeout(15000);
-const seca=()=>p.waitForFunction(()=>!document.querySelector('#cortina'));const clica=p.click.bind(p);p.click=async(...a)=>{await clica(...a);await seca()};
+const seca=()=>p.waitForFunction(()=>!document.querySelector('#cortina'));const clica=p.click.bind(p);p.click=async(...a)=>{const M=require('./mochila.cjs');if(M.GUARDA.test(a[0]))await M.daMochila({click:clica},a[0]);else await clica(...a);await seca()};
 p.on('pageerror',e=>ok('sem erro',false,e.message));p.on('response',r=>r.status()>=400&&!/favicon/.test(r.url())&&ok('arquivo',false,r.url()));
 await p.addInitScript(comeco=>{
  // mede tudo o que chega ao alto-falante

@@ -1,5 +1,5 @@
 /* O despertador do dia: figura 3D, ponteiro por cima e a hora embaixo */
-#b-relogio { display: none; position: absolute; top: calc(env(safe-area-inset-top) + 190px); right: 9px; width: 58px; height: 62px; padding: 0; background: none; border: 0; }
+#b-relogio { display: none; width: 58px; height: 62px; padding: 0; background: none; border: 0; }
 body:is([data-lugar=cozinha], [data-lugar=banho], [data-lugar=quarto], [data-lugar=quintal], [data-lugar=vila], [data-lugar=escola]) #b-relogio { display: block; }
 body:is(.orando, .ajudando, .comecando, .aprendendo, .jogando, .dormindo, .na-loja, .no-atelie, .cuidando, .maquiando, .escovando, .lavando, .na-geladeira, .sentindo, .em-dupla, .arrumando, .brincando, .mamando) #b-relogio { display: none; }
 #b-relogio span { position: absolute; inset: 0; transform-origin: 50% 82%; filter: drop-shadow(0 3px 0 #4a2c1a55); } #b-relogio img { position: absolute; left: 50%; top: 50%; width: 84px; height: 84px; translate: -50% -50%; }
@@ -10,13 +10,7 @@ body:is(.orando, .ajudando, .comecando, .aprendendo, .jogando, .dormindo, .na-lo
 /* chamando: balança um pouco, descansa e balança de novo */
 #b-relogio.soa span { animation: relogio-soa 2.8s ease-in-out infinite; } #b-relogio.soa b { background: #ffd24a; }
 @keyframes relogio-soa { 0%, 46%, 100% { transform: none; } 5%, 15%, 25%, 35% { transform: rotate(-13deg) scale(1.1); } 10%, 20%, 30%, 40% { transform: rotate(13deg) scale(1.1); } }
-/* o álbum das surpresas desce para dar lugar */
-#b-surpresas { top: calc(env(safe-area-inset-top) + 272px); }
-@media (max-height: 640px) { #b-relogio { top: calc(env(safe-area-inset-top) + 172px); } #b-surpresas { top: calc(env(safe-area-inset-top) + 250px); } }
-/* na rua do celular ele sobe para perto das barrinhas e deixa a placa da escola livre */
-@media (max-width: 699px) { body[data-lugar=vila] #b-relogio { top: calc(env(safe-area-inset-top) + 104px); } }
 /* na rua do celular bem estreito as placas dos prédios chegam até a borda: ali ele espera em casa */
 @media (max-width: 340px) { body[data-lugar=vila] #b-relogio { display: none; } }
 @media (prefers-reduced-motion: reduce) { #b-relogio.soa span { animation: none; } }
-/* tablet: os botões dos lados vão para a beirada da tela e não cobrem as placas da cidade */
-@media (min-width: 700px) { #b-relogio, #b-surpresas { right: calc(300px - 50vw); } #lado { left: calc(300px - 50vw); } }
+
