@@ -24,10 +24,12 @@ export class LuluAtor {
   abrirBoca(q: number): void { this.lulu.ofega = q; }
   acariciar(): void { this.lulu.faz('inclina'); }
   pelagem(q: number): void { this.lulu.pelagem(q > 9 ? 2 : q > 4 ? 1 : 0); }
+  /** Correndo sem sair do lugar (quem anda é o chão): a velocidade das patas. `null` volta ao normal. */
+  passada: number | null = null;
   atualizar(dt: number, anda = 0): void {
     this.raiz.getWorldPosition(P); if (!this.visto) { this.antes.copy(P); this.visto = true; }
     // a passada sai do caminho que ele andou de verdade: a pata não escorrega
-    const v = dt > 0 ? Math.hypot(P.x - this.antes.x, P.z - this.antes.z) / dt / Math.max(0.1, this.raiz.scale.y) : 0; this.antes.copy(P);
+    const v = this.passada ?? (dt > 0 ? Math.hypot(P.x - this.antes.x, P.z - this.antes.z) / dt / Math.max(0.1, this.raiz.scale.y) : 0); this.antes.copy(P);
     this.vel += ((v > 12 ? 0 : v) - this.vel) * (1 - Math.exp(-dt * 12));
     this.lulu.humor = this.careta === 'triste' || this.humor === 'triste' ? 'triste' : 'feliz';
     this.lulu.atualizar(dt, Math.min(1, Math.max(anda, this.vel / 0.5) * +(this.vel > 0.05)), this.vel);

@@ -9,5 +9,6 @@ export const NOVAS: readonly Novidade[] = [
   { id: 'principeveneza', nome: 'Veneza', texto: 'Guie a gôndola com o dedo e ache o caminho certo. Abre no nível 8!', foto: './principe/veneza.webp', principe: true },
   { id: 'principeegito', nome: 'Pirâmide do Egito', texto: 'Entre no labirinto escuro com a lanterna e acenda as tochas. Abre no nível 10!', foto: './principe/egito.webp', principe: true },
   { id: 'principetoquio', nome: 'Festival no Japão', texto: 'Toque os tambores na batida da música e vença o duelo de dança. Abre no nível 13!', foto: './principe/toquio.webp', principe: true },
+  { id: 'principeislandia', nome: 'Trenó na Islândia', texto: 'Desça a neve com o Príncipe, derreta o gelo com o dedo e acenda a joia da paz. Abre no nível 16!', foto: './principe/islandia.webp', principe: true },
   { id: 'principepapel', nome: 'O papel do Príncipe', texto: 'Ele late quando está apertado. Leve ele ao papel e troque por um limpinho!', foto: './principe/papel.webp', principe: true },
 ];
