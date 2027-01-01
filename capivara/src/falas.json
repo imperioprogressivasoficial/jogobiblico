@@ -1820,7 +1820,15 @@
     "pc_paris1": "Toque na tela para o Príncipe pular! Por onde ele passa, a cor volta!",
     "pc_paris2": "Vamos respirar com o Crisinhe? Segure para puxar o ar… e solte!",
     "pc_cinza": "Cadê o vermelho? Cadê o azul? Paris ficou toda cinza!",
-    "pc_amor": "A joia do amor acendeu! Amor não se compra. A gente dá de presente!"
+    "pc_amor": "A joia do amor acendeu! Amor não se compra. A gente dá de presente!",
+    "pa_quer": "O Príncipe está apertado! Vamos levar ele no papel!",
+    "pa_xixi": "Ele fez no papel! Que esperto!",
+    "pa_coco": "Olha, um cocô! Todo mundo faz! Vamos limpar?",
+    "pa_lixo": "Leve o papel sujo para o lixo!",
+    "pa_pano": "Agora passe a esponja no chão!",
+    "pa_novo": "Coloque um papel bem limpinho!",
+    "pa_fim": "Cuidar de quem a gente ama também é limpar a sujeira!",
+    "pa_maos": "Mexeu na sujeira? Agora vamos lavar as mãos!"
   },
   "capim": {
     "ng_tchau": "Muito obrigado pela ajuda! Volte sempre!",

@@ -6,4 +6,5 @@ export const NOVAS: readonly Novidade[] = [
   { id: 'casa', nome: 'Casa maior', texto: 'Cada cômodo ganhou dois lados novos. Toque na setinha e mexa em tudo!', foto: './fotos/casa_sobrado.webp' },
   { id: 'principejogos', nome: 'Jogos do Príncipe', texto: 'Bolinha, disco, ossinhos, truques e petiscos. Venha brincar com ele!', foto: './jogos/pr_bolinha.webp', principe: true },
   { id: 'principehist', nome: 'O Time do Príncipe', texto: 'Leleco, Tom e Crisinhe chegaram! Conserte a nave e devolva a cor de Paris.', foto: './principe/paris.webp', principe: true },
+  { id: 'principepapel', nome: 'O papel do Príncipe', texto: 'Ele late quando está apertado. Leve ele ao papel e troque por um limpinho!', foto: './principe/papel.webp', principe: true },
 ];

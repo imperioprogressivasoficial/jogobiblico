@@ -11,6 +11,7 @@ import { $, liso, malha, sorte, v3, type Mesa } from './palco';
 import { late } from './principe/late';
 import type { Lulu } from './principe/lulu';
 import { PrincipeDeCasa, TAM_PRINCIPE } from './principe/pet';
+import type { papelDele } from './principe/papel';
 import { Amiguinho, Turminha, cabem, pelos, quemVai, type Rumo } from './turminha';
 
 type Cuidado = 'fome' | 'banho' | 'carinho' | 'sono';
@@ -30,7 +31,7 @@ const CUIDADOS: [Cuidado, string][] = [['fome', 'Comida'], ['carinho', 'Carinho'
 const RITMO: Record<Cuidado, number> = { fome: 0.11, banho: 0.06, carinho: 0.13, sono: 0.07 };
 const CRESCE = 36;
 
-export function mascote(m: Mesa & { rumo(): Rumo; forca(): number; /** Conversa antes de gastar quase tudo: devolve se parou para conversar. */ poupa(segue: () => void): boolean; /** As missões dele e uma frase dele. */ principe?: { missoes(): void; /** Abre os joguinhos dele. */ jogos(): void; late(l: Lulu, triste: boolean): boolean } }) {
+export function mascote(m: Mesa & { rumo(): Rumo; forca(): number; /** Conversa antes de gastar quase tudo: devolve se parou para conversar. */ poupa(segue: () => void): boolean; /** As missões dele e uma frase dele. */ principe?: { missoes(): void; /** Abre os joguinhos dele. */ jogos(): void; late(l: Lulu, triste: boolean): boolean; /** A vontade dele de fazer xixi e cocô. */ papel?: ReturnType<typeof papelDele> } }) {
   const { e, som, cena, capi } = m;
   const figura: Record<Cuidado, string> = { fome: m.arte('fome'), carinho: m.arte('abraco'), banho: m.arte('m_limpa'), sono: m.arte('sono') };
   const eu = () => e.mascote.lista[e.mascote.com] as Bichinho | undefined;
@@ -96,7 +97,9 @@ export function mascote(m: Mesa & { rumo(): Rumo; forca(): number; /** Conversa 
   }
   const botao = () => { $<HTMLImageElement>('#b-pet img').src = m.arte(!eu() || eu()!.tipo === 'gatinho' ? 'm_gatinho' : 'abraco'); $('#b-pet').classList.toggle('novo', !eu()); };
   $('#b-pet').onclick = () => { som.toque(); if (!eu()) loja(); else if (f) abre(); else { chama = true; void busca().catch(() => 0); } };
-  quer.onclick = () => { som.toque(); abre(); };
+  quer.onclick = () => { if (noPapel) { m.principe!.papel!.abre(); return; } som.toque(); abre(); };
+  /** O balãozinho de agora é do papel do Príncipe. */
+  let noPapel = false;
 
   /* ---------- jeito de andar pelo cômodo ---------- */
   const naVila = () => m.onde() === 'vila';
@@ -195,6 +198,9 @@ export function mascote(m: Mesa & { rumo(): Rumo; forca(): number; /** Conversa 
   let saudade = 0;
   function pedindo(dt: number, b: Bichinho): void {
     if (cuidando || !f || !m.livre() || !emCasa()) { quer.className = ''; return; }
+    const pp = m.principe?.papel, dele = pp && turma.lista.find((a) => a.f.especie === 'principe'); noPapel = !!dele && pp!.passo(dt, dele);
+    if (noPapel) { const im = quer.querySelector('img')!; if (!im.src.endsWith('papel.webp')) { im.src = pp!.foto; pedido = null; } quer.className = 'on'; balao(dele!.f.cabeca()); return; }
+    if (quer.querySelector('img')!.src.endsWith('papel.webp')) { quer.className = ''; pedido = null; calma = Math.max(calma, 12); quer.querySelector('img')!.src = figura.carinho; }
     calma -= dt;
     if (!pedido && calma < 0) {
       const pior = CUIDADOS.map(([k]) => k).sort((x, y) => b[x] - b[y])[0];
@@ -203,9 +209,13 @@ export function mascote(m: Mesa & { rumo(): Rumo; forca(): number; /** Conversa 
     if (pedido && b[pedido] > 60) { pedido = null; calma = 70; }
     quer.className = pedido ? 'on' : '';
     if (!pedido) return;
-    const q = f!.cabeca().project(m.cam);
+    balao(f!.cabeca());
+  }
+  /** O balãozinho fica em cima da cabeça de quem pede, sem sair da tela. */
+  function balao(onde: THREE.Vector3): void {
+    const q = onde.project(m.cam);
     const borda = ui.getBoundingClientRect().left;
-    quer.style.translate = `calc(${((q.x + 1) / 2) * m.medida.l - borda}px - 50%) calc(${((1 - q.y) / 2) * m.medida.a}px - 100%)`;
+    quer.style.translate = `calc(${Math.min(m.medida.l - 36, Math.max(36, ((q.x + 1) / 2) * m.medida.l)) - borda}px - 50%) calc(${((1 - q.y) / 2) * m.medida.a}px - 100%)`;
   }
 
   /* ---------- cuidar de perto ---------- */
@@ -334,7 +344,7 @@ export function mascote(m: Mesa & { rumo(): Rumo; forca(): number; /** Conversa 
       if (ta > 0.6 && Math.floor(ta / 0.45) !== Math.floor((ta - dt) / 0.45) && ta < 3.8) { som.fx(['coelhinho', 'porquinho', 'macaquinho'].includes(b.tipo) ? 'croc2' : 'croc1', 0.28, 1.2 + Math.random() * 0.3); m.solta('migalha', v3(LUGAR.x + sorte(0.1), 0.12, LUGAR.z + 0.4), 0.014, v3(sorte(0.5), 0.6, 0.2), 0.6, 3); }
       const g = cena2.children[0]?.userData.comida as THREE.Object3D | undefined;
       if (g) g.scale.setScalar(Math.max(0.02, 1 - Math.max(0, ta - 0.8) / 3));
-      if (ta > 4) { limpaCena(); termina('fome'); }
+      if (ta > 4) { limpaCena(); termina('fome'); if (b.tipo === 'principe') m.principe?.papel?.comeu(); }
     } else if (faz === 'banho') {
       for (const x of bolhas) x.o.position.copy(x.p).multiplyScalar(p.raiz.scale.y / 0.4).add(p.raiz.position);
       if (agua > 0) {
@@ -482,6 +492,7 @@ export function mascote(m: Mesa & { rumo(): Rumo; forca(): number; /** Conversa 
       if (!a) return false;
       a.quieto = Math.max(a.quieto, 1); a.f.acariciar();
       if (!turma.noCarro) { if (a.f.pose === 'deita') a.f.pose = 'senta'; a.f.agir('pula'); }
+      if (a.f.especie === 'principe' && emCasa() && m.principe?.papel?.quer && m.livre()) { m.principe.papel.abre(); return true; }
       if (a.f === f && emCasa()) { som.cuic(); abre(); return true; }
       // tocou no Príncipe em casa: é dele que a criança vai cuidar agora
       if (a.f.especie === 'principe' && emCasa()) { som.cuic(); const c = e.mascote; c.com = c.lista.findIndex((b) => b.tipo === 'principe'); leva('principe', true, cabem(m.forca(), '')); m.salva(); chama = true; void busca().catch(() => 0); return true; }

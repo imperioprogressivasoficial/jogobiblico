@@ -165,7 +165,7 @@ export class Maos {
     b.updateMatrixWorld();
   }
   /** `comida`: o que ela vai comer, que espera do lado da pia; `lavaComida`: também passa pela água (só isso, se a mão já estiver limpa). */
-  async lava(depois: () => void, comida: THREE.Object3D | null = null, lavaComida = false, verdura = false): Promise<void> {
+  async lava(depois: () => void, comida: THREE.Object3D | null = null, lavaComida = false, verdura = false, /** O que ela diz quando o motivo não é comida. */ motivo = 'maos1'): Promise<void> {
     const { m } = this, { capi, som } = m, mexe = m.mexe(), r = capi.raiz;
     if (this.ativa || mexe.ocupado) return;
     const vez = ++this.vez, saiu = () => vez !== this.vez;
@@ -178,7 +178,7 @@ export class Maos {
     const casa = r.position.clone(), giro = r.rotation.y;
     const fases = [...(this.sujas || !lavaComida ? ['maos'] : []), ...(comida && lavaComida ? ['fruta'] : [])];
     this.rotulo(fases[0] === 'maos' ? 'Esfregue as mãos' : verdura ? 'Lave a verdura' : 'Lave a fruta');
-    void m.fala(fases[0] === 'maos' ? 'maos1' : verdura ? 'verdura1' : 'fruta1');
+    void m.fala(fases[0] === 'maos' ? motivo : verdura ? 'verdura1' : 'fruta1');
     // vai até a pia
     const lado = [V(-2.5, 2.3, 1.6 + 3.2 / largo), V(0.4, 1.15, -0.7)] as const;
     m.olha(lado[0], lado[1], 0.8);

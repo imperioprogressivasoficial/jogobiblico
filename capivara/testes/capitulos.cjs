@@ -15,7 +15,7 @@ const { chromium } = require('playwright'); const fs = require('fs');
   const anda = (s) => p.evaluate(async (s) => { for (let i = 0; i < s * 30; i++) { __capi.passo(1 / 30); if (i % 6 === 0) await new Promise((r) => setTimeout(r)); } }, s), seca = () => p.waitForFunction(() => { __capi.passo(1 / 30); return !document.querySelector('#cortina'); }), clica = async (q) => { await p.evaluate((q) => document.querySelector(q).click(), q); await p.waitForTimeout(150); };
   const espera = async (f, seg = 60, x) => { for (let t = 0; t < seg; t++) { if (await p.evaluate(f, x)) return true; await anda(1); await p.waitForTimeout(15); } return false; };
   const foto = async (n) => { await p.waitForTimeout(900); await p.evaluate(() => __capi.rend.render(__capi.cena, __capi.cam)); await p.screenshot({ path: `${FOTOS}/${parte}-${n}.png` }); };
-  const cabe = async (n, q) => { const l = await p.evaluate((q) => [...document.querySelectorAll(q)].map((x) => { const r = x.getBoundingClientRect(), t = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return { q: x.textContent.trim().slice(0, 20), fora: r.left < 0 || r.top < 0 || r.right > innerWidth + 0.5 || r.bottom > innerHeight + 0.5, tapado: t !== x && !x.contains(t), h: Math.round(r.height) }; }), q); ok(n, l.length > 0 && l.every((x) => !x.fora && !x.tapado && x.h >= 44), JSON.stringify(l.filter((x) => x.fora || x.tapado || x.h < 44))); };
+  const cabe = async (n, q) => { await p.waitForTimeout(700); const l = await p.evaluate((q) => [...document.querySelectorAll(q)].map((x) => { const r = x.getBoundingClientRect(), t = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return { q: x.textContent.trim().slice(0, 20), fora: r.left < 0 || r.top < 0 || r.right > innerWidth + 0.5 || r.bottom > innerHeight + 0.5, tapado: t !== x && !x.contains(t), h: Math.round(r.height) }; }), q); ok(n, l.length > 0 && l.every((x) => !x.fora && !x.tapado && x.h >= 44), JSON.stringify(l.filter((x) => x.fora || x.tapado || x.h < 44))); };
   await p.evaluate(() => document.querySelector('#b-jogar-ja').click()); await p.waitForSelector('[data-p]', { state: 'attached' }); await anda(2); await seca(); await p.waitForTimeout(300); await p.evaluate(() => document.querySelector('[data-p]').click()); await p.waitForTimeout(400); await anda(0.5); await seca();
   await p.evaluate(() => __capi.vai('quintal')); await anda(3);
 
@@ -25,9 +25,9 @@ const { chromium } = require('playwright'); const fs = require('fs');
 
   if (parte === 'lista') {
     await p.evaluate(() => __capi.principe().painel()); await anda(0.4); const l = () => p.evaluate(() => [...document.querySelectorAll('[data-missao]')].map((x) => `${x.dataset.missao}${x.classList.contains('feita') ? '+' : x.classList.contains('presa') ? '*' : ''}`).join());
-    ok('a primeira está feita e a outra espera o nível', await l() === 'glasgow+,conserto*', await l()); await cabe('tudo cabe', '[data-missao]:nth-of-type(-n+3), .pr-lista .fechar'); await foto('preso');
+    ok('a primeira está feita e a outra espera o nível', await l() === 'glasgow+,conserto*,paris*', await l()); await cabe('tudo cabe', '[data-missao]:nth-of-type(-n+3), .pr-lista .fechar'); await foto('preso');
     await clica('[data-missao=conserto]'); ok('presa não abre, e avisa', await p.evaluate(() => !!document.querySelector('[data-missao]') && !__capi.principe().agora)); await foto('aviso');
-    await p.evaluate((x) => { __capi.e.xp = x; __capi.principe().painel(); }, xp(4)); ok('no nível 4 ela abre', await l() === 'glasgow+,conserto', await l()); await foto('aberta');
+    await p.evaluate((x) => { __capi.e.xp = x; __capi.principe().painel(); }, xp(4)); ok('no nível 4 ela abre', await l() === 'glasgow+,conserto,paris*', await l()); await foto('aberta');
   }
   if (parte === 'retrato') {
     await p.evaluate((c) => __capi.principe().capitulo(c, 0), CAP); await espera(() => __capi.jogo()?.total > 0, 40); await seca(); await anda(1.5);

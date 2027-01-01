@@ -11,7 +11,7 @@ const DEGRAUS = 5, FAIXA = 4;
 const v3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), X = v3(1), lisa = (a: number, b: number, x: number) => { const q = Math.min(1, Math.max(0, (x - a) / (b - a))); return q * q * (3 - 2 * q); };
 /** Ossos pelo nome. */
 const O = { quadril: 0, coluna: 1, peito: 2, pescoco: 3, cabeca: 4, queixo: 5, oreE: 6, oreD: 7, ombro: 8, cotovelo: 10, punho: 12, coxa: 14, joelho: 16, jarrete: 18, pata: 20, rabo: 22 };
-export type Jeito = 'pe' | 'senta' | 'deita';
+export type Jeito = 'pe' | 'senta' | 'deita' | 'agacha';
 export type Gesto = 'late' | 'cocar' | 'pula' | 'gira' | 'inclina' | 'patinha' | 'sacode' | 'cheira' | 'reverencia' | 'uiva' | 'boceja';
 export const DURA: Record<Gesto, number> = { late: 0.62, cocar: 2.6, pula: 0.95, gira: 1.5, inclina: 1.9, patinha: 2.2, sacode: 1.5, cheira: 2.4, reverencia: 2.2, uiva: 2.6, boceja: 2.2 };
 /** Uma postura inteira do corpo. Ângulos em radianos: positivo abaixa a frente. */
@@ -20,6 +20,8 @@ const POSTURA: Record<Jeito, Postura> = {
   pe: { y: 0, z: 0, quadril: 0, coluna: 0, peito: 0, pescoco: 0, cabeca: 0, fz: 0, fx: 0, fy: 0, tz: 0, tx: 0, deita: 0, rabo: 0 },
   senta: { y: -0.375, z: 0.02, quadril: -0.66, coluna: -0.20, peito: 0.02, pescoco: 0.44, cabeca: 0.38, fz: -0.075, fx: 0.012, fy: 0, tz: 0.20, tx: 0.075, deita: 1, rabo: -0.35 },
   deita: { y: -0.40, z: 0, quadril: -0.02, coluna: 0.02, peito: 0.02, pescoco: -0.06, cabeca: 0.04, fz: 0.30, fx: 0.02, fy: 0, tz: 0.16, tx: 0.10, deita: 1, rabo: -0.1 },
+  /** No papel: as costas arredondam e as patas de trás vão para a frente. */
+  agacha: { y: -0.19, z: 0.05, quadril: -0.42, coluna: 0.30, peito: 0.16, pescoco: 0.02, cabeca: 0.04, fz: -0.06, fx: 0.01, fy: 0, tz: 0.17, tx: 0.07, deita: 0.45, rabo: 0.25 },
 };
 const CHAVES = Object.keys(POSTURA.pe) as (keyof Postura)[];
 
