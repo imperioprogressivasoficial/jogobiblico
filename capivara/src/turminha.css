@@ -13,3 +13,14 @@
 .filhotes .folha .bicho:last-child:nth-child(odd) { grid-column: 1 / -1; justify-self: center; width: calc(50% - 5px); }
 /* são sete: a lista rola, e o botão de fechar acompanha */
 #janela .filhotes > .fechar { position: sticky; top: 9px; right: auto; margin: 9px -9px -53px auto; height: 44px; }
+/* só o Príncipe: os outros bichinhos ficam escondidos em casa */
+.filhotes .pt-so { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 58px; margin: 2px 0 4px; padding: 6px 12px 6px 8px; border-radius: 18px; background: #fff3d0; box-shadow: 0 3px 0 var(--tinta); text-align: left; }
+.filhotes .pt-so img { width: 44px; height: 44px; object-fit: contain; flex: none; }
+.filhotes .pt-so > span { flex: 1; display: grid; gap: 1px; padding: 0; border: 0; background: none; color: var(--tinta); }
+.filhotes .pt-so strong { font: 400 19px/1.1 'Lilita One'; }
+.filhotes .pt-so small { font: 400 15px/1.15 'Lilita One'; color: #8a5a22; }
+.filhotes .pt-so i { flex: none; position: relative; width: 50px; height: 30px; border-radius: 15px; background: #d9c59a; transition: background .2s; }
+.filhotes .pt-so i::after { content: ''; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff; transition: transform .2s; }
+.filhotes .pt-so.on { background: #d6efc0; }
+.filhotes .pt-so.on i { background: #5fae3d; }
+.filhotes .pt-so.on i::after { transform: translateX(20px); }

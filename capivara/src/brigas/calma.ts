@@ -137,11 +137,9 @@ export const CALMAS: Record<Calma, (c: Cena) => Promise<void>> = {
     await p.ate(() => chegou);
     c.quadro = null; capi.livre = false; capi.anda = 0; na = false;
     p.dica(''); p.certo = null; p.mao(null);
-    await p.anda('capi', 0.42 * l, 0.42, 1.2 * l, 1.5);
-    p.vira(quem.voz, -1.1 * l);
-    p.faz('abraca', 'capi', quem.voz);
-    c.som.fx('esponja', 0.3, 0.9);
-    for (let i = 0; i < 3; i++) { await p.espera(0.7); p.coracoes(quem, 3); }
+    const x = 0.36 * l, z = c.vaga(0.35, x, 0.8);
+    void p.espera(1.4).then(() => { quem.c.careta = ''; quem.c.humor = 'feliz'; }).catch(() => 0);
+    await p.abraca('capi', quem.voz, { x, z });
     c.dois.forEach((a) => { a.c.careta = 'aflito'; });
     await p.espera(0.6);
     await p.anda('capi', 0, -1.0, 0, 1.8);

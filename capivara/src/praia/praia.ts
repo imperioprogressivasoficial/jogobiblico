@@ -12,6 +12,7 @@ import type { Jogo, Mesa, NomeJogo, Regras, Vista } from './jogo';
 import { mar } from './lugar';
 import { CALMO, areiaEm } from './mar';
 import { Ondas } from './ondas';
+import { topoGuardado } from '../gaveta';
 import { Bau } from './piratas/bau';
 import { Cava } from './piratas/cava';
 import { Coco } from './piratas/coco';
@@ -173,7 +174,7 @@ export class Praia {
   }
 
   /** Em que altura da tela começam os botões das brincadeiras, de 0 a 1. */
-  private fila(): number { const b = document.querySelector('#bandeja.praia:has(.brinq)'); return b ? b.getBoundingClientRect().top / innerHeight : 0.59; }
+  private fila(): number { return document.querySelector('#bandeja.praia:has(.brinq)') ? topoGuardado() / innerHeight : 0.59; }
 
   /** Na brincadeira, tudo cabe entre as estrelinhas e os botões: nada tapa o rosto dela nem o que ela faz. */
   private encaixa(v: Vista, seg: number): void {

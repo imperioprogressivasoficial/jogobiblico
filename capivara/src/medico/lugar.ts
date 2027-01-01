@@ -55,7 +55,7 @@ function armario(o: Obra): void {
 export function consultorio(): Cenario {
   const g = sala(listras('#bfe6dc', '#b3ddd2'), azulejo('#f6efdf', '#dcceb2', 12, 8), 0xffffff), o = new Obra();
   // barrado mais escuro com friso, para a parede não ficar vazia
-  o.cor(0x7cc0b0, 0.9).cubo(14, 1.0, 0.03, 0, 0.2, -2.68, 0, 0, 0, 0.01).cor(COR.branco, 0.6).cubo(14, 0.08, 0.07, 0, 1.18, -2.66, 0, 0, 0, 0.02);
+  o.cor(0x7cc0b0, 0.9).cubo(44, 1.0, 0.03, 0, 0.2, -2.68, 0, 0, 0, 0.01).cor(COR.branco, 0.6).cubo(44, 0.08, 0.07, 0, 1.18, -2.66, 0, 0, 0, 0.02);
   o.em(-1.95, 0, -1.55, () => maca(o), 0.5).em(-0.98, 0.1, -2.6, () => girafa(o)).em(1.62, 0, -2.3, () => armario(o));
   o.cor(COR.madeira, 0.6, 'madeira').cubo(1.06, 1.43, 0.05, 1.62, 2.365, -2.65, 0, 0, 0, 0.03);
   // um coração na parede, com a linha das batidas

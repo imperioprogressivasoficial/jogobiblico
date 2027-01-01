@@ -219,7 +219,7 @@ function vivos(g: THREE.Group): (t: number) => void {
 
 /** Piso de mármore claro, liso, com o reflexo das lojas pintado de leve. */
 function piso(g: THREE.Group): void {
-  const m = desenho(512, 512, 34 / 2.2, 14 / 2.2, (c) => {
+  const m = desenho(512, 512, 34 / 2.2, 22 / 2.2, (c) => {
     c.fillStyle = '#f7ead2'; c.fillRect(0, 0, 512, 512);
     for (const [x, y, t] of [[0, 0, '#f9eed9'], [256, 0, '#f3e3c8'], [0, 256, '#f3e4cb'], [256, 256, '#f8ecd6']] as const) { c.fillStyle = t; c.fillRect(x + 2, y + 2, 252, 252); }
     // veios bem de leve
@@ -227,8 +227,8 @@ function piso(g: THREE.Group): void {
     c.strokeStyle = 'rgba(190,155,110,.45)'; c.lineWidth = 2.5; c.strokeRect(0, 0, 256, 256); c.strokeRect(256, 256, 256, 256); c.strokeRect(0, 0, 512, 512);
     c.fillStyle = '#d9b478'; for (const [x, y] of [[0, 0], [512, 0], [0, 512], [512, 512], [256, 256]]) { c.save(); c.translate(x, y); c.rotate(PI / 4); c.fillRect(-24, -24, 48, 48); c.restore(); }
   });
-  const f = new THREE.Mesh(new THREE.PlaneGeometry(34, 14), new THREE.MeshStandardMaterial({ map: m, roughness: 0.22, metalness: 0.0 }));
-  f.rotation.x = -PI / 2; f.position.set(0, 0, 2); f.receiveShadow = true; g.add(f);
+  const f = new THREE.Mesh(new THREE.PlaneGeometry(34, 22), new THREE.MeshStandardMaterial({ map: m, roughness: 0.22, metalness: 0.0 }));
+  f.rotation.x = -PI / 2; f.position.set(0, 0, 6); f.receiveShadow = true; g.add(f);
   // reflexo: cada loja deixa a cor dela escorrida no chão
   const brilho = (cores: string[], w: number, d: number, x: number, z: number) => {
     const t = desenho(128, 64, 1, 1, (c) => {

@@ -20,12 +20,11 @@
 @keyframes pr-conta { from { transform: scale(.3) } 30% { transform: translateY(-16px) scale(1.1); opacity: 1 } 75% { transform: translateY(-34px) scale(1); opacity: 1 } to { transform: translateY(-58px); opacity: 0 } }
 @media (prefers-reduced-motion: reduce) { .pr-numero, .praia .pr-vai img { animation-name: none; } }
 .no-mar #bandeja > * { animation: none; }
-[data-lugar=praia] #fala { top: calc(env(safe-area-inset-top) + 176px); }
 /* enquanto ela fala, o balão fica no lugar das estrelinhas: assim nunca tapa o rosto */
 [data-lugar=praia].no-mar #fala { top: calc(env(safe-area-inset-top) + 156px); z-index: 3; }
 .praia .estrelinhas { transition: opacity .15s; } body:has(#fala.on) .praia .estrelinhas { opacity: 0; }
 @media (max-height: 700px) { .praia .brinq img { width: 62px; } .praia .brinq span { font-size: 14px; margin-top: -12px; } #bandeja.praia { padding-block: 4px 10px; gap: 6px; } .praia #b-denovo img { width: 82px; height: 82px; } .praia .varios .lado img { width: 62px; height: 62px; } }
-@media (max-height: 600px) { [data-lugar=praia] #fala { top: calc(env(safe-area-inset-top) + 150px); } [data-lugar=praia].no-mar #fala { top: calc(env(safe-area-inset-top) + 144px); } }
+@media (max-height: 600px) { [data-lugar=praia].no-mar #fala { top: calc(env(safe-area-inset-top) + 144px); } }
 /* escolher o castelo: seis fotos, três em cada fila */
 .praia .muitos { display: grid; grid-template-columns: repeat(3, minmax(0, 116px)); justify-content: center; gap: 8px 10px; width: 100%; } .praia .muitos .lado { width: auto; } .praia .muitos .lado img { width: 100%; max-width: 96px; height: auto; aspect-ratio: 1; box-sizing: border-box; padding: 4px; } .praia .muitos .lado span { font-size: 15px; white-space: nowrap; }
 @media (min-width: 640px) { .praia .muitos { grid-template-columns: repeat(6, minmax(0, 116px)); } }

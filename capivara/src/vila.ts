@@ -9,7 +9,7 @@ import { azulejo, desenho, janela, listras, modelo, sala, tacos, type Cenario } 
 import { terreno, tomJanela, tomPorta } from './casinha/fora';
 import { PAREDES, TELHADOS, type Casa } from './dados';
 import { academiaMini } from './academia/pecas';
-import { Obra, solta3D } from './festas/obra';
+import { Obra, economia, solta3D } from './festas/obra';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { parquinhoMini } from './parque/pecas';
 import { shoppingFora, verdeDoShopping } from './shopping/fachada';
@@ -291,7 +291,7 @@ function lagoa(g: THREE.Group, x: number): void {
 }
 
 /** Árvore ou moita no chão da cidade: quem anda na calçada desvia dela. */
-function planta(g: THREE.Group, n: string, s: number, x: number, z: number, giro: number): void { g.add(modelo(`n_${n}`, s, x, 0, z, giro)); ocupa.fixo('vila', x, z, n.startsWith('bush') ? s * 0.8 : 0.16); }
+function planta(g: THREE.Group, n: string, s: number, x: number, z: number, giro: number): void { g.add(modelo(`n_${economia.leve && /^(tree_[abc]|pine_[ab])$/.test(n) ? n + '_far' : n}`, s, x, 0, z, giro)); ocupa.fixo('vila', x, z, n.startsWith('bush') ? s * 0.8 : 0.16); }
 
 /** O bairro do Shopping: o ateliê (fazer roupa) de um lado, a loja (comprar roupa) do outro, um varal na frente e jardim. O fundo (z < -3) é do prédio do shopping. */
 function compras(g: THREE.Group, x: number): THREE.Group {
@@ -299,7 +299,7 @@ function compras(g: THREE.Group, x: number): THREE.Group {
   const lo = lojaFora(); lo.position.set(PREDIOS.roupas[0], 0, PREDIOS.roupas[1]); lo.rotation.y = -0.16; lo.scale.setScalar(0.94); g.add(lo);
   const v = varal(); v.position.set(x - 2.1, 0, 4.3); v.rotation.y = 0.12; v.scale.setScalar(0.82); g.add(v);
   ([['tree_a', 0.36, -3.95, -0.9], ['tree_c', 0.36, 3.75, -0.85], ['bush_a', 0.3, 0.85, -0.75], ['bush_b', 0.3, 3.55, 0.35], ['bush_a', 0.3, -3.5, 1.15], ['bush_b', 0.32, -3.4, 3.8], ['bush_a', 0.32, 2.7, 4.7]] as [string, number, number, number][]).forEach(([n, s, dx, z], i) => planta(g, n, s, x + dx, z, i * 1.9));
-  for (let i = 0; i < 16; i++) { const a = Math.sin(i * 63.1) * 877.3, b = Math.sin(i * 29.7) * 619.9; const dx = ((a - Math.floor(a)) - 0.5) * 7; g.add(modelo(`n_${['flower_a', 'flower_b', 'clover'][i % 3]}`, 0.13, x + (Math.abs(dx) < 0.7 ? dx + 1.2 : dx), 0, 3.6 + (b - Math.floor(b)) * 2.4)); }
+  for (let i = 0; i < (economia.leve ? 9 : 16); i++) { const a = Math.sin(i * 63.1) * 877.3, b = Math.sin(i * 29.7) * 619.9; const dx = ((a - Math.floor(a)) - 0.5) * 7; g.add(modelo(`n_${['flower_a', 'flower_b', 'clover'][i % 3]}`, 0.13, x + (Math.abs(dx) < 0.7 ? dx + 1.2 : dx), 0, 3.6 + (b - Math.floor(b)) * 2.4)); }
   return at;
 }
 
@@ -348,7 +348,7 @@ export function vila(c: Casa): Cenario & { trocaCasa(c: Casa): void; soCasa(sim:
   };
   trocaCasa(c);
   ([['tree_a', 0.36, -3.9, -1], ['tree_b', 0.36, 3.9, -0.8], ['pine_a', 0.42, -3.7, -5.6], ['tree_c', 0.38, 3.9, -5.4], ['tree_a', 0.4, -0.1, -9.4], ['tree_d', 0.4, -2.6, -8.4], ['tree_b', 0.42, 2.5, -8.6], ['pine_a', 0.46, -4.8, -9.5], ['tree_c', 0.42, 5, -9.5], ['bush_a', 0.3, -0.75, -3.6], ['bush_b', 0.3, 0.72, 0.6], ['bush_a', 0.28, -2.95, 1.2], ['bush_b', 0.3, 3.0, 1.1], ['bush_a', 0.34, -3.3, 5.0], ['bush_b', 0.36, 2.1, 4.3]] as [string, number, number, number][]).forEach(([n, s, x, z], i) => planta(g, n, s, x, z, i * 1.7));
-  for (let i = 0; i < 26; i++) { const a = Math.sin(i * 91.7) * 4371.3, b = Math.sin(i * 37.1) * 9173.7; const x = ((a - Math.floor(a)) - 0.5) * 7, z = 3.6 + (b - Math.floor(b)) * 2.6; g.add(modelo(`n_${['flower_a', 'clover', 'flower_b'][i % 3]}`, 0.13, Math.abs(x) < 0.7 ? x + 1.2 : x, 0, z)); }
+  for (let i = 0; i < (economia.leve ? 14 : 26); i++) { const a = Math.sin(i * 91.7) * 4371.3, b = Math.sin(i * 37.1) * 9173.7; const x = ((a - Math.floor(a)) - 0.5) * 7, z = 3.6 + (b - Math.floor(b)) * 2.6; g.add(modelo(`n_${['flower_a', 'clover', 'flower_b'][i % 3]}`, 0.13, Math.abs(x) < 0.7 ? x + 1.2 : x, 0, z)); }
   lagoa(g, PARQUE); outros.push(junta(compras(g, SHOPPING)));
   juntaMato(g, g.children.filter((o) => o.type === 'Group' && o !== asfalto && o !== minha && o !== chaoDela && !outros.includes(o as THREE.Group)), BAIRROS.flatMap((b) => [b.x - 2.6, b.x + 2.6]));
   g.add(iluminacao());

@@ -1792,7 +1792,10 @@
     "pr_passeia": "Ele disse que adora passear com a gente!",
     "pr_brilha": "Olha como a coroa dele brilha!",
     "pr_gosta": "Ele latiu duas vezes. Isso quer dizer: eu gosto de você!",
-    "pr_brinca": "Esse latido eu conheço. Ele quer brincar!"
+    "pr_brinca": "Esse latido eu conheço. Ele quer brincar!",
+    "novidade": "Chegou novidade! Vem ver comigo!",
+    "novidade_v2": "Adivinha só! Tem coisa nova no jogo!",
+    "novidade_v3": "Olha o que chegou! É um modo novo!"
   },
   "capim": {
     "ng_tchau": "Muito obrigado pela ajuda! Volte sempre!",

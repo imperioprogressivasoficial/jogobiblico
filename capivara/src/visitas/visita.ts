@@ -153,7 +153,7 @@ export class Visita {
 
   /* ---------- a conversa, a ajudinha e o tchau ---------- */
   private async papo(): Promise<void> {
-    const { p, q } = this; this.agora = 'papo'; p.camera(0, 1.05, 0.3, 2.1, 2.9, 0.9, 0.14); p.vira('capi', 0.62); p.vira(q.voz, -0.62); await p.diz(q.voz, 'vt_papo'); p.coracoes(p.a(q.voz), 3); await p.diz('capi', q.fala('vt_ouviu')); p.faz('abraca', 'capi', q.voz); await p.espera(0.5); await p.ate(() => !p.a('capi').c.agindo && !p.a(q.voz).c.agindo);
+    const { p, q } = this; this.agora = 'papo'; p.camera(0, 1.05, 0.3, 2.1, 2.9, 0.9, 0.14); p.vira('capi', 0.62); p.vira(q.voz, -0.62); await p.diz(q.voz, 'vt_papo'); p.coracoes(p.a(q.voz), 3); await p.diz('capi', q.fala('vt_ouviu')); await p.abraca('capi', q.voz);
   }
   private async tchau(): Promise<void> {
     const { p, q } = this; this.agora = 'tchau'; p.confete(); p.m.som.festa(); p.faz('comemora', 'capi', q.voz); p.coracoes(p.a(q.voz), 5); await p.espera(1.3); await p.diz(q.voz, 'vt_tchau'); p.a('capi').c.acenar(); p.a(q.voz).c.acenar(); await p.diz('capi', q.fala('vt_volta')); await p.espera(0.3);

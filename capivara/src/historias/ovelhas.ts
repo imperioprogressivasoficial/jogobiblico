@@ -84,11 +84,7 @@ export const ovelhas: Historia = {
       await p.diz('ovelha', 'ov5');
       await p.diz('ovelha2', 'ov5');
       // abraço
-      await Promise.all([p.anda('ovelha', -0.4, 0.3, 1.15), p.anda('ovelha2', 0.4, 0.3, -1.15)]);
-      p.faz('abraca', 'ovelha', 'ovelha2');
-      som.fx('esponja', 0.3, 0.9);
-      for (let i = 0; i < 3; i++) { await p.espera(0.75); p.coracoes(a, 3); p.coracoes(b, 3); }
-      await p.espera(1);
+      await p.abraca('ovelha', 'ovelha2', { x: 0, z: 0.3, seg: 2.6 });
       // o que atrapalhava vira solução: uma acha, a outra carrega
       p.vira('ovelha', 0.3); p.vira('ovelha2', -0.3);
       await p.diz('ovelha', 'ov6');

@@ -30,6 +30,7 @@ export function quemVai(c: Canil, max: number, folga = true): Bichinho[] {
   const eu = c.lista[c.com];
   if (!eu || !max) return [];
   const pr = c.lista.find((b) => b.tipo === 'principe'), outros = c.junto.map((t) => c.lista.find((b) => b.tipo === t)).filter((b): b is Bichinho => !!b && b !== eu && b !== pr);
+  if (c.so && pr) return [pr];
   return [eu, ...(pr && pr !== eu ? [pr] : []), ...outros].slice(0, max + +(!!pr && folga));
 }
 /** Quantos cabem sem pesar: três no celular bom; no simples, dois (um só no parquinho e nenhum no ateliê, que já são cheios). */

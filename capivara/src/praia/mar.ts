@@ -51,7 +51,7 @@ export class Mar {
   private readonly agua: THREE.Mesh;
   private malhas: THREE.BufferGeometry[] = [];
 
-  constructor(detalhe = 1) {
+  constructor(detalhe = 1, /** Vai mais para os lados lá no fundo. */ private aberto = detalhe === 1) {
     const nz = Math.round(104 * detalhe);
     const g = this.malhas[0] = this.grade(Math.round(44 * detalhe), Array.from({ length: nz + 1 }, (_, j) => 1.9 - 60 * (j / nz) ** 2.15), 0);
     const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.28, transparent: true, depthWrite: false });
@@ -107,7 +107,7 @@ export class Mar {
   private grade(nx: number, zs: number[], junta: number): THREE.BufferGeometry {
     const [p, ix]: [number[], number[]] = [[], []];
     zs.forEach((z, j) => {
-      const w = 11 + (1.9 - z) * 0.74;
+      const w = 11 + (1.9 - z) * 0.74 + (this.aberto ? Math.max(0, -4 - z) * 0.5 : 0);
       for (let i = 0; i <= nx; i++) { const u = i / nx * 2 - 1; p.push((u * (1 - junta) + u ** 3 * junta) * w, 0, z); if (i < nx && j < zs.length - 1) { const a = j * (nx + 1) + i; ix.push(a, a + 1, a + nx + 1, a + 1, a + nx + 2, a + nx + 1); } }
     });
     const g = new THREE.BufferGeometry();
@@ -218,7 +218,10 @@ export function ceuPraia(topo = '#4fa5da', baixo = '#c4e6ee'): THREE.Mesh {
   t.colorSpace = THREE.SRGBColorSpace;
   t.wrapS = THREE.RepeatWrapping;
   t.repeat.x = 3;
-  const m = new THREE.Mesh(new THREE.CylinderGeometry(58, 58, 24, 40, 1, true, Math.PI * 0.5, Math.PI), new THREE.MeshBasicMaterial({ map: t, side: THREE.BackSide, fog: false, depthWrite: false, toneMapped: false }));
+  // acima do desenho o azul continua, para a lente aberta não achar o fim do céu
+  const alto = new THREE.CylinderGeometry(58, 58, 60, 40, 1, true, Math.PI * 0.5, Math.PI).translate(0, 18, 0), uv = alto.attributes.uv;
+  for (let i = 0; i < uv.count; i++) uv.setY(i, uv.getY(i) * 2.5);
+  const m = new THREE.Mesh(alto, new THREE.MeshBasicMaterial({ map: t, side: THREE.BackSide, fog: false, depthWrite: false, toneMapped: false }));
   m.position.set(0, 7.6, 6);
   m.renderOrder = -5;
   m.frustumCulled = false;

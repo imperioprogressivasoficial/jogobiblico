@@ -36,6 +36,8 @@ export interface Turma {
   ponto(nome: string): { x: number; y: number; r: number };
   /** Pode mostrar agora? (sem cortina, sem cena de perto, sem nada na mão) */
   livre(): boolean;
+  /** O botão está guardado na gaveta? Então a mãozinha mostra a barrinha primeiro. */
+  guarda(b: Element): boolean;
   fim(pulou: boolean): void;
 }
 const $ = (s: string) => document.querySelector<HTMLElement>(s);
@@ -99,21 +101,23 @@ export class Aula {
     if (this.n < 0 || !this.mostrando) return;
     const l = LICOES[this.n];
     const fora = l.lugar !== this.t.lugar() && !l.ate.startsWith('foi_');
+    let guardado = false;
     const alvo = fora ? `[data-lugar=${l.lugar}]` : l.mostra;
     const [mao, foco, ui] = [$('#mao')!, $('#foco')!, $('#ui')!.getBoundingClientRect()];
-    let p: { x: number; y: number; r: number };
+    let p: { x: number; y: number; r: number; /** Botão comprido: a luz acompanha o formato dele. */ l?: number; a?: number };
     this.apaga();
     if (alvo === 'ela' || alvo === 'lago') p = this.t.ponto(alvo);
     else {
-      const b = $(alvo);
+      let b = $(alvo);
       if (!b) return;
+      if (this.t.guarda(b)) { b = $('#puxador')!; guardado = true; }
       b.classList.add('daaula');
       b.scrollIntoView({ block: 'nearest', inline: 'nearest' });
       const q = b.getBoundingClientRect();
-      p = { x: q.left + q.width / 2, y: q.top + q.height / 2, r: Math.max(q.width, q.height) * 0.56 + 6 };
+      p = { x: q.left + q.width / 2, y: q.top + q.height / 2, r: Math.max(q.width, q.height) * 0.56 + 6, ...(guardado ? { l: q.width + 20, a: q.height + 20 } : {}) };
     }
-    const puxa = !!l.arrasta && !fora;
-    foco.style.cssText = `left:${p.x - ui.left}px;top:${p.y}px;width:${p.r * 2}px;height:${p.r * 2}px`;
+    const puxa = !!l.arrasta && !fora && !guardado;
+    foco.style.cssText = `left:${p.x - ui.left}px;top:${p.y}px;width:${p.l ?? p.r * 2}px;height:${p.a ?? p.r * 2}px${p.a ? ';border-radius:36px' : ''}`;
     foco.className = puxa ? 'on leve' : 'on';
     mao.style.left = `${p.x - ui.left}px`;
     mao.style.top = `${Math.min(p.y, ui.height - 66)}px`;
