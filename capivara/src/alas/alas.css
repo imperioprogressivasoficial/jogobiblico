@@ -9,7 +9,7 @@ body.pronto .ala-seta.on { opacity: 1; translate: 0 0; pointer-events: auto; }
 .ala-seta:active i { background: rgb(74 37 18 / 70%); }
 .ala-seta.chama i { animation: ala-chama 1.6s ease-in-out infinite; } .ala-seta.dir.chama i { animation-name: ala-chama2; }
 @keyframes ala-chama { 50% { translate: 5px 0; } } @keyframes ala-chama2 { 50% { translate: -5px 0; } }
-body:is(.na-parede, .dormindo, .bebendo, .na-geladeira, .mamando) .ala-seta, #ui:has(~ #janela.on) .ala-seta { opacity: 0; pointer-events: none; }
+body:is(.orando, .ajudando, .comecando, .aprendendo, .jogando, .sonhando, .dormindo, .na-loja, .no-atelie, .cuidando, .maquiando, .escovando, .lavando, .na-geladeira, .na-parede, .sentindo, .em-dupla, .arrumando, .mamando, .estudando, .com-anjo, .no-vidro, .no-xis, .bebendo, .no-mar, .no-treino, .com-sonho) .ala-seta.on, #ui:has(~ #janela.on) .ala-seta { opacity: 0; visibility: hidden; transition: opacity .2s, visibility 0s .2s; }
 @media (prefers-reduced-motion: reduce) { .ala-seta.chama i { animation: none; } }
 /* lá no lado novo, a tela fica livre para brincar: o resto volta junto com a câmera */
 body.na-ala :is(#bandeja, #puxador, #placas, #b-bolsa, #premiar, #b-novidade, #b-cuida, #b-limpar, .md-aba) { opacity: 0 !important; pointer-events: none !important; transition: opacity .25s; }
