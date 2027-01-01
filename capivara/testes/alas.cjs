@@ -14,7 +14,7 @@ const PARTES = ['cozinha', 'banho', 'quarto', 'quintal'];
   const vai = async (l) => { await fecha(); await p.evaluate((l) => __capi.vai(l), l); await anda(3.4); await fecha(); await anda(0.3); }, k = () => p.evaluate(() => +__capi.giro.k.toFixed(2));
   const foto = async (n) => { if (!process.env.FOTOS) return; await p.evaluate(() => __capi.desenha(true)); await p.waitForTimeout(300); await p.screenshot({ path: `${process.env.FOTOS}/alas-${n}.png` }); await p.evaluate(() => __capi.desenha(false)); };
   const seta = (l) => p.evaluate((l) => { const q = document.querySelector(`.ala-seta.${l}`), r = q.getBoundingClientRect(), t = document.elementFromPoint(l === 'esq' ? 14 : innerWidth - 14, r.top + r.height / 2); return { on: q.classList.contains('on'), cima: q.contains(t), w: Math.round(r.width) }; }, l);
-  const arrasta = async (de, ate) => { await p.mouse.move(de * W, H * 0.3); await p.mouse.down(); for (let i = 1; i <= 6; i++) { await p.mouse.move((de + (ate - de) * (i / 6)) * W, H * 0.3); await p.waitForTimeout(90); } await p.mouse.up(); await anda(1.4); };
+  const arrasta = async (de, ate) => { await p.mouse.move(de * W, H * 0.62); await p.mouse.down(); for (let i = 1; i <= 6; i++) { await p.mouse.move((de + (ate - de) * (i / 6)) * W, H * 0.62); await p.waitForTimeout(90); } await p.mouse.up(); await anda(1.4); };
   if (PARTES.includes(parte)) for (const [lado, s, volta] of [['esq', -1, 'dir'], ['dir', 1, 'esq']]) {
     await vai(parte); const a = await seta(lado); ok(`a setinha ${lado} aparece e dá para tocar`, a.on && a.cima && a.w >= 44, JSON.stringify(a));
     await p.tap(`.ala-seta.${lado}`); await anda(1.6); ok(`a câmera chega no lado ${lado}`, Math.abs((await k()) - 2 * s) < 0.02, await k()); await foto(`${parte}-${lado}`);
