@@ -7,5 +7,6 @@ export const NOVAS: readonly Novidade[] = [
   { id: 'principejogos2', nome: 'Jogos do Príncipe', texto: 'Agora são 11 jogos! Tem bolinha, pista de obstáculos, cabo de guerra, ovelhinhas, fotos e muito mais.', foto: './jogos/pr_bolinha.webp', principe: true },
   { id: 'principehist', nome: 'O Time do Príncipe', texto: 'Leleco, Tom e Crisinhe chegaram! Conserte a nave e devolva a cor de Paris.', foto: './principe/paris.webp', principe: true },
   { id: 'principeveneza', nome: 'Veneza', texto: 'Guie a gôndola com o dedo e ache o caminho certo. Abre no nível 8!', foto: './principe/veneza.webp', principe: true },
+  { id: 'principeegito', nome: 'Pirâmide do Egito', texto: 'Entre no labirinto escuro com a lanterna e acenda as tochas. Abre no nível 10!', foto: './principe/egito.webp', principe: true },
   { id: 'principepapel', nome: 'O papel do Príncipe', texto: 'Ele late quando está apertado. Leve ele ao papel e troque por um limpinho!', foto: './principe/papel.webp', principe: true },
 ];

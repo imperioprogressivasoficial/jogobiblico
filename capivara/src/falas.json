@@ -1833,7 +1833,13 @@
     "pc_veneza1": "Passe o dedo para guiar a gôndola!",
     "pc_veneza2": "Não acredite na placa! Procure o desenho lá na ponte!",
     "pc_veneza3": "Aqui ninguém vai rir de você. Sobe com a gente!",
-    "pc_rir": "Rir junto é muito melhor do que rir do outro!"
+    "pc_rir": "Rir junto é muito melhor do que rir do outro!",
+    "pc_escuro": "Está muito escuro! Ainda bem que a gente está junto.",
+    "pc_egito1": "Toque aonde você quer ir e acenda as tochas!",
+    "pc_egito2": "Qual desenho está faltando? Pise nele!",
+    "pc_mumia": "Ai, que susto! É uma múmia engraçada!",
+    "pc_egito3": "Puxe a faixa da múmia!",
+    "pc_alegria": "A alegria fica maior quando a gente divide!"
   },
   "capim": {
     "ng_tchau": "Muito obrigado pela ajuda! Volte sempre!",
@@ -3495,6 +3501,13 @@
     "crisinhe_perdido": "Eu troquei as placas, e agora eu é que me perdi!",
     "crisinhe_riram": "Vocês não riram de mim. Eu achei que iam rir.",
     "crisinhe_mapa": "Toma este mapa. A próxima joia está no Egito, bem no escuro!",
-    "leleco_egito": "Egito! Vou preparar as lanternas!"
+    "leleco_egito": "Egito! Vou preparar as lanternas!",
+    "crisinhe_apaga": "Um estalinho, e a luz da pirâmide se apaga! Quero ver acharem a joia!",
+    "leleco_lanterna": "Peguem a lanterna! O faro do Príncipe mostra o caminho.",
+    "tom_mao": "Se der medo do escuro, é só pedir ajuda. Eu também peço!",
+    "crisinhe_faixa": "Sou eu! Eu me enrolei todinho na faixa!",
+    "crisinhe_ri": "Foi tão engraçado! Toma, a luz da alegria é de vocês.",
+    "crisinhe_japao": "Mas no Japão eu vou ganhar! Tem um concurso de dança!",
+    "leleco_japao": "Concurso de dança? Preparem os pés!"
   }
 }
