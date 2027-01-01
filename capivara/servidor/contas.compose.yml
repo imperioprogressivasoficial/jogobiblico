@@ -1,0 +1,42 @@
+# Servidor das contas das famílias do Capibara. AINDA NÃO ESTÁ LIGADO: guarda dados pessoais e só liga com a autorização do dono.
+# Projeto separado dos outros. Os valores abaixo entram no painel da VPS, nunca neste arquivo (o repositório é público).
+services:
+  contas:
+    image: node:22-alpine
+    restart: unless-stopped
+    user: node
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 384m
+    cpus: 1
+    pids_limit: 64
+    working_dir: /app
+    tmpfs: ["/app:uid=1000,gid=1000,size=1m"]
+    volumes: ["dados:/home/node"]
+    environment:
+      HOST: 0.0.0.0
+      PROXY: "1"
+      BANCO: /home/node/contas.db
+      CHAVE: ${CHAVE:?gere com openssl rand -base64 32 e guarde fora da VPS}
+      SMTP_HOST: ${SMTP_HOST:?}
+      SMTP_USUARIO: ${SMTP_USUARIO:?}
+      SMTP_SENHA: ${SMTP_SENHA:?}
+      ORIGENS: https://srv1969277.hstgr.cloud,https://capibara.n8nimperio.tech
+    extra_hosts: ["srv1969277.hstgr.cloud:host-gateway"]
+    logging: { driver: json-file, options: { max-size: 1m, max-file: "1" } }
+    command:
+      - sh
+      - -c
+      - |
+        U=https://srv1969277.hstgr.cloud/david-runner/capibara-servidor
+        until wget -qO contas.mjs $$U/contas.mjs && wget -qO correio.mjs $$U/correio.mjs && printf '%s\n' 'ba3be664166747a1fa647a23ac3fa4bdff5e4753fc7ba44f3b2c506a464f13b5  contas.mjs' '475a7812309dbc73ecccce5c6d739cd196733f19f38c3345cb56e89df921a117  correio.mjs' | sha256sum -c; do echo 'esperando o programa certo'; sleep 10; done
+        exec node --disable-warning=ExperimentalWarning contas.mjs
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.capibara-contas.rule=Host(`srv1969277.hstgr.cloud`) && PathPrefix(`/capibara-contas`)
+      - traefik.http.routers.capibara-contas.entrypoints=websecure
+      - traefik.http.routers.capibara-contas.tls.certresolver=letsencrypt
+      - traefik.http.services.capibara-contas.loadbalancer.server.port=8791
+volumes:
+  dados:

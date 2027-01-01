@@ -3,12 +3,23 @@ import { createHash } from 'node:crypto';
 import { gzipSync } from 'node:zlib';
 import { defineConfig, type Plugin } from 'vite';
 import pacote from './package.json' with { type: 'json' };
+import { ACEITE, CONTAS, CONTATO, RESPONSAVEL } from './src/conta/endereco.ts';
 import { SERVIDOR } from './src/dupla/endereco.ts';
 import { aperta as encolhe } from './src/leve/aperto.ts';
 
 /** O jogo em dupla só fala com o servidor dele: o endereço inteiro, sem asterisco. Sem servidor, nada de fora é liberado. */
 if (SERVIDOR && !/^wss:\/\/[a-z0-9-]+(\.[a-z0-9-]+)+(:\d{1,5})?(\/[\w-]+)+$/.test(SERVIDOR)) throw new Error('Em src/dupla/endereco.ts, SERVIDOR precisa ser um endereço exato, como wss://site.com/capivara-dupla');
-const FALA = ["'self' data: blob:", SERVIDOR].join(' ').trim();
+/** As contas das famílias: também só o endereço inteiro. Para testar nesta máquina: CAPIBARA_CONTAS=http://localhost:8791/capibara-contas npm run build */
+const NUVEM = process.env.CAPIBARA_CONTAS ?? CONTAS, TESTE = /^http:\/\/localhost:\d+(\/[\w-]+)+$/.test(NUVEM);
+if (NUVEM && !TESTE && !/^https:\/\/[a-z0-9-]+(\.[a-z0-9-]+)+(\/[\w-]+)+$/.test(NUVEM)) throw new Error('Em src/conta/endereco.ts, CONTAS precisa ser um endereço exato, como https://site.com/capibara-contas');
+if (NUVEM && !TESTE && (!/^[^\s@<>"]+@[^\s@<>"]+$/.test(CONTATO) || !/^[^<>]{3,}$/.test(RESPONSAVEL))) throw new Error('Para ligar o cadastro faltam RESPONSAVEL e CONTATO em src/conta/endereco.ts');
+/** A política diz a verdade nos dois casos: com a conta ligada entra uma parte, desligada entra a outra. */
+function politica(): void {
+  const p = 'dist/privacidade.html', t = readFileSync(p, 'utf8'), fica = NUVEM ? 'com' : 'sem', sai = NUVEM ? 'sem' : 'com';
+  const pronto = t.replace(new RegExp(`\\s*<!--${sai}conta-->[^]*?<!--/${sai}conta-->`, 'g'), '').replace(new RegExp(`<!--/?${fica}conta-->`, 'g'), '').replaceAll('{CONTATO}', CONTATO || 'contato@exemplo.com').replaceAll('{RESPONSAVEL}', RESPONSAVEL || 'Exemplo');
+  if (/<!--\/?(com|sem)conta-->|\{(CONTATO|RESPONSAVEL)\}/.test(pronto)) throw new Error('privacidade.html: marca de conta sem par'); writeFileSync(p, pronto);
+}
+const FALA = ["'self' data: blob:", SERVIDOR, NUVEM && `${NUVEM}/`].filter(Boolean).join(' ');
 /** A página só carrega o que é dela: nada de fora, nenhum programa escrito no meio da página, nenhuma moldura ou formulário que mande dados. */
 function tranca(p: string): void {
   const t = readFileSync(p, 'utf8');
@@ -50,7 +61,7 @@ const aperta: Plugin = {
       import(u).catch(() => document.body.classList.add('erro'));
     </script>`);
     writeFileSync(p, pagina);
-    tranca(p);
+    tranca(p); politica();
   },
 };
 /** Marca das vozes: muda quando alguma é regravada, para o celular não misturar voz guardada com voz nova. */
@@ -59,4 +70,4 @@ const gravadas = (readdirSync('public/voz', { recursive: true }) as string[]).ma
 for (const f of gravadas) vozes.update(f).update(readFileSync(`public/voz/${f}`));
 /** As falas que ainda não foram gravadas (o menino, `capim`, também fala tudo o que é da `capi`): ficam só no balão, e o jogo nem procura o som delas. */
 const mudas = Object.entries(JSON.parse(readFileSync('src/falas.json', 'utf8')) as Record<string, Record<string, unknown>>).flatMap(([quem, l]) => Object.keys(l).flatMap((id) => (quem === 'capi' ? [`capi_${id}`, `capim_${id}`] : [`${quem}_${id}`]))).filter((id) => !gravadas.includes(`${id}.mp3`));
-export default defineConfig({ base: './', plugins: [aperta], define: { __VERSAO__: JSON.stringify(pacote.version), __VOZES__: JSON.stringify(vozes.digest('hex').slice(0, 8)), __MUDAS__: JSON.stringify(mudas) }, build: { chunkSizeWarningLimit: 900, /* o programa roda de um endereço 'blob:': o adiantamento dos pedaços não acha o caminho dali */ modulePreload: false } });
+export default defineConfig({ base: './', plugins: [aperta], define: { __VERSAO__: JSON.stringify(pacote.version), __VOZES__: JSON.stringify(vozes.digest('hex').slice(0, 8)), __MUDAS__: JSON.stringify(mudas), __CONTAS__: JSON.stringify(NUVEM), __ACEITE__: JSON.stringify(ACEITE) }, build: { chunkSizeWarningLimit: 900, /* o programa roda de um endereço 'blob:': o adiantamento dos pedaços não acha o caminho dali */ modulePreload: false } });

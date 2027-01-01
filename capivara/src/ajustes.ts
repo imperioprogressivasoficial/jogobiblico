@@ -6,7 +6,8 @@ import { I } from './icones';
 import { passe } from './compra';
 import { aprendido, rotinaNova, type Rotina } from './aprende';
 import { espiar, nivel, perfis } from './dados';
-import { carinha, salvoEm, telaContas } from './contas';
+import { carinha, leitura, salvoEm, telaContas } from './contas';
+import { conta } from './conta/nuvem';
 import { CAMAS, DESCANSOS, GRAFICOS, LIMITES, mudaOpcao, opcoes, treme, zeraTempo, type Opcoes } from './opcoes';
 import { criaSenha, painel, porta, temSenha, tiraSenha } from './pais';
 import type { Canal, Som } from './som';
@@ -109,7 +110,7 @@ export function telaAjustes(m: Mesa): void {
   function pais(): void {
     m.salva();
     const l = perfis();
-    cartao(`<h2>Área dos pais</h2><p class="menor">${passe.mostra() ? 'Sem anúncios. A única compra é o Passe lendário, e só o adulto chega nela.' : 'Sem anúncios e sem compras.'} Tudo fica salvo só neste aparelho.${location.hostname.startsWith('appassets.') ? '' : ' No Em dupla não há conversa, e nenhum nome é enviado.'}</p>
+    cartao(`<h2>Área dos pais</h2><p class="menor">${passe.mostra() ? 'Sem anúncios. A única compra é o Passe lendário, e só o adulto chega nela.' : 'Sem anúncios e sem compras.'} ${conta() ? 'O jogo fica salvo neste aparelho e na conta da família.' : 'Tudo fica salvo só neste aparelho.'}${location.hostname.startsWith('appassets.') ? '' : ' No Em dupla não há conversa, e nenhum nome é enviado.'}</p>
       <h3>Como estão indo</h3><ul class="fichas">${l.map((p) => { const s = espiar(p.id); return `<li>${carinha(p.id, p.jogador)}<div><strong>${seguro(p.jogador)}</strong><span>${s.nome ? `${seguro(s.nome)}, nível ${nivel(s.xp)}` : 'Ainda vai começar'}</span></div><button class="ve" data-ve="${p.id}">Ver painel</button></li>`; }).join('') || '<li class="vazia"><span>Nenhum jogador.</span></li>'}</ul>
       <div class="lado-a-lado"><button class="acao verde" id="b-pausas"><span>Tempo de tela</span></button><button class="acao azul" id="b-contas"><span>Contas</span></button><button class="acao verde" id="b-senha"><span>${temSenha() ? 'Trocar senha' : 'Criar senha'}</span></button><button class="acao azul" id="b-privacidade"><span>Privacidade</span></button></div>
       ${passe.mostra() ? `<h3>Passe da Capivara</h3><button class="acao azul" id="b-passe"><span>${passe.dono() ? 'O passe já é da família' : passe.pendente() ? 'Pagamento em análise' : 'Ver o Passe lendário'}</span></button>` : ''}
@@ -140,12 +141,7 @@ export function telaAjustes(m: Mesa): void {
     if (l.length) clica('#b-esquece', () => { m.habitos(id, (e) => { e.habitos = { ...rotinaNova(), on: liga }; }); crianca(id, nome); });
   }
   async function texto(qual: string): Promise<void> {
-    let corpo = '<p>Não consegui abrir agora.</p>';
-    try {
-      const d = new DOMParser().parseFromString(await (await fetch(`./${qual}.html`)).text(), 'text/html');
-      corpo = d.querySelector('main')?.innerHTML ?? corpo;
-    } catch { /* mostra o aviso */ }
-    cartao(`<div class="leitura">${corpo}</div>`, pais);
+    cartao(`<div class="leitura">${await leitura(qual)}</div>`, pais);
   }
   principal();
 }

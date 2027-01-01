@@ -136,7 +136,8 @@ import { Medidor } from './leve/medidor';
 import { sombraDoQueAparece } from './leve/fatias';
 import { economia } from './festas/obra';
 import { GRAFICOS, contaTempo, libera, mudaOpcao, opcoes, treme, type Motivo } from './opcoes';
-import { telaContas } from './contas';
+import { jaTenhoConta, telaContas } from './contas';
+import * as nuvem from './conta/nuvem';
 import './sentir.css';
 import { ACABA, DENTADAS, Mordida, polpa } from './mordida';
 import { I } from './icones';
@@ -1421,11 +1422,12 @@ function abertura(): void {
     som.toque();
     som.destaque(1);
     j.innerHTML = '';
-    cortina(() => {
+    cortina(async () => {
       filme?.desmonta();
       filme = null;
       vai('cozinha');
       capi.acenar();
+      await nuvem.espera(2500);
       if (perfis().length) quem(); else cadastro();
     });
   };
@@ -1435,7 +1437,7 @@ function quem(): void {
   const j = cartaoBaixo(`<h2>Quem vai jogar?</h2><div class="perfis">${l.map((p) => {
     const s = espiar(p.id);
     return `<button data-p="${p.id}"><i style="background:${CORES.find((c) => c.id === s.cor)?.tom ?? '#c08350'}">${s.foto ? `<img src="${retratoDe(s.foto)}" alt="">` : seguro(p.jogador.slice(0, 1).toUpperCase())}</i><strong>${seguro(p.jogador)}</strong><span>${s.nome ? `${seguro(s.nome)}, nível ${nivel(s.xp)}` : 'Começar'}</span></button>`;
-  }).join('')}${l.length < 6 ? '<button id="b-novo"><i class="mais">+</i><strong>Novo jogador</strong></button>' : ''}</div><button class="texto" id="b-contas">Guardar ou excluir conta</button>`);
+  }).join('')}${l.length < 6 ? '<button id="b-novo"><i class="mais">+</i><strong>Novo jogador</strong></button>' : ''}</div><button class="texto" id="b-contas">${nuvem.SERVIDOR ? 'Conta da família' : 'Guardar ou excluir conta'}</button>`);
   j.querySelectorAll<HTMLElement>('[data-p]').forEach((b) => { b.onclick = () => { som.toque(); cortina(() => entra(b.dataset.p!), 250); }; });
   const n = j.querySelector<HTMLElement>('#b-novo');
   if (n) n.onclick = () => { som.toque(); cadastro(); };
@@ -1454,9 +1456,12 @@ function vitrine(sim: boolean): void {
 function cadastro(): void {
   let foto = '';
   const outros = perfis().length;
-  const j = cartaoBaixo(`<form><h2>Como você se chama?</h2>${figurinhas('')}<input maxlength="14" autocomplete="off" aria-label="Seu nome" placeholder="Seu nome">${outros ? '<div class="passos"><button class="texto" type="button" id="b-volta">Voltar</button>' : ''}<button class="acao verde" type="submit"><span>Entrar</span></button>${outros ? '</div>' : ''}</form>`);
+  const j = cartaoBaixo(`<form><h2>Como você se chama?</h2>${figurinhas('')}<input maxlength="14" autocomplete="off" aria-label="Seu nome" placeholder="Seu nome">${outros ? '<div class="passos"><button class="texto" type="button" id="b-volta">Voltar</button>' : ''}<button class="acao verde" type="submit"><span>Entrar</span></button>${outros ? '</div>' : ''}${!outros && nuvem.SERVIDOR ? '<button class="texto" type="button" id="b-tenho">Já tenho conta</button>' : ''}</form>`);
   ligaFigurinhas(j, som, (f) => { foto = f; });
   if (outros) $('#b-volta').onclick = () => { som.toque(); vitrine(false); quem(); };
+  // trocou de celular: o adulto entra na conta da família e os jogos chegam
+  const tenho = j.querySelector<HTMLElement>('#b-tenho'), chegou = () => { if (!perfis().length) { cadastro(); return; } vitrine(false); quem(); };
+  if (tenho) tenho.onclick = () => { som.toque(); porta({ som, titulo: 'Para adultos', segue: () => jaTenhoConta(som, chegou), volta: cadastro }); };
   capi.idade = 0;
   capi.ajusta();
   capi.atualizar(0.001);
@@ -2772,6 +2777,8 @@ async function prepara(anda: (q: number) => void, f: Filme, soFim: boolean): Pro
 async function inicia(): Promise<void> {
   // o jogo guardado sumiu do lugar de sempre? volta a segunda cópia e abre de novo, já com tudo
   limpaLixeira();
+  // a conta da família traz o que mudou em outro celular enquanto o jogo carrega
+  nuvem.liga(() => { if (!perfilDeAgora() && document.querySelector('#janela .perfis')) quem(); });
   if (await cofre.resgata()) { location.reload(); await new Promise(() => {}); }
   const barra = document.querySelector<HTMLElement>('#abrindo');
   const conta = document.querySelector<HTMLElement>('#abrindo small');

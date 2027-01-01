@@ -10,8 +10,8 @@ import { nomeLimpo } from './texto';
 
 const PREFIXO = 'capivara.';
 const LISTA = 'capivara.perfis';
-/** A senha dos pais, a trava dela e as contas excluídas não saem no arquivo. */
-const SEGREDO = /^capivara\.(pais|trava|lixo|libera)$/;
+/** A senha dos pais, a trava dela, as contas excluídas e a entrada na conta da família não saem no arquivo. */
+const SEGREDO = /^capivara\.(pais|trava|lixo|libera|conta|nuvem)$/;
 type Tudo = Record<string, string>;
 
 function tudo(): Tudo {
