@@ -1844,7 +1844,14 @@
     "pc_toquio1": "Toque no tambor quando a lanterna chegar!",
     "pc_toquio2": "Agora é a nossa vez! Faça igual!",
     "pc_toquio3": "Toque bem rápido para abrir a bola!",
-    "pc_juntos": "Vem dançar com a gente! Junto é muito melhor."
+    "pc_juntos": "Vem dançar com a gente! Junto é muito melhor.",
+    "pc_frio": "Brrr! Que frio! Cadê o calor da Islândia?",
+    "pc_islandia1": "Guie o trenó com o dedo e pegue as faíscas!",
+    "pc_islandia2": "Passe o dedo no gelo para derreter!",
+    "pc_islandia3": "Olha! O Crisinhe congelou também!",
+    "pc_islandia4": "Ele está com frio. Leve o cobertor até ele!",
+    "pc_cobertor": "Quem está com frio precisa de cobertor, e não de bronca.",
+    "pc_paz": "Olhe só! A joia da paz está acesa!"
   },
   "capim": {
     "ng_tchau": "Muito obrigado pela ajuda! Volte sempre!",
@@ -3520,6 +3527,14 @@
     "crisinhe_tropeca": "Ai! Eu tropecei na minha capa!",
     "crisinhe_danca": "Me chamaram para dançar? Ninguém nunca me chamou!",
     "crisinhe_frio": "Que festa boa! Mas agora eu vou para a Islândia, apagar o calor!",
-    "leleco_islandia": "Islândia? Peguem os casacos!"
+    "leleco_islandia": "Islândia? Peguem os casacos!",
+    "crisinhe_calor": "Um estalinho, e o calor some! Agora eu sou o rei do gelo!",
+    "leleco_treno": "Eu trouxe um trenó! O Príncipe vai na frente.",
+    "tom_cobertor": "E eu trouxe um cobertor bem grande, que dá para dividir.",
+    "crisinhe_brr": "Brrr! Eu apaguei até o meu calor!",
+    "crisinhe_paz": "Que quentinho! Toma, esta luz é de vocês.",
+    "crisinhe_dividiram": "Vocês dividiram o cobertor comigo? Obrigado!",
+    "crisinhe_baloes": "Mas em Nova York eu vou soltar mil balões!",
+    "tom_novayork": "Nova York! Time, vamos voar!"
   }
 }

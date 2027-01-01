@@ -13,6 +13,7 @@ export const CAPITULOS: readonly Capitulo[] = [
   { id: 'veneza', nivel: 8, onde: 'Veneza, na Itália', nome: 'Achar o caminho', denovo: 'Passear de gôndola de novo', premio: 900, licao: 'Alegrem-se com os que se alegram; chorem com os que choram.', ref: 'Romanos 12:15' },
   { id: 'egito', nivel: 10, onde: 'Na pirâmide, no Egito', nome: 'Acender a luz', denovo: 'Entrar na pirâmide de novo', premio: 1100, joia: 1, licao: 'A tua palavra é lâmpada que ilumina os meus passos e luz que clareia o meu caminho.', ref: 'Salmos 119:105' },
   { id: 'toquio', nivel: 13, onde: 'Tóquio, no Japão', nome: 'Trazer a música', denovo: 'Tocar no festival de novo', premio: 1300, licao: 'Louvem o nome dele com danças; ofereçam a ele música com tambores e harpas.', ref: 'Salmos 149:3' },
+  { id: 'islandia', nivel: 16, onde: 'Islândia, a terra do gelo', nome: 'Devolver o calor', denovo: 'Descer a neve de novo', premio: 1500, joia: 2, licao: 'Felizes os que trabalham pela paz, pois serão chamados filhos de Deus.', ref: 'Mateus 5:9' },
 ];
 /** O que aparece embaixo da lista, enquanto o próximo capítulo não chega. */
-export const PROXIMA = 'Próxima parada: Islândia! O Leleco está separando os casacos.';
+export const PROXIMA = 'Próxima parada: Nova York! O Tom está treinando com o escudo.';

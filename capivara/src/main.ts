@@ -521,6 +521,7 @@ function fala(id: string, quem: Quem = 'capi', semBalao = false): Promise<number
     const b = $('#fala');
     b.textContent = t;
     b.className = semBalao ? '' : `on ${quem}`;
+    const dele = quem === 'povo' && /^(crisinhe|leleco|tom)_/.exec(id)?.[1]; if (dele) b.dataset.nome = dele[0].toUpperCase() + dele.slice(1);
     capi.falar(0);
     amigos.forEach((a) => a.falar(0));
     falaFim = performance.now() + lido * 1000;
@@ -2661,7 +2662,7 @@ $('#b-loja').onclick = () => { som.toque(); abreLoja(); };
 mochila({ som, icones: I, fecha: () => fechaJanela(), livre: () => !$('#janela').classList.contains('on') });
 const nadaAberto = (): boolean => !(jogo || inicio || dormindo || fechando || mexe.ocupado || rua?.andando || rua?.editando || casinha?.aberta || ajuda?.ativa || historia?.ativa || pet?.cuidando || papeando() || $('#janela').classList.contains('on'));
 premiados = premiar({ e, som, get calmo() { return calmo; }, livre: nadaAberto, roda: () => abreRoda(), presente: () => telaPasse(mesaPremios), bau: () => premios.telaBau(mesaPremios) });
-novas = novidades({ e, som, icones: I, nivel: () => nivel(e.xp), fala: (id) => void fala(id as never, 'capi', true), salva: () => gravar(e), fecha: () => fechaJanela(), livre: nadaAberto, vai: (id) => { if (id === 'mochila') quando(nadaAberto, () => $('#b-bolsa').click(), () => false); else if (id === 'roleta') quando(nadaAberto, () => $('#b-pr-roda').click(), () => false); else if (id === 'casa') quando(nadaAberto, () => { if (!CASA.includes(lugar)) vai('cozinha'); quando(podeGirar, () => asAlas?.vai(1), () => false); }, () => false); else if (id === 'principejogos2') quando(nadaAberto, jogosDele, () => false); else if (id === 'principepapel') papelzinho?.agoraMesmo('coco'); else if (id === 'principehist' || id === 'principeveneza' || id === 'principeegito' || id === 'principetoquio') quando(nadaAberto, () => principe!.painel(), () => false); } });
+novas = novidades({ e, som, icones: I, nivel: () => nivel(e.xp), fala: (id) => void fala(id as never, 'capi', true), salva: () => gravar(e), fecha: () => fechaJanela(), livre: nadaAberto, vai: (id) => { if (id === 'mochila') quando(nadaAberto, () => $('#b-bolsa').click(), () => false); else if (id === 'roleta') quando(nadaAberto, () => $('#b-pr-roda').click(), () => false); else if (id === 'casa') quando(nadaAberto, () => { if (!CASA.includes(lugar)) vai('cozinha'); quando(podeGirar, () => asAlas?.vai(1), () => false); }, () => false); else if (id === 'principejogos2') quando(nadaAberto, jogosDele, () => false); else if (id === 'principepapel') papelzinho?.agoraMesmo('coco'); else if (id === 'principehist' || id === 'principeveneza' || id === 'principeegito' || id === 'principetoquio' || id === 'principeislandia') quando(nadaAberto, () => principe!.painel(), () => false); } });
 $('#b-fase').onclick = crescimento;
 $('#b-moedas').onclick = ganhos;
 sonoriza(som);
