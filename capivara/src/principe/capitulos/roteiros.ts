@@ -9,6 +9,7 @@ import { egito } from './egito';
 import { islandia } from './islandia';
 import { novayork } from './novayork';
 import { australia } from './australia';
+import { casteloDeLata } from './castelo';
 import { china } from './china';
 import { oficinaDasEstrelas } from './oficina';
 import { paris } from './paris';
@@ -24,4 +25,4 @@ export interface Roteiro {
   cria(p: PalcoJogo): Partida;
   antes?(c: Cena): Promise<void>; depois?(c: Cena): Promise<void>;
 }
-export const ROTEIROS: Partial<Record<Missao, Roteiro>> = { conserto, paris, veneza, egito, toquio, islandia, novayork, australia, china, oficina: oficinaDasEstrelas };
+export const ROTEIROS: Partial<Record<Missao, Roteiro>> = { conserto, paris, veneza, egito, toquio, islandia, novayork, australia, china, oficina: oficinaDasEstrelas, castelo: casteloDeLata };
