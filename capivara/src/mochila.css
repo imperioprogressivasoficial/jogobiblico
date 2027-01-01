@@ -14,7 +14,7 @@ body:not([data-aviso=b-novo]) #b-novo, body:not([data-aviso=b-relogio]) #b-relog
 #lado { display: grid; justify-items: start; } #b-grande { order: -1; }
 .canhoto :is(#b-mochila, #lado, #b-novo, #b-relogio, #b-tempo, #b-limpar) { left: auto; right: var(--beira); } .canhoto #lado { justify-items: end; }
 /* na igreja, embaixo da mochila já mora a prateleira: o aviso fica do outro lado */
-body[data-lugar=igreja] :is(#lado, #b-novo, #b-relogio, #b-tempo, #b-limpar) { top: var(--lados); left: auto; right: var(--beira); } body[data-lugar=igreja].canhoto :is(#lado, #b-novo, #b-relogio, #b-tempo, #b-limpar) { right: auto; left: var(--beira); }
+body:is([data-lugar=igreja], [data-lugar=horta]) :is(#lado, #b-novo, #b-relogio, #b-tempo, #b-limpar) { top: var(--lados); left: auto; right: var(--beira); } body:is([data-lugar=igreja], [data-lugar=horta]).canhoto :is(#lado, #b-novo, #b-relogio, #b-tempo, #b-limpar) { right: auto; left: var(--beira); }
 /* na horta a placa do quintal vem logo acima: a mochila desce um pouco */
 [data-lugar=horta] #ui { --lados: calc(env(safe-area-inset-top) + 166px); } @media (max-height: 480px) { [data-lugar=horta] #ui { --lados: calc(env(safe-area-inset-top) + 84px); } }
 /* os prêmios: a roleta e o presente, sempre à vista em casa e na rua */
