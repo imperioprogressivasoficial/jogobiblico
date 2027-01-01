@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { Obra } from '../../festas/obra';
 import { sorteio, v3 } from '../../jogos/novos/base';
 import type { Dedo, Palco } from '../../jogos/nucleo';
-import { RodadaDele, jogoDele, marca } from './base';
+import { RodadaDele, jogoDele, marca, poca } from './base';
 
 const BY = 0.13, CASA = v3(0.0, BY, 1.3), LADO = { x: 0.78, z: 1.12 };
 /** Até onde a bolinha vai: dentro da cerca e sem encostar na árvore. */
@@ -34,12 +34,7 @@ class Bolinha extends RodadaDele {
     p.meta(0, this.total);
     this.alvo = this.poe(marca(0xffc23d, this.raio));
     if (n === 2 || (n === 1 && f > 3)) {
-      const o = new Obra(); // uma poça de três redondos, com a terra molhada em volta e dois brilhos
-      const r = this.PR, rodas = [[0, 0, 0.8], [0.34, 0.12, 0.58], [-0.36, -0.1, 0.56]];
-      o.cor(0x9a7448, 1); for (const [x, z, k] of rodas) o.tubo(r * (k + 0.1), r * (k + 0.1), 0.01, x * r, 0.002, z * r, 0, 0, 0, 30);
-      o.cor(0x86bfdd, 0.15, 'liso'); for (const [x, z, k] of rodas) o.tubo(r * k, r * k, 0.014, x * r, 0.003, z * r, 0, 0, 0, 30);
-      o.cor(0xeaf6fc, 0.3).bola(0.1, -r * 0.3, 0.017, -r * 0.3, 1.5, 0.02, 0.5).bola(0.05, r * 0.42, 0.017, -r * 0.1, 1.5, 0.02, 0.5);
-      this.poca = this.poe(o.fecha());
+      this.poca = this.poe(poca(this.PR));
     }
     const bolha = new THREE.SphereGeometry(0.05, 8, 6), luz = new THREE.MeshBasicMaterial({ color: 0xffe27a, transparent: true, opacity: 0.95 });
     for (let i = 0; i < 6; i++) { const b = new THREE.Mesh(bolha, luz); b.visible = false; this.pontos.push(this.poe(b)); }

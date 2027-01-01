@@ -26,7 +26,7 @@ const { chromium } = require('playwright'); const fs = require('fs');
   await p.evaluate(() => { const passo = __capi.passo; window.__perto = 9; __capi.passo = (dt) => { passo(dt); let n = null; __capi.cena.traverse((o) => { if (o.name === 'nave-leleco' && o.visible) n = o; }); if (n) window.__perto = Math.min(window.__perto, -n.position.z); }; });
   const pulaBotao = async () => { ok('o botão de pular aparece', await espera(() => !!document.querySelector('#pr-pular'), 30)); await anda(1); await seca(); await cabe('o botão de pular cabe', '#pr-pular'); };
   /** Espera a cena andando, com uma foto a cada 2 s quando FILME=1. */
-  const filma = async (f, seg = 120) => { for (let i = 0; i < seg; i++) { if (await p.evaluate(f)) return true; await anda(1); await p.waitForTimeout(15); if (process.env.FILME && i % 2 === 0) await foto('f' + String(i).padStart(3, '0')); } return false; };
+  const filma = async (f, seg = 420) => { for (let i = 0; i < seg; i++) { if (await p.evaluate(f)) return true; await anda(1); await p.waitForTimeout(15); if (process.env.FILME && i % 2 === 0) await foto('f' + String(i).padStart(3, '0')); } return false; };
   const noPalco = () => p.evaluate(() => { const g = []; __capi.cena.traverse((o) => { if (o.name === 'obra') g.push(1); }); return { botao: !!document.querySelector('#pr-pular'), corpo: document.body.className, agora: __capi.principe().agora, obras: g.length }; });
 
   if (visita) {
