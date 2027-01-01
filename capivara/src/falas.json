@@ -1857,7 +1857,13 @@
     "pc_ny2": "O Príncipe vai entrar na caixa. Fique de olho nele!",
     "pc_ny3": "Cadê o Príncipe? Toque na caixa dele!",
     "pc_ny4": "Estoure um balão de cada vez, bem devagar!",
-    "pc_verdade": "Balão não dá abraço. Amigo de verdade, sim!"
+    "pc_verdade": "Balão não dá abraço. Amigo de verdade, sim!",
+    "pc_filhote": "Dona Canguru, cadê o seu filhote? A gente ajuda a procurar!",
+    "pc_au1": "Limpe a areia com o dedo e siga a pegada de canguru!",
+    "pc_au2": "Segure o dedo na tela. Solte para pular!",
+    "pc_au3": "Agora desenhe o caminho de casa para cada um!",
+    "pc_au4": "O Crisinhe também se perdeu. Vamos ajudar ele?",
+    "pc_bondade": "A gente ajuda até quem bagunçou. Isso é bondade!"
   },
   "capim": {
     "ng_tchau": "Muito obrigado pela ajuda! Volte sempre!",
@@ -3516,11 +3522,11 @@
     "crisinhe_sobe": "Agora vou me esconder lá no alto! Ninguém vai me achar!",
     "crisinhe_placas": "Um estalinho, e as placas trocam de lugar! Agora ninguém acha nada!",
     "leleco_gondola": "A gôndola está pronta. O Príncipe vai na frente, farejando o caminho!",
-    "crisinhe_perdido": "Eu troquei as placas, e agora eu é que me perdi!",
+    "crisinhe_perdido": "Ué, eu apaguei o meu caminho também! Agora eu estou perdido.",
     "crisinhe_riram": "Vocês não riram de mim. Eu achei que iam rir.",
     "crisinhe_mapa": "Toma este mapa. A próxima joia está no Egito, bem no escuro!",
     "leleco_egito": "Egito! Vou preparar as lanternas!",
-    "crisinhe_apaga": "Um estalinho, e a luz da pirâmide se apaga! Quero ver acharem a joia!",
+    "crisinhe_apaga": "Pegadas? Que nada! Vou apagar todas elas!",
     "leleco_lanterna": "Peguem a lanterna! O faro do Príncipe mostra o caminho.",
     "tom_mao": "Se der medo do escuro, é só pedir ajuda. Eu também peço!",
     "crisinhe_faixa": "Sou eu! Eu me enrolei todinho na faixa!",
@@ -3548,6 +3554,11 @@
     "crisinhe_socorro": "Socorro! Eu subi demais! Eu tenho medo de altura!",
     "crisinhe_sozinho": "Eu queria um Príncipe só meu. Mas balão não faz carinho.",
     "crisinhe_caminhos": "Na Austrália ninguém me acha. Eu vou apagar os caminhos!",
-    "leleco_australia": "Austrália! Lá tem canguru! Vamos, time!"
+    "leleco_australia": "Austrália! Lá tem canguru! Vamos, time!",
+    "tom_rastro": "Olhem, pegadinhas! É só seguir, com calma.",
+    "leleco_bolsa": "Suba na bolsa dela! Canguru pula mais alto que a minha nave.",
+    "crisinhe_conserta": "Eu baguncei o caminho de todo mundo. Me desculpem.",
+    "crisinhe_flor": "Uma flor para mim? Eu nem gosto de flor. Mas essa eu vou guardar!",
+    "leleco_china": "A nave está pronta. Próxima parada, a China!"
   }
 }
