@@ -5,6 +5,7 @@ import { etiqueta, inteiro, macio, v3, type Gesto } from '../../jogos/novos/base
 import type { Dedo, Palco } from '../../jogos/nucleo';
 import { RodadaDele } from '../jogos/base';
 import { Nave } from '../nave';
+import { antes, depois } from './conserto-cena';
 import type { Roteiro } from './roteiros';
 
 const { PI, sin, abs, min, max, hypot, atan2 } = Math, { clamp } = THREE.MathUtils;
@@ -114,14 +115,14 @@ export class Conserto extends RodadaDele {
 
   private tanque(): void {
     const o = new Obra();
-    o.cor(0xa795d6, 0.5).tubo(0.5, 0.56, 0.16, -0.42, -1.16, 0.14, 0, 0, 0, 30).tubo(0.5, 0.46, 0.14, -0.42, 1.03, 0.14, 0, 0, 0, 30);
-    for (let i = 0; i <= 10; i++) o.cor(i % 5 ? 0x8a6a4e : 0x4a2a18, 0.8).cubo(i % 5 ? 0.13 : 0.22, 0.028, 0.02, 0.19 + (i % 5 ? 0.065 : 0.11), -1 + i * 0.2 - 0.014, 0.06);
+    o.cor(0xa795d6, 0.5).tubo(0.5, 0.56, 0.16, -0.6, -1.16, 0.14, 0, 0, 0, 30).tubo(0.5, 0.46, 0.14, -0.6, 1.03, 0.14, 0, 0, 0, 30);
+    for (let i = 0; i <= 10; i++) o.cor(i % 5 ? 0x8a6a4e : 0x4a2a18, 0.8).cubo(i % 5 ? 0.13 : 0.22, 0.028, 0.02, -0.01 + (i % 5 ? 0.065 : 0.11), -1 + i * 0.2 - 0.014, 0.06);
     this.folha.add(o.fecha());
-    const vidro = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 2.06, 28, 1, true), new THREE.MeshStandardMaterial({ color: 0xcfeaff, transparent: true, opacity: 0.28, roughness: 0.12, depthWrite: false })); vidro.position.set(-0.42, 0, 0.14); vidro.renderOrder = 4;
+    const vidro = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 2.06, 28, 1, true), new THREE.MeshStandardMaterial({ color: 0xcfeaff, transparent: true, opacity: 0.28, roughness: 0.12, depthWrite: false })); vidro.position.set(-0.6, 0, 0.14); vidro.renderOrder = 4;
     this.agua = new THREE.Mesh(new THREE.CylinderGeometry(0.37, 0.37, 1, 28), new THREE.MeshStandardMaterial({ color: 0xffd24a, emissive: 0xffa11f, emissiveIntensity: 0.55, roughness: 0.3 })); this.folha.add(this.agua, vidro);
-    for (const q of [0, 5, 10]) { const e = etiqueta(String(q), 0.34, 0.26); e.position.set(0.6, -1 + q * 0.2, 0.07); this.folha.add(e); }
-    const c = new Obra(); c.cor(0x39b3a6, 0.5).cubo(0.86, 0.72, 0.08, 1.02, 0.42, 0, 0, 0, 0, 0.12).cor(0xffffff, 0.7).cubo(0.74, 0.6, 0.04, 1.02, 0.48, 0.06, 0, 0, 0, 0.08); this.folha.add(c.fecha());
-    this.placa = etiqueta(' ', 0.72, 0.5); this.placa.position.set(1.02, 0.78, 0.13); this.folha.add(this.placa);
+    for (const q of [0, 5, 10]) { const e = etiqueta(String(q), 0.34, 0.26); e.position.set(0.39, -1 + q * 0.2, 0.07); this.folha.add(e); }
+    const c = new Obra(); c.cor(0x39b3a6, 0.5).cubo(0.86, 0.72, 0.08, 0.99, 0.42, 0, 0, 0, 0, 0.12).cor(0xffffff, 0.7).cubo(0.74, 0.6, 0.04, 0.99, 0.48, 0.06, 0, 0, 0, 0.08); this.folha.add(c.fecha());
+    this.placa = etiqueta(' ', 0.72, 0.5); this.placa.position.set(0.99, 0.78, 0.13); this.folha.add(this.placa);
     const v = new Obra(); v.cor(0x8d7bc4, 0.5).tubo(0.4, 0.43, 0.1, 0, 0, 0, PI / 2, 0, 0, 32).cor(0xf4c440, 0.35).forma(estrela(), 0.1, 0, 0, 0.1, 0, 0, 0, 0.3, 0.03); this.valvula = v.fecha(); this.valvula.position.set(0.98, -0.52, 0.02); this.folha.add(this.valvula);
     this.cheio = 0; this.pede();
   }
@@ -130,12 +131,12 @@ export class Conserto extends RodadaDele {
     const q = this.quer, a = n === 2 ? inteiro(1, 9 - min(8, q - 1)) + 0 : inteiro(1, q - 1);
     this.placa!.userData.muda(n === 0 ? String(q) : n === 1 ? `${a} + ${q - a}` : `${q + a} − ${a}`); this.m.som.fx('papel', 0.2, 1.2); this.esvazia = false; this.nivela();
   }
-  private nivela(): void { const h = max(0.012, this.cheio * 0.2); this.agua!.scale.y = h; this.agua!.position.set(-0.42, -1 + h / 2, 0.14); }
+  private nivela(): void { const h = max(0.012, this.cheio * 0.2); this.agua!.scale.y = h; this.agua!.position.set(-0.6, -1 + h / 2, 0.14); }
   /** Largou o botão (ou passou do ponto): confere. */
   private confere(): void {
     const d = this.cheio - this.quer, folga = [0.62, 0.5, 0.42][this.nivel];
     if (abs(d) <= folga) {
-      this.cheio = this.quer; this.nivela(); this.goles++; this.preso = 1.25; this.acertou(this.noMundo(-0.42, -1 + this.cheio * 0.2, 0.5)); this.nave.sacode(0.35); this.m.som.fx('motor', 0.16, 1.2);
+      this.cheio = this.quer; this.nivela(); this.goles++; this.preso = 1.25; this.acertou(this.noMundo(-0.6, -1 + this.cheio * 0.2, 0.5)); this.nave.sacode(0.35); this.m.som.fx('motor', 0.16, 1.2);
       if (this.feito >= this.total) { this.late('feliz'); return; }
       this.depois(0.6, () => { this.esvazia = true; }); this.depois(1.15, () => this.pede());
     } else if (d > folga) { this.enche = false; this.preso = 0.8; this.errou(this.valvula!); this.esvazia = true; }
@@ -162,7 +163,7 @@ export class Conserto extends RodadaDele {
   /** O ângulo do dedo em volta do parafuso, na tela. */
   private angulo(d: Dedo): number { const [x, y] = this.p.tela(this.noMundo(this.pega!.x, this.pega!.y, 0.15)); return hypot(d.x - x, d.y - y) < 6 ? this.giro : atan2(d.y - y, d.x - x); }
   gesto(): Gesto | null {
-    if (this.etapa === 0) { const q = this.paras.find((x) => !x.pronto); return q ? { de: this.noMundo(q.x, q.y, 0.2) } : null; }
+    if (this.etapa === 0) { const q = this.paras.find((x) => !x.pronto); return q ? { de: this.noMundo(q.x + 0.34, q.y - 0.13, 0.2), ate: this.noMundo(q.x - 0.34, q.y - 0.13, 0.2) } : null; }
     if (this.etapa === 1) { const b = this.botoes.find((q) => abs(q.k - q.quer) >= this.folga() * 0.8); return b ? { de: this.noMundo(b.x, b.y, 0.1), ate: this.noMundo((b.quer - 0.5) * 2.2, b.y, 0.1) } : null; }
     return { de: this.noMundo(0.98, -0.52, 0.15) };
   }
@@ -188,4 +189,4 @@ export class Conserto extends RodadaDele {
   solta_(): boolean { return this.etapa === 2 && this.enche && this.cheio >= this.quer; }
 }
 function estrela(): THREE.Shape { const s = new THREE.Shape(); for (let i = 0; i < 10; i++) { const r = i % 2 ? 0.48 : 1, a = PI / 2 + (i * PI) / 5; if (i) s.lineTo(Math.cos(a) * r, sin(a) * r); else s.moveTo(Math.cos(a) * r, sin(a) * r); } s.closePath(); return s; }
-export const conserto: Roteiro = { musica: 'jogo', cria: (p) => new Conserto(p) };
+export const conserto: Roteiro = { elenco: ['leleco'], musica: 'jogo', cria: (p) => new Conserto(p), antes, depois };

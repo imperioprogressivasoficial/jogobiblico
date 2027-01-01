@@ -1,5 +1,6 @@
 /** O que cada capítulo tem de próprio: a cena de antes, o jogo e a cena de depois. Para criar outro: um arquivo aqui do lado, uma linha em `lista.ts` e uma aqui. */
 import type { Mesa as MesaJogo, Palco as PalcoJogo, Partida, Fora } from '../../jogos/nucleo';
+import type { Nome } from '../../gente/ator';
 import type { Palco } from '../../palco';
 import type { Missao } from '../dados';
 import type { LuluAtor } from '../ator';
@@ -8,6 +9,7 @@ import { conserto } from './conserto';
 /** A cena montada: o palquinho, o Príncipe e se é a primeira vez. */
 export interface Cena { p: Palco; dog: LuluAtor; primeira: boolean }
 export interface Roteiro {
+  /** Quem mais entra na cena, além dela e do Príncipe. */ elenco?: Nome[];
   musica: string; ceu?: Fora['ceu']; nevoa?: Fora['nevoa'];
   /** O que precisa chegar antes do jogo. */ prepara?(m: MesaJogo): Promise<unknown>;
   cria(p: PalcoJogo): Partida;

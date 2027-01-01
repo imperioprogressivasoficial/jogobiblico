@@ -9,6 +9,7 @@ import { contrata, dispensa, type Palco } from '../palco';
 import { saco } from '../variar';
 import { buscaPrincipe, comoBicho, poeCoroa, type LuluAtor } from './ator';
 import { LE, chegaNaNave, visitaDoLeleco } from './chegada';
+import { buscaGente, comoBicho as comoGente, type Nome } from '../gente/ator';
 import { CAPITULOS, JOIAS, type Capitulo } from './capitulos/lista';
 import { ROTEIROS } from './capitulos/roteiros';
 import { ficha, type Missao } from './dados';
@@ -89,14 +90,16 @@ export function principeDaCasa(m: Mesa) {
   /** A cena de antes, o jogo, o prêmio e a cena de depois. */
   function missao(c: Capitulo): void {
     const r = ROTEIROS[c.id]; if (agora || !r || !e.principe.veio) return; agora = c.id;
-    cena(r.antes, !feita(c), () => jogaCap(c));
+    // quem já viu a história vai direto jogar de novo
+    cena(feita(c) ? undefined : r.antes, r.elenco, !feita(c), () => jogaCap(c));
   }
   /** Monta o palquinho com ela e o Príncipe; quem mais entra, a própria cena chama. */
-  function cena(f: ((x: { p: Palco; dog: LuluAtor; primeira: boolean }) => Promise<void>) | undefined, primeira: boolean, segue: () => void): void {
+  function cena(f: ((x: { p: Palco; dog: LuluAtor; primeira: boolean }) => Promise<void>) | undefined, elenco: Nome[] = [], primeira: boolean, segue: () => void): void {
     if (!f) { m.cortina(segue); return; }
     m.emCasa(() => { void (async () => {
-      const a = await buscaPrincipe(pelo(), e.principe.coroa); contrata(PR, comoBicho(a)); let ok = false;
-      m.palquinho(['capi', PR], async (p) => { try { await f({ p, dog: a, primeira }); ok = true; } finally { dispensa(PR); if (!ok) agora = ''; } }, () => { if (ok) m.cortina(() => { m.sai(); segue(); }); });
+      const [a, ...l] = await Promise.all([buscaPrincipe(pelo(), e.principe.coroa), ...elenco.map((n) => buscaGente(n))]); contrata(PR, comoBicho(a)); a.lulu.jeito = 'pe'; let ok = false;
+      l.forEach((q, i) => { for (const o of ['armadura', 'escudo', 'luva'] as const) q.poe(o, false); q.voando = false; contrata(elenco[i], comoGente(q)); });
+      m.palquinho(['capi', PR], async (p) => { try { await f({ p, dog: a, primeira }); ok = true; } finally { dispensa(PR); for (const n of elenco) dispensa(n); if (!ok) agora = ''; } }, () => { if (ok) m.cortina(() => { m.sai(); segue(); }); });
     })().catch(erro); });
   }
   function jogaCap(c: Capitulo, n: Nivel = dureza()): void {
@@ -110,7 +113,7 @@ export function principeDaCasa(m: Mesa) {
     m.premio(nova ? 60 : 6, q, 'principe'); m.alegra(nova ? 30 : 10); if (nova) m.umaVez(`principe_${c.id}`); m.salva(); m.pinta(); som.fimDeJogo(true); som.brilho();
     const jo = nova && c.joia !== undefined ? JOIAS[c.joia] : null; j.className = 'on brincar';
     j.innerHTML = `<div class="cartao pr-cartao"><h2>${nova ? 'Missão cumprida!' : 'Conseguiu de novo!'}</h2><img class="pr-foto" src="./principe/${c.id}.webp" alt=""><div class="ganhou">${[0, 1, 2].map((k) => `<img src="${m.arte('m_estrela')}" class="${k < estrelas ? '' : 'falta'}" alt="">`).join('')}</div>${jo ? `<strong class="pr-joia" style="--c:${jo.cor}"><i></i>Acendeu a joia: ${jo.nome}!</strong>` : ''}${nova ? `<blockquote>“${c.licao}”</blockquote><cite>${c.ref}</cite>` : ''}${q ? `<div class="pr-ganho">${MOEDA}<b>+${q}</b></div>` : ''}<button class="acao verde" id="pr-ok"><span>Oba!</span></button></div>`;
-    document.querySelector<HTMLElement>('#pr-ok')!.onclick = () => { som.toque(); m.cortina(() => { volta(); const fim = () => setTimeout(() => m.coracoes(8), 500); if (nova && r.depois) { agora = c.id; cena(r.depois, true, () => { agora = ''; m.vai(); m.refaz(); fim(); }); } else fim(); }); };
+    document.querySelector<HTMLElement>('#pr-ok')!.onclick = () => { som.toque(); m.cortina(() => { volta(); const fim = () => setTimeout(() => m.coracoes(8), 500); if (nova && r.depois) { agora = c.id; cena(r.depois, r.elenco, true, () => { agora = ''; m.vai(); m.refaz(); fim(); }); } else fim(); }); };
   }
   /** O voo e a corrida. */
   function glasgow(direto = false): void {

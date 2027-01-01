@@ -309,6 +309,12 @@ export class Palco {
     if (!espera) return;
     await this.ate(() => this.falando !== f);
   }
+  /** Alguém que não está na cena fala pelo rádio: a voz é dele, e o balão sai de `perto`. */
+  async radio(voz: Voz, id: string, perto: Voz, espera = true): Promise<void> {
+    const t = (FALAS.povo as Record<string, string>)[`${voz}_${id}`], f = this.poeBalao(this.a(perto), t, 1.3 + t.length * 0.062);
+    void this.m.fala(`${voz}_${id}`, 'povo', true).then((d) => { if (this.falando === f && f.ate) f.ate = f.desde + d + 0.4; });
+    this.balao(); if (espera) await this.ate(() => this.falando !== f);
+  }
   private poeBalao(a: Ator, t: string, seg: number): { a: Ator; ate: number; desde: number } {
     const b = this.tela.querySelector<HTMLElement>('.fala')!;
     b.textContent = t;

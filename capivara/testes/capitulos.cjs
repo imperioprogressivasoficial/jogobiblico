@@ -35,11 +35,18 @@ const { chromium } = require('playwright'); const fs = require('fs');
       const q = await info(); if (!q || await p.evaluate(() => !!document.querySelector('#pr-ok'))) break; if (q.etapa !== etapa) { etapa = q.etapa; await anda(1); await foto(`etapa${etapa}`); }
       if (q.preso > 0) { await anda(0.3); continue; }
       const de = await naTela('de'), para = await naTela('ate'); if (!de) { await anda(0.3); continue; }
-      toques++; if (CAP === 'conserto' && q.etapa === 0) { await toque([de[0] + 34, de[1]], null, 16, 1); } else { await toque(de, para); if (CAP === 'conserto' && q.etapa === 2) { for (let k = 0; k < 400 && !await p.evaluate(() => { __capi.passo(1 / 60); return __capi.jogo().solta_(); }); k++); } }
+      toques++; if (CAP === 'conserto' && q.etapa === 0) { await toque([(de[0] + para[0]) / 2 + 34, de[1] - 12], null, 16, 1); } else { await toque(de, para); if (CAP === 'conserto' && q.etapa === 2) { for (let k = 0; k < 400 && !await p.evaluate(() => { __capi.passo(1 / 60); return __capi.jogo().solta_(); }); k++); } }
       if (toques === 2 || q.etapa === 1 && toques % 2) await foto(`gesto${q.etapa}`); await p.mouse.up(); await anda(0.3);
     }
     ok('deu para terminar com o dedo', await espera(() => !!document.querySelector('#pr-ok'), 20), JSON.stringify(await info()) + ` ${toques} toques`); await foto('premio'); await cabe('o prêmio cabe na tela', '#pr-ok');
     ok('ganhou o capítulo e as moedas', await p.evaluate(([c, a]) => __capi.e.principe.feitas.includes(c) && __capi.e.moedas > a, [CAP, antes])); await clica('#pr-ok'); await seca(); await anda(1.5); ok('e voltou para casa', await p.evaluate(() => !__capi.jogo())); await foto('volta');
+  }
+  if (parte === 'cena') {
+    const falas = []; await p.exposeFunction('__ouvi', (t) => { if (falas[falas.length - 1] !== t) falas.push(t); });
+    await p.evaluate((c) => { __capi.e.principe.feitas = __capi.e.principe.feitas.filter((x) => x !== c); __capi.principe().missao(c); }, CAP);
+    const assiste = async (nome, acabou) => { for (let i = 0; i < 90; i++) { if (await p.evaluate(acabou)) return true; await anda(1); await p.evaluate(() => { const f = document.querySelector('.fala.on'); if (f) __ouvi(f.textContent); }); if (i % 3 === 0) await foto(`${nome}${String(i).padStart(2, '0')}`); } return false; };
+    ok('a cena de antes acaba no jogo', await assiste('antes', () => !!__capi.jogo()?.lulu)); console.log(falas.splice(0).join(' | ')); await seca(); await anda(1); await p.evaluate(() => { const j = __capi.jogo(); j.feito = j.total - 1; j.acertou(j.cabeca()); });
+    ok('o prêmio aparece', await espera(() => !!document.querySelector('#pr-ok'), 30)); await clica('#pr-ok'); ok('a cena de depois acaba em casa', await assiste('depois', () => !__capi.principe().agora && !document.querySelector('#palco, .palco.on'))); console.log(falas.join(' | ')); await seca(); await anda(2); await foto('casa');
   }
   console.log(ruim ? `${ruim} ruim` : 'tudo certo'); await b.close(); process.exit(ruim ? 1 : 0);
 })();

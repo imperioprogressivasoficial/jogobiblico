@@ -9,7 +9,7 @@ import { Nave, Portal, RAMPA, TAM_NAVE, limpaPouso } from './nave';
 
 export const LE = 'leleco' as Voz;
 /** Onde ela pousa e para onde a porta aponta. */
-const X = 0.62, Z = -3.5, GIRO = -0.3;
+export const X = 0.62, Z = -3.5, GIRO = -0.3, TAM = TAM_NAVE;
 /** O portal, no céu. */
 const CEU = v3(0.35, 4.9, -6.4);
 const DESCIDA = new THREE.CatmullRomCurve3([CEU, v3(1.15, 4.45, -5.3), v3(0.1, 3.15, -4.3), v3(X + 0.12, 1.5, Z), v3(X, 0, Z)], false, 'centripetal');
@@ -17,9 +17,9 @@ const macio = (k: number): number => k * k * (3 - 2 * k), entre = (a: number, b:
 /** Passa um tiquinho do ponto e volta, como mola. */
 const salta = (k: number): number => 1 + 2.2 * (k - 1) ** 3 + 1.2 * (k - 1) ** 2;
 
-interface Kit { x: Roda; nave: Nave; portal: Portal; le: Ator; /** Depois que a criança pula, nada do que estava esperando continua. */ v<T>(r: Promise<T>): Promise<T> }
+export interface Kit { x: Roda; nave: Nave; portal: Portal; le: Ator; /** Depois que a criança pula, nada do que estava esperando continua. */ v<T>(r: Promise<T>): Promise<T> }
 
-async function naNave(p: Palco, roteiro: (k: Kit) => Promise<void>, arruma: () => void): Promise<void> {
+export async function naNave(p: Palco, roteiro: (k: Kit) => Promise<void>, arruma: () => void): Promise<void> {
   const x = new Roda(p), nave = new Nave(), portal = new Portal(), devolve = limpaPouso(p, X, Z, 2.5); let pulou = false;
   const botao = document.createElement('button'); botao.id = 'pr-pular'; botao.textContent = 'Pular';
   for (const n of ['pointerdown', 'pointerup', 'pointermove']) botao.addEventListener(n, (ev) => ev.stopPropagation());
@@ -38,26 +38,26 @@ async function naNave(p: Palco, roteiro: (k: Kit) => Promise<void>, arruma: () =
 }
 
 /** O portal abre, a nave sai dele pequenininha e desce até o quintal. */
-async function pousa(p: Palco, { x, nave, portal, v }: Kit, fala: () => Promise<void>): Promise<void> {
+export async function pousa(p: Palco, { x, nave, portal, v }: Kit, fala: () => Promise<void>, nota = 'pr_nave', treme = 1): Promise<void> {
   // o balão dela vai para o pé da tela: assim não tapa a nave
   const som = p.m.som; p.falaPe = true; som.fx('carrilhao', 0.2, 1.05); void v(x.c.anima(1.5, (k) => { portal.abre = salta(k); }));
   const olhou = fala(); await v(p.espera(2.3));
   const voa = (k: number): void => {
     const s = 1 - (1 - k) ** 1.7 * (1 - 0.35 * k); DESCIDA.getPoint(macio(Math.min(1, s)), nave.g.position);
-    nave.g.scale.setScalar(TAM_NAVE * (0.04 + 0.96 * macio(entre(0, 0.5, k)))); nave.g.rotation.set(0.1 * Math.sin(k * 7) * (1 - k), GIRO + 1.5 * (1 - macio(k)), 0.13 * Math.sin(k * 8.5) * (1 - k)); nave.pouso = macio(entre(0.55, 0.85, k)); nave.flutua = 1 - entre(0.8, 1, k);
+    nave.g.scale.setScalar(TAM_NAVE * (0.04 + 0.96 * macio(entre(0, 0.5, k)))); nave.g.rotation.set(0.1 * treme * Math.sin(k * 7 * treme) * (1 - k), GIRO + 1.5 * (1 - macio(k)), 0.13 * treme * Math.sin(k * 8.5 * treme) * (1 - k)); nave.pouso = macio(entre(0.55, 0.85, k)); nave.flutua = 1 - entre(0.8, 1, k);
   };
   // primeiro vai para o portal, pequenininha, e só então aparece
   voa(0); nave.g.visible = true; som.fx('vupt3', 0.16, 0.8); som.continuo('sopro2', true, 0.05, 0.8, 0.8); p.brilhos(CEU, 8);
-  const diz = olhou.then(() => v(p.diz('capi', 'pr_nave')));
+  const diz = olhou.then(() => v(p.diz('capi', nota)));
   await v(x.c.anima(4.2, voa));
   nave.g.rotation.set(0, GIRO, 0); nave.pousa(); som.continuo('sopro2', false); som.fx('pouso', 0.26, 0.9); for (const q of [-1.5, 0, 1.5]) p.poeira(nave.ponto(q, 1.2), 4);
   void v(x.c.anima(1.2, (k) => { portal.abre = 1 - macio(k); }));
   await diz; p.falaPe = false;
 }
 /** O vidro abre, e o Leleco aparece dando tchauzinho. */
-async function abreCabine(p: Palco, { x, nave, le, v }: Kit): Promise<void> { p.m.som.fx('sopro', 0.18, 1.4); await v(x.c.anima(0.8, (k) => { nave.abreVidro = salta(k); })); le.c.acenar(); le.c.humor = 'feliz'; }
+export async function abreCabine(p: Palco, { x, nave, le, v }: Kit): Promise<void> { p.m.som.fx('sopro', 0.18, 1.4); await v(x.c.anima(0.8, (k) => { nave.abreVidro = salta(k); })); le.c.acenar(); le.c.humor = 'feliz'; }
 /** Fecha tudo, sobe e some pelo portal. */
-async function parte(p: Palco, { x, nave, portal, le, v }: Kit): Promise<void> {
+export async function parte(p: Palco, { x, nave, portal, le, v }: Kit): Promise<void> {
   const som = p.m.som; le.olha = new THREE.Vector2(0, 0);
   await v(x.c.anima(0.7, (k) => { nave.abreVidro = 1 - macio(k); nave.abrePorta = Math.min(nave.abrePorta, 1 - macio(k)); })); som.fx('porta', 0.14, 1.3);
   p.camera(0, 2.42, -1.6, 4.5, 7, 1.5, 0.07); for (const a of p.atores.values()) if (a !== le) a.olha = new THREE.Vector2(0.25, 0.75);
