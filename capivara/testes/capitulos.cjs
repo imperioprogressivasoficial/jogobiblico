@@ -25,18 +25,27 @@ const { chromium } = require('playwright'); const fs = require('fs');
 
   if (parte === 'lista') {
     await p.evaluate(() => __capi.principe().painel()); await anda(0.4); const l = () => p.evaluate(() => [...document.querySelectorAll('[data-missao]')].map((x) => `${x.dataset.missao}${x.classList.contains('feita') ? '+' : x.classList.contains('presa') ? '*' : ''}`).join());
-    ok('a primeira está feita e a outra espera o nível', await l() === 'glasgow+,conserto*,paris*', await l()); await cabe('tudo cabe', '[data-missao]:nth-of-type(-n+3), .pr-lista .fechar'); await foto('preso');
+    ok('a primeira está feita e a outra espera o nível', await l() === 'glasgow+,conserto*,paris*,veneza*', await l()); await cabe('tudo cabe', '[data-missao]:nth-of-type(-n+3), .pr-lista .fechar'); await foto('preso');
     await clica('[data-missao=conserto]'); ok('presa não abre, e avisa', await p.evaluate(() => !!document.querySelector('[data-missao]') && !__capi.principe().agora)); await foto('aviso');
-    await p.evaluate((x) => { __capi.e.xp = x; __capi.principe().painel(); }, xp(4)); ok('no nível 4 ela abre', await l() === 'glasgow+,conserto,paris*', await l()); await foto('aberta');
+    await p.evaluate((x) => { __capi.e.xp = x; __capi.principe().painel(); }, xp(4)); ok('no nível 4 ela abre', await l() === 'glasgow+,conserto,paris*,veneza*', await l()); await foto('aberta');
   }
   if (parte === 'retrato') {
     await p.evaluate((c) => __capi.principe().capitulo(c, 0), CAP); await espera(() => __capi.jogo()?.total > 0, 40); await seca(); await anda(1.5);
+    if (CAP === 'veneza') { for (let i = 0; i < 900 && await p.evaluate((n) => { const j = __capi.jogo(); for (let k = 0; k < 6; k++) { j.piloto(); __capi.passo(1 / 60); } return j.feito < n || j.fase !== 'rema' || j.dist < j.cruz.s - 1; }, N); i++); } else
     for (let i = 0; i < 300 && await p.evaluate((n) => __capi.jogo().feito < n, N); i++) { await p.evaluate(() => { for (let k = 0; k < 45 && !(__capi.jogo().preso <= 0 && __capi.jogo().gesto()); k++) __capi.passo(1 / 60); }); const de = await naTela('de'); if (de) await toque(de, await naTela('para'), 8, 0); await p.mouse.up(); await anda(0.2); }
     await anda(+(process.argv[5] || 0.3)); await p.addStyleTag({ content: '#ui, #jogo, #balao, #mao, .letreiro, #palco, .ponto { visibility: hidden !important } #ui *, #jogo * { visibility: hidden !important }' }); await foto(CAP);
   }
   if (parte === 'joga') {
     const antes = await p.evaluate(() => __capi.e.moedas); await p.evaluate(([c, n]) => __capi.principe().capitulo(c, n), [CAP, N]); ok('o jogo abre', await espera(() => !!__capi.jogo()?.lulu, 60)); await seca(); await anda(2); await foto('comeco');
     const info = () => p.evaluate(() => { const j = __capi.jogo(); return j ? { etapa: j.etapa, feito: j.feito, total: j.total, preso: j.preso } : null; }); let etapa = -1, toques = 0;
+    if (CAP === 'veneza') { // remar: o piloto do jogo desvia, e a escolha do canal é com o dedo na ponte; às vezes de propósito no canal errado
+      const E = () => p.evaluate(() => { const j = __capi.jogo(); return j ? { fase: j.fase, lado: j.lado, x: j.x, d: j.dist, feito: j.feito, erros: j.erros, g: !!j.gesto() } : null; }); let n = 0, fotos = 0, errou = false, maior = 0;
+      await espera(() => __capi.jogo()?.fase === 'rema', 20); const x0 = (await E()).x; await p.mouse.move(w * 0.5, h * 0.7); await p.mouse.down(); await anda(0.1); await p.mouse.move(w * 0.16, h * 0.7, { steps: 4 }); await anda(0.5); await p.mouse.up(); ok('o dedo guia a gôndola', (await E()).x < x0 - 0.3, `${x0.toFixed(2)} → ${(await E()).x.toFixed(2)}`);
+      for (let i = 0; i < 1400; i++) { const q = await E(); if (!q || await p.evaluate(() => !!document.querySelector('#pr-ok'))) break;
+        if (q.g) { let de = await naTela('de'); if (!errou && N < 2 && n === 1) { errou = true; de = [w - de[0], de[1]]; } n++; if (n > 24) { ok('a encruzilhada anda', false, JSON.stringify(q)); break; } if (de[0] < 8 || de[0] > w - 8 || de[1] < 40) ok('a ponte certa aparece na tela', false, de.map(Math.round).join()); await foto(`cruza${n}`); await p.mouse.move(...de); await p.mouse.down(); await anda(0.1); await p.mouse.up(); for (let k = 0; k < 40 && (await E())?.g; k++) await anda(0.15); await foto(`entra${n}`); continue; }
+        maior = Math.max(maior, await p.evaluate(() => { let m = 0; for (let k = 0; k < 12 && __capi.jogo(); k++) { __capi.jogo().piloto(); __capi.passo(1 / 60); } return __capi.rend.info.render.calls; })); if (i % 24 === 0 && fotos < 22) { fotos++; await foto(`r${String(fotos).padStart(2, '0')}`); } }
+      toques = n; console.log('desenhos por quadro', maior, JSON.stringify(await E()));
+    } else
     for (let i = 0; i < 400; i++) {
       // o tempo só anda até o momento certo de tocar
       await p.evaluate(() => { for (let k = 0; k < 45 && __capi.jogo() && !(__capi.jogo().preso <= 0 && __capi.jogo().gesto()); k++) __capi.passo(1 / 60); });

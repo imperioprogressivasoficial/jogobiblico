@@ -10,6 +10,7 @@ export const CAPITULOS: readonly Capitulo[] = [
   { id: 'glasgow', nivel: 3, onde: 'Glasgow, na Escócia', nome: 'Recuperar a coroa', denovo: 'Correr atrás da coroa de novo', premio: 500, licao: 'Quem quiser tornar-se grande entre vocês deverá ser o seu servo.', ref: 'Marcos 10:43' },
   { id: 'conserto', nivel: 4, onde: 'Na nave do Leleco', nome: 'Consertar a nave', denovo: 'Consertar a nave de novo', premio: 400, licao: 'É melhor ter companhia do que estar sozinho.', ref: 'Eclesiastes 4:9' },
   { id: 'paris', nivel: 6, onde: 'Paris, na França', nome: 'Devolver a cor', denovo: 'Subir a torre de novo', premio: 700, joia: 0, licao: 'O amor é paciente, o amor é bondoso.', ref: '1 Coríntios 13:4' },
+  { id: 'veneza', nivel: 8, onde: 'Veneza, na Itália', nome: 'Achar o caminho', denovo: 'Passear de gôndola de novo', premio: 900, licao: 'Alegrem-se com os que se alegram; chorem com os que choram.', ref: 'Romanos 12:15' },
 ];
 /** O que aparece embaixo da lista, enquanto o próximo capítulo não chega. */
-export const PROXIMA = 'Próxima parada: Veneza! O Leleco está preparando a nave.';
+export const PROXIMA = 'Próxima parada: Egito! O Leleco está preparando as lanternas.';
